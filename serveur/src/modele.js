@@ -9,6 +9,7 @@ import { resumeProgbat, ProgbatNonConfigure } from "./progbat.js";
 import { lireRubriques, trouverRubrique, lireRubrique, titresPourModele } from "./actualites.js";
 import { lireEvenements, etatAgenda, aujourdhuiParis, AgendaNonRelie, JOURS_MAX, preparerEvenement, chevauchements } from "./agenda.js";
 import { consignesProfil } from "./comptes.js";
+import { briefingPourSigma } from "./proactif.js";
 import { tachePourSigma, confirmerTachePourSigma, tachesPourSigma, suivrePourSigma, avisPourSigma, TacheRefusee } from "./taches.js";
 
 /** @type {import("@anthropic-ai/sdk").Anthropic.Beta.BetaTool} */
@@ -99,6 +100,13 @@ const OUTIL_TACHE_OUI = {
   name: "confirmer_tache",
   description: "Enregistre la tâche préparée par donner_tache, une fois que l'utilisateur a répondu oui dans un message suivant. Ne l'appelle jamais dans la même réponse que donner_tache. Si l'utilisateur répond non ou change d'avis, appelle-le avec annuler: true.",
   input_schema: { type: "object", properties: { annuler: { type: "boolean" } } },
+};
+
+/** @type {import("@anthropic-ai/sdk").Anthropic.Beta.BetaTool} */
+const OUTIL_BRIEFING = {
+  name: "lire_briefing",
+  description: "Donne le briefing du jour de la personne connectée, déjà préparé : rendez-vous, tâches, équipe, chantiers, livraisons, impayés et météo selon ses droits, ce qui a changé depuis la veille, et les trois priorités du jour. À utiliser pour « mon briefing », « fais-moi un point sur la journée », « fais-moi un point sur l'entreprise », « qu'est-ce qui m'attend aujourd'hui », « quelles sont les priorités ». Lis le texte reçu tel quel.",
+  input_schema: { type: "object", properties: {} },
 };
 
 /** @type {import("@anthropic-ai/sdk").Anthropic.Beta.BetaTool} */
@@ -438,7 +446,7 @@ export async function demanderAuModele(env, phrase, historique, etatBrut, contex
   const { coffre, email, compte } = contexte;
   // sans compte fourni (anciens appels, essais) : aucun droit sensible
   const droits = compte?.droits || {};
-  const outils = [OUTIL_DASHBOARD, OUTIL_AGENDA, OUTIL_CREATION, ...(droits.actualites ? [OUTIL_ACTUALITES] : []), ...(droits.finances ? [OUTIL_PROGBAT] : []), OUTIL_MAILS, OUTIL_MAIL, OUTIL_BROUILLON, ...(compte && coffre ? [OUTIL_TACHE, OUTIL_TACHE_OUI, OUTIL_TACHES, OUTIL_SUIVI] : [])];
+  const outils = [OUTIL_DASHBOARD, OUTIL_AGENDA, OUTIL_CREATION, ...(droits.actualites ? [OUTIL_ACTUALITES] : []), ...(droits.finances ? [OUTIL_PROGBAT] : []), OUTIL_MAILS, OUTIL_MAIL, OUTIL_BROUILLON, ...(compte && coffre ? [OUTIL_TACHE, OUTIL_TACHE_OUI, OUTIL_TACHES, OUTIL_SUIVI, OUTIL_BRIEFING] : [])];
   const profil = consignesProfil(compte);
   const consignes = profil ? [{ type: "text", text: CONSIGNES }, { type: "text", text: profil }] : CONSIGNES;
   const agenda =
@@ -506,7 +514,7 @@ export async function demanderAuModele(env, phrase, historique, etatBrut, contex
         resultats.push(await executerMail(env, coffre, email, agenda, bloc));
         continue;
       }
-      if ([OUTIL_TACHE.name, OUTIL_TACHE_OUI.name, OUTIL_TACHES.name, OUTIL_SUIVI.name].includes(bloc.name)) {
+      if ([OUTIL_TACHE.name, OUTIL_TACHE_OUI.name, OUTIL_TACHES.name, OUTIL_SUIVI.name, OUTIL_BRIEFING.name].includes(bloc.name)) {
         try {
           let texte;
           if (bloc.name === OUTIL_TACHE.name) {
@@ -518,6 +526,7 @@ export async function demanderAuModele(env, phrase, historique, etatBrut, contex
             if (tacheEnAttente && bloc.input?.annuler !== true) throw new TacheRefusee("Attends la réponse de l'utilisateur : demande-lui d'abord s'il confirme.");
             texte = await confirmerTachePourSigma(env, coffre, compte, bloc.input);
           } else if (bloc.name === OUTIL_SUIVI.name) texte = await suivrePourSigma(env, coffre, compte, bloc.input);
+          else if (bloc.name === OUTIL_BRIEFING.name) texte = await briefingPourSigma(env, coffre, compte);
           else texte = await tachesPourSigma(env, coffre, compte);
           resultats.push({ type: "tool_result", tool_use_id: bloc.id, content: texte });
         } catch (e) {

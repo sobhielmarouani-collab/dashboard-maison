@@ -32,6 +32,8 @@
  *   POST /taches             (session) { action: creer|cocher|modifier|supprimer|importer|lu, … } → liste à jour
  *   GET  /partage            (session) ?cles=chantiers,alertes… → { listes, refuses }   listes partagées, selon les droits
  *   POST /partage            (session) { cle, lignes } → remplace une liste (droit vérifié, lignes nettoyées)
+ *   GET  /briefing           (session) ?ville= → briefing du jour de la personne, préparé à la première demande de la journée
+ *   POST /briefing           (session) { action: lu | refaire } → même réponse
  *   GET  /idees              (session) → { idees, gestion, nouvelles }   boîte à idées : les siennes, ou toutes pour la direction
  *   POST /idees              (session) { action: creer|etat|supprimer, … } → même réponse
  *   GET  /photos             (session) ?ids=a,b → { photos: { id: image } }   images des chantiers (droit « chantiers »)
@@ -54,6 +56,7 @@ import { lireRubriques, enregistrerRubriques, validerRubriques, trouverRubrique,
 import { compteDe, validerCompte, listerComptes, PROFILS, DROITS } from "./comptes.js";
 import { lireTaches, agirTache, TacheRefusee } from "./taches.js";
 import { listerIdees, agirIdee, IdeeRefusee } from "./idees.js";
+import { briefingDuJour, ProactifRefuse } from "./proactif.js";
 import { lirePartage, ecrirePartage, lirePhotos, ecrirePhoto, PartageRefuse, LISTES } from "./partage.js";
 import { boiteReception } from "./gmail.js";
 import { synthetiser, VoixNonConfiguree, LONGUEUR_MAX_VOIX } from "./voix.js";
@@ -437,6 +440,7 @@ const ROUTES = {
   "/partage": ["GET", "POST"],
   "/photos": ["GET", "POST"],
   "/idees": ["GET", "POST"],
+  "/briefing": ["GET", "POST"],
   "/comptes": ["GET", "POST"],
   "/journal": "GET",
 };
@@ -519,6 +523,28 @@ export default {
         if (e instanceof PartageRefuse) return json({ erreur: e.message }, e.statut, autorisee);
         console.error("Partage :", e);
         return json({ erreur: "Erreur du serveur." }, 500, autorisee);
+      }
+    }
+    if (chemin === "/briefing") {
+      const c = coffre(env);
+      try {
+        const ville = (new URL(requete.url).searchParams.get("ville") || "").slice(0, 60);
+        if (requete.method === "POST") {
+          let corps;
+          try {
+            corps = await lireCorps(requete);
+          } catch {
+            return json({ erreur: "Corps JSON invalide." }, 400, autorisee);
+          }
+          if (corps?.action === "lu") await c.marquerBriefingLu(compte.email, (await briefingDuJour(env, c, compte, { ville })).jour);
+          else if (corps?.action === "refaire") return json({ briefing: await briefingDuJour(env, c, compte, { ville: String(corps.ville || "").slice(0, 60), refaire: true }) }, 200, autorisee);
+          else return json({ erreur: "Action inconnue." }, 400, autorisee);
+        }
+        return json({ briefing: await briefingDuJour(env, c, compte, { ville }) }, 200, autorisee);
+      } catch (e) {
+        if (e instanceof ProactifRefuse) return json({ erreur: e.message }, e.statut, autorisee);
+        console.error("Briefing :", e);
+        return json({ erreur: "Briefing indisponible pour le moment." }, 500, autorisee);
       }
     }
     if (chemin === "/idees") {

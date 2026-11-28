@@ -58,6 +58,26 @@ export class Coffre extends DurableObject {
         valeur TEXT NOT NULL,
         PRIMARY KEY (email, cle)
       );
+      CREATE TABLE IF NOT EXISTS briefings (
+        pour          TEXT NOT NULL,
+        jour          TEXT NOT NULL,
+        texte         TEXT NOT NULL,
+        auteur        TEXT NOT NULL,
+        indisponibles TEXT NOT NULL DEFAULT '[]',
+        depuis        TEXT NOT NULL DEFAULT '[]',
+        cree          INTEGER NOT NULL,
+        lu            INTEGER NOT NULL DEFAULT 0,
+        versions      INTEGER NOT NULL DEFAULT 1,
+        PRIMARY KEY (pour, jour)
+      );
+      CREATE TABLE IF NOT EXISTS conso (
+        jour   TEXT NOT NULL,
+        type   TEXT NOT NULL,
+        nombre INTEGER NOT NULL DEFAULT 0,
+        entree INTEGER NOT NULL DEFAULT 0,
+        sortie INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (jour, type)
+      );
       CREATE TABLE IF NOT EXISTS idees (
         id         INTEGER PRIMARY KEY AUTOINCREMENT,
         auteur     TEXT NOT NULL,
@@ -169,6 +189,33 @@ export class Coffre extends DurableObject {
 
   ecrirePartage(cle, valeur, auteur) {
     this.sql.exec("INSERT INTO partage (cle, valeur, modifie, auteur) VALUES (?, ?, ?, ?) ON CONFLICT(cle) DO UPDATE SET valeur = excluded.valeur, modifie = excluded.modifie, auteur = excluded.auteur", cle, valeur, Date.now(), auteur);
+  }
+
+  /* ---------- briefings de Sigma (rédigés une fois par jour et par personne, gardés 60 jours) ---------- */
+
+  lireBriefing(pour, jour) {
+    return this.sql.exec("SELECT * FROM briefings WHERE pour = ? AND jour = ?", pour, jour).toArray()[0] || null;
+  }
+
+  dernierBriefing(pour, avantJour) {
+    return this.sql.exec("SELECT jour, texte FROM briefings WHERE pour = ? AND jour < ? ORDER BY jour DESC LIMIT 1", pour, avantJour).toArray()[0] || null;
+  }
+
+  ecrireBriefing(pour, jour, texte, auteur, indisponibles, depuis) {
+    this.sql.exec(
+      "INSERT INTO briefings (pour, jour, texte, auteur, indisponibles, depuis, cree) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(pour, jour) DO UPDATE SET texte = excluded.texte, auteur = excluded.auteur, indisponibles = excluded.indisponibles, cree = excluded.cree, lu = 0, versions = versions + 1",
+      pour, jour, texte, auteur, indisponibles, depuis, Date.now(),
+    );
+    this.sql.exec("DELETE FROM briefings WHERE cree < ?", Date.now() - 60 * 24 * 60 * 60 * 1000);
+  }
+
+  marquerBriefingLu(pour, jour) {
+    this.sql.exec("UPDATE briefings SET lu = 1 WHERE pour = ? AND jour = ?", pour, jour);
+  }
+
+  /* compteur de consommation (appels à l'IA, par jour et par usage) : servira au suivi des coûts dans les réglages */
+  noterConso(jour, type, nombre, entree, sortie) {
+    this.sql.exec("INSERT INTO conso (jour, type, nombre, entree, sortie) VALUES (?, ?, ?, ?, ?) ON CONFLICT(jour, type) DO UPDATE SET nombre = nombre + excluded.nombre, entree = entree + excluded.entree, sortie = sortie + excluded.sortie", jour, type, nombre, entree, sortie);
   }
 
   /* ---------- boîte à idées (règles d'accès dans idees.js) ---------- */

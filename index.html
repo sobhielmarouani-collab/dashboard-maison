@@ -1056,6 +1056,19 @@ html[data-theme="clair"] .do-c .reg{background:rgba(255,255,255,.75);color:#0B1B
 #rg-form label{display:grid;gap:6px;font-size:18px}
 #rg-form .rang{display:flex;gap:12px}
 #cc-idee svg{color:#FFB020}
+/* briefing du jour : halo discret autour de Sigma, trois boutons au-dessus de son visage, lecture écrite dans une fenêtre */
+.cc-centre{position:relative}
+.ia.annonce{border-color:#FFB020;box-shadow:0 0 0 1px #FFB020,0 0 26px rgba(255,176,32,.55);animation:pb-halo 2.6s ease-in-out infinite}
+@keyframes pb-halo{50%{box-shadow:0 0 0 1px #FFB020,0 0 42px rgba(255,176,32,.9)}}
+@media (prefers-reduced-motion:reduce){.ia.annonce{animation:none}}
+#pb-barre{position:absolute;z-index:5;left:10px;top:10px;display:flex;gap:6px}
+#pb-barre[hidden]{display:none}
+#pb-barre button{height:36px;padding:0 12px;border-radius:18px;border:1px solid rgba(255,255,255,.35);background:rgba(6,16,34,.78);color:#fff;font:inherit;font-size:14.5px;font-weight:600;cursor:pointer;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+#pb-barre #pb-ecouter{background:#FFB020;border-color:#FFB020;color:#1B1400}
+#pb-texte{display:grid;gap:12px;font-size:19px;line-height:1.45;max-height:520px;overflow:auto;padding-right:6px}
+#pb-texte p{margin:0}
+#pb-depuis{display:flex;flex-wrap:wrap;gap:6px}
+#pb-depuis:empty{display:none}
 /* bandeau « nouvelle de l'équipe » : apparaît en haut à droite quelques secondes */
 #av-bandeau{position:absolute;right:26px;top:84px;z-index:60;width:470px;display:none;gap:4px;padding:14px 18px;border-radius:16px;cursor:pointer;background:#0B1C3A;color:#fff;border:1px solid var(--neon);box-shadow:0 0 24px color-mix(in srgb,var(--neon) 45%,transparent),var(--verre-ombre,0 10px 30px rgba(0,0,0,.4));backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);font-size:17px;line-height:1.3}
 #av-bandeau.ouvert{display:grid}
@@ -1186,6 +1199,7 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
     </header>
 
     <div class="cc-centre">
+      <div id="pb-barre" hidden><button type="button" id="pb-ecouter">▶ Écouter</button><button type="button" id="pb-lire">Lire</button><button type="button" id="pb-tard">Plus tard</button></div>
       <button class="ia veille" id="ia" type="button" aria-label="Sigma, l'assistant : toucher pour parler ou écouter le résumé du jour">
         <canvas class="visage" id="ia-visage" aria-hidden="true"></canvas>
         <span class="lueur"></span>
@@ -1530,6 +1544,7 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
         <button class="bouton" type="button" id="pf-avatar">Choisir mon avatar SIGMA</button>
         <button class="bouton" type="button" id="ps-ouvrir">Personnaliser l'accueil et le menu</button>
         <button class="bouton" type="button" id="pf-comptes">Gérer les comptes et les profils</button>
+        <div style="display:flex;align-items:center;gap:14px;font-size:20px"><span style="flex:1">Briefing du matin</span><button class="bouton" type="button" id="pb-voir" style="min-width:100px">Voir</button><button class="bouton" type="button" id="pb-actif" style="min-width:150px">Activé</button></div>
         <div style="display:flex;align-items:center;gap:14px;font-size:20px"><span style="flex:1">Ouvrir les mails dans</span><button class="bouton" type="button" id="r-messagerie" style="min-width:210px">Gmail</button></div>
         <div style="display:flex;align-items:center;gap:14px;font-size:20px"><span style="flex:1">Thème</span><button class="bouton" type="button" id="r-theme" style="min-width:210px">Sombre</button></div>
         <button class="bouton" type="button" data-act="ecran">Passer en plein écran</button>
@@ -1545,6 +1560,15 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
   <nav class="bas" id="nav" aria-label="Navigation"></nav>
   <div id="ps-barre" hidden><div><span><b>Personnalisation</b> · glissez une fenêtre sur une autre pour les échanger · tirez les traits jaunes pour les tailles</span><button class="bouton" type="button" id="ps-b-fen" aria-expanded="false">Fenêtres visibles ▾</button><button class="bouton" type="button" id="ps-b-menu" aria-expanded="false">Boutons du menu ▾</button><button class="bouton" type="button" id="ps-raz">Disposition d'origine</button><button class="bouton ok" type="button" id="ps-fin">Terminer</button></div><div id="ps-choix" hidden><div id="ps-liste"></div><span id="ps-msg"></span></div><span id="ps-res" hidden></span></div>
   <div id="av-bandeau" role="status" aria-live="polite"></div>
+  <div class="voile" id="pb-voile">
+    <div class="boite" style="width:900px;max-height:920px">
+      <h3 id="pb-titre">Briefing du jour</h3>
+      <div id="pb-depuis"></div>
+      <div id="pb-texte"></div>
+      <p class="info" id="pb-manque" style="margin:0;font-size:15px"></p>
+      <div class="rang" style="display:flex;gap:12px;align-items:center"><button class="bouton ok" type="button" id="pb-v-ecouter">▶ Écouter</button><button class="bouton" type="button" id="pb-refaire">Actualiser le briefing</button><button class="bouton" type="button" data-fermer>Fermer</button><span class="info" id="pb-msg"></span></div>
+    </div>
+  </div>
   <div class="voile" id="id-voile">
     <div class="boite" style="width:860px;max-height:900px">
       <h3 style="display:flex;align-items:center;gap:12px"><svg class="i" viewBox="0 0 24 24" style="width:34px;height:34px;color:#FFB020"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.600 10.800c.700.600 1.100 1.300 1.100 2.200h5c0-.900.400-1.600 1.100-2.200A6 6 0 0 0 12 3z"/></svg>Boîte à idées</h3>
@@ -2998,6 +3022,45 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
     window.reglerMessagerie=reglerMessagerie;
     $('r-messagerie').addEventListener('click',function(){ ecrire('dashboard-messagerie',outlook()?'gmail':'outlook'); reglerMessagerie(); mails(); if(window.redessinerMails) window.redessinerMails(); });
     setTimeout(reglerMessagerie,0);
+    /* ---- briefing du jour : préparé par le serveur à la première connexion de la journée ---- */
+    var PB=null, pbTard=null;
+    function pbActif(){ return lire('dashboard-briefing')!=='non'; }
+    function pbAnnonce(oui){ $('ia').classList.toggle('annonce',!!oui); $('pb-barre').hidden=!oui;
+      if(oui){ var b=$('pb-barre'), i=$('ia'); b.style.left=(i.offsetLeft+10)+'px'; b.style.top=(i.offsetTop+10)+'px'; $('ia-texte').textContent='Votre briefing du jour est prêt.'; } }
+    function pbDessiner(){
+      if(!PB) return; var d=new Date(PB.jour+'T12:00:00');
+      $('pb-titre').textContent='Briefing du '+d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
+      $('pb-depuis').innerHTML=(PB.depuis||[]).map(function(x){ return '<span class="pf-etq" style="--k:#00BFFF">'+esc(x)+'</span>'; }).join('');
+      $('pb-texte').innerHTML=String(PB.texte||'').split(/\n{2,}/).map(function(x){ return '<p>'+esc(x)+'</p>'; }).join('');
+      $('pb-manque').textContent=(PB.indisponibles||[]).length?'Données non disponibles ce matin : '+PB.indisponibles.join(' ; ')+'.':'';
+    }
+    function pbLu(){ if(PB&&!PB.lu){ PB.lu=true; appelServeur('/briefing',{corps:{action:'lu'}}).then(null,function(){}); } pbAnnonce(false); if(window.majEntete) window.majEntete(); }
+    function pbEcouter(){ if(!PB) return; $('pb-voile').classList.remove('ouvert'); pbLu(); dire(NOM,String(PB.texte).replace(/\n+/g,' '),true); }
+    function pbOuvrir(){ $('pb-msg').textContent=''; if(!PB){ $('pb-titre').textContent='Briefing du jour'; $('pb-texte').innerHTML='<p>Préparation du briefing…</p>'; $('pb-depuis').innerHTML=''; $('pb-manque').textContent=''; pbCharger(true); } else { pbDessiner(); pbLu(); } $('pb-voile').classList.add('ouvert'); }
+    function pbCharger(force){
+      if(!adresseServeur()||!session()){ if(force) $('pb-texte').innerHTML='<p>Briefing non disponible : connectez Sigma dans Réglages.</p>'; return; }
+      if(!force&&!pbActif()) return;
+      appelServeur('/briefing?ville='+encodeURIComponent(LIEU.nom||''),{methode:'GET'}).then(function(j){
+        PB=j.briefing||null; if(!PB) return; pbDessiner();
+        if(force) pbLu(); else if(!PB.lu) pbAnnonce(true);
+        if(window.majEntete) window.majEntete();
+      },function(x){ if(force) $('pb-texte').innerHTML='<p>Briefing indisponible : '+esc((x.message||'erreur').slice(0,120))+'.</p>'; });
+    }
+    window.briefingNonLu=function(){ return !!(PB&&!PB.lu&&pbActif()); };
+    window.ouvrirBriefing=pbOuvrir;
+    $('pb-ecouter').addEventListener('click',pbEcouter);
+    $('pb-v-ecouter').addEventListener('click',pbEcouter);
+    $('pb-lire').addEventListener('click',pbOuvrir);
+    $('pb-voir').addEventListener('click',pbOuvrir);
+    $('pb-tard').addEventListener('click',function(){ pbAnnonce(false); clearTimeout(pbTard); pbTard=setTimeout(function(){ if(PB&&!PB.lu) pbAnnonce(true); },60*60*1000); });
+    $('pb-voile').addEventListener('click',function(e){ if(e.target===this||e.target.closest('[data-fermer]')) this.classList.remove('ouvert'); });
+    $('pb-refaire').addEventListener('click',function(){ $('pb-msg').textContent='Mise à jour en cours…';
+      appelServeur('/briefing',{corps:{action:'refaire',ville:LIEU.nom||''}}).then(function(j){ if(j.briefing){ PB=j.briefing; PB.lu=true; pbDessiner(); appelServeur('/briefing',{corps:{action:'lu'}}).then(null,function(){}); } $('pb-msg').textContent='Briefing mis à jour.'; },function(x){ $('pb-msg').textContent=(x.message||'Mise à jour impossible')+'.'; }); });
+    function pbBouton(){ $('pb-actif').textContent=pbActif()?'Activé':'Désactivé'; }
+    $('pb-actif').addEventListener('click',function(){ ecrire('dashboard-briefing',pbActif()?'non':'oui'); pbBouton(); if(pbActif()) pbCharger(false); else pbAnnonce(false); });
+    pbBouton(); setTimeout(function(){ pbCharger(false); },4500);
+    /* le tableau de bord reste souvent ouvert la nuit : au changement de jour, le nouveau briefing est demandé */
+    setInterval(function(){ if(document.hidden||!pbActif()) return; var auj=isoDe(new Date()); if(new Date().getHours()>=6&&(!PB||PB.jour!==auj)) pbCharger(false); },10*60*1000);
     var TEINTES_MAIL=['#B9A7F5','#F5A7C8','#8FD3F4','#F7C48B','#9BE3B8','#F2A0A0','#A9B8F7','#E3B6F2'];
     window.ligneMail=function(m,auj){
       auj=auj||isoDe(new Date());
@@ -3032,6 +3095,7 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
     }
     function notifications(){
       var l=[], g=lireJSON('dashboard-gestion-v1',{}), t=(etat.taches||[]).filter(function(x){ return !x.f; }).length, r=rendezVousDuJour('prochain');
+      if(window.briefingNonLu&&window.briefingNonLu()) l.push(['Sigma','Votre briefing du jour est prêt.','briefing']);
       (window.avisEquipe?window.avisEquipe():[]).forEach(function(x){ if(!x.lu) l.push(['Équipe',x.texte,'tachesp']); });
       if(sonne) l.push(['Minuteur','Le minuteur est terminé.','minuteur']);
       if(g.ret>0) l.push(['Impayés',eur(g.ret)+' de factures en retard.','gestion']);
@@ -3070,7 +3134,7 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
     $('cc-cloche').addEventListener('click',function(){ ouvrirListe('Notifications',false); });
     $('cc-q').addEventListener('input',chercher);
     $('cc-fermer').addEventListener('click',function(){ $('cc-voile').classList.remove('ouvert'); });
-    $('cc-res').addEventListener('click',function(e){ if(e.target.closest('[data-aller]')) $('cc-voile').classList.remove('ouvert'); });
+    $('cc-res').addEventListener('click',function(e){ if(e.target.closest('[data-aller]')) $('cc-voile').classList.remove('ouvert'); if(e.target.closest('[data-aller="briefing"]')){ e.stopPropagation(); if(window.ouvrirBriefing) window.ouvrirBriefing(); } });
     document.addEventListener('keydown',function(e){ if(e.key==='Escape') $('cc-voile').classList.remove('ouvert'); if(e.key==='/'&&!/INPUT|TEXTAREA|SELECT/.test((e.target||{}).tagName||'')){ e.preventDefault(); ouvrirListe('Recherche',true); } });
 
     /* ---- raccourci SIGMA : retour à l'accueil et écoute ---- */
