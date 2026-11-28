@@ -3,7 +3,9 @@
  * Règles, appliquées ici côté serveur :
  *   - chacun voit les tâches qu'il a reçues et celles qu'il a données ; la direction voit tout ;
  *   - chacun peut se créer une tâche ; seule la direction peut en donner une à quelqu'un d'autre ;
- *   - une tâche est cochée par son destinataire (ou la direction) ; celui qui l'a donnée en est averti ;
+ *   - le destinataire confirme la prise en charge, peut donner un point d'avancement, puis coche la tâche ;
+ *     à chaque étape, celui qui l'a donnée reçoit un avis (cloche, et Sigma le lui annonce) ;
+ *   - une tâche est cochée par son destinataire (ou la direction) ;
  *   - modifier ou supprimer : celui qui l'a donnée, ou la direction ;
  *   - une tâche terminée est gardée (rayée à l'écran), elle n'est pas effacée.
  */
@@ -41,6 +43,7 @@ function presenter(t, noms) {
     id: t.id, texte: t.texte, auteur: t.auteur, pour: t.pour,
     auteur_nom: noms[t.auteur] || t.auteur.split("@")[0], pour_nom: noms[t.pour] || t.pour.split("@")[0],
     priorite: PRIORITES[t.priorite] || "normale", limite: t.limite || "", fait: !!t.fait, fait_le: t.fait || null, cree: t.cree,
+    pris: !!t.pris, pris_le: t.pris || null, note: t.note || "",
   };
 }
 
@@ -57,6 +60,7 @@ export async function lireTaches(env, coffre, compte) {
   return {
     taches: lignes.map((t) => presenter(t, noms)),
     avis: await coffre.lireAvis(compte.email),
+    avis_recents: (await coffre.lireAvisRecents(compte.email)).map((a) => ({ id: a.id, quand: a.quand, texte: a.texte, lu: !!a.lu })),
     // la liste des personnes ne sert qu'à attribuer : elle n'est donnée qu'à la direction
     personnes: direction ? comptes.map((c) => ({ email: c.email, nom: noms[c.email], profil: c.profil, profil_nom: PROFILS[c.profil] })) : [],
     moi: compte.email,
@@ -115,6 +119,27 @@ export async function agirTache(env, coffre, compte, corps) {
   const t = Number.isInteger(id) && id > 0 ? await coffre.lireTache(id) : null;
   // une tâche que la personne n'a pas le droit de voir est traitée comme inexistante
   if (!t || (!direction && t.pour !== moi && t.auteur !== moi)) throw new TacheRefusee("Tâche introuvable.", 404);
+
+  if (action === "accepter") {
+    if (t.pour !== moi) throw new TacheRefusee("Seul le destinataire peut prendre cette tâche en charge.", 403);
+    if (t.pris || t.fait) return;
+    await coffre.accepterTache(id);
+    if (t.auteur !== moi) {
+      await coffre.creerAvis(t.auteur, `${nomDe(moi)} a pris en charge : ${t.texte}`);
+      await coffre.noter(moi, "Tâche prise en charge", t.texte);
+    }
+    return;
+  }
+
+  if (action === "note") {
+    if (t.pour !== moi) throw new TacheRefusee("Seul le destinataire peut donner l'avancement de cette tâche.", 403);
+    const note = String(corps.note ?? "").replace(/[\u0000-\u001f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, 200);
+    if (note === (t.note || "")) return;
+    await coffre.noterTache(id, note);
+    if (!t.pris && !t.fait) await coffre.accepterTache(id); // donner des nouvelles vaut prise en charge
+    if (t.auteur !== moi && note) await coffre.creerAvis(t.auteur, `${nomDe(moi)}, sur « ${t.texte} » : ${note}`);
+    return;
+  }
 
   if (action === "cocher") {
     if (!direction && t.pour !== moi) throw new TacheRefusee("Cette tâche est à cocher par son destinataire.", 403);
@@ -206,13 +231,63 @@ export async function confirmerTachePourSigma(env, coffre, compte, entree) {
   return `Tâche enregistrée pour ${d.nom} (${d.profil}), qui la voit sur son écran : ${d.texte}.`;
 }
 
+const jourFr = (ms) => new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", weekday: "long", day: "numeric", month: "long" }).format(new Date(ms));
+
+function etatTache(t) {
+  if (t.fait) return `terminée ${jourFr(t.fait_le)}`;
+  return (t.pris ? `prise en charge ${jourFr(t.pris_le)}` : "pas encore prise en charge") + (t.note ? ` ; dernier point : ${t.note}` : "");
+}
+
 export async function tachesPourSigma(env, coffre, compte) {
   const { taches, avis } = await lireTaches(env, coffre, compte);
-  const lignes = taches.filter((t) => !t.fait).slice(0, 30).map((t) => `- ${t.texte} | pour ${t.pour === compte.email ? "vous" : t.pour_nom} | donnée par ${t.auteur === compte.email ? "vous" : t.auteur_nom} | priorité ${t.priorite}${t.limite ? ` | avant le ${t.limite}` : ""}`);
-  const finies = taches.filter((t) => t.fait).slice(0, 10).map((t) => `- ${t.texte} (${t.pour === compte.email ? "vous" : t.pour_nom})`);
+  const moi = compte.email;
+  const ligne = (t) => `- ${t.texte}${t.limite ? ` | avant le ${t.limite}` : ""}${t.priorite !== "normale" ? ` | priorité ${t.priorite}` : ""} | ${etatTache(t)}`;
+  const recues = taches.filter((t) => t.pour === moi && !t.fait).slice(0, 20);
+  const donnees = taches.filter((t) => t.pour !== moi).slice(0, 30);
+  const parPersonne = {};
+  for (const t of donnees) (parPersonne[t.pour_nom] ||= []).push(t);
   return [
-    lignes.length ? `Tâches à faire (${lignes.length}) :\n${lignes.join("\n")}` : "Aucune tâche à faire.",
-    finies.length ? `Terminées récemment :\n${finies.join("\n")}` : "",
+    recues.length ? `Tâches que vous avez à faire (${recues.length}) :\n${recues.map((t) => ligne(t) + (t.auteur !== moi ? ` | donnée par ${t.auteur_nom}` : "")).join("\n")}` : "Vous n'avez aucune tâche à faire.",
+    ...Object.entries(parPersonne).map(([nom, l]) => `Tâches confiées à ${nom} (${l.filter((t) => !t.fait).length} en cours, ${l.filter((t) => t.fait).length} terminées récemment) :\n${l.map(ligne).join("\n")}`),
     avis.length ? `Avis non lus :\n${avis.map((a) => `- ${a.texte}`).join("\n")}` : "",
   ].filter(Boolean).join("\n\n");
+}
+
+/*
+ * Le destinataire fait avancer une tâche à la voix : « je prends la tâche béton », « la vérification des quantités est terminée ».
+ * La tâche est retrouvée par quelques mots de son texte, parmi celles que la personne a reçues.
+ */
+export async function suivrePourSigma(env, coffre, compte, entree) {
+  const action = String(entree?.action || "");
+  if (!["accepter", "terminer", "rouvrir", "note"].includes(action)) throw new TacheRefusee("Action inconnue : accepter, terminer, rouvrir ou note.");
+  const moi = compte.email;
+  const miennes = (await coffre.listerTaches(moi)).filter((t) => t.pour === moi && (action === "rouvrir" ? t.fait : !t.fait));
+  if (!miennes.length) throw new TacheRefusee(action === "rouvrir" ? "Aucune tâche terminée récemment." : "Vous n'avez aucune tâche en cours.");
+  const mots = simple(entree?.tache).split(" ").filter((m) => m.length > 2);
+  const note = (t) => { const x = simple(t.texte); return mots.filter((m) => x.includes(m)).length; };
+  let trouvees = mots.length ? miennes.map((t) => [note(t), t]).filter((x) => x[0] > 0).sort((a, b) => b[0] - a[0]) : [];
+  if (trouvees.length > 1 && trouvees[0][0] > trouvees[1][0]) trouvees = [trouvees[0]];
+  if (!trouvees.length && miennes.length === 1 && !mots.length) trouvees = [[1, miennes[0]]];
+  if (trouvees.length !== 1) throw new TacheRefusee(`${trouvees.length ? "Plusieurs tâches correspondent" : "Tâche non reconnue"}. Demande laquelle parmi : ${(trouvees.length ? trouvees.map((x) => x[1]) : miennes).slice(0, 8).map((t) => `« ${t.texte} »`).join(", ")}.`);
+  const t = trouvees[0][1];
+  const { noms } = await annuaire(env, coffre);
+  const qui = t.auteur === moi ? "" : ` ${noms[t.auteur] || "La direction"} en est averti.`;
+  if (action === "accepter") {
+    await agirTache(env, coffre, compte, { action: "accepter", id: t.id });
+    return `Prise en charge enregistrée pour « ${t.texte} ».${qui}`;
+  }
+  if (action === "note") {
+    await agirTache(env, coffre, compte, { action: "note", id: t.id, note: entree?.note });
+    return `Point d'avancement enregistré sur « ${t.texte} ».${qui}`;
+  }
+  await agirTache(env, coffre, compte, { action: "cocher", id: t.id, fait: action === "terminer" });
+  return `Tâche « ${t.texte} » ${action === "terminer" ? "marquée terminée" : "rouverte"}.${qui}`;
+}
+
+/* Avis non lus à faire annoncer par Sigma : une fois remis à Sigma, ils sont considérés comme lus (la cloche garde l'historique). */
+export async function avisPourSigma(coffre, compte) {
+  const avis = await coffre.lireAvis(compte.email);
+  if (!avis.length) return "";
+  await coffre.marquerAvisLus(compte.email);
+  return avis.slice(0, 6).reverse().map((a) => `- ${a.texte}`).join("\n");
 }

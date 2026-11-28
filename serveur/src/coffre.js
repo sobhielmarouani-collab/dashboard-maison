@@ -108,6 +108,10 @@ export class Coffre extends DurableObject {
     // colonne ajoutée après coup : les liaisons faites avant n'ont pas de périmètre (lecture seule)
     const colonnes = this.sql.exec("PRAGMA table_info(agenda_google)").toArray().map((c) => c.name);
     if (!colonnes.includes("portee")) this.sql.exec("ALTER TABLE agenda_google ADD COLUMN portee TEXT");
+    // suivi des tâches données : prise en charge par le destinataire, et son point d'avancement
+    const colT = this.sql.exec("PRAGMA table_info(taches)").toArray().map((c) => c.name);
+    if (!colT.includes("pris")) this.sql.exec("ALTER TABLE taches ADD COLUMN pris INTEGER NOT NULL DEFAULT 0");
+    if (!colT.includes("note")) this.sql.exec("ALTER TABLE taches ADD COLUMN note TEXT NOT NULL DEFAULT ''");
   }
 
   creerSession(empreinte, email, expire) {
@@ -244,6 +248,15 @@ export class Coffre extends DurableObject {
     this.sql.exec("UPDATE taches SET fait = ?, modifie = ? WHERE id = ?", fait ? m : 0, m, id);
   }
 
+  accepterTache(id) {
+    const m = Date.now();
+    this.sql.exec("UPDATE taches SET pris = ?, modifie = ? WHERE id = ?", m, m, id);
+  }
+
+  noterTache(id, note) {
+    this.sql.exec("UPDATE taches SET note = ?, modifie = ? WHERE id = ?", note, Date.now(), id);
+  }
+
   supprimerTache(id) {
     this.sql.exec("DELETE FROM taches WHERE id = ?", id);
   }
@@ -257,6 +270,11 @@ export class Coffre extends DurableObject {
 
   lireAvis(pour) {
     return this.sql.exec("SELECT id, quand, texte FROM avis WHERE pour = ? AND lu = 0 ORDER BY id DESC LIMIT 30", pour).toArray();
+  }
+
+  /* les derniers avis, lus ou non : l'historique montré par la cloche */
+  lireAvisRecents(pour) {
+    return this.sql.exec("SELECT id, quand, texte, lu FROM avis WHERE pour = ? ORDER BY id DESC LIMIT 15", pour).toArray();
   }
 
   marquerAvisLus(pour) {

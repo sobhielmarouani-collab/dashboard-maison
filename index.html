@@ -1056,6 +1056,10 @@ html[data-theme="clair"] .do-c .reg{background:rgba(255,255,255,.75);color:#0B1B
 #rg-form label{display:grid;gap:6px;font-size:18px}
 #rg-form .rang{display:flex;gap:12px}
 #cc-idee svg{color:#FFB020}
+/* bandeau « nouvelle de l'équipe » : apparaît en haut à droite quelques secondes */
+#av-bandeau{position:absolute;right:26px;top:84px;z-index:60;width:470px;display:none;gap:4px;padding:14px 18px;border-radius:16px;cursor:pointer;background:#0B1C3A;color:#fff;border:1px solid var(--neon);box-shadow:0 0 24px color-mix(in srgb,var(--neon) 45%,transparent),var(--verre-ombre,0 10px 30px rgba(0,0,0,.4));backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);font-size:17px;line-height:1.3}
+#av-bandeau.ouvert{display:grid}
+#av-bandeau b{color:var(--neon);font-size:15px;letter-spacing:.04em;text-transform:uppercase}
 /* page Chantiers : cartes avec image, statut, avancement et dossier Drive */
 .pc-cartes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 .pc-c{grid-template-rows:170px auto auto auto auto auto;gap:5px;padding:8px 8px 10px}
@@ -1540,6 +1544,7 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
 
   <nav class="bas" id="nav" aria-label="Navigation"></nav>
   <div id="ps-barre" hidden><div><span><b>Personnalisation</b> · glissez une fenêtre sur une autre pour les échanger · tirez les traits jaunes pour les tailles</span><button class="bouton" type="button" id="ps-b-fen" aria-expanded="false">Fenêtres visibles ▾</button><button class="bouton" type="button" id="ps-b-menu" aria-expanded="false">Boutons du menu ▾</button><button class="bouton" type="button" id="ps-raz">Disposition d'origine</button><button class="bouton ok" type="button" id="ps-fin">Terminer</button></div><div id="ps-choix" hidden><div id="ps-liste"></div><span id="ps-msg"></span></div><span id="ps-res" hidden></span></div>
+  <div id="av-bandeau" role="status" aria-live="polite"></div>
   <div class="voile" id="id-voile">
     <div class="boite" style="width:860px;max-height:900px">
       <h3 style="display:flex;align-items:center;gap:12px"><svg class="i" viewBox="0 0 24 24" style="width:34px;height:34px;color:#FFB020"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.600 10.800c.700.600 1.100 1.300 1.100 2.200h5c0-.900.400-1.600 1.100-2.200A6 6 0 0 0 12 3z"/></svg>Boîte à idées</h3>
@@ -3019,6 +3024,7 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
     document.addEventListener('visibilitychange',function(){ if(!document.hidden) mails(); });
 
     /* ---- en-tête : profil, notifications, recherche ---- */
+    window.majEntete=function(){ entete(); };
     function entete(){
       var s=session(), nom=(prenom||((s&&s.email)||'')).trim(), ini=nom?nom.replace(/@.*/,'').split(/[\s._-]+/).map(function(x){ return x.charAt(0); }).join('').slice(0,2).toUpperCase():'–';
       $('cc-initiales').textContent=ini||'–'; $('cc-profil').classList.toggle('connecte',!!s);
@@ -3026,6 +3032,7 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
     }
     function notifications(){
       var l=[], g=lireJSON('dashboard-gestion-v1',{}), t=(etat.taches||[]).filter(function(x){ return !x.f; }).length, r=rendezVousDuJour('prochain');
+      (window.avisEquipe?window.avisEquipe():[]).forEach(function(x){ if(!x.lu) l.push(['Équipe',x.texte,'tachesp']); });
       if(sonne) l.push(['Minuteur','Le minuteur est terminé.','minuteur']);
       if(g.ret>0) l.push(['Impayés',eur(g.ret)+' de factures en retard.','gestion']);
       lireJSON('dashboard-echeances-v1',[]).forEach(function(x){ if(x&&x.e==='urgent'&&x.t) l.push(['Urgent',x.t,'gestion']); });
@@ -3036,7 +3043,10 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
     function ouvrirListe(titre,recherche){
       $('cc-v-titre').textContent=titre; $('cc-q').hidden=!recherche; $('cc-q').value=''; $('cc-voile').classList.add('ouvert');
       if(recherche){ chercher(); $('cc-q').focus(); }
-      else { var l=notifications(); $('cc-res').innerHTML = l.length ? l.map(function(x){ return '<button type="button" data-aller="'+x[2]+'"><small>'+esc(x[0])+'</small><span>'+esc(x[1])+'</span></button>'; }).join('') : '<div><small>Rien</small><span>Aucune notification.</span></div>'; }
+      else { var l=notifications(), vus=(window.avisEquipe?window.avisEquipe():[]).filter(function(x){ return x.lu; }).slice(0,6);
+        $('cc-res').innerHTML = (l.length ? l.map(function(x){ return '<button type="button" data-aller="'+x[2]+'"><small>'+esc(x[0])+'</small><span>'+esc(x[1])+'</span></button>'; }).join('') : '<div><small>Rien</small><span>Aucune notification.</span></div>')
+          + vus.map(function(x){ return '<button type="button" data-aller="tachesp" style="opacity:.6"><small>Équipe · déjà vu</small><span>'+esc(x.texte)+'</span></button>'; }).join('');
+        if(window.avisEquipeLus) window.avisEquipeLus(); }
     }
     function chercher(){
       var q=sansAccent($('cc-q').value.trim()), l=[];
@@ -3674,15 +3684,34 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
       if(!adresseServeur()||!session()){ etatDonnees='Connexion à configurer dans Réglages.'; peindre(); return; }
       if(!forcer&&Date.now()-dernier<25000) return; dernier=Date.now();
       chargerIdees();
-      if(vu()==='direction'){ appelServeur('/partage?cles=chantiers,dossiers',{methode:'GET'}).then(function(j){ L=j.listes||{}; etatDonnees=''; surChantiersRecus(); peindre(); chargerPhotos(); },function(){ peindre(); }); appelServeur('/taches',{methode:'GET'}).then(function(j){ T=j; peindre(); },function(){}); return; }
+      if(vu()==='direction'){ appelServeur('/partage?cles=chantiers,dossiers',{methode:'GET'}).then(function(j){ L=j.listes||{}; etatDonnees=''; surChantiersRecus(); peindre(); chargerPhotos(); },function(){ peindre(); }); appelServeur('/taches',{methode:'GET'}).then(function(j){ T=j; peindre(); surAvis(); },function(){}); return; }
       appelServeur('/partage?cles='+Object.keys(DEFS).join(','),{methode:'GET'}).then(function(j){ L=j.listes||{}; etatDonnees=''; surChantiersRecus(); peindre(); chargerPhotos(); },function(x){ etatDonnees='Données non disponibles ('+(x.message||'erreur')+').'; peindre(); });
-      appelServeur('/taches',{methode:'GET'}).then(function(j){ T=j; peindre(); },function(){});
+      appelServeur('/taches',{methode:'GET'}).then(function(j){ T=j; peindre(); surAvis(); },function(){});
       chargerMails();
     }
     function enregistrer(cle,l){
       return appelServeur('/partage',{corps:{cle:cle,lignes:l}}).then(function(j){ if(j.listes&&j.listes[cle]) L[cle]=j.listes[cle]; if(cle==='chantiers'){ refleter(); chargerPhotos(); } peindre(); });
     }
-    function tache(corps){ return appelServeur('/taches',{corps:corps}).then(function(j){ T=j; peindre(); }); }
+    function tache(corps){ return appelServeur('/taches',{corps:corps}).then(function(j){ T=j; peindre(); surAvis(); }); }
+    /* nouvelles des autres postes : pastille sur la cloche, et un bandeau qui s'affiche quelques secondes */
+    window.avisEquipe=function(){ return T.avis_recents||(T.avis||[]).map(function(x){ return {id:x.id,texte:x.texte,lu:false}; }); };
+    window.avisEquipeLus=function(){ if((T.avis||[]).length) setTimeout(function(){ tache({action:'lu'}).then(null,function(){}); },1500); };
+    var avisVu=Number(lire('dashboard-avis-vu')||0);
+    function surAvis(){
+      if(window.majEntete) window.majEntete();
+      var neufs=(T.avis||[]).filter(function(x){ return x.id>avisVu; }); if(!neufs.length) return;
+      avisVu=Math.max.apply(null,neufs.map(function(x){ return x.id; })); ecrire('dashboard-avis-vu',String(avisVu));
+      var b=$('av-bandeau'); b.innerHTML='<b>'+(neufs.length>1?neufs.length+' nouvelles de l\'équipe':'Nouvelle de l\'équipe')+'</b>'+neufs.slice(0,3).map(function(x){ return '<span>'+esc(x.texte)+'</span>'; }).join('');
+      b.classList.add('ouvert'); clearTimeout(surAvis.t); surAvis.t=setTimeout(function(){ b.classList.remove('ouvert'); },12000);
+    }
+    $('av-bandeau').addEventListener('click',function(){ this.classList.remove('ouvert'); aller('tachesp'); });
+    /* où en est une tâche donnée à quelqu'un : en attente, prise en charge (avec le dernier point), terminée */
+    function suiviTache(t){
+      if(t.auteur===t.pour) return '';
+      var e = t.fait ? ['Terminée','#00E5A0'] : t.pris ? ['Prise en charge','#00BFFF'] : ['En attente','#9FB4CE'];
+      if(t.pour===T.moi&&!t.fait&&!t.pris) return '<button class="bouton ok" type="button" data-tprendre="'+t.id+'" style="height:36px;padding:0 12px;font-size:14.5px;white-space:nowrap">Prendre en charge</button>';
+      return etq(e[0],e[1]);
+    }
 
     /* ---- chantiers en cours : la même liste sur le poste Direction et sur le poste Conducteur ---- */
     function chantiersVus(){
@@ -3780,7 +3809,7 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
       var tt=T.taches||[], aFaire=tt.filter(function(t){ return !t.fait; }), vues=aFaire.concat(tt.filter(function(t){ return t.fait; })).slice(0,5);
       $('tc-nb').textContent=aFaire.length?'('+aFaire.length+')':'';
       $('tc').innerHTML = nd ? '<li style="display:block;border:0">'+vide(nd)+'</li>' : vues.length ? vues.map(function(t){ var pr=PRIOS[t.priorite]||PRIOS.normale, tard=!t.fait&&t.limite&&t.limite<a;
-        return '<li class="'+(t.fait?'fait':'')+'"><input type="checkbox" data-tache="'+t.id+'"'+(t.fait?' checked':'')+(t.pour!==T.moi?' disabled':'')+' aria-label="Terminer"><span>'+(t.priorite!=='normale'&&!t.fait?'<i class="prio" style="--k:'+pr[1]+'" title="'+pr[0]+'"></i>':'')+esc(t.texte)+(t.auteur!==t.pour?'<small>'+(t.pour===T.moi?'De '+esc(t.auteur_nom):'Pour '+esc(t.pour_nom))+'</small>':'')+'</span>'+(t.limite&&!t.fait?etq(dateCourte(t.limite),tard?'#FF5267':'#9FB4CE'):'<span></span>')+'</li>'; }).join('')
+        return '<li class="'+(t.fait?'fait':'')+'"><input type="checkbox" data-tache="'+t.id+'"'+(t.fait?' checked':'')+(t.pour!==T.moi?' disabled':'')+' aria-label="Terminer"><span>'+(t.priorite!=='normale'&&!t.fait?'<i class="prio" style="--k:'+pr[1]+'" title="'+pr[0]+'"></i>':'')+esc(t.texte)+(t.auteur!==t.pour?'<small>'+(t.pour===T.moi?'De '+esc(t.auteur_nom):'Pour '+esc(t.pour_nom))+' · '+(t.fait?'terminée':t.pris?'prise en charge':'en attente')+'</small>':'')+'</span>'+'<span style="display:flex;gap:6px;align-items:center">'+(t.limite&&!t.fait?etq(dateCourte(t.limite),tard?'#FF5267':'#9FB4CE'):'')+(t.pour===T.moi&&t.auteur!==T.moi&&!t.fait&&!t.pris?'<button class="bouton ok" type="button" data-tprendre="'+t.id+'" title="Confirmer la prise en charge" style="height:30px;padding:0 10px;font-size:14px">Prendre</button>':'')+'</span></li>'; }).join('')
         : '<li style="display:block;border:0">'+vide('Aucune tâche.')+'</li>';
 
       $('af').innerHTML = nd ? '<li style="display:block;border:0">'+vide(nd)+'</li>' : af.length ? af.slice(0,4).map(function(x){ return '<li><span>'+esc(x.equipe)+' – '+esc(x.chantier)+'</span>'+etq(x.effectif+' pers.','#00BFFF')+'</li>'; }).join('')+'<li class="total"><span>Total mobilisé</span>'+etq(total+' pers.','#00BFFF')+'</li>'
@@ -3870,9 +3899,10 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
       $('tp-pour').innerHTML=pers.map(function(x){ return '<option value="'+esc(x.email)+'">'+esc(x.nom)+' – '+esc(x.profil_nom)+'</option>'; }).join('')+'<option value="">Moi</option>';
       if(choisi) $('tp-pour').value=choisi;
       $('tp-avis').innerHTML = (T.avis||[]).length ? '<div class="pf-avis">'+T.avis.map(function(x){ return '<span>'+esc(x.texte)+'</span>'; }).join('')+'<button class="bouton" type="button" id="tp-lu" style="height:38px;font-size:15px;justify-self:start;padding:0 14px;margin-top:4px">Marquer comme lus</button></div>' : '';
-      $('tp-liste').innerHTML = etatDonnees ? vide(etatDonnees) : tt.length ? '<table class="pf-tab"><thead><tr><th>Tâche</th><th>Priorité</th><th>Date limite</th><th>Donnée par</th><th></th></tr></thead><tbody>'
+      $('tp-liste').innerHTML = etatDonnees ? vide(etatDonnees) : tt.length ? '<table class="pf-tab"><thead><tr><th>Tâche</th><th>Priorité</th><th>Date limite</th><th>Donnée par</th><th>Suivi</th><th></th></tr></thead><tbody>'
         +tt.map(function(t){ var pr=PRIOS[t.priorite]||PRIOS.normale, tard=!t.fait&&t.limite&&t.limite<a;
-          return '<tr class="'+(t.fait?'fait':'')+'"><td><label style="display:flex;gap:12px;align-items:center;cursor:pointer"><input type="checkbox" data-tache="'+t.id+'"'+(t.fait?' checked':'')+(t.pour!==T.moi?' disabled':'')+' style="width:24px;height:24px;flex:none;margin:0">'+esc(t.texte)+'</label></td><td>'+etq(pr[0],pr[1])+'</td><td>'+(t.limite?etq(dateCourte(t.limite)+'/'+t.limite.slice(0,4),tard?'#FF5267':'#9FB4CE'):'')+'</td><td>'+(t.auteur===T.moi?(t.pour===T.moi?'Moi':'Moi → '+esc(t.pour_nom)):esc(t.auteur_nom))+'</td><td class="a">'+(t.auteur===T.moi?'<button class="bouton danger" type="button" data-tsuppr="'+t.id+'">Supprimer</button>':'')+'</td></tr>'; }).join('')+'</tbody></table>'
+          return '<tr class="'+(t.fait?'fait':'')+'"><td><label style="display:flex;gap:12px;align-items:center;cursor:pointer"><input type="checkbox" data-tache="'+t.id+'"'+(t.fait?' checked':'')+(t.pour!==T.moi?' disabled':'')+' style="width:24px;height:24px;flex:none;margin:0">'+esc(t.texte)+'</label></td><td>'+etq(pr[0],pr[1])+'</td><td>'+(t.limite?etq(dateCourte(t.limite)+'/'+t.limite.slice(0,4),tard?'#FF5267':'#9FB4CE'):'')+'</td><td>'+(t.auteur===T.moi?(t.pour===T.moi?'Moi':'Moi → '+esc(t.pour_nom)):esc(t.auteur_nom))+'</td><td>'+suiviTache(t)
+            +(t.pour===T.moi&&t.auteur!==T.moi&&!t.fait?'<input type="text" data-tnote="'+t.id+'" value="'+esc(t.note||'')+'" maxlength="200" placeholder="Point d\'avancement…" aria-label="Point d\'avancement" style="display:block;margin-top:6px;width:230px;height:36px;font-size:15px;padding:0 10px;border-radius:10px">':(t.note&&t.auteur!==t.pour?'<div style="font-size:14.5px;color:var(--discret);margin-top:4px;max-width:240px">'+esc(t.note)+'</div>':''))+'</td><td class="a">'+(t.auteur===T.moi?'<button class="bouton danger" type="button" data-tsuppr="'+t.id+'">Supprimer</button>':'')+'</td></tr>'; }).join('')+'</tbody></table>'
         : vide('Aucune tâche.');
     }
     /* ---- dossiers : raccourcis vers Google Drive (liens enregistrés par la direction) et dossiers de chaque chantier ---- */
@@ -4037,7 +4067,7 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
     });
     function finEdition(cle){ enEdition[cle]=''; var f=document.querySelector('form[data-liste="'+cle+'"]'); f.reset(); $('pt-'+cle).textContent='Ajouter '+DEFS[cle].un; f.querySelector('[data-annuler]').hidden=true; }
     document.addEventListener('click',function(e){
-      var b=e.target.closest('[data-modif],[data-suppr],[data-annuler],[data-tsuppr],[data-compte],[data-avatar],#av-valider,#av-origine,#pf-avatar,#cp-annuler,#pf-comptes,#tp-lu,#mp-maj,#pf-revenir'); if(!b) return;
+      var b=e.target.closest('[data-modif],[data-suppr],[data-annuler],[data-tsuppr],[data-tprendre],[data-compte],[data-avatar],#av-valider,#av-origine,#pf-avatar,#cp-annuler,#pf-comptes,#tp-lu,#mp-maj,#pf-revenir'); if(!b) return;
       if(b.id==='pf-avatar'){ avChoix=''; aller('avatar'); return; }
       if(b.hasAttribute('data-avatar')){ avChoix=b.getAttribute('data-avatar'); $('av-msg').textContent='Aperçu : cliquez sur « Valider mon avatar » pour l\'adopter.'; dessinerAvatars(); return; }
       if(b.id==='av-valider'){ validerAvatar(avChoix); return; }
@@ -4052,12 +4082,14 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
       else if((cle=b.getAttribute('data-suppr'))){ enregistrer(cle,lignes(cle).filter(function(y){ return y.id!==id; })).then(null,function(z){ $('pm-'+cle).textContent='Non supprimé : '+(z.message||'erreur')+'.'; }); if(enEdition[cle]===id) finEdition(cle); }
       else if((cle=b.getAttribute('data-annuler'))) finEdition(cle);
       else if(b.hasAttribute('data-tsuppr')) tache({action:'supprimer',id:Number(b.getAttribute('data-tsuppr'))}).then(null,function(){});
+      else if(b.hasAttribute('data-tprendre')) tache({action:'accepter',id:Number(b.getAttribute('data-tprendre'))}).then(null,function(){});
       else if(b.id==='tp-lu') tache({action:'lu'}).then(null,function(){});
       else if(b.id==='mp-maj'){ M=null; dessinerMails(); chargerMails(); }
       else if(b.id==='pf-revenir'){ ecrire(CLE_VOIR,''); appliquer(); aller('accueil'); }
     });
     document.addEventListener('change',function(e){
       var c=e.target;
+      if(c.hasAttribute&&c.hasAttribute('data-tnote')){ tache({action:'note',id:Number(c.getAttribute('data-tnote')),note:c.value}).then(null,function(){}); return; }
       if(c.hasAttribute&&c.hasAttribute('data-tache')) tache({action:'cocher',id:Number(c.getAttribute('data-tache')),fait:c.checked}).then(null,function(){ c.checked=!c.checked; });
       if(c.id==='pf-voir'){ ecrire(CLE_VOIR,c.value==='direction'?'':c.value); appliquer(); aller('accueil'); }
     });
