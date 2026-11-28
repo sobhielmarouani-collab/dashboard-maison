@@ -56,10 +56,13 @@ function resume(m) {
   };
 }
 
-/* Derniers messages : boîte de réception par défaut, ou recherche à la manière de Gmail. */
+/* Boîte de réception sans la publicité : Gmail range lui-même ces messages dans sa catégorie « Promotions ». */
+const BOITE = "in:inbox -category:promotions";
+
+/* Derniers messages : boîte de réception (hors publicité) par défaut, ou recherche à la manière de Gmail. */
 export async function listerMails(env, coffre, email, { recherche, nombre } = {}) {
   const n = Math.max(1, Math.min(10, Math.round(Number(nombre)) || 5));
-  const q = propre(recherche, 200) || "in:inbox";
+  const q = propre(recherche, 200) || BOITE;
   const liste = await appel(env, coffre, email, `/messages?maxResults=${n}&q=${encodeURIComponent(q)}`);
   const ids = (liste.messages || []).map((m) => m.id).filter((id) => ID.test(id));
   const messages = await Promise.all(ids.map((id) => appel(env, coffre, email, `/messages/${id}?format=metadata&metadataHeaders=From&metadataHeaders=Subject`)));
@@ -68,11 +71,12 @@ export async function listerMails(env, coffre, email, { recherche, nombre } = {}
 
 /* Boîte de réception pour l'écran d'accueil : derniers messages et nombre de non lus. Rien n'est envoyé au modèle. */
 export async function boiteReception(env, coffre, email, nombre) {
-  const [messages, boite] = await Promise.all([
-    listerMails(env, coffre, email, { recherche: "in:inbox", nombre }),
-    appel(env, coffre, email, "/labels/INBOX").catch(() => null),
+  const [messages, nonLus] = await Promise.all([
+    listerMails(env, coffre, email, { recherche: BOITE, nombre }),
+    // non lus comptés sur la même sélection que l'affichage (jusqu'à 100)
+    appel(env, coffre, email, `/messages?maxResults=100&q=${encodeURIComponent(BOITE + " is:unread")}`).catch(() => null),
   ]);
-  return { messages, non_lus: boite && Number.isFinite(Number(boite.messagesUnread)) ? Number(boite.messagesUnread) : null };
+  return { messages, non_lus: nonLus ? (nonLus.messages || []).length : null };
 }
 
 function texteDuCorps(partie) {
