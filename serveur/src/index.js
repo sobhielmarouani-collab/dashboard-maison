@@ -586,7 +586,11 @@ export default {
     if (chemin === "/conso") {
       const c = coffre(env);
       try {
-        if (requete.method === "POST") await reglerSeuil(c, await lireCorps(requete));
+        if (requete.method === "POST") {
+          const corps = await lireCorps(requete);
+          await reglerSeuil(c, corps);
+          if (corps?.programme) await c.noter(session.email, "Traitement programmé réglé", typeof corps.programme.actif === "boolean" ? (corps.programme.actif ? "activé" : "désactivé") : "horaires des briefings");
+        }
         return json(await lireConsommation(c), 200, autorisee);
       } catch (e) {
         console.error("Consommation :", e);

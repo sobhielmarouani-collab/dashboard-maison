@@ -321,50 +321,108 @@ export async function briefingDuJour(env, coffre, compte, { ville, refaire = fal
 /*
  * ---------- traitement programmé (Cron Trigger) : les briefings sont prêts avant l'arrivée, postes éteints ----------
  *
- * L'offre gratuite ne donne que 10 ms de calcul par exécution : chaque exécution ne prépare donc le briefing que
- * d'UNE personne (la première qui n'a pas encore le sien aujourd'hui). Le déclencheur passe toutes les dix minutes
- * en début de matinée, ce qui suffit pour tous les comptes. Chaque passage est noté dans un journal : une ligne
- * restée « en cours » signale une exécution coupée par Cloudflare (limite de calcul dépassée).
+ * Le déclencheur passe toutes les cinq minutes sur une plage large en heure universelle ; l'heure utile est toujours
+ * calculée ici en heure de Paris, été comme hiver. Chaque profil a son horaire (réglable par la direction).
+ * L'offre gratuite ne donne que 10 ms de calcul par exécution : un passage ne prépare donc le briefing que d'UNE
+ * personne, la première dont l'heure est passée et qui n'a pas encore le sien aujourd'hui.
+ *   - doublons : un briefing déjà en base n'est jamais refait ;
+ *   - reprise : une ligne restée « en cours » est marquée « coupé » au passage suivant, et la personne est reprise
+ *     (trois essais au plus par jour, pour qu'un compte en panne ne bloque pas les autres) ;
+ *   - échec : la direction reçoit une notification (cloche) au premier échec du jour pour une personne ;
+ *   - droits : le briefing est rédigé avec le compte de la personne, donc avec ses droits et ses chantiers ;
+ *   - arrêt : le réglage « actif » coupe tout immédiatement, sans redéploiement.
  * Rien n'est envoyé à l'extérieur : le briefing est seulement rédigé et gardé en base.
  */
 const CLE_JOURNAL = "proactif:programme:journal";
-const ESSAIS_MAX = 2; // par personne et par jour : un compte en erreur ne bloque pas les suivants
+const CLE_REGLAGES = "proactif:programme:reglages";
+const ESSAIS_MAX = 3;
+const JOURNAL_MAX = 200;
+const COUPE_APRES = 4 * 60 * 1000; // une exécution ne dure jamais aussi longtemps : au-delà, elle a été coupée
+export const HORAIRES_PAR_DEFAUT = { direction: "06:00", conducteur: "06:15", chef: "06:30", secretaire: "07:30" };
+const HEURE = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 async function lireJson(coffre, cle, defaut) {
   try { return JSON.parse((await coffre.lireReglage(cle)) || "null") ?? defaut; } catch { return defaut; }
+}
+
+export async function reglagesProgramme(coffre) {
+  const r = await lireJson(coffre, CLE_REGLAGES, {});
+  const horaires = { ...HORAIRES_PAR_DEFAUT };
+  for (const p of Object.keys(horaires)) if (HEURE.test(r?.horaires?.[p] || "")) horaires[p] = r.horaires[p];
+  return { actif: r?.actif !== false, horaires };
+}
+
+export async function reglerProgramme(coffre, corps) {
+  const avant = await reglagesProgramme(coffre);
+  const horaires = { ...avant.horaires };
+  for (const p of Object.keys(horaires)) if (HEURE.test(String(corps?.horaires?.[p] || ""))) horaires[p] = corps.horaires[p];
+  const actif = typeof corps?.actif === "boolean" ? corps.actif : avant.actif;
+  await coffre.ecrireReglage(CLE_REGLAGES, JSON.stringify({ actif, horaires }));
+  return { actif, horaires };
 }
 
 export async function journalProgramme(coffre) {
   return lireJson(coffre, CLE_JOURNAL, []);
 }
 
-export async function traitementProgramme(env, coffre) {
-  const jour = aujourdhuiParis();
+const heureParis = (ms) => new Intl.DateTimeFormat("fr-FR", { timeZone: FUSEAU, hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(ms)).replace("h", ":").slice(0, 5);
+
+async function prevenirDirection(env, coffre, texte) {
+  const directions = (await listerComptes(env, coffre)).filter((c) => c.actif && c.profil === "direction");
+  for (const d of directions) await coffre.creerAvis(d.email, texte).catch(() => {});
+}
+
+export async function traitementProgramme(env, coffre, maintenant = Date.now()) {
+  const reglages = await reglagesProgramme(coffre);
+  if (!reglages.actif) return null;
+  const jour = jourDe(maintenant), heure = heureParis(maintenant);
   const cleEssais = `proactif:programme:essais:${jour}`;
   const essais = await lireJson(coffre, cleEssais, {});
-  const comptes = (await listerComptes(env, coffre)).filter((c) => c.actif);
+  let journal = await journalProgramme(coffre), change = false;
+  // reprise : ce qui est resté « en cours » a été coupé (limite de calcul, panne) ; la direction est prévenue une fois
+  for (const l of journal) {
+    if (l.etat === "en_cours" && maintenant - l.quand > COUPE_APRES) {
+      l.etat = "coupe"; change = true;
+      if (!l.prevenu) { l.prevenu = true; await prevenirDirection(env, coffre, `Briefing programmé interrompu pour ${l.pour} (${heureParis(l.quand)}). SIGMA réessaie au passage suivant.`); }
+    }
+  }
+  if (change) await coffre.ecrireReglage(CLE_JOURNAL, JSON.stringify(journal));
+  const comptes = (await listerComptes(env, coffre)).filter((c) => c.actif && (reglages.horaires[c.profil] || "23:59") <= heure);
   for (const l of comptes) {
     if ((essais[l.email] || 0) >= ESSAIS_MAX) continue;
-    if (await coffre.lireBriefing(l.email, jour)) continue;
+    if (await coffre.lireBriefing(l.email, jour)) continue; // déjà prêt (programmé plus tôt, ou préparé à l'ouverture du poste)
     const compte = await compteDe(env, coffre, l.email);
     if (!compte) continue;
     // l'essai et la ligne « en cours » sont écrits AVANT le travail : si l'exécution est coupée, la trace reste
     essais[l.email] = (essais[l.email] || 0) + 1;
     await coffre.ecrireReglage(cleEssais, JSON.stringify(essais));
-    const debut = Date.now();
-    const ligne = { quand: debut, jour, pour: l.email, etat: "en_cours" };
-    const journal = [ligne, ...(await journalProgramme(coffre))].slice(0, 60);
+    const ligne = { quand: maintenant, jour, pour: l.email, profil: compte.profil, prevu: reglages.horaires[compte.profil], essai: essais[l.email], etat: "en_cours" };
+    journal = [ligne, ...journal].slice(0, JOURNAL_MAX);
     await coffre.ecrireReglage(CLE_JOURNAL, JSON.stringify(journal));
+    const debut = Date.now();
     try {
       const b = await briefingDuJour(env, coffre, compte, {});
       Object.assign(ligne, { etat: "ok", ms: Date.now() - debut, par: b.redige_par, manque: b.indisponibles.length });
     } catch (e) {
-      Object.assign(ligne, { etat: "erreur", ms: Date.now() - debut, erreur: propre(e?.message || e, 160) });
+      Object.assign(ligne, { etat: "erreur", ms: Date.now() - debut, erreur: propre(e?.message || e, 160), prevenu: true });
+      if (essais[l.email] === 1) await prevenirDirection(env, coffre, `Briefing programmé en échec pour ${l.email} : ${ligne.erreur}. SIGMA réessaie au passage suivant.`);
     }
     await coffre.ecrireReglage(CLE_JOURNAL, JSON.stringify(journal));
-    return ligne; // une seule personne par exécution
+    return ligne; // une seule personne par passage
   }
-  return null; // tout le monde a son briefing
+  return null; // personne à servir pour l'instant
+}
+
+/* Bilan des sept derniers jours : passages réussis, en erreur, coupés, durées. */
+export function bilanProgramme(journal, maintenant = Date.now()) {
+  const l = journal.filter((x) => maintenant - x.quand < 7 * 24 * 3600 * 1000);
+  const ok = l.filter((x) => x.etat === "ok"), durees = ok.map((x) => x.ms || 0);
+  // retard : écart entre l'heure prévue et l'heure réelle du passage réussi
+  const retards = ok.filter((x) => x.prevu).map((x) => { const [h, m] = x.prevu.split(":").map(Number), [h2, m2] = heureParis(x.quand).split(":").map(Number); return h2 * 60 + m2 - (h * 60 + m); });
+  const moy = (t) => (t.length ? Math.round(t.reduce((a, b) => a + b, 0) / t.length) : null);
+  return { depuis: l.length ? Math.min(...l.map((x) => x.quand)) : null, reussis: ok.length, erreurs: l.filter((x) => x.etat === "erreur").length, coupes: l.filter((x) => x.etat === "coupe").length,
+    duree_moyenne_ms: moy(durees), duree_max_ms: durees.length ? Math.max(...durees) : null, retard_moyen_min: moy(retards), retard_max_min: retards.length ? Math.max(...retards) : null,
+    par_ia: ok.filter((x) => x.par === "ia").length, par_regles: ok.filter((x) => x.par === "regles").length };
 }
 
 /* Pour Sigma : « fais-moi un point », « mon briefing », « qu'est-ce qui m'attend aujourd'hui ». */

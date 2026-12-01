@@ -4100,7 +4100,10 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
       h+='<section class="vue page pf-page" id="v-conso" data-pour="direction"><div class="entete"><h1><svg class="i"><use href="#n-gestion"/></svg>Consommation et coûts SIGMA</h1><span class="h" data-heure></span></div>'
         +'<div class="corps"><div class="carte" style="overflow:auto"><div id="co-alertes"></div><h2 style="margin:0 0 8px">Mois par mois</h2><div id="co-mois"></div><p class="info" id="co-note" style="margin-top:12px"></p></div>'
         +'<div class="carte form" style="overflow:auto"><h2>Ce mois-ci</h2><div id="co-resume"></div><form id="co-form" style="display:grid;gap:10px;margin-top:6px"><label for="co-seuil">Seuil d\'alerte mensuel, en dollars<input id="co-seuil" type="number" min="0" max="10000" step="1" inputmode="decimal" placeholder="Aucun seuil"></label><button class="bouton ok" type="submit">Enregistrer le seuil</button></form>'
-        +'<h2 style="margin-top:18px">Traitement programmé</h2><div id="co-prog"></div><h2 style="margin-top:18px">Non disponible dans SIGMA</h2><div id="co-nd" class="info"></div></div></div></section>';
+        +'<h2 style="margin-top:18px">Briefings programmés</h2><p class="info" style="margin:0 0 8px">Préparés par le serveur avant l\'arrivée, postes éteints. Heure de Paris, été comme hiver.</p>'
+        +'<form id="co-pform" style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><label for="co-h-direction">Direction<input id="co-h-direction" type="time" step="300" required></label><label for="co-h-conducteur">Conducteur<input id="co-h-conducteur" type="time" step="300" required></label><label for="co-h-chef">Chef de chantier<input id="co-h-chef" type="time" step="300" required></label><label for="co-h-secretaire">Secrétaire<input id="co-h-secretaire" type="time" step="300" required></label>'
+        +'<button class="bouton ok" type="submit">Enregistrer les horaires</button><button class="bouton" type="button" id="co-actif">…</button></form>'
+        +'<h2 style="margin-top:18px">Bilan des 7 derniers jours</h2><div id="co-bilan"></div><h2 style="margin-top:18px">Derniers passages</h2><div id="co-prog"></div><h2 style="margin-top:18px">Non disponible dans SIGMA</h2><div id="co-nd" class="info"></div></div></div></section>';
       h+='<section class="vue page pf-page av-page" id="v-avatar" data-pour="direction conducteur secretaire"><div class="entete"><h1><svg class="i"><use href="#n-sigma"/></svg>Choisissez votre avatar SIGMA</h1><span class="h" data-heure></span></div>'
         +'<div class="corps"><div class="carte"><div class="av-cartes" id="av-cartes"></div></div>'
         +'<div class="carte form av-apercu"><h2>Aperçu</h2><div class="av-grand" id="av-grand"></div><b id="av-nom"></b>'
@@ -4284,8 +4287,13 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
         +l('Prévision fin de mois',CO.prevision!=null?dol(CO.prevision)+' <small style="color:var(--discret)">estimé</small>':'Disponible après quelques jours')+l('Serveur Cloudflare','Offre gratuite : '+dol(t.cloudflare_gratuit))
         +l('Stockage de la base',(st.octets/1048576).toLocaleString('fr-FR',{maximumFractionDigits:1})+' Mo · '+pct+' % du plafond gratuit')+l('Coût réel facturé','Non disponible');
       if(document.activeElement!==$('co-seuil')) $('co-seuil').value=CO.seuil||'';
+      var rp=CO.reglages_programme||{horaires:{}}, bl=CO.bilan||{};
+      ['direction','conducteur','chef','secretaire'].forEach(function(k){ var c=$('co-h-'+k); if(document.activeElement!==c) c.value=rp.horaires[k]||''; });
+      $('co-actif').textContent = rp.actif===false ? 'Arrêté · remettre en marche' : 'En marche · arrêter'; $('co-actif').setAttribute('data-actif',rp.actif===false?'0':'1');
+      function sec(v){ return v==null?'–':(v/1000).toLocaleString('fr-FR',{maximumFractionDigits:1})+' s'; }
+      $('co-bilan').innerHTML = (bl.reussis||bl.erreurs||bl.coupes) ? l('Réussis',nb(bl.reussis)+' <small style="color:var(--discret)">dont '+nb(bl.par_ia)+' rédigés par l\'IA</small>')+l('En erreur',nb(bl.erreurs))+l('Interrompus',nb(bl.coupes))+l('Durée moyenne · la plus longue',sec(bl.duree_moyenne_ms)+' · '+sec(bl.duree_max_ms))+l('Retard sur l\'horaire, moyen · le plus long',(bl.retard_moyen_min==null?'–':bl.retard_moyen_min+' min')+' · '+(bl.retard_max_min==null?'–':bl.retard_max_min+' min')) : vide('Aucun passage pour l\'instant.');
       var p=CO.programme||[];
-      $('co-prog').innerHTML = p.length ? p.slice(0,8).map(function(x){ var d=new Date(x.quand), e=x.etat==='ok'?['Fait','#00E5A0']:x.etat==='erreur'?['Erreur','#FF5267']:(Date.now()-x.quand>300000?['Coupé','#FF5267']:['En cours','#00BFFF']);
+      $('co-prog').innerHTML = p.length ? p.slice(0,8).map(function(x){ var d=new Date(x.quand), e=x.etat==='ok'?['Fait','#00E5A0']:x.etat==='erreur'?['Erreur','#FF5267']:x.etat==='coupe'?['Interrompu','#FF5267']:['En cours','#00BFFF'];
         return '<div style="display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--trait);font-size:16.5px"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+p2(d.getDate())+'/'+p2(d.getMonth()+1)+' '+p2(d.getHours())+':'+p2(d.getMinutes())+' · '+esc(x.pour)+(x.ms!=null?' · '+(x.ms/1000).toLocaleString('fr-FR',{maximumFractionDigits:1})+' s':'')+'</span>'+etq(e[0],e[1])+'</div>'; }).join('') : vide('Aucun passage pour l\'instant. Le premier a lieu demain matin.');
       $('co-nd').innerHTML=(CO.non_disponible||[]).map(function(x){ return '<p style="margin:0 0 6px">'+esc(x)+'</p>'; }).join('');
     }
@@ -4491,18 +4499,20 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
       if(f.id==='cp-form'){ e.preventDefault(); $('cp-msg').textContent='Enregistrement…';
         appelServeur('/comptes',{corps:{email:$('cp-email').value.trim(),nom:$('cp-nom').value.trim(),profil:$('cp-profil').value,actif:$('cp-actif').checked,chantiers:[].map.call($('cp-chantiers-l').querySelectorAll('input:checked'),function(i){ return i.value; })}}).then(function(j){ C=j; dessinerComptes(); finCompte(); $('cp-msg').textContent='Compte enregistré.'; chargerComptes(); },function(z){ $('cp-msg').textContent='Non enregistré : '+(z.message||'erreur')+'.'; }); }
       if(f.id==='co-form'){ e.preventDefault(); chargerConso({seuil:$('co-seuil').value}); }
+      if(f.id==='co-pform'){ e.preventDefault(); var hh={}; ['direction','conducteur','chef','secretaire'].forEach(function(k){ hh[k]=$('co-h-'+k).value; }); chargerConso({programme:{horaires:hh}}); }
       if(f.id==='tp-form'){ e.preventDefault(); var t=$('tp-texte').value.trim(); if(!t) return;
         tache({action:'creer',texte:t,pour:$('tp-pour-l').hidden?'':$('tp-pour').value,priorite:$('tp-prio').value,limite:$('tp-limite').value}).then(function(){ f.reset(); $('tp-msg').textContent='Tâche ajoutée.'; },function(z){ $('tp-msg').textContent='Non enregistrée : '+(z.message||'erreur')+'.'; }); }
     });
     function finEdition(cle){ enEdition[cle]=''; var f=document.querySelector('form[data-liste="'+cle+'"]'); f.reset(); $('pt-'+cle).textContent='Ajouter '+DEFS[cle].un; f.querySelector('[data-annuler]').hidden=true; }
     document.addEventListener('click',function(e){
-      var b=e.target.closest('[data-modif],[data-suppr],[data-annuler],[data-tsuppr],[data-tprendre],[data-compte],[data-avatar],#av-valider,#av-origine,#pf-avatar,#cp-annuler,#pf-comptes,#pf-conso,#tp-lu,#mp-maj,#pf-revenir'); if(!b) return;
+      var b=e.target.closest('[data-modif],[data-suppr],[data-annuler],[data-tsuppr],[data-tprendre],[data-compte],[data-avatar],#av-valider,#av-origine,#pf-avatar,#cp-annuler,#pf-comptes,#pf-conso,#co-actif,#tp-lu,#mp-maj,#pf-revenir'); if(!b) return;
       if(b.id==='pf-avatar'){ avChoix=''; aller('avatar'); return; }
       if(b.hasAttribute('data-avatar')){ avChoix=b.getAttribute('data-avatar'); $('av-msg').textContent='Aperçu : cliquez sur « Valider mon avatar » pour l\'adopter.'; dessinerAvatars(); return; }
       if(b.id==='av-valider'){ validerAvatar(avChoix); return; }
       if(b.id==='av-origine'){ validerAvatar('origine'); return; }
       if(b.id==='pf-comptes'){ aller('comptes'); return; }
       if(b.id==='pf-conso'){ aller('conso'); return; }
+      if(b.id==='co-actif'){ chargerConso({programme:{actif:b.getAttribute('data-actif')==='0'}}); return; }
       if(b.id==='cp-annuler'){ finCompte(); return; }
       if(b.hasAttribute('data-compte')){ var k=((C&&C.comptes)||[]).filter(function(y){ return y.email===b.getAttribute('data-compte'); })[0]; if(!k) return;
         $('cp-email').value=k.email; $('cp-email').readOnly=true; $('cp-nom').value=k.nom||''; $('cp-profil').value=k.profil; $('cp-actif').checked=!!k.actif; $('cp-titre').textContent='Modifier le compte'; $('cp-annuler').hidden=false; casesChantiers(k.chantiers||[]); return; }

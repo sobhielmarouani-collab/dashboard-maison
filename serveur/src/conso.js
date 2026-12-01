@@ -8,7 +8,7 @@
  * SIGMA n'y a pas accès et ne les invente pas.
  */
 import { aujourdhuiParis } from "./agenda.js";
-import { journalProgramme } from "./proactif.js";
+import { journalProgramme, reglagesProgramme, reglerProgramme, bilanProgramme } from "./proactif.js";
 
 /* Tarifs publics relevés le 1er décembre 2026, en dollars hors taxes. À mettre à jour s'ils changent. */
 export const TARIFS = {
@@ -63,18 +63,21 @@ export async function lireConsommation(coffre) {
   else if (seuil && prevision && prevision >= seuil) alertes.push(`Au rythme actuel, le mois finirait vers ${prevision} $, au-dessus du seuil de ${seuil} $.`);
   if (octets >= 0.7 * PLAFOND_BASE_GRATUIT) alertes.push(`La base occupe ${Math.round((octets / PLAFOND_BASE_GRATUIT) * 100)} % du plafond de l'offre gratuite.`);
   const programme = await journalProgramme(coffre);
-  const coupes = programme.filter((p) => p.etat === "en_cours" && Date.now() - p.quand > 5 * 60 * 1000).length;
+  const bilan = bilanProgramme(programme);
+  const coupes = bilan.coupes;
   if (coupes) alertes.push(`${coupes} passage${coupes > 1 ? "s" : ""} du traitement programmé n'${coupes > 1 ? "ont" : "a"} pas abouti (limite de l'offre gratuite probablement atteinte).`);
   return {
     jour, mois, libelles: USAGES, tarifs: TARIFS, seuil, prevision, alertes,
     stockage: { octets, plafond_gratuit: PLAFOND_BASE_GRATUIT },
-    programme: programme.slice(0, 30),
+    programme: programme.slice(0, 30), bilan, reglages_programme: await reglagesProgramme(coffre),
     non_disponible: ["Coûts réellement facturés (à lire sur les factures Anthropic, Google Cloud et Cloudflare)", "Nombre de requêtes et temps de calcul Cloudflare (à lire dans le tableau de bord Cloudflare)"],
   };
 }
 
 /* Seuil mensuel d'alerte, en dollars. Vide ou 0 : pas de seuil. */
 export async function reglerSeuil(coffre, corps) {
+  if (corps?.programme && typeof corps.programme === "object") await reglerProgramme(coffre, corps.programme);
+  if (corps?.seuil === undefined) return;
   const v = Number(String(corps?.seuil ?? "").replace(",", "."));
   await coffre.ecrireReglage(CLE_SEUIL, Number.isFinite(v) && v > 0 ? String(Math.min(10000, arrondi(v))) : "");
 }
