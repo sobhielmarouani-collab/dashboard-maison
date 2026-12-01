@@ -189,7 +189,8 @@ async function trouverPersonne(env, coffre, compte, designation) {
   const { comptes, noms } = await annuaire(env, coffre);
   const autres = comptes.filter((c) => c.email !== compte.email);
   let trouves = [];
-  if (/conduct|chantier|travaux/.test(d)) trouves = autres.filter((c) => c.profil === "conducteur");
+  if (/\bchef/.test(d)) trouves = autres.filter((c) => c.profil === "chef");
+  else if (/conduct|chantier|travaux/.test(d)) trouves = autres.filter((c) => c.profil === "conducteur");
   else if (/secretai|assistant|administrati/.test(d)) trouves = autres.filter((c) => c.profil === "secretaire");
   else if (/direct|gerant|patron/.test(d)) trouves = autres.filter((c) => c.profil === "direction");
   if (!trouves.length) trouves = autres.filter((c) => { const n = simple(noms[c.email]), l = simple(c.email.split("@")[0]); return (n && (n === d || d.split(" ").includes(n))) || l === d; });

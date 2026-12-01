@@ -186,7 +186,7 @@ async function connexion(requete, env, origine) {
   const jeton = nouveauJeton();
   const expire = Date.now() + entier(env.JOURS_SESSION, JOURS_SESSION_PAR_DEFAUT) * 24 * 60 * 60 * 1000;
   await coffre(env).creerSession(await empreinte(jeton), email, expire);
-  return json({ session: jeton, email, expire, profil: compte.profil, nom: compte.nom, droits: compte.droits }, 200, origine);
+  return json({ session: jeton, email, expire, profil: compte.profil, nom: compte.nom, droits: compte.droits, chantiers: compte.chantiers }, 200, origine);
 }
 
 async function assistant(requete, env, origine, session) {
@@ -415,7 +415,7 @@ async function comptes(chemin, requete, env, origine, session) {
   const avant = await c.lireCompte(v.email);
   await c.ecrireCompte(v.email, v.nom, v.profil, v.actif, JSON.stringify(v.exceptions));
   const quoi = !avant ? "Compte créé" : avant.actif && !v.actif ? "Compte désactivé" : !avant.actif && v.actif ? "Compte réactivé" : "Compte modifié";
-  const exceptions = Object.entries(v.exceptions).map(([k, b]) => `${b ? "+" : "−"}${k}`).join(" ");
+  const exceptions = (Object.entries(v.exceptions).filter(([k]) => k !== "_chantiers").map(([k, b]) => `${b ? "+" : "−"}${k}`).join(" ") + (v.exceptions._chantiers ? ` ${v.exceptions._chantiers.length} chantier(s) affecté(s)` : "")).trim();
   await c.noter(session.email, quoi, `${v.email} · ${PROFILS[v.profil]}${exceptions ? ` · ${exceptions}` : ""}`);
   return json({ ok: true, comptes: await listerComptes(env, c) }, 200, origine);
 }
@@ -485,7 +485,7 @@ export default {
     if (!session) return json({ erreur: "Connexion requise." }, 401, autorisee);
 
     const { compte } = session;
-    if (chemin === "/session") return json({ email: session.email, profil: compte.profil, nom: compte.nom, droits: compte.droits, preferences: await coffre(env).lirePreferences(session.email) }, 200, autorisee);
+    if (chemin === "/session") return json({ email: session.email, profil: compte.profil, nom: compte.nom, droits: compte.droits, chantiers: compte.chantiers, preferences: await coffre(env).lirePreferences(session.email) }, 200, autorisee);
     if (chemin === "/preferences") {
       const c = coffre(env);
       if (requete.method === "POST") {

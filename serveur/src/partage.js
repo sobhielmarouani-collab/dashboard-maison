@@ -60,10 +60,40 @@ function nettoyerLigne(champs, brut, rang) {
   return ligne;
 }
 
+async function lireListe(coffre, cle) {
+  const l = await coffre.lirePartage(cle);
+  let lignes = [];
+  try {
+    lignes = l ? JSON.parse(l.valeur) : [];
+  } catch {}
+  return { lignes: Array.isArray(lignes) ? lignes : [], modifie: l?.modifie || null };
+}
+
+const simple = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+
+/*
+ * Portée d'un chef de chantier : identifiants et noms des chantiers qui lui sont affectés.
+ * Renvoie null pour les autres profils (pas de restriction par chantier).
+ */
+export async function porteeChantiers(coffre, compte) {
+  if (!Array.isArray(compte?.chantiers)) return null;
+  const tous = (await lireListe(coffre, "chantiers")).lignes;
+  const miens = tous.filter((c) => compte.chantiers.includes(c.id));
+  return { ids: new Set(miens.map((c) => c.id)), noms: new Set(miens.map((c) => simple(c.nom)).filter(Boolean)) };
+}
+
+/* Ne garde que les lignes des chantiers affectés. Les autres listes de l'entreprise ne sont pas montrées. */
+function limiter(cle, lignes, portee) {
+  if (cle === "chantiers") return lignes.filter((c) => portee.ids.has(c.id));
+  if (LISTES[cle].champs.chantier) return lignes.filter((x) => portee.noms.has(simple(x.chantier)));
+  return [];
+}
+
 /* Listes demandées, limitées à celles que la personne a le droit de lire. */
 export async function lirePartage(coffre, compte, cles) {
   const listes = {};
   const refuses = [];
+  const portee = await porteeChantiers(coffre, compte);
   for (const cle of cles) {
     const def = LISTES[cle];
     if (!def) continue;
@@ -78,6 +108,7 @@ export async function lirePartage(coffre, compte, cles) {
     } catch {}
     lignes = Array.isArray(lignes) ? lignes : [];
     if (def.visible) lignes = lignes.filter((x) => def.visible(compte, x));
+    if (portee) lignes = limiter(cle, lignes, portee);
     listes[cle] = { lignes, modifie: l?.modifie || null };
   }
   return { listes, refuses };
@@ -89,6 +120,8 @@ export async function ecrirePartage(coffre, compte, corps) {
   const def = LISTES[cle];
   if (!def) throw new PartageRefuse("Liste inconnue.", 404);
   if (!compte.droits[def.ecriture || def.droit]) throw new PartageRefuse("Accès non autorisé pour ce profil.", 403);
+  // ces listes sont enregistrées en entier : un compte limité à certains chantiers ne peut pas les remplacer
+  if (Array.isArray(compte.chantiers)) throw new PartageRefuse("Cette liste se modifie depuis le poste du conducteur de travaux ou de la direction.", 403);
   if (!Array.isArray(corps.lignes) || corps.lignes.length > LIGNES_MAX) throw new PartageRefuse("Liste invalide ou trop longue.");
   const lignes = corps.lignes.map((l, i) => nettoyerLigne(def.champs, l, i + 1));
   await coffre.ecrirePartage(cle, JSON.stringify(lignes), compte.email);
@@ -115,12 +148,13 @@ async function idsChantiers(coffre) {
 
 export async function lirePhotos(coffre, compte, ids) {
   if (!compte.droits[LISTES.chantiers.droit]) throw new PartageRefuse("Accès non autorisé pour ce profil.", 403);
-  const propres = ids.filter((i) => ID_LIGNE.test(i)).slice(0, 12);
+  const portee = await porteeChantiers(coffre, compte);
+  const propres = ids.filter((i) => ID_LIGNE.test(i) && (!portee || portee.ids.has(i))).slice(0, 12);
   return { photos: propres.length ? await coffre.lirePhotos(propres) : {} };
 }
 
 export async function ecrirePhoto(coffre, compte, corps) {
-  if (!compte.droits[LISTES.chantiers.droit]) throw new PartageRefuse("Accès non autorisé pour ce profil.", 403);
+  if (!compte.droits[LISTES.chantiers.droit] || Array.isArray(compte.chantiers)) throw new PartageRefuse("Accès non autorisé pour ce profil.", 403);
   const id = String(corps?.id || "");
   if (!ID_LIGNE.test(id) || !(await idsChantiers(coffre)).includes(id)) throw new PartageRefuse("Chantier inconnu.", 404);
   const image = String(corps?.image || "");

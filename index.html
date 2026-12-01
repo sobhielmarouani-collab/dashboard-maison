@@ -663,7 +663,7 @@ h2 svg{color:var(--neon)}
 /* thème appliqué avant l'affichage, pour éviter un éclair de la mauvaise couleur */
 (function(){ var R=document.documentElement, p='direction'; try{ if(localStorage.getItem('dashboard-theme')==='clair') R.setAttribute('data-theme','clair');
   var o=JSON.parse(localStorage.getItem('dashboard-profil')||'null'), v=localStorage.getItem('dashboard-voir-comme');
-  if(o&&(o.profil==='conducteur'||o.profil==='secretaire')) p=o.profil; else if(v==='conducteur'||v==='secretaire') p=v; }catch(e){} R.setAttribute('data-profil',p); })();
+  if(o&&(o.profil==='conducteur'||o.profil==='secretaire')) p=o.profil; else if(o&&o.profil==='chef'){ p='conducteur'; R.setAttribute('data-lecture',''); } else if(v==='conducteur'||v==='secretaire') p=v; }catch(e){} R.setAttribute('data-profil',p); })();
 </script>
 <style>
 /* ============ STYLE « VERRE LIQUIDE » ============
@@ -786,6 +786,8 @@ html[data-theme="clair"] input::-webkit-calendar-picker-indicator{filter:none;op
 html[data-profil="direction"] [data-pour]:not([data-pour~="direction"]),
 html[data-profil="conducteur"] [data-pour]:not([data-pour~="conducteur"]),
 html[data-profil="secretaire"] [data-pour]:not([data-pour~="secretaire"]){display:none!important}
+/* chef de chantier (écran provisoire) : consultation seule, le serveur refuse de toute façon les modifications */
+html[data-lecture] form[data-liste],html[data-lecture] [data-modif],html[data-lecture] [data-suppr]{display:none!important}
 .bas{grid-template-rows:none;grid-auto-rows:minmax(0,1fr)}
 /* le bandeau Actualités BTP ne figure plus sur l'accueil (la page Actualités reste dans le menu) : même grille pour tous les profils */
 #v-accueil{grid-template-rows:64px 1fr 250px}
@@ -3697,7 +3699,7 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
      Les données elles-mêmes sont filtrées par le serveur selon les droits du compte. */
   (function(){
     var CLE_PROFIL='dashboard-profil', CLE_VOIR='dashboard-voir-comme';
-    var NOMS={direction:'Direction',conducteur:'Conducteur de travaux',secretaire:'Secrétaire de direction'};
+    var NOMS={direction:'Direction',conducteur:'Conducteur de travaux',secretaire:'Secrétaire de direction',chef:'Chef de chantier'};
     var NAVS={
       secretaire:[['accueil','Accueil','accueil'],['taches','Tâches','tachesp'],['mails','Mails','mails'],['agenda','Agenda','agenda'],['dossiers','Dossiers','dossiers'],['minuteur','Minuteur','minuteur'],['sigma','SIGMA',''],['reglages','Réglages','reglages']],
       conducteur:[['accueil','Accueil','accueil'],['chantiers','Chantiers','lchantiers'],['personnel','Personnel','laffectations'],['planning','Planning','lplanning'],['livraisons','Livraisons','llivraisons'],['dossiers','Dossiers','dossiers'],['agenda','Agenda','agenda'],['taches','Tâches','tachesp'],['mails','Mails','mails'],['minuteur','Minuteur','minuteur'],['sigma','SIGMA',''],['reglages','Réglages','reglages']]
@@ -3718,7 +3720,7 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
     };
     var reel=(function(){ try{ var o=JSON.parse(lire(CLE_PROFIL)||'null'); if(o&&NOMS[o.profil]) return o; }catch(e){} return {profil:'direction',nom:''}; })();
     var L={}, T={taches:[],avis:[],personnes:[],moi:''}, etatDonnees='', dernier=0, verifie=0, enEdition={};
-    function vu(){ var v=lire(CLE_VOIR); return reel.profil==='direction' ? (NAVS[v]?v:'direction') : reel.profil; }
+    function vu(){ var v=lire(CLE_VOIR); return reel.profil==='direction' ? (NAVS[v]?v:'direction') : reel.profil==='chef' ? 'conducteur' : reel.profil; }
     function auj(){ return jourISO(new Date()); }
     function dateCourte(iso){ return iso&&iso.length===10 ? iso.slice(8,10)+'/'+iso.slice(5,7) : ''; }
     function lignes(cle){ return (L[cle]&&L[cle].lignes)||[]; }
@@ -3737,9 +3739,9 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
     window.redessinerMenu=dessinerNav;
     function appliquer(){
       var p=vu();
-      document.documentElement.setAttribute('data-profil',p);
+      document.documentElement.setAttribute('data-profil',p); document.documentElement.toggleAttribute('data-lecture',reel.profil==='chef');
       dessinerNav();
-      var s=document.querySelector('#ia .cc-nom>span>span'); if(s) s.textContent = p==='direction' ? 'Assistant IA' : 'Assistant IA – '+NOMS[p];
+      var s=document.querySelector('#ia .cc-nom>span>span'); if(s) s.textContent = p==='direction' ? 'Assistant IA' : 'Assistant IA – '+NOMS[reel.profil==='chef'?'chef':p];
       var b=$('pf-apercu'); b.hidden = !(reel.profil==='direction'&&p!=='direction'); $('pf-apercu-nom').textContent=NOMS[p];
       $('pf-voir-bloc').style.display = reel.profil==='direction' ? 'flex' : 'none'; $('pf-comptes').hidden = reel.profil!=='direction'; $('pf-voir').value=p;
       $('pf-profil-nom').textContent=NOMS[reel.profil];
@@ -3951,7 +3953,8 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
         +'<div class="corps"><div class="carte"><div id="cp-liste"></div><h2 style="margin:22px 0 8px">Historique</h2><div id="cp-journal"></div></div>'
         +'<form class="carte form" id="cp-form"><h2 id="cp-titre">Ajouter un compte</h2><label for="cp-email">Adresse Google de la personne<input id="cp-email" type="email" autocomplete="off" spellcheck="false" maxlength="250" required></label>'
         +'<label for="cp-nom">Prénom<input id="cp-nom" type="text" autocomplete="off" maxlength="60"></label>'
-        +'<label for="cp-profil">Profil<select id="cp-profil"><option value="conducteur">Conducteur de travaux</option><option value="secretaire">Secrétaire de direction</option><option value="direction">Direction (voit tout)</option></select></label>'
+        +'<label for="cp-profil">Profil<select id="cp-profil"><option value="conducteur">Conducteur de travaux</option><option value="chef">Chef de chantier</option><option value="secretaire">Secrétaire de direction</option><option value="direction">Direction (voit tout)</option></select></label>'
+        +'<fieldset id="cp-chantiers" hidden style="border:1px solid var(--trait);border-radius:12px;padding:10px 14px;min-width:0"><legend style="padding:0 6px;font-size:18px;color:var(--discret)">Chantiers visibles par ce chef</legend><div id="cp-chantiers-l" style="display:grid;gap:8px;max-height:210px;overflow:auto"></div></fieldset>'
         +'<label style="display:flex;grid-auto-flow:column;align-items:center;gap:12px;color:var(--texte)"><input id="cp-actif" type="checkbox" checked style="width:26px;height:26px;flex:none"> Compte actif</label>'
         +'<button class="bouton ok" type="submit">Enregistrer</button><button class="bouton" type="button" id="cp-annuler" hidden>Annuler la modification</button>'
         +'<p class="info" id="cp-msg">La personne se connecte avec cette adresse Google. Un compte désactivé est déconnecté aussitôt. Les droits sont appliqués par le serveur.</p></form></div></section>';
@@ -4128,9 +4131,12 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
     function dessinerComptes(){
       var l=(C&&C.comptes)||[];
       $('cp-liste').innerHTML='<table class="pf-tab"><thead><tr><th>Adresse</th><th>Prénom</th><th>Profil</th><th>État</th><th></th></tr></thead><tbody>'+l.map(function(c){
-        return '<tr><td>'+esc(c.email)+'</td><td>'+esc(c.nom||'')+'</td><td>'+esc(NOMS[c.profil]||c.profil)+'</td><td>'+(c.proprietaire?etq('Propriétaire','#00BFFF'):c.actif?etq('Actif','#00E5A0'):etq('Désactivé','#FF5267'))+'</td><td class="a">'+(c.proprietaire?'':'<button class="bouton" type="button" data-compte="'+esc(c.email)+'">Modifier</button>')+'</td></tr>'; }).join('')+'</tbody></table>';
+        return '<tr><td>'+esc(c.email)+'</td><td>'+esc(c.nom||'')+'</td><td>'+esc(NOMS[c.profil]||c.profil)+(c.profil==='chef'?' <small style="color:var(--discret)">· '+((c.chantiers||[]).length)+' chantier'+((c.chantiers||[]).length>1?'s':'')+'</small>':'')+'</td><td>'+(c.proprietaire?etq('Propriétaire','#00BFFF'):c.actif?etq('Actif','#00E5A0'):etq('Désactivé','#FF5267'))+'</td><td class="a">'+(c.proprietaire?'':'<button class="bouton" type="button" data-compte="'+esc(c.email)+'">Modifier</button>')+'</td></tr>'; }).join('')+'</tbody></table>';
     }
-    function finCompte(){ $('cp-form').reset(); $('cp-email').readOnly=false; $('cp-titre').textContent='Ajouter un compte'; $('cp-annuler').hidden=true; }
+    function casesChantiers(coches){ var l=lignes('chantiers'), chef=$('cp-profil').value==='chef'; $('cp-chantiers').hidden=!chef; if(!chef) return;
+      if(coches==null) coches=[].map.call($('cp-chantiers-l').querySelectorAll('input:checked'),function(i){ return i.value; });
+      $('cp-chantiers-l').innerHTML = l.length ? l.map(function(c){ return '<label style="display:flex;grid-auto-flow:column;align-items:center;gap:12px;color:var(--texte)"><input type="checkbox" value="'+esc(c.id)+'"'+(coches.indexOf(c.id)>=0?' checked':'')+' style="width:26px;height:26px;flex:none"> '+esc(c.nom)+'</label>'; }).join('') : '<p class="cc-nd">Aucun chantier enregistré.</p>'; }
+    function finCompte(){ $('cp-form').reset(); $('cp-email').readOnly=false; $('cp-titre').textContent='Ajouter un compte'; $('cp-annuler').hidden=true; casesChantiers([]); }
     var M=null;
     function chargerMails(){ appelServeur('/mails',{methode:'GET'}).then(function(j){ M=j; dessinerMails(); },function(x){ M={erreur:x.message}; dessinerMails(); }); }
     window.redessinerMails=function(){ dessinerMails(); };
@@ -4156,7 +4162,7 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
         enregistrer(cle,l).then(function(){ finEdition(cle); $('pm-'+cle).textContent='Enregistré.'; },function(z){ $('pm-'+cle).textContent='Non enregistré : '+(z.message||'erreur')+'.'; });
       }
       if(f.id==='cp-form'){ e.preventDefault(); $('cp-msg').textContent='Enregistrement…';
-        appelServeur('/comptes',{corps:{email:$('cp-email').value.trim(),nom:$('cp-nom').value.trim(),profil:$('cp-profil').value,actif:$('cp-actif').checked}}).then(function(j){ C=j; dessinerComptes(); finCompte(); $('cp-msg').textContent='Compte enregistré.'; chargerComptes(); },function(z){ $('cp-msg').textContent='Non enregistré : '+(z.message||'erreur')+'.'; }); }
+        appelServeur('/comptes',{corps:{email:$('cp-email').value.trim(),nom:$('cp-nom').value.trim(),profil:$('cp-profil').value,actif:$('cp-actif').checked,chantiers:[].map.call($('cp-chantiers-l').querySelectorAll('input:checked'),function(i){ return i.value; })}}).then(function(j){ C=j; dessinerComptes(); finCompte(); $('cp-msg').textContent='Compte enregistré.'; chargerComptes(); },function(z){ $('cp-msg').textContent='Non enregistré : '+(z.message||'erreur')+'.'; }); }
       if(f.id==='tp-form'){ e.preventDefault(); var t=$('tp-texte').value.trim(); if(!t) return;
         tache({action:'creer',texte:t,pour:$('tp-pour-l').hidden?'':$('tp-pour').value,priorite:$('tp-prio').value,limite:$('tp-limite').value}).then(function(){ f.reset(); $('tp-msg').textContent='Tâche ajoutée.'; },function(z){ $('tp-msg').textContent='Non enregistrée : '+(z.message||'erreur')+'.'; }); }
     });
@@ -4170,7 +4176,7 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
       if(b.id==='pf-comptes'){ aller('comptes'); return; }
       if(b.id==='cp-annuler'){ finCompte(); return; }
       if(b.hasAttribute('data-compte')){ var k=((C&&C.comptes)||[]).filter(function(y){ return y.email===b.getAttribute('data-compte'); })[0]; if(!k) return;
-        $('cp-email').value=k.email; $('cp-email').readOnly=true; $('cp-nom').value=k.nom||''; $('cp-profil').value=k.profil; $('cp-actif').checked=!!k.actif; $('cp-titre').textContent='Modifier le compte'; $('cp-annuler').hidden=false; return; }
+        $('cp-email').value=k.email; $('cp-email').readOnly=true; $('cp-nom').value=k.nom||''; $('cp-profil').value=k.profil; $('cp-actif').checked=!!k.actif; $('cp-titre').textContent='Modifier le compte'; $('cp-annuler').hidden=false; casesChantiers(k.chantiers||[]); return; }
       var cle, id=b.getAttribute('data-id');
       if((cle=b.getAttribute('data-modif'))){ var x=lignes(cle).filter(function(y){ return y.id===id; })[0]; if(!x) return; enEdition[cle]=id;
         DEFS[cle].champs.forEach(function(c){ $('pc-'+cle+'-'+c[0]).value=x[c[0]]==null?'':x[c[0]]; }); $('pt-'+cle).textContent='Modifier'; document.querySelector('form[data-liste="'+cle+'"] [data-annuler]').hidden=false; }
@@ -4186,6 +4192,7 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
       var c=e.target;
       if(c.hasAttribute&&c.hasAttribute('data-tnote')){ tache({action:'note',id:Number(c.getAttribute('data-tnote')),note:c.value}).then(null,function(){}); return; }
       if(c.hasAttribute&&c.hasAttribute('data-tache')) tache({action:'cocher',id:Number(c.getAttribute('data-tache')),fait:c.checked}).then(null,function(){ c.checked=!c.checked; });
+      if(c.id==='cp-profil'){ casesChantiers(null); }
       if(c.id==='pf-voir'){ ecrire(CLE_VOIR,c.value==='direction'?'':c.value); appliquer(); aller('accueil'); }
     });
 
