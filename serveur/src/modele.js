@@ -81,7 +81,7 @@ const OUTIL_TACHE = {
   description: [
     "Prépare une tâche dans les tâches partagées de l'entreprise. Pour une autre personne, rien n'est enregistré tout de suite : l'outil met la tâche en attente, tu la répètes et tu demandes confirmation ; elle n'apparaît sur l'écran de la personne qu'après confirmer_tache. Pour « moi », elle est enregistrée aussitôt.",
     "À utiliser dès qu'on demande de confier, donner ou transmettre quelque chose à faire à une personne (« demande au conducteur de travaux de vérifier la livraison vendredi », « dis à Maxence de commander les aciers »). Ne prépare jamais un mail ou un brouillon pour cela.",
-    "destinataire : « moi », un rôle (« conducteur », « secrétaire », « direction ») ou un prénom. Seule la direction peut donner une tâche à quelqu'un d'autre ; sinon l'outil le refuse.",
+    "destinataire : « moi », un rôle (« conducteur », « chef de chantier », « secrétaire », « direction ») ou un prénom. La direction peut donner une tâche à tout le monde, le conducteur de travaux à un chef de chantier seulement ; sinon l'outil le refuse.",
     "texte : la tâche, courte, à l'infinitif (« Vérifier la livraison du plancher »). limite : date limite AAAA-MM-JJ si un jour est donné, calculée à partir de la date du jour. priorite : haute ou urgente seulement si on le dit.",
   ].join("\n"),
   input_schema: {

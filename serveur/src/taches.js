@@ -2,7 +2,8 @@
  * Tâches partagées entre les postes.
  * Règles, appliquées ici côté serveur :
  *   - chacun voit les tâches qu'il a reçues et celles qu'il a données ; la direction voit tout ;
- *   - chacun peut se créer une tâche ; seule la direction peut en donner une à quelqu'un d'autre ;
+ *   - chacun peut se créer une tâche ; la direction peut en donner une à n'importe qui, le conducteur de travaux
+ *     à un chef de chantier seulement ; personne d'autre ne peut en donner ;
  *   - le destinataire confirme la prise en charge, peut donner un point d'avancement, puis coche la tâche ;
  *     à chaque étape, celui qui l'a donnée reçoit un avis (cloche, et Sigma le lui annonce) ;
  *   - une tâche est cochée par son destinataire (ou la direction) ;
@@ -62,9 +63,16 @@ export async function lireTaches(env, coffre, compte) {
     avis: await coffre.lireAvis(compte.email),
     avis_recents: (await coffre.lireAvisRecents(compte.email)).map((a) => ({ id: a.id, quand: a.quand, texte: a.texte, lu: !!a.lu })),
     // la liste des personnes ne sert qu'à attribuer : elle n'est donnée qu'à la direction
-    personnes: direction ? comptes.map((c) => ({ email: c.email, nom: noms[c.email], profil: c.profil, profil_nom: PROFILS[c.profil] })) : [],
+    // (le conducteur de travaux ne reçoit que les chefs de chantier, seuls comptes auxquels il peut donner une tâche)
+    personnes: comptes.filter((c) => direction || (compte.profil === "conducteur" && c.profil === "chef")).map((c) => ({ email: c.email, nom: noms[c.email], profil: c.profil, profil_nom: PROFILS[c.profil] })),
     moi: compte.email,
   };
+}
+
+/* Qui peut donner une tâche à qui : la direction à tous, le conducteur de travaux aux chefs de chantier. */
+const REFUS_DONNER = "Seule la direction peut donner une tâche à une autre personne (et le conducteur de travaux à un chef de chantier).";
+function peutDonner(compte, profilDestinataire) {
+  return compte.profil === "direction" || (compte.profil === "conducteur" && profilDestinataire === "chef");
 }
 
 export async function agirTache(env, coffre, compte, corps) {
@@ -104,8 +112,9 @@ export async function agirTache(env, coffre, compte, corps) {
     const texte = nettoyerTexte(corps.texte);
     const pour = String(corps.pour || moi).trim().toLowerCase();
     if (pour !== moi) {
-      if (!direction) throw new TacheRefusee("Seule la direction peut donner une tâche à une autre personne.", 403);
-      if (!(await compteDe(env, coffre, pour))) throw new TacheRefusee("Destinataire inconnu ou désactivé.");
+      const dest = await compteDe(env, coffre, pour);
+      if (!peutDonner(compte, dest?.profil)) throw new TacheRefusee(REFUS_DONNER, 403);
+      if (!dest) throw new TacheRefusee("Destinataire inconnu ou désactivé.");
     }
     await coffre.creerTache(texte, moi, pour, nettoyerPriorite(corps.priorite), nettoyerLimite(corps.limite));
     if (pour !== moi) {
@@ -194,7 +203,7 @@ async function trouverPersonne(env, coffre, compte, designation) {
   else if (/secretai|assistant|administrati/.test(d)) trouves = autres.filter((c) => c.profil === "secretaire");
   else if (/direct|gerant|patron/.test(d)) trouves = autres.filter((c) => c.profil === "direction");
   if (!trouves.length) trouves = autres.filter((c) => { const n = simple(noms[c.email]), l = simple(c.email.split("@")[0]); return (n && (n === d || d.split(" ").includes(n))) || l === d; });
-  if (trouves.length === 1) return { email: trouves[0].email, nom: noms[trouves[0].email], profil: PROFILS[trouves[0].profil] };
+  if (trouves.length === 1) return { email: trouves[0].email, nom: noms[trouves[0].email], profil: PROFILS[trouves[0].profil], cle: trouves[0].profil };
   if (!trouves.length) throw new TacheRefusee(`Personne introuvable : « ${String(designation).slice(0, 40)} ». Comptes existants : ${autres.map((c) => `${noms[c.email]} (${PROFILS[c.profil]})`).join(", ") || "aucun autre compte"}.`);
   throw new TacheRefusee(`Plusieurs personnes correspondent : ${trouves.map((c) => noms[c.email]).join(", ")}. Demande laquelle.`);
 }
@@ -210,7 +219,7 @@ const cleAttente = (email) => `tache:${email}`;
 export async function tachePourSigma(env, coffre, compte, entree) {
   const qui = await trouverPersonne(env, coffre, compte, entree?.destinataire);
   if (qui.email !== compte.email) {
-    if (compte.profil !== "direction") throw new TacheRefusee("Seule la direction peut donner une tâche à une autre personne.", 403);
+    if (!peutDonner(compte, qui.cle)) throw new TacheRefusee(REFUS_DONNER, 403);
     const donnees = { pour: qui.email, nom: qui.nom, profil: qui.profil, texte: nettoyerTexte(entree?.texte), priorite: nettoyerPriorite(entree?.priorite), limite: nettoyerLimite(entree?.limite) };
     await coffre.creerProposition(cleAttente(compte.email), compte.email, JSON.stringify(donnees), Date.now() + DUREE_ATTENTE);
     return {

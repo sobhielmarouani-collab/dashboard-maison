@@ -663,7 +663,7 @@ h2 svg{color:var(--neon)}
 /* thème appliqué avant l'affichage, pour éviter un éclair de la mauvaise couleur */
 (function(){ var R=document.documentElement, p='direction'; try{ if(localStorage.getItem('dashboard-theme')==='clair') R.setAttribute('data-theme','clair');
   var o=JSON.parse(localStorage.getItem('dashboard-profil')||'null'), v=localStorage.getItem('dashboard-voir-comme');
-  if(o&&(o.profil==='conducteur'||o.profil==='secretaire')) p=o.profil; else if(o&&o.profil==='chef'){ p='conducteur'; R.setAttribute('data-lecture',''); } else if(v==='conducteur'||v==='secretaire') p=v; }catch(e){} R.setAttribute('data-profil',p); })();
+  if(o&&(o.profil==='conducteur'||o.profil==='secretaire')) p=o.profil; else if(o&&o.profil==='chef'){ p='conducteur'; R.setAttribute('data-lecture',''); R.setAttribute('data-chef',''); } else if(v==='chef'){ p='conducteur'; R.setAttribute('data-chef',''); } else if(v==='conducteur'||v==='secretaire') p=v; }catch(e){} R.setAttribute('data-profil',p); })();
 </script>
 <style>
 /* ============ STYLE « VERRE LIQUIDE » ============
@@ -788,6 +788,142 @@ html[data-profil="conducteur"] [data-pour]:not([data-pour~="conducteur"]),
 html[data-profil="secretaire"] [data-pour]:not([data-pour~="secretaire"]){display:none!important}
 /* chef de chantier (écran provisoire) : consultation seule, le serveur refuse de toute façon les modifications */
 html[data-lecture] form[data-liste],html[data-lecture] [data-modif],html[data-lecture] [data-suppr]{display:none!important}
+/* ============ CHEF DE CHANTIER : écran dédié, adapté à l'ordinateur, à la tablette et au téléphone ============
+   Posé par-dessus la scène (qui garde Sigma, les réglages et les pages communes). Même habillage que les autres profils. */
+#chef{display:none}
+html[data-chef] #scene{visibility:hidden}
+html[data-chef] #chef{display:flex}
+html[data-chef][data-chef-fond] #scene{visibility:visible}
+html[data-chef][data-chef-fond] #chef{display:none}
+#chef-retour{display:none;position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:70;height:52px;padding:0 22px;border-radius:26px;border:1px solid #35b6ff;background:linear-gradient(180deg,#19a8ff,#2f7df0);color:#03101f;font:700 17px var(--police);box-shadow:0 8px 24px rgba(0,6,20,.5)}
+html[data-chef][data-chef-fond] #chef-retour{display:block}
+#chef{--c-fond:#040A18;--c-tx:#F3F7FC;--c-d:#9FB4CE;--c-n:#00BFFF;--c-v:#00E5A0;--c-o:#FFB020;--c-r:#FF5267;--c-trait:rgba(255,255,255,.20);--c-creux:rgba(255,255,255,.07);--c-barre:rgba(4,12,26,.72);
+  --c-carte:linear-gradient(140deg,rgba(255,255,255,.13),rgba(255,255,255,.04) 45%,rgba(255,255,255,.07));--c-bord:1px solid rgba(255,255,255,.22);--c-ombre:0 14px 34px rgba(0,6,20,.42),inset 0 1px 0 rgba(255,255,255,.42),inset 1px 0 0 rgba(255,255,255,.10);
+  --c-ok:linear-gradient(180deg,#19a8ff,#2f7df0);--c-ok-tx:#03101f;--c-ok-bord:1px solid #35b6ff;
+  position:fixed;inset:0;z-index:40;flex-direction:column;color:var(--c-tx);font-family:var(--police);font-size:15px;line-height:1.3;-webkit-user-select:none;user-select:none;
+  background:radial-gradient(620px 420px at 12% 8%,rgba(0,140,255,.55) 0%,transparent 70%),radial-gradient(560px 460px at 92% 12%,rgba(120,90,255,.42) 0%,transparent 70%),radial-gradient(700px 480px at 78% 96%,rgba(0,200,190,.30) 0%,transparent 70%),radial-gradient(620px 460px at 18% 100%,rgba(30,90,255,.38) 0%,transparent 70%),var(--c-fond)}
+/* mode extérieur : fond clair, contours épais, pour le plein soleil */
+#chef[data-ext]{--c-fond:#F2F5FA;--c-tx:#0B1B33;--c-d:#33455F;--c-n:#0057B8;--c-v:#00704A;--c-o:#8F4A00;--c-r:#B8002E;--c-trait:#8496B0;--c-creux:#E6ECF5;--c-barre:#FFFFFF;--c-carte:#FFFFFF;--c-bord:2px solid #0B1B33;--c-ombre:none;--c-ok:#0057B8;--c-ok-tx:#FFFFFF;--c-ok-bord:2px solid #0B1B33;background:var(--c-fond)}
+#chef[data-ext] .c-logo{filter:brightness(0)}
+#chef *{box-sizing:border-box}
+#chef button{font:inherit;color:inherit;cursor:pointer}
+#chef svg.ci{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#chef .c-tete{flex:none;display:flex;align-items:center;gap:14px;padding:10px 18px;min-height:68px}
+#chef .c-logo{height:46px;width:auto;flex:none}
+#chef .c-heure{font-size:38px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+#chef .c-date{font-size:17px;color:var(--c-d);white-space:nowrap}
+#chef .c-droite{margin-left:auto;display:flex;align-items:center;gap:10px;min-width:0}
+#chef .c-b{height:46px;padding:0 16px;border-radius:14px;border:var(--c-bord);background:var(--c-creux);display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:700;font-size:15px;white-space:nowrap}
+#chef .c-b.ok{background:var(--c-ok);color:var(--c-ok-tx);border:var(--c-ok-bord)}
+#chef .c-b[disabled]{opacity:.5;cursor:default}
+#chef select.c-b{height:46px;min-width:0;max-width:260px;color:var(--c-tx);font-size:15px;padding:0 12px}
+#chef .c-rond{position:relative;width:46px;height:46px;padding:0;border-radius:50%;flex:none}
+#chef .c-nb{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;background:var(--c-r);color:#fff;font-size:12.5px;font-weight:700;line-height:20px;text-align:center}
+#chef .c-sync{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;border:1.5px solid var(--k);color:var(--k);font-size:13.5px;font-weight:700;white-space:nowrap}
+#chef .c-sync svg.ci{width:16px;height:16px;stroke-width:2.4}
+#chef .c-corps{flex:1;min-height:0;display:flex}
+#chef .c-nav{flex:none;display:grid;gap:8px}
+#chef .c-nav button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:60px;padding:4px;border-radius:16px;border:var(--c-bord);background:var(--c-carte);box-shadow:var(--c-ombre);font-size:13.5px;font-weight:700}
+#chef .c-nav button.actif{border-color:var(--c-n);background:linear-gradient(180deg,rgba(0,150,255,.42),rgba(0,90,200,.20));box-shadow:0 0 22px rgba(0,191,255,.65),inset 0 0 20px rgba(0,191,255,.30)}
+#chef[data-ext] .c-nav button{box-shadow:none}
+#chef[data-ext] .c-nav button.actif{background:var(--c-ok);color:#fff;box-shadow:none}
+#chef .c-nav .c-mic{background:var(--c-ok);color:var(--c-ok-tx);border:var(--c-ok-bord)}
+#chef.ecoute .c-mic,#chef.ecoute .c-parler{box-shadow:0 0 0 4px rgba(0,229,160,.55),0 0 26px rgba(0,229,160,.6)}
+#chef .c-grille{flex:1;min-width:0;min-height:0;display:grid;gap:14px;padding:0 18px 16px 14px}
+#chef .c-carte{background:var(--c-carte);border:var(--c-bord);border-radius:22px;box-shadow:var(--c-ombre);padding:14px 16px;min-width:0;min-height:0;overflow:auto;-webkit-backdrop-filter:blur(26px) saturate(175%);backdrop-filter:blur(26px) saturate(175%)}
+#chef[data-ext] .c-carte{border-radius:18px;-webkit-backdrop-filter:none;backdrop-filter:none}
+#chef h2{margin:0 0 8px;font-size:19px;font-weight:700;display:flex;align-items:center;gap:10px;white-space:nowrap}
+#chef h2 svg.ci{color:var(--c-n)}
+#chef h2 small{margin-left:auto;font-size:14px;font-weight:400;color:var(--c-d)}
+#chef .c-l{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--c-trait)}
+#chef .c-l>span:first-child{flex:1;min-width:0}
+#chef .c-l b{display:block;font-size:15.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis}
+#chef .c-l i{display:block;font-style:normal;font-size:13.5px;color:var(--c-d);overflow:hidden;text-overflow:ellipsis}
+#chef .c-l.fait b{text-decoration:line-through;opacity:.6}
+#chef .c-e{padding:2px 10px;border-radius:999px;border:1.5px solid var(--k);color:var(--k);font-size:13px;font-weight:700;white-space:nowrap}
+#chef .c-vide{color:var(--c-d);padding:8px 0;border-top:1px solid var(--c-trait)}
+#chef .c-k{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;padding:0;overflow:visible;background:none;border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+#chef .c-k>div{background:var(--c-carte);border:var(--c-bord);border-radius:22px;box-shadow:var(--c-ombre);padding:10px 16px;display:flex;align-items:center;gap:14px;min-width:0}
+#chef .c-k .ic{width:48px;height:48px;border-radius:14px;background:var(--c-creux);display:grid;place-items:center;flex:none;color:var(--k)}
+#chef .c-k b{display:block;font-size:30px;line-height:1;font-variant-numeric:tabular-nums}
+#chef .c-k span span{display:block;font-size:14px;line-height:1.15;color:var(--c-d)}
+#chef .c-s{padding:0;display:flex;flex-direction:column;overflow:hidden}
+#chef .c-s img{display:block;width:100%;flex:1;min-height:90px;object-fit:cover;object-position:50% 16%}
+#chef .c-s .txt{padding:10px 16px 14px;flex:none}
+#chef .c-s .nom{font-size:24px;font-weight:700;letter-spacing:.05em}
+#chef .c-s small{display:block;font-size:14px;color:var(--c-d)}
+#chef .c-s p{margin:6px 0 10px;font-size:15px;max-height:5.2em;overflow:auto}
+#chef .c-parler{width:100%;height:50px;border-radius:25px;font-size:16px}
+#chef .c-ph{flex:0 0 170px;height:124px;border-radius:14px;background:var(--c-creux) center/cover no-repeat;border:1px dashed var(--c-trait);display:grid;place-items:center;text-align:center;font-size:13px;color:var(--c-d);padding:6px}
+#chef .c-ph.img{border-style:solid}
+#chef .c-barre{flex:1;height:10px;border-radius:5px;background:var(--c-creux);overflow:hidden}
+#chef .c-barre i{display:block;height:100%;background:var(--c-n)}
+#chef .c-act{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+#chef .c-act button{position:relative;min-height:84px;border-radius:16px;border:var(--c-bord);background:var(--c-creux);font-size:14.5px;font-weight:700;line-height:1.15;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:8px 4px}
+#chef .c-act svg.ci{width:30px;height:30px;color:var(--c-n)}
+#chef .c-act button[disabled]{opacity:.55;cursor:default}
+#chef .c-act button[disabled]::after{content:"Bientôt";position:absolute;top:5px;right:7px;font-size:11px;font-weight:700;color:var(--c-o)}
+#chef .c-jours{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin-top:8px;font-size:12.5px;line-height:1.25;text-align:center}
+#chef .c-jours div{padding:5px 2px;border-radius:10px;background:var(--c-creux)}
+#chef .c-jours div.al{outline:1.5px solid var(--c-o)}
+#chef .c-jours div.al span{color:var(--c-o)}
+#chef .c-jours span{color:var(--c-d)}
+#chef .c-note{margin:8px 0 0;padding:7px 10px;border-radius:10px;border:1.5px solid var(--c-o);font-size:13.5px}
+#chef .c-apercu{flex:none;display:flex;align-items:center;justify-content:center;gap:12px;padding:6px 12px;background:rgba(255,176,32,.95);color:#1b1200;font-weight:700;font-size:14.5px}
+#chef .c-apercu button{height:34px;padding:0 14px;border-radius:17px;border:0;background:#1b1200;color:#fff;font-weight:700}
+#chef .c-voile{position:absolute;inset:0;z-index:5;background:rgba(3,8,16,.78);display:none;align-items:center;justify-content:center;padding:16px}
+#chef .c-voile.ouvert{display:flex}
+#chef .c-fen{width:min(640px,100%);max-height:86vh;overflow:auto;background:var(--c-fond);border:var(--c-bord);border-radius:22px;padding:18px 20px}
+#chef .c-fen p{margin:0 0 10px;font-size:16px;line-height:1.45;-webkit-user-select:text;user-select:text}
+#chef .c-fen .pied{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:12px}
+/* ordinateur : tout sur un écran, sans défilement général */
+@media (min-width:1500px) and (min-height:820px){
+  #chef .c-nav{width:104px;padding:0 0 16px 16px;grid-auto-rows:1fr}
+  #chef .c-grille{grid-template-columns:330px repeat(12,minmax(0,1fr));grid-template-rows:88px minmax(0,.86fr) minmax(0,1fr);
+    grid-template-areas:"s k k k k k k k k k k k k" "s ch ch ch ch ac ac ac ac al al al al" "me ta ta ta tr tr tr pe pe pe li li li"}
+  #chef .c-act{height:calc(100% - 36px);grid-auto-rows:1fr}
+  #chef .c-act button{min-height:0}
+}
+/* tablette et téléphone : menu en bas, micro au centre, la page défile */
+@media not ((min-width:1500px) and (min-height:820px)){
+  #chef .c-corps{flex-direction:column-reverse}
+  #chef .c-nav{grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);padding:8px 10px calc(10px + env(safe-area-inset-bottom));background:var(--c-barre);border-top:1px solid var(--c-trait)}
+  #chef .c-nav button{min-height:58px;font-size:12.5px;box-shadow:none}
+  #chef .c-nav .c-mic{width:68px;height:68px;min-height:0;justify-self:center;border-radius:50%;margin-top:-22px;box-shadow:0 0 22px rgba(0,191,255,.55)}
+  #chef .c-nav .c-mic span{display:none}
+  #chef .c-nav .c-mic svg.ci{width:32px;height:32px}
+  #chef .c-grille{overflow:auto;-webkit-overflow-scrolling:touch;align-content:start;padding:2px 14px 22px;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr));
+    grid-template-areas:"s s" "k k" "al ac" "ta li" "ch tr" "pe me"}
+  #chef .c-carte{overflow:visible;min-height:auto}
+  #chef .c-s{flex-direction:row;align-items:center;gap:14px;padding:12px}
+  #chef .c-s img{flex:0 0 96px;width:96px;height:96px;min-height:0;border-radius:14px}
+  #chef .c-s .txt{flex:1;min-width:0;padding:0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;align-items:center}
+  #chef .c-s .txt>*{grid-column:1}
+  #chef .c-s p{margin:2px 0 0}
+  #chef .c-parler{grid-column:2!important;grid-row:1/span 3;width:auto;padding:0 22px}
+  #chef .c-masque-nav{display:none!important}
+}
+/* téléphone et tablette étroite : une colonne, l'urgent d'abord */
+@media (max-width:760px){
+  #chef .c-tete{padding:8px 12px;gap:8px;min-height:60px;flex-wrap:wrap}
+  #chef .c-logo{height:30px}
+  #chef .c-heure{font-size:24px}
+  #chef .c-date,#chef .c-masque-tel{display:none!important}
+  #chef .c-b{height:44px;padding:0 12px;font-size:14px}
+  #chef .c-grille{grid-template-columns:minmax(0,1fr);grid-template-areas:"s" "al" "ta" "li" "ac" "k" "ch" "tr" "pe" "me";padding:2px 10px 22px;gap:10px}
+  #chef .c-k{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  #chef .c-act{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #chef .c-act button{min-height:74px}
+  #chef .c-s img{flex-basis:64px;width:64px;height:64px}
+  #chef .c-s .txt{display:block}
+  #chef .c-s .nom{font-size:17px}
+  #chef .c-s small,#chef .c-parler{display:none}
+  #chef .c-nav{gap:5px;padding-left:6px;padding-right:6px}
+  #chef .c-nav button{font-size:11.5px;border-radius:14px}
+  #chef .c-nav .c-mic{width:62px;height:62px}
+  #chef .c-ph{flex-basis:110px;height:90px}
+}
+
 .bas{grid-template-rows:none;grid-auto-rows:minmax(0,1fr)}
 /* le bandeau Actualités BTP ne figure plus sur l'accueil (la page Actualités reste dans le menu) : même grille pour tous les profils */
 #v-accueil{grid-template-rows:64px 1fr 250px}
@@ -1547,7 +1683,7 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
         <h2>Écran et profil</h2>
         <div style="display:flex;align-items:center;gap:14px;font-size:20px"><span style="flex:1">Taille de l'affichage</span><button class="rond" type="button" data-act="zoom-" aria-label="Réduire l'affichage">−</button><b id="r-zoom" style="width:80px;text-align:center;font-size:24px">100 %</b><button class="rond" type="button" data-act="zoom+" aria-label="Agrandir l'affichage">+</button></div>
         <div style="display:flex;align-items:center;gap:14px;font-size:20px"><span style="flex:1">Profil</span><b id="pf-profil-nom" style="font-size:20px">Direction</b></div>
-        <div id="pf-voir-bloc" style="display:flex;align-items:center;gap:14px;font-size:20px"><label for="pf-voir" style="flex:1">Voir l'écran comme</label><select id="pf-voir" style="min-width:250px"><option value="direction">Direction</option><option value="conducteur">Conducteur de travaux</option><option value="secretaire">Secrétaire de direction</option></select></div>
+        <div id="pf-voir-bloc" style="display:flex;align-items:center;gap:14px;font-size:20px"><label for="pf-voir" style="flex:1">Voir l'écran comme</label><select id="pf-voir" style="min-width:250px"><option value="direction">Direction</option><option value="conducteur">Conducteur de travaux</option><option value="chef">Chef de chantier</option><option value="secretaire">Secrétaire de direction</option></select></div>
         <button class="bouton" type="button" id="pf-avatar">Choisir mon avatar SIGMA</button>
         <button class="bouton" type="button" id="ps-ouvrir">Personnaliser l'accueil et le menu</button>
         <button class="bouton" type="button" id="pf-comptes">Gérer les comptes et les profils</button>
@@ -1752,6 +1888,8 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
     </div>
   </div>
 </main>
+<div id="chef"></div>
+<button id="chef-retour" type="button">← Retour à l'écran chantier</button>
 
 <script>
 (function(){
@@ -3720,7 +3858,7 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
     };
     var reel=(function(){ try{ var o=JSON.parse(lire(CLE_PROFIL)||'null'); if(o&&NOMS[o.profil]) return o; }catch(e){} return {profil:'direction',nom:''}; })();
     var L={}, T={taches:[],avis:[],personnes:[],moi:''}, etatDonnees='', dernier=0, verifie=0, enEdition={};
-    function vu(){ var v=lire(CLE_VOIR); return reel.profil==='direction' ? (NAVS[v]?v:'direction') : reel.profil==='chef' ? 'conducteur' : reel.profil; }
+    function vu(){ var v=lire(CLE_VOIR); return reel.profil==='direction' ? (v==='chef'?'conducteur':NAVS[v]?v:'direction') : reel.profil==='chef' ? 'conducteur' : reel.profil; }
     function auj(){ return jourISO(new Date()); }
     function dateCourte(iso){ return iso&&iso.length===10 ? iso.slice(8,10)+'/'+iso.slice(5,7) : ''; }
     function lignes(cle){ return (L[cle]&&L[cle].lignes)||[]; }
@@ -3739,11 +3877,11 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
     window.redessinerMenu=dessinerNav;
     function appliquer(){
       var p=vu();
-      document.documentElement.setAttribute('data-profil',p); document.documentElement.toggleAttribute('data-lecture',reel.profil==='chef');
+      document.documentElement.setAttribute('data-profil',p); document.documentElement.toggleAttribute('data-lecture',reel.profil==='chef'); document.documentElement.toggleAttribute('data-chef',chefActif()); document.documentElement.removeAttribute('data-chef-fond');
       dessinerNav();
       var s=document.querySelector('#ia .cc-nom>span>span'); if(s) s.textContent = p==='direction' ? 'Assistant IA' : 'Assistant IA – '+NOMS[reel.profil==='chef'?'chef':p];
-      var b=$('pf-apercu'); b.hidden = !(reel.profil==='direction'&&p!=='direction'); $('pf-apercu-nom').textContent=NOMS[p];
-      $('pf-voir-bloc').style.display = reel.profil==='direction' ? 'flex' : 'none'; $('pf-comptes').hidden = reel.profil!=='direction'; $('pf-voir').value=p;
+      var b=$('pf-apercu'); b.hidden = !(reel.profil==='direction'&&p!=='direction'); $('pf-apercu-nom').textContent=NOMS[chefActif()?'chef':p];
+      $('pf-voir-bloc').style.display = reel.profil==='direction' ? 'flex' : 'none'; $('pf-comptes').hidden = reel.profil!=='direction'; $('pf-voir').value = reel.profil==='direction'&&chefActif() ? 'chef' : p;
       $('pf-profil-nom').textContent=NOMS[reel.profil];
       peindre(); charger(true);
       // une page réservée à un autre profil ne reste pas ouverte
@@ -4149,8 +4287,169 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
       var l=M.messages||[];
       var aujm=''; $('mp-liste').innerHTML = l.length ? '<ul class="cc-mails grand">'+l.map(function(m){ return '<li class="'+(m.non_lu?'nl':'')+'">'+window.ligneMail(m,aujm)+'</li>'; }).join('')+'</ul>' : vide('Boîte de réception vide.');
     }
+    /* ================= CHEF DE CHANTIER : écran dédié =================
+       Données : uniquement ce que le serveur envoie à ce compte (ses chantiers affectés). Rien n'est inventé :
+       une information absente s'affiche « non renseigné ». Les fonctions des étapes suivantes (pointage, rapport,
+       photos, commandes, signalements) sont visibles mais marquées « Bientôt ». */
+    var CLE_CHEF_CH='dashboard-chef-chantier', CLE_CHEF_EXT='dashboard-chef-exterieur', chefMeteo={}, chefSync='ok', chefPret=false, chefBrief=null;
+    function chefActif(){ return reel.profil==='chef' || (reel.profil==='direction'&&lire(CLE_VOIR)==='chef'); }
+    function ci(d){ return '<svg class="ci" viewBox="0 0 24 24" aria-hidden="true"><path d="'+d+'"/></svg>'; }
+    var CI={home:'M3 11l9-7 9 7v9h-6v-6H9v6H3z',pointage:'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2',rapport:'M7 3h8l4 4v14H7zM15 3v4h4M10 12h6M10 16h6',photo:'M4 8h3l2-3h6l2 3h3v11H4zM12 17a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7z',commande:'M3 5h2l2 11h11l2-8H7M9 20a1 1 0 1 0 0-2 1 1 0 0 0 0 2zM17 20a1 1 0 1 0 0-2 1 1 0 0 0 0 2z',panne:'M14 6a4 4 0 0 0 5 5l-9 9-4-4 9-9z',anomalie:'M12 4L2.500 20h19zM12 10v4.500M12 17.200v.3',plans:'M4 5l5-2 6 2 5-2v16l-5 2-6-2-5 2zM9 3v16M15 5v16',contact:'M5 4h4l2 5-3 2a12 12 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 3 6a2 2 0 0 1 2-2z',livraison:'M3 7h11v9H3zM14 10h4l3 3v3h-7M7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM17 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z',planning:'M3 5h18v16H3zM3 10h18M8 3v4M16 3v4',reglages:'M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M16 4v4M10 10v4M18 16v4',micro:'M12 15a3 3 0 0 0 3-3V7a3 3 0 0 0-6 0v5a3 3 0 0 0 3 3zM6 12a6 6 0 0 0 12 0M12 18v3',pluie:'M7 15a4 4 0 0 1 0-8 5 5 0 0 1 10 1 3.500 3.500 0 0 1 0 7zM9 18v2M13 18v2M17 18v2',taches:'M5 4h14v17H5zM9 9h6M9 13h6M9 17h3',plus:'M5 12h14M12 5v14',equipe:'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20a6 6 0 0 1 12 0M17 11a3 3 0 1 0 0-6M21 20a6 6 0 0 0-4-5.500',cloche:'M6 16V10.500a6 6 0 0 1 12 0V16l1.500 2h-15zM10 20.500a2 2 0 0 0 4 0',soleil:'M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.400 1.400M17.600 17.600L19 19M5 19l1.400-1.400M17.600 6.400L19 5',lune:'M20 14.500A8 8 0 0 1 9.500 4a8 8 0 1 0 10.500 10.500z',ok:'M5 12.500l4.500 4.500L19 7',sync:'M4 12a8 8 0 0 1 14-5l2 2M20 5v4h-4M20 12a8 8 0 0 1-14 5l-2-2M4 19v-4h4',nuage:'M7 18a4 4 0 0 1 0-8 5 5 0 0 1 10 1 3.500 3.500 0 0 1 0 7z'};
+    function ce(t,c){ return '<em class="c-e" style="font-style:normal;--k:var(--c-'+c+')">'+esc(t)+'</em>'; }
+    function cl(a,b,d,cls){ return '<div class="c-l'+(cls?' '+cls:'')+'"><span><b>'+esc(a)+'</b>'+(b?'<i>'+esc(b)+'</i>':'')+'</span>'+(d||'')+'</div>'; }
+    function cvide(t){ return '<div class="c-vide">'+esc(t)+'</div>'; }
+    function cnorm(t){ return String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim(); }
+    function chefChantiers(){ return lignes('chantiers').filter(function(c){ return c.statut!=='termine'; }); }
+    function chefChantier(){ var l=chefChantiers(), id=lire(CLE_CHEF_CH); return l.filter(function(c){ return c.id===id; })[0]||l[0]||null; }
+    function duChantier(cle,c){ var n=cnorm(c&&c.nom); return c ? lignes(cle).filter(function(x){ return cnorm(x.chantier)===n; }) : []; }
+    var STATUTS={en_cours:['En cours','n'],preparation:['Préparation','o'],finition:['Finition','v'],arret:['À l\'arrêt','r'],termine:['Terminé','d']};
+    var LIVS={prevue:['Prévue','n'],confirmee:['Confirmée','v'],retard:['En retard','r'],livree:['Livrée','d']};
+    var JOURS=['Dim','Lun','Mar','Mer','Jeu','Ven','Sam'];
+    function chefJour(iso){ var a=auj(); if(iso===a) return 'Aujourd\'hui'; var d=new Date(iso+'T12:00:00'), n=Math.round((d-new Date(a+'T12:00:00'))/864e5); return n===1?'Demain':JOURS[d.getDay()]+'. '+dateCourte(iso); }
+
+    /* météo du chantier : sa commune (liste des chantiers). Seuil de vent indicatif, il ne remplace aucune consigne de sécurité. */
+    var VENT_ALERTE=50;
+    function chefChargerMeteo(c){
+      var lieu=String(c&&c.lieu||'').trim(); if(!lieu) return; var k=cnorm(lieu), m=chefMeteo[k];
+      if(m&&(m.attente||Date.now()-m.t<30*60000)) return; chefMeteo[k]={attente:true,t:Date.now()};
+      fetch('https://geocoding-api.open-meteo.com/v1/search?name='+encodeURIComponent(lieu)+'&count=1&language=fr&format=json').then(function(r){ return r.json(); }).then(function(g){
+        var p=g&&g.results&&g.results[0]; if(!p) throw new Error('lieu');
+        return fetch('https://api.open-meteo.com/v1/forecast?latitude='+p.latitude+'&longitude='+p.longitude+'&current=temperature_2m,precipitation,wind_speed_10m,wind_gusts_10m&daily=temperature_2m_max,precipitation_sum,wind_gusts_10m_max&timezone=auto&forecast_days=7').then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); });
+      }).then(function(j){ var d=j&&j.daily; if(!j.current||!d||!d.time||!d.wind_gusts_10m_max||!d.precipitation_sum||!d.temperature_2m_max) throw new Error('format'); chefMeteo[k]={t:Date.now(),d:j}; chefDessiner(); },function(){ chefMeteo[k]={t:Date.now()-25*60000,erreur:true}; chefDessiner(); });
+    }
+    function chefVent(c){ var m=chefMeteo[cnorm(c&&c.lieu)], d=m&&m.d&&m.d.daily, r=[]; if(!d) return r;
+      d.time.forEach(function(t,i){ var v=Math.round(d.wind_gusts_10m_max[i]); if(v>=VENT_ALERTE) r.push([t,v]); }); return r; }
+
+    function chefAlertes(c){
+      var l=duChantier('alertes',c).map(function(a){ return [a.texte,'Alerte de chantier',a.niveau==='bloquant'?['Urgent','r']:['Attention','o']]; });
+      var v=chefVent(c)[0]; if(v) l.push(['Rafales à '+v[1]+' km/h · '+chefJour(v[0]).toLowerCase(),'Levage à surveiller, selon les consignes de sécurité',['Attention','o']]);
+      duChantier('livraisons',c).filter(function(x){ return x.statut==='retard'; }).forEach(function(x){ l.push(['Livraison en retard : '+x.materiaux,x.fournisseur||'',['Attention','o']]); });
+      mesTaches().filter(function(t){ return t.limite&&t.limite<auj(); }).forEach(function(t){ l.push(['Tâche en retard : '+t.texte,'Prévue le '+dateCourte(t.limite),['Attention','o']]); });
+      return l;
+    }
+    function mesTaches(){ return (T.taches||[]).filter(function(t){ return t.pour===T.moi&&!t.fait; }); }
+    function chefLivraisons(c){ var a=auj(); return duChantier('livraisons',c).filter(function(x){ return x.statut!=='livree'&&(!x.date||x.date>=a||x.statut==='retard'); }).sort(function(x,y){ return String(x.date).localeCompare(String(y.date)); }); }
+    function chefSyncHtml(){
+      var e = !navigator.onLine ? ['nuage','Hors connexion','d'] : chefSync==='cours' ? ['sync','Synchronisation en cours','n'] : etatDonnees ? ['anomalie','Erreur de synchronisation','r'] : ['ok','Synchronisé','v'];
+      return '<span class="c-sync" style="--k:var(--c-'+e[2]+')" title="'+esc(etatDonnees||'')+'">'+ci(CI[e[0]])+'<span class="c-masque-tel">'+e[1]+'</span></span>';
+    }
+
+    function chefDessiner(){
+      var racine=$('chef'); if(!racine) return;
+      if(!chefActif()){ racine.innerHTML=''; chefPret=false; return; }
+      var c=chefChantier(), tous=chefChantiers(), n=new Date(), ext=!!lire(CLE_CHEF_EXT), h='', i;
+      racine.toggleAttribute('data-ext',ext);
+      chefChargerMeteo(c);
+      var alertes=chefAlertes(c), taches=mesTaches(), livs=chefLivraisons(c), equipes=duChantier('affectations',c), plan=duChantier('planning',c), avis=(T.avis||[]).length;
+      var effectif=equipes.reduce(function(s,x){ return s+(+x.effectif||0); },0);
+      // bandeau d'aperçu (la direction regarde l'écran du chef : elle voit tous les chantiers)
+      if(reel.profil==='direction') h+='<div class="c-apercu"><span>Aperçu de l\'écran Chef de chantier — vous voyez tous les chantiers, un chef ne voit que les siens.</span><button type="button" data-chef="revenir">Revenir à Direction</button></div>';
+      h+='<header class="c-tete"><img class="c-logo" src="logo-signature.png" alt="SIGNATURE, entreprise générale du bâtiment"><b class="c-heure" id="chef-heure">'+p2(n.getHours())+':'+p2(n.getMinutes())+'</b><span class="c-date">'+esc(n.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}))+'</span>'
+        +'<span class="c-droite">'+chefSyncHtml()
+        +(tous.length>1?'<select class="c-b" id="chef-choix" aria-label="Chantier affiché">'+tous.map(function(x){ return '<option value="'+esc(x.id)+'"'+(c&&x.id===c.id?' selected':'')+'>'+esc(x.nom)+'</option>'; }).join('')+'</select>':'')
+        +'<button class="c-b" type="button" data-chef="ext" aria-pressed="'+ext+'" title="Affichage pour le plein soleil">'+ci(CI.soleil)+'<span class="c-masque-tel">'+(ext?'Extérieur : activé':'Mode extérieur')+'</span></button>'
+        +'<button class="c-b" type="button" data-chef="briefing">'+ci(CI.rapport)+'<span class="c-masque-tel">Briefing du matin</span></button>'
+        +'<button class="c-b c-masque-tel c-masque-nav" type="button" disabled title="Arrive avec le moteur proactif (briefing du soir)">'+ci(CI.lune)+'Briefing du soir</button>'
+        +'<button class="c-b c-rond" type="button" data-chef="cloche" aria-label="Notifications'+(avis?', '+avis+' nouvelles':'')+'">'+ci(CI.cloche)+(avis?'<span class="c-nb">'+avis+'</span>':'')+'</button></span></header>';
+      h+='<div class="c-corps"><nav class="c-nav" aria-label="Menu">'
+        +'<button type="button" class="actif" data-chef-va="s">'+ci(CI.home)+'<span>Accueil</span></button>'
+        +'<button type="button" data-chef-va="ta">'+ci(CI.taches)+'<span>Tâches</span>'+(taches.length?'<span class="c-nb">'+taches.length+'</span>':'')+'</button>'
+        +'<button type="button" data-chef-va="li">'+ci(CI.livraison)+'<span>Livraisons</span></button>'
+        +'<button type="button" class="c-mic" data-chef="parler" aria-label="Parler à Sigma">'+ci(CI.micro)+'<span>SIGMA</span></button>'
+        +'<button type="button" data-chef="plans">'+ci(CI.plans)+'<span>Plans</span></button>'
+        +'<button type="button" class="c-masque-tel" data-chef-va="me">'+ci(CI.pluie)+'<span>Météo</span></button>'
+        +'<button type="button" data-chef="reglages">'+ci(CI.reglages)+'<span>Réglages</span></button></nav><main class="c-grille">';
+      // Sigma
+      h+='<section class="c-carte c-s" style="grid-area:s" id="chef-s"><img src="sigma-chef-chantier.png" alt="Avatar SIGMA Chef de chantier"><div class="txt"><div class="nom">SIGMA</div><small>Assistant IA · Chef de chantier</small><p id="chef-dit">'+esc($('ia-texte').textContent)+'</p>'
+        +'<button class="c-b ok c-parler" type="button" data-chef="parler">'+ci(CI.micro)+'<span id="chef-etat">Parler à Sigma</span></button></div></section>';
+      // indicateurs
+      function k(ic,nb,lib,coul){ return '<div><span class="ic" style="--k:var(--c-'+coul+')">'+ci(CI[ic])+'</span><span><b>'+nb+'</b><span>'+lib+'</span></span></div>'; }
+      h+='<section class="c-carte c-k" style="grid-area:k" aria-label="Indicateurs">'+k('equipe',equipes.length?effectif:'–','Personnel affecté','v')+k('taches',taches.length,'Tâches en attente','n')+k('livraison',livs.length,'Livraisons prévues','n')+k('anomalie',alertes.length,'Alertes',alertes.length?'o':'d')+'</section>';
+      // mon chantier
+      h+='<section class="c-carte" style="grid-area:ch"><h2>'+ci(CI.home)+'Mon chantier</h2>';
+      if(!c) h+=cvide(etatDonnees||(L.chantiers?'Aucun chantier ne vous est affecté pour l\'instant. Voyez avec la direction.':'Chargement…'));
+      else { var ph=photoDe(c), st=STATUTS[c.statut]||STATUTS.en_cours;
+        h+='<div style="display:flex;gap:14px"><div class="c-ph'+(ph?' img':'')+'"'+(ph?' style="background-image:url('+ph+')" role="img" aria-label="Photo du chantier"':'')+'>'+(ph?'':'Pas de photo du chantier')+'</div><div style="flex:1;min-width:0"><b style="font-size:21px;display:block">'+esc(c.nom)+'</b><div style="font-size:14px;color:var(--c-d);margin-bottom:8px">'+esc(c.lieu||'Commune non renseignée')+'</div>'+ce(st[0],st[1])
+          +'<div style="margin-top:10px">'+(c.dossier?'<a class="c-b" href="'+esc(c.dossier)+'" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">'+ci(CI.plans)+'Dossier et plans</a>':'<span style="font-size:13.5px;color:var(--c-d)">Dossier du chantier non relié.</span>')+'</div></div></div>'
+          +'<div style="display:flex;align-items:center;gap:10px;margin-top:12px"><span style="font-size:14px;color:var(--c-d)">Avancement</span><div class="c-barre"><i style="width:'+(+c.avancement||0)+'%"></i></div><b style="font-size:17px">'+(+c.avancement||0)+' %</b></div>'; }
+      h+='</section>';
+      // actions rapides
+      h+='<section class="c-carte" style="grid-area:ac"><h2>'+ci(CI.plus)+'Actions rapides</h2><div class="c-act">'
+        +'<button type="button" disabled>'+ci(CI.pointage)+'<span>Pointage</span></button><button type="button" disabled>'+ci(CI.rapport)+'<span>Rapport journalier</span></button><button type="button" disabled>'+ci(CI.photo)+'<span>Prendre une photo</span></button><button type="button" disabled>'+ci(CI.commande)+'<span>Demande de commande</span></button>'
+        +'<button type="button" disabled>'+ci(CI.panne)+'<span>Signaler une panne</span></button><button type="button" disabled>'+ci(CI.anomalie)+'<span>Signaler une anomalie</span></button>'
+        +'<button type="button" data-chef="plans"'+(c&&c.dossier?'':' disabled')+'>'+ci(CI.plans)+'<span>Consulter les plans</span></button><button type="button" data-chef="parler">'+ci(CI.micro)+'<span>Dicter à Sigma</span></button></div></section>';
+      // alertes
+      h+='<section class="c-carte" style="grid-area:al" id="chef-al"><h2>'+ci(CI.anomalie)+'Alertes<small>'+(alertes.length||'')+'</small></h2>'+(alertes.length?alertes.slice(0,8).map(function(a){ return cl(a[0],a[1],ce(a[2][0],a[2][1])); }).join(''):cvide('Aucune alerte.'))+'</section>';
+      // tâches et instructions
+      h+='<section class="c-carte" style="grid-area:ta" id="chef-ta"><h2>'+ci(CI.taches)+'Tâches et instructions<small>'+(taches.length||'')+'</small></h2>'+(taches.length?taches.slice(0,12).map(function(t){
+          var de=t.auteur===t.pour?'Ma tâche':(t.auteur_nom||'Direction'), quand=t.limite?' · avant le '+dateCourte(t.limite):'';
+          var b = t.auteur!==t.pour&&!t.pris ? '<button class="c-b ok" type="button" data-chef-prendre="'+t.id+'" style="height:44px">Prendre</button>' : '<button class="c-b" type="button" data-chef-fait="'+t.id+'" style="height:44px">'+ci(CI.ok)+'Fait</button>';
+          return cl(t.texte,de+quand+(t.pris&&t.auteur!==t.pour?' · prise en charge':''),b); }).join(''):cvide((T.taches?'Aucune tâche en attente.':'Chargement…')))+'</section>';
+      // travaux et planning
+      h+='<section class="c-carte" style="grid-area:tr"><h2>'+ci(CI.planning)+'Travaux et planning</h2>'+(plan.length?plan.slice().sort(function(x,y){ return String(x.debut).localeCompare(String(y.debut)); }).filter(function(x){ return x.fin>=auj(); }).slice(0,8).map(function(x){ var a=auj(), e=x.debut>a?['À venir','d']:['En cours','n']; return cl(x.lot,'Du '+dateCourte(x.debut)+' au '+dateCourte(x.fin),ce(e[0],e[1])); }).join('')||cvide('Rien de prévu dans les prochains jours.'):cvide('Planning non renseigné pour ce chantier.'))+'</section>';
+      // personnel
+      h+='<section class="c-carte" style="grid-area:pe"><h2>'+ci(CI.equipe)+'Personnel<small>'+(equipes.length?effectif+' affecté'+(effectif>1?'s':''):'')+'</small></h2>'+(equipes.length?equipes.map(function(x){ return cl(x.equipe,(+x.effectif||0)+' personne'+((+x.effectif||0)>1?'s':''),''); }).join(''):cvide('Aucune équipe affectée à ce chantier.'))+'<div class="c-vide" style="font-size:13.5px">Le pointage arrive à l\'étape suivante.</div></section>';
+      // livraisons
+      h+='<section class="c-carte" style="grid-area:li" id="chef-li"><h2>'+ci(CI.livraison)+'Livraisons<small>'+(livs.length||'')+'</small></h2>'+(livs.length?livs.slice(0,8).map(function(x){ var e=LIVS[x.statut]||LIVS.prevue; return cl(x.materiaux,(x.date?chefJour(x.date):'Date non fixée')+(x.fournisseur?' · '+x.fournisseur:''),ce(e[0],e[1])); }).join(''):cvide('Aucune livraison prévue.'))+'</section>';
+      // météo
+      h+='<section class="c-carte" style="grid-area:me" id="chef-me"><h2>'+ci(CI.pluie)+'Météo du chantier</h2>';
+      var m=c&&chefMeteo[cnorm(c.lieu)];
+      if(!c||!String(c.lieu||'').trim()) h+=cvide('Commune du chantier non renseignée : la météo du chantier n\'est pas disponible.');
+      else if(!m||m.attente) h+=cvide('Chargement de la météo de '+c.lieu+'…');
+      else if(m.erreur||!m.d) h+=cvide('Météo non disponible pour « '+c.lieu+' ».');
+      else { var cu=m.d.current, d=m.d.daily, v=chefVent(c);
+        h+='<div style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap"><b style="font-size:34px;line-height:1;white-space:nowrap">'+Math.round(cu.temperature_2m)+' °C</b><span style="font-size:14px;color:var(--c-d)">'+esc(c.lieu)+' · vent '+Math.round(cu.wind_speed_10m)+' km/h · rafales '+Math.round(cu.wind_gusts_10m)+'</span></div><div class="c-jours">';
+        for(i=0;i<d.time.length;i++){ var raf=Math.round(d.wind_gusts_10m_max[i]), al=raf>=VENT_ALERTE; h+='<div'+(al?' class="al"':'')+'><b>'+JOURS[new Date(d.time[i]+'T12:00:00').getDay()]+'</b><br>'+Math.round(d.temperature_2m_max[i])+'°<br><span>'+(al?raf+' km/h':(Math.round(d.precipitation_sum[i]*10)/10)+' mm')+'</span></div>'; }
+        h+='</div>'+(v.length?'<p class="c-note">'+esc(chefJour(v[0][0]))+' : rafales annoncées à '+v[0][1]+' km/h. Levage à surveiller, selon les limites de la grue et les consignes de sécurité.</p>':''); }
+      h+='</section></main></div><div class="c-voile" id="chef-voile"><div class="c-fen" role="dialog" aria-modal="true" id="chef-fen"></div></div>';
+      // on garde une fenêtre ouverte (briefing, notifications) et la position de lecture pendant le rafraîchissement
+      var ouvert=$('chef-voile')&&$('chef-voile').classList.contains('ouvert')?$('chef-fen').innerHTML:'', g=racine.querySelector('.c-grille'), haut=g?g.scrollTop:0;
+      racine.innerHTML=h; chefPret=true;
+      if(ouvert){ $('chef-fen').innerHTML=ouvert; $('chef-voile').classList.add('ouvert'); }
+      g=racine.querySelector('.c-grille'); if(g&&haut) g.scrollTop=haut;
+      chefMiroir();
+    }
+    /* ce que dit Sigma (dans la scène) est recopié sur l'écran du chef */
+    function chefMiroir(){ if(!chefPret) return; var ia=$('ia'); if($('chef-dit')) $('chef-dit').textContent=$('ia-texte').textContent;
+      var e=ia.classList.contains('ecoute'); $('chef').classList.toggle('ecoute',e); if($('chef-etat')) $('chef-etat').textContent = e?'Je vous écoute…':ia.classList.contains('parle')?'Sigma parle…':'Parler à Sigma'; }
+    try{ var chefObs=new MutationObserver(chefMiroir); chefObs.observe($('ia-texte'),{childList:true,characterData:true,subtree:true}); chefObs.observe($('ia'),{attributes:true,attributeFilter:['class']}); }catch(e){}
+    function chefFenetre(html){ $('chef-fen').innerHTML=html+'<div class="pied"><button class="c-b" type="button" data-chef="fermer">Fermer</button></div>'; $('chef-voile').classList.add('ouvert'); }
+    function chefBriefing(){
+      function montrer(){ var b=chefBrief; chefFenetre('<h2>'+ci(CI.rapport)+'Briefing du matin</h2>'+String(b.texte||'').split(/\n{2,}/).map(function(x){ return '<p>'+esc(x)+'</p>'; }).join('')+((b.indisponibles||[]).length?'<p style="font-size:14px;color:var(--c-d)">Données non disponibles ce matin : '+esc(b.indisponibles.join(' ; '))+'.</p>':'')+'<div class="pied" style="justify-content:flex-start"><button class="c-b ok" type="button" data-chef="ecouter">▶ Écouter</button></div>'); }
+      if(chefBrief&&chefBrief.jour===auj()) return montrer();
+      chefFenetre('<h2>'+ci(CI.rapport)+'Briefing du matin</h2><p>Préparation du briefing…</p>');
+      var c=chefChantier();
+      appelServeur('/briefing?ville='+encodeURIComponent(c&&c.lieu||''),{methode:'GET'}).then(function(j){ if(j.briefing){ chefBrief=j.briefing; montrer(); } else chefFenetre('<h2>Briefing du matin</h2><p>Briefing non disponible pour le moment.</p>'); },function(x){ chefFenetre('<h2>Briefing du matin</h2><p>Briefing indisponible : '+esc((x.message||'erreur').slice(0,120))+'.</p>'); });
+    }
+    function chefCloche(){ var l=window.avisEquipe?window.avisEquipe():[];
+      chefFenetre('<h2>'+ci(CI.cloche)+'Notifications</h2>'+(l.length?l.slice(0,15).map(function(x){ return '<div class="c-l"'+(x.lu?' style="opacity:.6"':'')+'><span><b style="white-space:normal">'+esc(x.texte)+'</b><i>'+(x.lu?'Déjà vu':'Nouveau')+'</i></span></div>'; }).join(''):cvide('Aucune notification.')));
+      if(window.avisEquipeLus) window.avisEquipeLus(); }
+    document.addEventListener('click',function(e){
+      var b=e.target.closest('#chef [data-chef],#chef [data-chef-va],#chef [data-chef-prendre],#chef [data-chef-fait],#chef-retour'); 
+      if(!b){ if(e.target.id==='chef-voile') e.target.classList.remove('ouvert'); return; }
+      if(b.id==='chef-retour'){ document.documentElement.removeAttribute('data-chef-fond'); chefDessiner(); return; }
+      var a=b.getAttribute('data-chef'), id, c=chefChantier();
+      if((id=b.getAttribute('data-chef-va'))){ var s=$('chef-'+id); if(s) s.scrollIntoView({behavior:'smooth',block:'start'}); return; }
+      if((id=b.getAttribute('data-chef-prendre'))){ b.disabled=true; tache({action:'accepter',id:+id}).then(null,function(z){ dire(NOM,'Non enregistré : '+(z.message||'erreur')+'.',false); }); return; }
+      if((id=b.getAttribute('data-chef-fait'))){ b.disabled=true; tache({action:'cocher',id:+id,fait:true}).then(null,function(z){ dire(NOM,'Non enregistré : '+(z.message||'erreur')+'.',false); }); return; }
+      if(a==='parler'){ $('ia').click(); }
+      else if(a==='ext'){ ecrire(CLE_CHEF_EXT,lire(CLE_CHEF_EXT)?'':'1'); chefDessiner(); }
+      else if(a==='plans'){ if(c&&c.dossier) window.open(c.dossier,'_blank','noopener'); }
+      else if(a==='briefing') chefBriefing();
+      else if(a==='ecouter'){ if(chefBrief){ $('chef-voile').classList.remove('ouvert'); dire(NOM,String(chefBrief.texte).replace(/\n+/g,' '),true); } }
+      else if(a==='cloche') chefCloche();
+      else if(a==='fermer') $('chef-voile').classList.remove('ouvert');
+      else if(a==='reglages'){ document.documentElement.setAttribute('data-chef-fond',''); aller('reglages'); }
+      else if(a==='revenir'){ ecrire(CLE_VOIR,''); appliquer(); aller('accueil'); }
+    });
+    /* depuis les réglages (scène), le bouton Accueil ramène à l'écran du chef */
+    document.addEventListener('click',function(e){ if(chefActif()&&e.target.closest('#nav [data-aller="accueil"]')){ document.documentElement.removeAttribute('data-chef-fond'); chefDessiner(); } });
+    document.addEventListener('change',function(e){ if(e.target.id==='chef-choix'){ ecrire(CLE_CHEF_CH,e.target.value); chefDessiner(); } });
+    window.addEventListener('online',function(){ if(chefActif()){ chefSync='cours'; chefDessiner(); charger(true); } });
+    window.addEventListener('offline',function(){ if(chefActif()) chefDessiner(); });
+    setInterval(function(){ if(!chefPret||!chefActif()) return; var n=new Date(), h=$('chef-heure'); if(h) h.textContent=p2(n.getHours())+':'+p2(n.getMinutes()); },20000);
     window.repeindreProfil=function(){ peindre(); };
-    function peindre(){ var p=vu(); if(p==='conducteur') dessinerConducteur(); else if(p==='secretaire') dessinerSecretaire(); else dessinerChantiers(etatDonnees); dessinerPages(); dessinerDossiers(); }
+    function peindre(){ var p=vu(); if(p==='conducteur') dessinerConducteur(); else if(p==='secretaire') dessinerSecretaire(); else dessinerChantiers(etatDonnees); dessinerPages(); dessinerDossiers(); chefSync='ok'; chefDessiner(); }
 
     /* ---- gestes ---- */
     document.addEventListener('submit',function(e){
