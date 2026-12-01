@@ -1222,6 +1222,10 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
           <button class="carte cc-kpi cc-bloc coul" data-pour="conducteur" type="button" data-aller="laffectations" style="--c:#00E5A0"><span class="ic"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3"/><circle cx="5" cy="10" r="2.200"/><circle cx="19" cy="10" r="2.200"/><path d="M6.500 20a5.500 5.500 0 0 1 11 0"/></svg></span><span><span class="t">Personnel mobilisé</span><span class="v" id="kc-pe">–</span><span class="s" id="kc-pe-s"></span></span></button>
           <button class="carte cc-kpi cc-bloc coul" data-pour="conducteur" type="button" data-aller="llivraisons" style="--c:#FFB020"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M2.500 6h11v10h-11zM13.500 9.500h4l3 3.500v3h-7"/><circle cx="7" cy="17.500" r="2"/><circle cx="17" cy="17.500" r="2"/></svg></span><span><span class="t">Livraisons à venir</span><span class="v" id="kc-li">–</span><span class="s" id="kc-li-s"></span></span></button>
           <button class="carte cc-kpi cc-bloc coul" data-pour="conducteur" type="button" data-aller="lalertes" style="--c:#FF5267"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M12 4L2.500 20h19zM12 10v4.500M12 17.200v.3"/></svg></span><span><span class="t">Alertes chantier</span><span class="v" id="kc-al">–</span><span class="s" id="kc-al-s"></span></span></button>
+          <button class="carte cc-kpi cc-bloc coul" data-pour="secretaire" type="button" data-aller="tachesp" style="--c:#00BFFF"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M5 4h14v17H5zM9 9h6M9 13h6M9 17h3"/></svg></span><span><span class="t">Tâches à faire</span><span class="v" id="ks-ta">–</span><span class="s" id="ks-ta-s"></span></span></button>
+          <button class="carte cc-kpi cc-bloc coul" data-pour="secretaire" type="button" data-aller="tachesp" style="--c:#FF5267"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M12 4L2.500 20h19zM12 10v4.500M12 17.200v.3"/></svg></span><span><span class="t">Tâches en retard</span><span class="v" id="ks-re">–</span><span class="s" id="ks-re-s"></span></span></button>
+          <button class="carte cc-kpi cc-bloc coul" data-pour="secretaire" type="button" data-aller="mails" style="--c:#00E5A0"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M3 5h18v14H3zM3.500 7l8.500 6 8.500-6"/></svg></span><span><span class="t">Mails non lus</span><span class="v" id="ks-ma">–</span><span class="s" id="ks-ma-s"></span></span></button>
+          <button class="carte cc-kpi cc-bloc coul" data-pour="secretaire" type="button" data-aller="agenda" style="--c:#FFB020"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M3 5h18v16H3zM3 10h18M8 3v4M16 3v4"/></svg></span><span><span class="t">Rendez-vous du jour</span><span class="v" id="ks-rd">–</span><span class="s" id="ks-rd-s"></span></span></button>
         </div>
         <div class="cc-deux">
           <article class="carte cc-bloc" data-pour="conducteur direction">
@@ -1254,11 +1258,11 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
         <h2><span><svg class="i" viewBox="0 0 24 24"><path d="M13 2.500L5 13.500h6l-1 8 8-11h-6z"/></svg>Échéances <em id="e2-nb"></em></span><button class="cc-lien" type="button" id="e2-gerer">Voir tout →</button></h2>
         <ul class="cc-ech" id="e2"></ul>
       </article>
-      <article class="carte cc-bloc" data-pour="direction conducteur">
+      <article class="carte cc-bloc" data-pour="direction conducteur secretaire">
         <h2><span><svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.500 7l8.500 6.500L20.500 7"/></svg>Mails <em id="m2-nb"></em></span><a class="cc-lien" id="m2-ouvrir" data-messagerie href="https://mail.google.com/mail/u/0/#inbox" target="_blank" rel="noopener noreferrer" style="text-decoration:none">Gmail →</a></h2>
         <ul class="cc-mails" id="m2"></ul>
       </article>
-      <article class="carte cc-bloc" data-pour="conducteur">
+      <article class="carte cc-bloc" data-pour="conducteur secretaire">
         <h2><span><svg class="i" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 2.500h6v3H9zM9 11h6M9 15h6"/></svg>Tâches à traiter <em id="tc-nb"></em></span><button class="cc-lien" type="button" data-aller="tachesp">Voir tout →</button></h2>
         <ul class="pf-l pf-t" id="tc"></ul>
       </article>
@@ -1541,7 +1545,7 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
         <h2>Écran et profil</h2>
         <div style="display:flex;align-items:center;gap:14px;font-size:20px"><span style="flex:1">Taille de l'affichage</span><button class="rond" type="button" data-act="zoom-" aria-label="Réduire l'affichage">−</button><b id="r-zoom" style="width:80px;text-align:center;font-size:24px">100 %</b><button class="rond" type="button" data-act="zoom+" aria-label="Agrandir l'affichage">+</button></div>
         <div style="display:flex;align-items:center;gap:14px;font-size:20px"><span style="flex:1">Profil</span><b id="pf-profil-nom" style="font-size:20px">Direction</b></div>
-        <div id="pf-voir-bloc" style="display:flex;align-items:center;gap:14px;font-size:20px"><label for="pf-voir" style="flex:1">Voir l'écran comme</label><select id="pf-voir" style="min-width:250px"><option value="direction">Direction</option><option value="conducteur">Conducteur de travaux</option></select></div>
+        <div id="pf-voir-bloc" style="display:flex;align-items:center;gap:14px;font-size:20px"><label for="pf-voir" style="flex:1">Voir l'écran comme</label><select id="pf-voir" style="min-width:250px"><option value="direction">Direction</option><option value="conducteur">Conducteur de travaux</option><option value="secretaire">Secrétaire de direction</option></select></div>
         <button class="bouton" type="button" id="pf-avatar">Choisir mon avatar SIGMA</button>
         <button class="bouton" type="button" id="ps-ouvrir">Personnaliser l'accueil et le menu</button>
         <button class="bouton" type="button" id="pf-comptes">Gérer les comptes et les profils</button>
@@ -3079,7 +3083,7 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
       appelServeur('/mails',{methode:'GET'}).then(function(j){
         if(j.autorise===false){ mailsVide('Mails non reliés : dans Réglages, touchez « Relier de nouveau (agenda et mails) ».'); return; }
         var l=(j.messages||[]).slice(0,10), auj=isoDe(new Date());
-        $('m2-nb').textContent=j.non_lus!=null?'('+j.non_lus+' non lu'+(j.non_lus>1?'s':'')+')':'';
+        $('m2-nb').textContent=j.non_lus!=null?'('+j.non_lus+' non lu'+(j.non_lus>1?'s':'')+')':''; if(window.repeindreProfil) setTimeout(window.repeindreProfil,0);
         if(!l.length){ $('m2').innerHTML='<li style="display:block"><p class="cc-nd">Boîte de réception vide.</p></li>'; return; }
         $('m2').innerHTML=l.map(function(m){ return '<li class="'+(m.non_lu?'nl':'')+'">'+window.ligneMail(m,auj)+'</li>'; }).join('');
       },function(x){ mailsVide('Mails indisponibles : '+esc((x.message||'erreur').slice(0,90))+'.'); });
@@ -3695,6 +3699,7 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
     var CLE_PROFIL='dashboard-profil', CLE_VOIR='dashboard-voir-comme';
     var NOMS={direction:'Direction',conducteur:'Conducteur de travaux',secretaire:'Secrétaire de direction'};
     var NAVS={
+      secretaire:[['accueil','Accueil','accueil'],['taches','Tâches','tachesp'],['mails','Mails','mails'],['agenda','Agenda','agenda'],['dossiers','Dossiers','dossiers'],['minuteur','Minuteur','minuteur'],['sigma','SIGMA',''],['reglages','Réglages','reglages']],
       conducteur:[['accueil','Accueil','accueil'],['chantiers','Chantiers','lchantiers'],['personnel','Personnel','laffectations'],['planning','Planning','lplanning'],['livraisons','Livraisons','llivraisons'],['dossiers','Dossiers','dossiers'],['agenda','Agenda','agenda'],['taches','Tâches','tachesp'],['mails','Mails','mails'],['minuteur','Minuteur','minuteur'],['sigma','SIGMA',''],['reglages','Réglages','reglages']]
     };
     var STATUTS={en_cours:['En cours','#00E5A0'],preparation:['Préparation','#FFB020'],finition:['Finition','#00BFFF'],arret:['À l\'arrêt','#FF5267'],termine:['Terminé','#9FB4CE']};
@@ -3861,6 +3866,27 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
     };
 
     /* ---- accueil du conducteur ---- */
+    /* fenêtre « Tâches à traiter » de l'accueil : commune au conducteur et au poste administratif */
+    function dessinerTc(nd,a){
+      var tt=T.taches||[], aFaire=tt.filter(function(t){ return !t.fait; }), vues=aFaire.concat(tt.filter(function(t){ return t.fait; })).slice(0,5);
+      $('tc-nb').textContent=aFaire.length?'('+aFaire.length+')':'';
+      $('tc').innerHTML = nd ? '<li style="display:block;border:0">'+vide(nd)+'</li>' : vues.length ? vues.map(function(t){ var pr=PRIOS[t.priorite]||PRIOS.normale, tard=!t.fait&&t.limite&&t.limite<a;
+        return '<li class="'+(t.fait?'fait':'')+'"><input type="checkbox" data-tache="'+t.id+'"'+(t.fait?' checked':'')+(t.pour!==T.moi?' disabled':'')+' aria-label="Terminer"><span>'+(t.priorite!=='normale'&&!t.fait?'<i class="prio" style="--k:'+pr[1]+'" title="'+pr[0]+'"></i>':'')+esc(t.texte)+(t.auteur!==t.pour?'<small>'+(t.pour===T.moi?'De '+esc(t.auteur_nom):'Pour '+esc(t.pour_nom))+' · '+(t.fait?'terminée':t.pris?'prise en charge':'en attente')+'</small>':'')+'</span>'+'<span style="display:flex;gap:6px;align-items:center">'+(t.limite&&!t.fait?etq(dateCourte(t.limite),tard?'#FF5267':'#9FB4CE'):'')+(t.pour===T.moi&&t.auteur!==T.moi&&!t.fait&&!t.pris?'<button class="bouton ok" type="button" data-tprendre="'+t.id+'" title="Confirmer la prise en charge" style="height:30px;padding:0 10px;font-size:14px">Prendre</button>':'')+'</span></li>'; }).join('')
+        : '<li style="display:block;border:0">'+vide('Aucune tâche.')+'</li>';
+    }
+    /* accueil du poste administratif (secrétaire de direction) : tâches, mails, agenda, dossiers. Aucune donnée de chantier ni de finances. */
+    function dessinerSecretaire(){
+      var nd=etatDonnees, a=auj(), tt=(T.taches||[]).filter(function(t){ return !t.fait&&t.pour===T.moi; });
+      function kpi(id,v,unite,s){ $(id).innerHTML = nd ? '–' : v+'<small>'+unite+'</small>'; $(id+'-s').textContent = nd || s; }
+      var tard=tt.filter(function(t){ return t.limite&&t.limite<a; }).length, jourJ=tt.filter(function(t){ return t.limite===a; }).length, attente=tt.filter(function(t){ return t.auteur!==T.moi&&!t.pris; }).length;
+      kpi('ks-ta',tt.length,tt.length>1?'tâches':'tâche', tt.length?(attente?attente+' à prendre en charge':'Toutes prises en charge'):'Aucune tâche en cours');
+      kpi('ks-re',tard,'en retard', tard?'À traiter en priorité':(jourJ?jourJ+' à faire aujourd\'hui':'Aucun retard'));
+      var nl=/(\d+)/.exec($('m2-nb').textContent||''), n=nl?Number(nl[1]):0;
+      $('ks-ma').innerHTML = $('m2-nb').textContent ? n+'<small>non lu'+(n>1?'s':'')+'</small>' : '–'; $('ks-ma-s').textContent = $('m2-nb').textContent ? 'Hors publicité' : 'Messagerie non reliée';
+      var rd=[]; try{ rd=rendezVousDuJour('accueil'); }catch(e){}
+      $('ks-rd').innerHTML = rd.length+'<small>rendez-vous</small>'; $('ks-rd-s').textContent = rd.length ? 'Prochain : '+(rd[0].h||'journée')+' '+String(rd[0].t||'').slice(0,26) : 'Rien de prévu aujourd\'hui';
+      dessinerTc(nd,a);
+    }
     function dessinerConducteur(){
       var nd=etatDonnees, a=auj(), dans7=jourISO(plusJours(new Date(),7));
       var ch=chantiersVus().filter(function(c){ return c.statut!=='termine'; });
@@ -3878,11 +3904,7 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
 
       dessinerChantiers(nd);
 
-      var tt=T.taches||[], aFaire=tt.filter(function(t){ return !t.fait; }), vues=aFaire.concat(tt.filter(function(t){ return t.fait; })).slice(0,5);
-      $('tc-nb').textContent=aFaire.length?'('+aFaire.length+')':'';
-      $('tc').innerHTML = nd ? '<li style="display:block;border:0">'+vide(nd)+'</li>' : vues.length ? vues.map(function(t){ var pr=PRIOS[t.priorite]||PRIOS.normale, tard=!t.fait&&t.limite&&t.limite<a;
-        return '<li class="'+(t.fait?'fait':'')+'"><input type="checkbox" data-tache="'+t.id+'"'+(t.fait?' checked':'')+(t.pour!==T.moi?' disabled':'')+' aria-label="Terminer"><span>'+(t.priorite!=='normale'&&!t.fait?'<i class="prio" style="--k:'+pr[1]+'" title="'+pr[0]+'"></i>':'')+esc(t.texte)+(t.auteur!==t.pour?'<small>'+(t.pour===T.moi?'De '+esc(t.auteur_nom):'Pour '+esc(t.pour_nom))+' · '+(t.fait?'terminée':t.pris?'prise en charge':'en attente')+'</small>':'')+'</span>'+'<span style="display:flex;gap:6px;align-items:center">'+(t.limite&&!t.fait?etq(dateCourte(t.limite),tard?'#FF5267':'#9FB4CE'):'')+(t.pour===T.moi&&t.auteur!==T.moi&&!t.fait&&!t.pris?'<button class="bouton ok" type="button" data-tprendre="'+t.id+'" title="Confirmer la prise en charge" style="height:30px;padding:0 10px;font-size:14px">Prendre</button>':'')+'</span></li>'; }).join('')
-        : '<li style="display:block;border:0">'+vide('Aucune tâche.')+'</li>';
+      dessinerTc(nd,a);
 
       $('af').innerHTML = nd ? '<li style="display:block;border:0">'+vide(nd)+'</li>' : af.length ? af.slice(0,4).map(function(x){ return '<li><span>'+esc(x.equipe)+' – '+esc(x.chantier)+'</span>'+etq(x.effectif+' pers.','#00BFFF')+'</li>'; }).join('')+'<li class="total"><span>Total mobilisé</span>'+etq(total+' pers.','#00BFFF')+'</li>'
         : '<li style="display:block;border:0">'+vide('Aucune équipe saisie.')+'</li>';
@@ -4121,7 +4143,8 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
       var l=M.messages||[];
       var aujm=''; $('mp-liste').innerHTML = l.length ? '<ul class="cc-mails grand">'+l.map(function(m){ return '<li class="'+(m.non_lu?'nl':'')+'">'+window.ligneMail(m,aujm)+'</li>'; }).join('')+'</ul>' : vide('Boîte de réception vide.');
     }
-    function peindre(){ if(vu()==='conducteur') dessinerConducteur(); else dessinerChantiers(etatDonnees); dessinerPages(); dessinerDossiers(); }
+    window.repeindreProfil=function(){ peindre(); };
+    function peindre(){ var p=vu(); if(p==='conducteur') dessinerConducteur(); else if(p==='secretaire') dessinerSecretaire(); else dessinerChantiers(etatDonnees); dessinerPages(); dessinerDossiers(); }
 
     /* ---- gestes ---- */
     document.addEventListener('submit',function(e){
@@ -4183,7 +4206,7 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
     var CLE_D='dashboard-disposition-v1', R=document.documentElement, V=$('v-accueil');
     var GRILLES=[['kpis','.cc-kpis'],['deux','.cc-deux'],['bas','.cc-bas']];
     /* fenêtres affichées au départ pour chaque profil ; les autres fenêtres permises attendent en réserve */
-    var DEPART={direction:{deux:['c3-nb','p2-titre'],bas:['t2-nb','f2-an','e2-nb','m2-nb']},conducteur:{deux:['c3-nb','p2-titre'],bas:['tc-nb','af-nb','lv-nb','al-nb']}};
+    var DEPART={direction:{deux:['c3-nb','p2-titre'],bas:['t2-nb','f2-an','e2-nb','m2-nb']},conducteur:{deux:['c3-nb','p2-titre'],bas:['tc-nb','af-nb','lv-nb','al-nb']},secretaire:{deux:['tc-nb','p2-titre'],bas:['m2-nb','do-nb','mi-nb']}};
     /* bouton du menu → fenêtre correspondante */
     var DU_MENU={dossiers:'do-nb',lchantiers:'c3-nb',chantiers:'c3-nb',gestion:'f2-an',personnel:'pe2-nb',agenda:'p2-titre',taches:'t2-nb',tachesp:'tc-nb',laffectations:'af-nb',llivraisons:'lv-nb',mails:'m2-nb',minuteur:'mi-nb'};
     var TITRES={'c3-nb':'Chantiers','p2-titre':'Agenda / planning','t2-nb':'Tâches','f2-an':'Finances','e2-nb':'Échéances','m2-nb':'Mails','pe2-nb':'Personnel','mi-nb':'Minuteur','do-nb':'Mes dossiers','tc-nb':'Tâches','af-nb':'Affectations','lv-nb':'Livraisons','al-nb':'Alertes'};
