@@ -10,6 +10,7 @@ import { lireRubriques, trouverRubrique, lireRubrique, titresPourModele } from "
 import { lireEvenements, etatAgenda, aujourdhuiParis, AgendaNonRelie, JOURS_MAX, preparerEvenement, chevauchements } from "./agenda.js";
 import { consignesProfil } from "./comptes.js";
 import { briefingPourSigma } from "./proactif.js";
+import { analytiquePourSigma, DROIT as DROIT_ANALYTIQUE } from "./analytique.js";
 import { tachePourSigma, confirmerTachePourSigma, tachesPourSigma, suivrePourSigma, avisPourSigma, TacheRefusee } from "./taches.js";
 
 /** @type {import("@anthropic-ai/sdk").Anthropic.Beta.BetaTool} */
@@ -106,6 +107,13 @@ const OUTIL_TACHE_OUI = {
 const OUTIL_BRIEFING = {
   name: "lire_briefing",
   description: "Donne le briefing du jour de la personne connectée, déjà préparé : rendez-vous, tâches, équipe, chantiers, livraisons, impayés et météo selon ses droits, ce qui a changé depuis la veille, et les trois priorités du jour. À utiliser pour « mon briefing », « fais-moi un point sur la journée », « fais-moi un point sur l'entreprise », « qu'est-ce qui m'attend aujourd'hui », « quelles sont les priorités ». Lis le texte reçu tel quel.",
+  input_schema: { type: "object", properties: {} },
+};
+
+/** @type {import("@anthropic-ai/sdk").Anthropic.Beta.BetaTool} */
+const OUTIL_ANALYTIQUE = {
+  name: "lire_analytique",
+  description: "Lit la gestion analytique : les dépenses fournisseurs VALIDÉES, par chantier et par catégorie, comparées au budget achats et au marché, et les principaux fournisseurs. À utiliser pour « combien a-t-on dépensé sur tel chantier », « où en est le budget béton de… », « quel chantier dépasse son budget », « combien chez tel fournisseur ». Les factures en attente de validation ne sont pas comptées : dis-le si elles existent.",
   input_schema: { type: "object", properties: {} },
 };
 
@@ -446,7 +454,7 @@ export async function demanderAuModele(env, phrase, historique, etatBrut, contex
   const { coffre, email, compte } = contexte;
   // sans compte fourni (anciens appels, essais) : aucun droit sensible
   const droits = compte?.droits || {};
-  const outils = [OUTIL_DASHBOARD, OUTIL_AGENDA, OUTIL_CREATION, ...(droits.actualites ? [OUTIL_ACTUALITES] : []), ...(droits.finances ? [OUTIL_PROGBAT] : []), OUTIL_MAILS, OUTIL_MAIL, OUTIL_BROUILLON, ...(compte && coffre ? [OUTIL_TACHE, OUTIL_TACHE_OUI, OUTIL_TACHES, OUTIL_SUIVI, OUTIL_BRIEFING] : [])];
+  const outils = [OUTIL_DASHBOARD, OUTIL_AGENDA, OUTIL_CREATION, ...(droits.actualites ? [OUTIL_ACTUALITES] : []), ...(droits.finances ? [OUTIL_PROGBAT] : []), OUTIL_MAILS, OUTIL_MAIL, OUTIL_BROUILLON, ...(compte && coffre ? [OUTIL_TACHE, OUTIL_TACHE_OUI, OUTIL_TACHES, OUTIL_SUIVI, OUTIL_BRIEFING] : []), ...(compte && coffre && compte.droits[DROIT_ANALYTIQUE] ? [OUTIL_ANALYTIQUE] : [])];
   const profil = consignesProfil(compte);
   const consignes = profil ? [{ type: "text", text: CONSIGNES }, { type: "text", text: profil }] : CONSIGNES;
   const agenda =
@@ -514,7 +522,7 @@ export async function demanderAuModele(env, phrase, historique, etatBrut, contex
         resultats.push(await executerMail(env, coffre, email, agenda, bloc));
         continue;
       }
-      if ([OUTIL_TACHE.name, OUTIL_TACHE_OUI.name, OUTIL_TACHES.name, OUTIL_SUIVI.name, OUTIL_BRIEFING.name].includes(bloc.name)) {
+      if ([OUTIL_TACHE.name, OUTIL_TACHE_OUI.name, OUTIL_TACHES.name, OUTIL_SUIVI.name, OUTIL_BRIEFING.name, OUTIL_ANALYTIQUE.name].includes(bloc.name)) {
         try {
           let texte;
           if (bloc.name === OUTIL_TACHE.name) {
@@ -527,10 +535,11 @@ export async function demanderAuModele(env, phrase, historique, etatBrut, contex
             texte = await confirmerTachePourSigma(env, coffre, compte, bloc.input);
           } else if (bloc.name === OUTIL_SUIVI.name) texte = await suivrePourSigma(env, coffre, compte, bloc.input);
           else if (bloc.name === OUTIL_BRIEFING.name) texte = await briefingPourSigma(env, coffre, compte);
+          else if (bloc.name === OUTIL_ANALYTIQUE.name) texte = await analytiquePourSigma(coffre, compte);
           else texte = await tachesPourSigma(env, coffre, compte);
           resultats.push({ type: "tool_result", tool_use_id: bloc.id, content: texte });
         } catch (e) {
-          resultats.push({ type: "tool_result", tool_use_id: bloc.id, content: e instanceof TacheRefusee ? e.message : "Tâches indisponibles pour le moment.", is_error: true });
+          resultats.push({ type: "tool_result", tool_use_id: bloc.id, content: e instanceof TacheRefusee ? e.message : "Information indisponible pour le moment.", is_error: true });
         }
         continue;
       }

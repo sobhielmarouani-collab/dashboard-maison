@@ -11,91 +11,320 @@
   Module « Gestion analytique » du tableau de bord SIGNATURE.
   Ce n'est pas une seconde application : c'est une page de la même application, ouverte dans sa propre fenêtre.
   Elle réutilise la connexion du tableau de bord (même navigateur, même jeton), le même serveur, les mêmes droits
-  et la même liste de chantiers. Étape actuelle : essai de la fenêtre indépendante, avant le développement complet.
+  et la même liste de chantiers. Toutes les données restent sur le serveur : rien n'est écrit dans ce fichier.
 -->
 <style>
-:root{--fond:#060E1F;--carte:#0D1B36;--creux:#0A1730;--trait:#1E3358;--texte:#EAF2FF;--discret:#9FB4CE;--neon:#00BFFF;--vert:#33E6B0;--orange:#FFC552;--rouge:#FF8095}
-html[data-theme="clair"]{--fond:#EEF3FA;--carte:#FFFFFF;--creux:#F4F7FC;--trait:#C9D6E8;--texte:#0B1B33;--discret:#4A5D78;--neon:#0077B6;--vert:#0B7A5A;--orange:#8A5A00;--rouge:#B3243A}
+:root{--fond:#060E1F;--carte:#0D1B36;--creux:#0A1730;--trait:#1E3358;--texte:#EAF2FF;--discret:#9FB4CE;--neon:#00BFFF;--sur-neon:#06101F;--vert:#33E6B0;--orange:#FFC552;--rouge:#FF8095;--violet:#B9ADFF;--piste:#152849;--ligne:#13244A}
+html[data-theme="clair"]{--fond:#EEF3FA;--carte:#FFFFFF;--creux:#F4F7FC;--trait:#C9D6E8;--texte:#0B1B33;--discret:#4A5D78;--neon:#0077B6;--sur-neon:#FFFFFF;--vert:#0B7A5A;--orange:#8A5A00;--rouge:#B3243A;--violet:#5B46C9;--piste:#DCE5F2;--ligne:#E3EEFB}
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;background:var(--fond);color:var(--texte);font-family:Inter,"Segoe UI",system-ui,sans-serif;font-size:16px;line-height:1.45}
-header{display:flex;align-items:center;gap:14px;padding:12px 20px;background:var(--creux);border-bottom:1px solid var(--trait)}
-header img{height:34px;width:auto}
+html,body{height:100%}
+body{margin:0;background:var(--fond);color:var(--texte);font-family:Inter,"Segoe UI",system-ui,sans-serif;font-size:15px;line-height:1.4;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:14px;padding:10px 18px;background:var(--creux);border-bottom:1px solid var(--trait);flex:none}
+header img{height:30px;width:auto}
 header b{letter-spacing:.14em;font-size:14px}
 header span{color:var(--discret);font-size:14px}
-header em{margin-left:auto;font-style:normal;font-size:12.5px;font-weight:600;padding:4px 10px;border-radius:999px;border:1px solid var(--orange);color:var(--orange)}
-main{max-width:980px;margin:0 auto;padding:26px 22px;display:grid;gap:18px}
-h1{margin:0;font-size:26px}
+#etat-serveur{margin-left:auto;font-size:13px;color:var(--discret)}
+.corps{flex:1;min-height:0;display:flex}
+nav{flex:none;width:218px;padding:14px 10px;background:var(--creux);border-right:1px solid var(--trait);display:flex;flex-direction:column;gap:6px;overflow:auto}
+nav button{display:flex;align-items:center;gap:11px;width:100%;padding:11px 12px;border-radius:12px;border:0;background:none;color:var(--texte);font:inherit;font-weight:600;text-align:left;cursor:pointer;min-height:44px}
+nav button svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+nav button[aria-current="page"]{background:var(--neon);color:var(--sur-neon)}
+nav button em{margin-left:auto;font-style:normal;font-size:12.5px;padding:1px 8px;border-radius:999px;background:var(--orange);color:#1B1400}
+nav p{margin:auto 0 0;padding:11px;border-radius:12px;border:1px solid var(--trait);background:var(--carte);font-size:13px;color:var(--discret)}
+main{flex:1;min-width:0;overflow:auto;padding:20px 24px;display:flex;flex-direction:column;gap:16px}
+h1{margin:0;font-size:24px}
+h2{margin:0;font-size:17px}
 p{margin:0}
-.info{color:var(--discret)}
-.carte{background:var(--carte);border:1px solid var(--trait);border-radius:16px;padding:18px 20px}
-ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}
-li{display:grid;grid-template-columns:26px minmax(0,1fr);gap:12px;align-items:start;padding:12px 14px;border-radius:12px;background:var(--creux);border:1px solid var(--trait)}
-li i{width:22px;height:22px;border-radius:50%;margin-top:1px;border:2px solid var(--discret)}
-li.ok i{border-color:var(--vert);background:var(--vert)}
-li.non i{border-color:var(--rouge);background:var(--rouge)}
-li b{display:block;font-size:16px}
-li small{color:var(--discret);font-size:14.5px;overflow-wrap:anywhere}
-button{font:inherit;font-weight:600;height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--trait);background:var(--creux);color:var(--texte);cursor:pointer}
-button:focus-visible{outline:2px solid var(--neon);outline-offset:2px}
-#bilan{font-size:18px;font-weight:600}
+.info{color:var(--discret);font-size:14px}
+.carte{background:var(--carte);border:1px solid var(--trait);border-radius:16px;padding:16px}
+.rang{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start}
+.kpi{flex:1 1 190px}
+.kpi small{display:block;font-size:13px;font-weight:600;color:var(--discret)}
+.kpi b{display:block;font-size:30px;margin-top:4px}
+.kpi span{font-size:13px;color:var(--discret)}
+table{border-collapse:collapse;width:100%}
+th{text-align:left;font-size:12px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--discret);padding:9px 10px;border-bottom:1px solid var(--trait);white-space:nowrap}
+td{padding:10px;border-bottom:1px solid var(--trait);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+tr.choix{cursor:pointer}
+tr.choix:hover td,tr.actif td{background:var(--ligne)}
+.defile{overflow:auto}
+.barre{display:flex;align-items:center;gap:8px;min-width:150px}
+.barre>span{flex:1;height:8px;border-radius:4px;background:var(--piste);overflow:hidden}
+.barre i{display:block;height:100%;border-radius:4px;background:var(--neon)}
+.barre em{font-style:normal;font-size:13px;width:44px;text-align:right}
+.etq{display:inline-block;padding:2px 9px;border-radius:999px;border:1px solid var(--k);color:var(--k);font-size:12.5px;font-weight:600;white-space:nowrap}
+button.b,a.b{font:inherit;font-weight:600;min-height:44px;padding:0 15px;border-radius:12px;border:1px solid var(--trait);background:var(--creux);color:var(--texte);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+button.b.p{background:var(--neon);border-color:var(--neon);color:var(--sur-neon)}
+button.b.ok{background:var(--vert);border-color:var(--vert);color:#06101F}
+button.b.d{border-color:var(--rouge);color:var(--rouge)}
+button.b:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--neon);outline-offset:1px}
+input,select,textarea{font:inherit;color:var(--texte);background:var(--creux);border:1px solid var(--trait);border-radius:10px;padding:0 10px;min-height:40px;min-width:0}
+textarea{padding:10px;min-height:120px;width:100%}
+label{display:grid;gap:4px;font-size:13px;color:var(--discret)}
+.filtres{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.filtres button{font:inherit;font-weight:600;font-size:14px;min-height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--trait);background:var(--carte);color:var(--texte);cursor:pointer}
+.filtres button[aria-pressed="true"]{background:var(--neon);border-color:var(--neon);color:var(--sur-neon)}
+#depot{flex:2 1 420px;border:2px dashed var(--neon);border-radius:16px;background:var(--creux);padding:16px 20px;display:flex;align-items:center;gap:16px}
+#depot.survol{background:var(--ligne)}
+#depot svg{width:40px;height:40px;fill:none;stroke:var(--neon);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.ligne{display:grid;grid-template-columns:minmax(0,1fr) 110px 36px;gap:6px 8px;padding:10px;border-radius:12px;background:var(--creux);border:1px solid var(--trait)}
+.ligne .choix2{grid-column:1/4;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;gap:8px;align-items:center}
+.ligne input.ht{text-align:right}
+.ligne button.x{width:36px;min-height:40px;border-radius:10px;border:1px solid var(--trait);background:none;color:var(--discret);cursor:pointer;font-size:16px}
+.controle{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;font-size:14px;border:1px solid var(--k);color:var(--texte)}
+.controle::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--k);flex:none}
+.grille2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.voile{position:fixed;inset:0;background:rgba(2,6,16,.72);display:none;place-items:center;padding:20px;z-index:20}
+.voile.ouvert{display:grid}
+.voile>form,.voile>div{width:min(760px,100%);max-height:92vh;overflow:auto;display:grid;gap:12px}
+.vide{padding:26px;text-align:center;color:var(--discret)}
+@media (max-width:820px){.corps{flex-direction:column}nav{width:auto;flex-direction:row;flex-wrap:wrap}nav button{width:auto}nav p{display:none}.grille2{grid-template-columns:1fr}}
 </style>
 <script>try{ if(localStorage.getItem('dashboard-theme')==='clair') document.documentElement.setAttribute('data-theme','clair'); }catch(e){}</script>
 </head>
 <body>
-<header><img src="logo-signature.png" alt="SIGNATURE"><b>SIGNATURE</b><span>Gestion analytique</span><em>Essai de la fenêtre</em></header>
-<main>
-  <div><h1>Essai de la fenêtre indépendante</h1><p class="info">Cette fenêtre vérifie qu'elle fait bien partie du tableau de bord SIGNATURE avant que le module soit développé. Elle ne contient encore aucune donnée analytique.</p></div>
-  <section class="carte"><ul id="controles"></ul></section>
-  <section class="carte" style="display:grid;gap:12px">
-    <p id="bilan">Vérification en cours…</p>
-    <p class="info">À essayer vous-même : déplacer cette fenêtre, la redimensionner, la glisser sur le deuxième écran, puis utiliser le tableau de bord pendant qu'elle reste ouverte.</p>
-    <div style="display:flex;flex-wrap:wrap;gap:10px"><button type="button" id="refaire">Refaire la vérification</button><button type="button" id="fermer">Fermer cette fenêtre</button></div>
-  </section>
-</main>
+<header><img src="logo-signature.png" alt=""><b>SIGNATURE</b><span>Gestion analytique</span><span id="etat-serveur" role="status"></span></header>
+<div class="corps">
+  <nav aria-label="Rubriques du module" id="menu"></nav>
+  <main id="page"></main>
+</div>
+<div class="voile" id="voile"></div>
+<input type="file" id="fichiers" accept="application/pdf,.pdf" multiple hidden>
 <script>
 (function(){
   'use strict';
-  /* mêmes réglages que le tableau de bord : adresse du serveur et connexion gardées par le navigateur, communes à toutes ses fenêtres */
+  /* ---------- connexion : celle du tableau de bord (même navigateur, même jeton, même serveur) ---------- */
   var CLE_ADRESSE='dashboard-maison-assistant', CLE_SESSION='dashboard-maison-session';
   function lire(c){ try{ return localStorage.getItem(c)||''; }catch(e){ return ''; } }
   function adresse(){ return lire(CLE_ADRESSE).replace(/\/+$/,'').replace(/\/assistant$/,''); }
   function session(){ try{ var s=JSON.parse(lire(CLE_SESSION)||'null'); if(s&&s.jeton&&s.expire>Date.now()) return s; }catch(e){} return null; }
-  function appel(chemin){ var s=session(); return fetch(adresse()+chemin,{headers:s?{Authorization:'Bearer '+s.jeton}:{}}).then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if(!r.ok) throw Object.assign(new Error(j.erreur||('erreur '+r.status)),{statut:r.status}); return j; }); }); }
-  var NOMS={direction:'Direction',conducteur:'Conducteur de travaux',secretaire:'Secrétaire de direction'};
-  var liste=document.getElementById('controles'), lignes={};
-  function ligne(cle,titre){ var li=document.createElement('li'), i=document.createElement('i'), d=document.createElement('div'), b=document.createElement('b'), s=document.createElement('small'); b.textContent=titre; s.textContent='Vérification…'; d.appendChild(b); d.appendChild(s); li.appendChild(i); li.appendChild(d); liste.appendChild(li); lignes[cle]={li:li,s:s,etat:null}; }
-  function poser(cle,ok,texte){ var l=lignes[cle]; l.li.className=ok?'ok':'non'; l.s.textContent=texte; l.etat=ok; bilan(); }
-  function bilan(){ var v=Object.keys(lignes).map(function(k){ return lignes[k].etat; }), b=document.getElementById('bilan');
-    if(v.indexOf(null)>=0){ b.textContent='Vérification en cours…'; return; }
-    var non=v.filter(function(x){ return !x; }).length;
-    b.textContent = non ? non+' point'+(non>1?'s':'')+' à revoir : le détail est indiqué ci-dessus.' : 'Tout est bon : la fenêtre fait bien partie du tableau de bord.'; b.style.color = non ? 'var(--orange)' : 'var(--vert)'; }
-  function verifier(){
-    liste.textContent=''; lignes={};
-    ligne('fenetre','Fenêtre indépendante'); ligne('tableau','Tableau de bord toujours ouvert'); ligne('connexion','Même connexion, sans nouvelle authentification');
-    ligne('droits','Mêmes droits d\'accès'); ligne('chantiers','Même liste de chantiers'); ligne('theme','Même thème');
-    var appli=window.matchMedia&&(matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: window-controls-overlay)').matches||matchMedia('(display-mode: minimal-ui)').matches);
-    poser('fenetre',true,(appli?'Ouverte comme fenêtre de l\'application installée':'Ouverte comme fenêtre du navigateur')+', '+window.innerWidth+' × '+window.innerHeight+' points.');
-    var parent=null; try{ parent=window.opener&&!window.opener.closed?window.opener:null; }catch(e){}
-    poser('tableau',!!parent,parent?'Le tableau de bord qui a ouvert cette fenêtre est toujours là.':'Cette fenêtre n\'a pas été ouverte depuis le menu du tableau de bord, ou celui-ci a été fermé.');
-    poser('theme',true,document.documentElement.getAttribute('data-theme')==='clair'?'Thème clair, comme le tableau de bord.':'Thème sombre, comme le tableau de bord.');
-    if(!adresse()||!session()){ ['connexion','droits','chantiers'].forEach(function(k){ poser(k,false,'Aucune connexion trouvée : ouvrez d\'abord le tableau de bord et connectez Sigma dans Réglages.'); }); return; }
-    appel('/session').then(function(j){
-      poser('connexion',true,'Connecté en tant que '+(j.nom||j.email)+', profil '+(NOMS[j.profil]||j.profil)+'.');
-      var ok=!!(j.droits&&j.droits.finances);
-      poser('droits',ok,ok?'Ce compte a le droit « finances » : le module lui sera ouvert.':'Ce compte n\'a pas le droit « finances » : le module lui sera refusé, par le serveur lui-même.');
-    },function(x){ poser('connexion',false,'Le serveur n\'a pas reconnu la connexion ('+x.message+').'); poser('droits',false,'Non vérifiable sans connexion.'); });
-    appel('/partage?cles=chantiers').then(function(j){
-      var l=j.listes&&j.listes.chantiers; if(!l){ poser('chantiers',false,'Ce compte n\'a pas accès à la liste des chantiers.'); return; }
-      var noms=l.lignes.map(function(c){ return c.nom; });
-      poser('chantiers',true,noms.length?noms.length+' chantier'+(noms.length>1?'s':'')+' lu'+(noms.length>1?'s':'')+' dans la base du tableau de bord : '+noms.slice(0,8).join(', ')+(noms.length>8?'…':'')+'.':'La liste est lue, mais elle est vide pour le moment.');
-    },function(x){ poser('chantiers',false,'Lecture impossible ('+x.message+').'); });
+  function appel(chemin,corps){ var s=session(), h=s?{Authorization:'Bearer '+s.jeton}:{}; if(corps) h['Content-Type']='application/json';
+    return fetch(adresse()+chemin,{method:corps?'POST':'GET',headers:h,body:corps?JSON.stringify(corps):undefined}).then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if(!r.ok) throw Object.assign(new Error(j.erreur||('erreur '+r.status)),{statut:r.status}); return j; }); },function(){ throw new Error('serveur injoignable'); }); }
+  function $(id){ return document.getElementById(id); }
+  function esc(t){ return String(t==null?'':t).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function euros(v){ return (Math.round(v*100)/100).toLocaleString('fr-FR',{minimumFractionDigits:Math.abs(v)<1000&&v%1?2:0,maximumFractionDigits:2})+' €'; }
+  function jour(j){ return j?j.slice(8,10)+'/'+j.slice(5,7)+'/'+j.slice(0,4):'—'; }
+  function nombre(t){ var n=Number(String(t).replace(/\s/g,'').replace(',','.')); return isFinite(n)?Math.round(n*100)/100:0; }
+
+  /* ---------- état ---------- */
+  var FG='fg', D={chantiers:[],categories:[],auto:true,factures:[],regles:[]}, vue='synthese', filtre='toutes', choisie='', brouillon=null, chantierVu='', voirArchives=false, file=[], enCours=false, bilan={faites:0,total:0,erreurs:[]};
+  var RUBRIQUES=[['synthese','Synthèse générale','M4 13h6V4H4zM14 20h6v-9h-6zM4 20h6v-3H4zM14 7h6V4h-6z'],['factures','Factures','M7 3h8l4 4v14H7zM15 3v4h4M10 12h6M10 16h6'],['chantiers','Par chantier','M3 20h18M6 20V9l6-4 6 4v11M10 20v-5h4v5'],['fournisseurs','Fournisseurs','M3 7h11v9H3zM14 10h4l3 3v3h-7M7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM17 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z'],['analyses','Analyses','M4 20V10M10 20V4M16 20v-7M22 20H2'],['parametres','Paramètres','M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M16 4v4M10 10v4M18 16v4']];
+  var ETATS={validee:['Validée','var(--vert)'],a_valider:['À valider','var(--orange)'],doublon:['Doublon ?','var(--rouge)'],rejetee:['Écartée','var(--discret)']};
+  function nomChantier(id){ if(id===FG) return 'Frais généraux'; var c=D.chantiers.filter(function(x){ return x.id===id; })[0]; return c?c.nom:(id?'Chantier supprimé':'—'); }
+  function valides(){ return D.factures.filter(function(f){ return f.etat==='validee'; }); }
+  function attente(){ return D.factures.filter(function(f){ return f.etat==='a_valider'||f.etat==='doublon'; }); }
+  /* dépenses validées, par chantier puis par catégorie */
+  function depenses(){ var r={}; valides().forEach(function(f){ f.lignes.forEach(function(l){ var c=r[l.chantier]||(r[l.chantier]={total:0,cat:{},lignes:[]}); c.total+=l.ht; c.cat[l.categorie]=(c.cat[l.categorie]||0)+l.ht; c.lignes.push({f:f,l:l}); }); }); return r; }
+  function budgetDe(c){ return Object.keys(c.budgets||{}).reduce(function(s,k){ return s+c.budgets[k]; },0); }
+  function etq(e){ var x=ETATS[e]||ETATS.a_valider; return '<span class="etq" style="--k:'+x[1]+'">'+x[0]+'</span>'; }
+  function barre(pct){ var k=pct>100?'var(--rouge)':pct>=90?'var(--orange)':'var(--neon)'; return '<span class="barre"><span><i style="width:'+Math.max(0,Math.min(100,pct))+'%;background:'+k+'"></i></span><em>'+(isFinite(pct)?Math.round(pct)+' %':'—')+'</em></span>'; }
+  function etat(t){ $('etat-serveur').textContent=t||''; }
+
+  /* ---------- chargement ---------- */
+  function recu(j){ ['chantiers','categories','factures','regles'].forEach(function(k){ if(Array.isArray(j[k])) D[k]=j[k]; }); if(typeof j.auto==='boolean') D.auto=j.auto; dessiner(); }
+  function charger(){ if(!adresse()||!session()){ $('page').innerHTML='<div class="carte vide">Aucune connexion trouvée. Ouvrez le tableau de bord, connectez Sigma dans Réglages, puis rouvrez cette fenêtre.</div>'; return; }
+    etat('Chargement…'); appel('/analytique').then(function(j){ etat(''); recu(j); },function(x){ etat(''); $('page').innerHTML='<div class="carte vide">'+esc(x.statut===403?'Ce compte n\'a pas accès à la gestion analytique.':'Lecture impossible : '+x.message+'.')+'</div>'; }); }
+  function agir(corps,ok){ etat('Enregistrement…'); return appel('/analytique',corps).then(function(j){ etat(ok||'Enregistré.'); setTimeout(function(){ etat(''); },2500); recu(j); return j; },function(x){ etat(''); alerte(x.message); throw x; }); }
+  function alerte(t){ $('voile').innerHTML='<div class="carte" role="alertdialog" aria-label="Message"><p>'+esc(t)+'</p><div><button class="b p" type="button" data-fermer>Compris</button></div></div>'; $('voile').classList.add('ouvert'); }
+
+  /* ---------- menu ---------- */
+  function menu(){ var n=attente().length;
+    $('menu').innerHTML=RUBRIQUES.map(function(r){ return '<button type="button" data-vue="'+r[0]+'"'+(vue===r[0]?' aria-current="page"':'')+'><svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+r[2]+'"/></svg>'+r[1]+(r[0]==='factures'&&n?'<em>'+n+'</em>':'')+'</button>'; }).join('')+'<p>Sigma consulte uniquement les affectations validées.</p>'; }
+
+  /* ---------- 1. synthèse ---------- */
+  function synthese(){
+    var v=valides(), a=attente(), dep=depenses(), totalV=v.reduce(function(s,f){ return s+f.total_ht; },0), sans=D.factures.filter(function(f){ return f.etat==='a_valider'&&f.lignes.some(function(l){ return !l.chantier; }); }).length;
+    var cat={}; v.forEach(function(f){ f.lignes.forEach(function(l){ cat[l.categorie]=(cat[l.categorie]||0)+l.ht; }); }); var maxCat=Math.max.apply(null,Object.keys(cat).map(function(k){ return cat[k]; }).concat([1]));
+    var lignes=D.chantiers.filter(function(c){ return !c.archive; }).map(function(c){ var d=(dep[c.id]||{total:0}).total, b=budgetDe(c);
+      return '<tr class="choix" data-chantier="'+esc(c.id)+'"><td><b>'+esc(c.nom)+'</b><div class="info">'+esc(c.reference||c.lieu||'')+'</div></td><td class="n">'+(c.marche?euros(c.marche):'—')+'</td><td class="n">'+(b?euros(b):'—')+'</td><td class="n">'+euros(d)+'</td><td>'+(b?barre(d/b*100):'<span class="info">budget non saisi</span>')+'</td><td class="n"'+(b&&d>b?' style="color:var(--rouge);font-weight:600"':'')+'>'+(b?euros(b-d):'—')+'</td></tr>'; }).join('');
+    var fg=(dep[FG]||{total:0}).total;
+    return '<div><h1>Synthèse générale</h1><p class="info">Factures fournisseurs et affectation aux chantiers. Seules les affectations validées sont comptées.</p></div>'
+      +'<div class="rang">'
+      +'<div class="carte kpi"><small>Factures importées</small><b>'+D.factures.length+'</b><span>'+D.factures.filter(function(f){ return f.type==='avoir'; }).length+' avoir(s)</span></div>'
+      +'<div class="carte kpi"><small>Validées</small><b style="color:var(--vert)">'+v.length+'</b><span>'+euros(totalV)+' HT</span></div>'
+      +'<div class="carte kpi"><small>À valider</small><b style="color:var(--orange)">'+a.length+'</b><span>'+euros(a.reduce(function(s,f){ return s+f.total_ht; },0))+' HT en attente</span></div>'
+      +'<div class="carte kpi"><small>Sans chantier identifié</small><b style="color:var(--rouge)">'+sans+'</b><span>'+D.factures.filter(function(f){ return f.etat==='doublon'; }).length+' doublon(s) probable(s)</span></div></div>'
+      +'<div class="rang"><section class="carte" style="flex:3 1 560px;min-width:0"><div class="rang" style="align-items:center;margin-bottom:6px"><h2>Dépenses par chantier</h2><span class="info">montants HT validés</span></div><div class="defile"><table><thead><tr><th>Opération</th><th class="n">Marché HT</th><th class="n">Budget achats</th><th class="n">Dépensé</th><th>Consommation</th><th class="n">Reste</th></tr></thead><tbody>'
+      +(lignes||'<tr><td colspan="6" class="vide">Aucun chantier. Ajoutez-en dans « Par chantier ».</td></tr>')
+      +'<tr><td><b>Frais généraux</b><div class="info">hors chantier</div></td><td class="n">—</td><td class="n">—</td><td class="n">'+euros(fg)+'</td><td></td><td class="n">—</td></tr></tbody></table></div></section>'
+      +'<div style="flex:2 1 320px;min-width:0;display:grid;gap:12px"><section class="carte"><div class="rang" style="align-items:center;margin-bottom:8px"><h2>À valider</h2><button class="b" type="button" data-vue="factures" data-filtre="a_valider" style="margin-left:auto;min-height:36px">Tout voir</button></div>'
+      +(a.length?'<table><tbody>'+a.slice(0,6).map(function(f){ return '<tr class="choix" data-facture="'+esc(f.id)+'"><td><b>'+esc(f.fournisseur||f.fichier)+'</b><div class="info">'+esc((f.motifs||[])[0]||'')+'</div></td><td class="n">'+euros(f.total_ht)+'</td></tr>'; }).join('')+'</tbody></table>':'<p class="info">Rien à valider.</p>')+'</section>'
+      +'<section class="carte"><h2 style="margin-bottom:10px">Répartition par catégorie</h2>'+(Object.keys(cat).length?Object.keys(cat).sort(function(x,y){ return cat[y]-cat[x]; }).map(function(k){ return '<div style="display:grid;grid-template-columns:130px 1fr 96px;gap:8px;align-items:center;margin:6px 0"><span>'+esc(k)+'</span><span class="barre" style="min-width:0"><span><i style="width:'+Math.max(2,cat[k]/maxCat*100)+'%"></i></span></span><span style="text-align:right;font-variant-numeric:tabular-nums">'+euros(cat[k])+'</span></div>'; }).join(''):'<p class="info">Aucune dépense validée pour le moment.</p>')+'</section></div></div>';
   }
-  document.getElementById('refaire').addEventListener('click',verifier);
-  document.getElementById('fermer').addEventListener('click',function(){ window.close(); });
-  /* le thème suit celui du tableau de bord, même changé pendant que la fenêtre est ouverte */
+
+  /* ---------- 2. factures ---------- */
+  function listeFiltree(){ return D.factures.filter(function(f){ return filtre==='toutes'||(filtre==='avoirs'?f.type==='avoir':filtre==='sans'?(f.etat==='a_valider'&&f.lignes.some(function(l){ return !l.chantier; })):f.etat===filtre); }); }
+  function factures(){
+    var F=[['toutes','Toutes',D.factures.length],['a_valider','À valider',D.factures.filter(function(f){ return f.etat==='a_valider'; }).length],['validee','Validées',valides().length],['sans','Sans chantier',D.factures.filter(function(f){ return f.etat==='a_valider'&&f.lignes.some(function(l){ return !l.chantier; }); }).length],['doublon','Doublons',D.factures.filter(function(f){ return f.etat==='doublon'; }).length],['avoirs','Avoirs',D.factures.filter(function(f){ return f.type==='avoir'; }).length],['rejetee','Écartées',D.factures.filter(function(f){ return f.etat==='rejetee'; }).length]];
+    var l=listeFiltree(), sel=D.factures.filter(function(f){ return f.id===choisie; })[0];
+    return '<div><h1>Importation et gestion des factures</h1><p class="info">Déposez les PDF : chaque facture est lue, puis affectée ligne par ligne. Ce qui est incertain attend votre validation.</p></div>'
+      +'<div class="rang" style="align-items:stretch"><div id="depot"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 3h8l4 4v14H7zM15 3v4h4M12 17v-6M9.500 13.500L12 11l2.500 2.500"/></svg><div style="flex:1;min-width:0"><b style="font-size:16px">Déposez ici vos factures PDF</b><div class="info">Plusieurs dizaines à la fois, 4 Mo au plus par fichier. Les originaux sont conservés.</div></div><button class="b p" type="button" id="choisir">Choisir des fichiers</button></div>'
+      +'<div class="carte" style="flex:1 1 280px" id="avancement">'+avancement()+'</div></div>'
+      +'<div class="filtres">'+F.map(function(x){ return '<button type="button" data-filtre="'+x[0]+'" aria-pressed="'+(filtre===x[0])+'">'+x[1]+' · '+x[2]+'</button>'; }).join('')+'<button class="b" type="button" data-export="lignes" style="margin-left:auto">Exporter en Excel</button></div>'
+      +'<div class="rang"><section class="carte" style="flex:3 1 460px;min-width:0;padding:6px 8px"><div class="defile" style="max-height:62vh"><table><thead><tr><th>Fournisseur</th><th>N°</th><th>Date</th><th class="n">Total HT</th><th>Affectation</th><th>État</th></tr></thead><tbody>'
+      +(l.length?l.map(function(f){ var cibles=[]; f.lignes.forEach(function(x){ var n=x.chantier?nomChantier(x.chantier):'non affecté'; if(cibles.indexOf(n)<0) cibles.push(n); });
+          return '<tr class="choix'+(f.id===choisie?' actif':'')+'" data-facture="'+esc(f.id)+'"><td><b>'+esc(f.fournisseur||'(fournisseur non lu)')+'</b>'+(f.type==='avoir'?' <span class="etq" style="--k:var(--violet)">Avoir</span>':'')+'</td><td>'+esc(f.numero||'—')+'</td><td>'+jour(f.date)+'</td><td class="n">'+euros(f.total_ht)+'</td><td>'+esc(cibles.length>2?cibles.length+' affectations':cibles.join(' + ')||'—')+'</td><td>'+etq(f.etat)+(f.auto?' <span class="info" title="Validée automatiquement : toutes les lignes étaient sûres">auto</span>':'')+'</td></tr>'; }).join(''):'<tr><td colspan="6" class="vide">'+(D.factures.length?'Aucune facture dans ce filtre.':'Aucune facture importée pour le moment.')+'</td></tr>')
+      +'</tbody></table></div></section><section class="carte" style="flex:2 1 420px;min-width:0" id="fiche">'+(sel?fiche(sel):'<p class="vide">Choisissez une facture dans la liste pour voir et corriger son affectation.</p>')+'</section></div>';
+  }
+  function avancement(){ if(!bilan.total) return '<small class="info" style="font-weight:600">Analyse</small><div style="font-size:20px;font-weight:700;margin:4px 0">En attente de fichiers</div><p class="info">Comptez quelques secondes par facture. Gardez cette fenêtre ouverte pendant l\'analyse.</p>';
+    return '<small class="info" style="font-weight:600">'+(enCours?'Analyse en cours':'Analyse terminée')+'</small><div style="font-size:20px;font-weight:700;margin:4px 0 8px">'+bilan.faites+' sur '+bilan.total+' fichier(s)</div>'+'<span class="barre"><span><i style="width:'+Math.round(bilan.faites/bilan.total*100)+'%"></i></span><em>'+Math.round(bilan.faites/bilan.total*100)+' %</em></span>'
+      +(bilan.erreurs.length?'<div class="info" style="margin-top:8px;color:var(--rouge);max-height:110px;overflow:auto">'+bilan.erreurs.map(function(e){ return esc(e); }).join('<br>')+'</div>':''); }
+  function optionsChantier(v){ return '<option value="">— à choisir —</option>'+D.chantiers.filter(function(c){ return !c.archive||c.id===v; }).map(function(c){ return '<option value="'+esc(c.id)+'"'+(c.id===v?' selected':'')+'>'+esc(c.nom)+'</option>'; }).join('')+'<option value="fg"'+(v===FG?' selected':'')+'>Frais généraux</option>'; }
+  function optionsCategorie(v){ return D.categories.map(function(c){ return '<option'+(c===v?' selected':'')+'>'+esc(c)+'</option>'; }).join(''); }
+  function fiche(f){
+    if(!brouillon||brouillon.id!==f.id) brouillon={id:f.id,fournisseur:f.fournisseur,numero:f.numero,date:f.date,total_ht:f.total_ht,type:f.type,lignes:f.lignes.map(function(l){ return {libelle:l.libelle,ht:l.ht,chantier:l.chantier,categorie:l.categorie,confiance:l.confiance,indice:l.indice}; })};
+    var b=brouillon, CONF={sur:['Sûr','var(--vert)'],regle:['Règle','var(--vert)'],manuel:['Choisi','var(--vert)'],incertain:['Incertain','var(--orange)']};
+    return '<div class="rang" style="align-items:center"><h2>'+esc(f.fichier)+'</h2><span style="margin-left:auto">'+etq(f.etat)+'</span></div>'
+      +(f.motifs&&f.motifs.length?'<p class="info" style="margin:6px 0;color:var(--orange)">'+esc(f.motifs.join(' ; '))+'</p>':'')+(f.remarque?'<p class="info">Remarque de lecture : '+esc(f.remarque)+'</p>':'')
+      +'<div class="grille2" style="margin:10px 0"><label>Fournisseur<input data-champ="fournisseur" value="'+esc(b.fournisseur)+'" maxlength="80"></label><label>N° de facture<input data-champ="numero" value="'+esc(b.numero)+'" maxlength="40"></label><label>Date<input type="date" data-champ="date" value="'+esc(b.date)+'"></label><label>Total HT<input data-champ="total_ht" inputmode="decimal" value="'+esc(String(b.total_ht).replace('.',','))+'"></label></div>'
+      +'<div class="rang" style="align-items:center;margin-bottom:6px"><b>Lignes</b><label style="margin-left:auto;display:flex;align-items:center;gap:8px">Tout affecter à<select id="tout-a">'+optionsChantier('')+'</select></label></div>'
+      +'<div style="display:grid;gap:8px;max-height:44vh;overflow:auto">'+b.lignes.map(function(l,i){ var c=CONF[l.chantier?l.confiance:'incertain']||CONF.incertain;
+          return '<div class="ligne"><input data-ligne="'+i+'" data-k="libelle" value="'+esc(l.libelle)+'" maxlength="160" aria-label="Libellé de la ligne"><input class="ht" data-ligne="'+i+'" data-k="ht" inputmode="decimal" value="'+esc(String(l.ht).replace('.',','))+'" aria-label="Montant HT"><button class="x" type="button" data-oter="'+i+'" aria-label="Retirer la ligne">✕</button>'
+            +'<div class="choix2"><select data-ligne="'+i+'" data-k="chantier" aria-label="Chantier">'+optionsChantier(l.chantier)+'</select><select data-ligne="'+i+'" data-k="categorie" aria-label="Catégorie">'+optionsCategorie(l.categorie)+'</select><span class="etq" style="--k:'+c[1]+'" title="'+esc(l.indice||'')+'">'+(l.chantier?c[0]:'Sans chantier')+'</span></div></div>'; }).join('')+'</div>'
+      +'<div style="margin:8px 0"><button class="b" type="button" id="ajouter-ligne" style="min-height:36px">+ Ajouter une ligne</button></div>'
+      +'<div id="controle">'+controle()+'</div>'
+      +'<label style="display:flex;align-items:center;gap:10px;margin:10px 0;color:var(--texte)"><input type="checkbox" id="memoriser" style="min-height:0;width:20px;height:20px">Mémoriser cette affectation pour ce fournisseur (si tout va au même chantier)</label>'
+      +'<div class="rang"><button class="b ok" type="button" id="valider">Valider l\'affectation</button><button class="b" type="button" id="garder">Enregistrer sans valider</button><button class="b" type="button" data-pdf="'+esc(f.id)+'">Voir le PDF</button><button class="b" type="button" data-histo="'+esc(f.id)+'">Historique</button></div>'
+      +'<div class="rang" style="margin-top:8px">'+(f.etat!=='doublon'?'<button class="b" type="button" data-etat="doublon">Signaler un doublon</button>':'<button class="b" type="button" data-etat="a_valider">Ce n\'est pas un doublon</button>')+(f.etat!=='rejetee'?'<button class="b" type="button" data-etat="rejetee">Écarter</button>':'<button class="b" type="button" data-etat="a_valider">Reprendre</button>')+'<button class="b d" type="button" id="supprimer">Supprimer</button></div>';
+  }
+  function controle(){ if(!brouillon) return ''; var s=Math.round(brouillon.lignes.reduce(function(t,l){ return t+l.ht; },0)*100)/100, ok=Math.abs(s-brouillon.total_ht)<=0.02, sans=brouillon.lignes.filter(function(l){ return !l.chantier; }).length;
+    return '<div class="controle" style="--k:'+(ok&&!sans?'var(--vert)':'var(--rouge)')+'">Contrôle : lignes '+euros(s)+(ok?' = ':' ≠ ')+'total HT '+euros(brouillon.total_ht)+(ok?'':' (écart '+euros(s-brouillon.total_ht)+')')+(sans?' · '+sans+' ligne(s) sans chantier':'')+'</div>'; }
+  function envoyerFiche(valider){ if(!brouillon) return; agir({action:'facture',id:brouillon.id,fournisseur:brouillon.fournisseur,numero:brouillon.numero,date:brouillon.date,total_ht:brouillon.total_ht,type:brouillon.type,lignes:brouillon.lignes,valider:valider,memoriser:valider&&$('memoriser').checked},valider?'Affectation validée.':'Enregistré.').then(function(){ brouillon=null; dessiner(); },function(){}); }
+
+  /* file d'analyse : une facture à la fois, pour rester dans les limites du serveur */
+  function ajouter(fichiers){ if(!enCours&&!file.length) bilan={faites:0,total:0,erreurs:[]};
+    [].forEach.call(fichiers,function(f){ bilan.total++; if(/\.pdf$/i.test(f.name)||f.type==='application/pdf') file.push(f); else { bilan.faites++; bilan.erreurs.push(f.name+' : ce n\'est pas un PDF'); } });
+    majAvancement(); if(!enCours) suivant(); }
+  function majAvancement(){ if($('avancement')) $('avancement').innerHTML=avancement(); }
+  function suivant(){ var f=file.shift(); if(!f){ enCours=false; majAvancement(); charger(); return; } enCours=true; majAvancement();
+    var fin=function(err){ bilan.faites++; if(err) bilan.erreurs.push(f.name+' : '+err); majAvancement(); suivant(); };
+    if(f.size>4*1024*1024) return fin('trop lourd (4 Mo au plus)');
+    var l=new FileReader(); l.onerror=function(){ fin('lecture impossible'); };
+    l.onload=function(){ var b=String(l.result).split(',')[1]||''; appel('/analytique',{action:'importer',nom:f.name,pdf:b}).then(function(j){ if(j.facture){ D.factures.unshift(j.facture); if(!choisie&&vue==='factures') dessiner(); else menu(); } fin(''); },function(x){ fin(x.message); }); };
+    l.readAsDataURL(f); }
+
+  /* ---------- 3. par chantier ---------- */
+  function chantiers(){
+    var liste=D.chantiers.filter(function(c){ return voirArchives||!c.archive; }); if(!liste.some(function(c){ return c.id===chantierVu; })) chantierVu=liste[0]?liste[0].id:'';
+    var c=liste.filter(function(x){ return x.id===chantierVu; })[0], dep=depenses(), d=c?(dep[c.id]||{total:0,cat:{},lignes:[]}):null, nbArch=D.chantiers.filter(function(x){ return x.archive; }).length;
+    var h='<div><h1>Gestion analytique par chantier</h1><p class="info">Fiche de l\'opération, budget par catégorie et lignes de factures affectées.</p></div>'
+      +'<div class="filtres">'+liste.map(function(x){ return '<button type="button" data-voir-chantier="'+esc(x.id)+'" aria-pressed="'+(x.id===chantierVu)+'">'+esc(x.nom)+(x.archive?' (archivé)':'')+'</button>'; }).join('')+(nbArch?'<button type="button" id="archives" aria-pressed="'+voirArchives+'">Archivés · '+nbArch+'</button>':'')+'<button class="b" type="button" data-fiche-chantier="" style="margin-left:auto">+ Nouveau chantier</button><button class="b" type="button" data-export="chantiers">Exporter en Excel</button></div>';
+    if(!c) return h+'<div class="carte vide">Aucun chantier. Créez le premier avec « + Nouveau chantier ».</div>';
+    var b=budgetDe(c), cats=D.categories.filter(function(k){ return c.budgets[k]||d.cat[k]; });
+    return h+'<div class="rang"><section class="carte" style="flex:1 1 320px;min-width:0"><div class="rang" style="align-items:center"><h2 style="font-size:20px">'+esc(c.nom)+'</h2><button class="b" type="button" data-fiche-chantier="'+esc(c.id)+'" style="margin-left:auto">Modifier</button></div>'
+      +'<dl style="margin:12px 0 0;display:grid;grid-template-columns:150px minmax(0,1fr);gap:8px 12px"><dt class="info">Commune</dt><dd style="margin:0">'+esc(c.lieu||'—')+'</dd><dt class="info">Adresse</dt><dd style="margin:0">'+esc(c.adresse||'—')+'</dd><dt class="info">Référence interne</dt><dd style="margin:0">'+esc(c.reference||'—')+'</dd><dt class="info">Marché HT</dt><dd style="margin:0;font-weight:600">'+(c.marche?euros(c.marche):'—')+'</dd><dt class="info">Budget achats</dt><dd style="margin:0">'+(b?euros(b):'—')+'</dd><dt class="info">Noms chez les fournisseurs</dt><dd style="margin:0">'+(c.alias.length?c.alias.map(function(a){ return '<span class="etq" style="--k:var(--discret);margin:0 4px 4px 0">'+esc(a)+'</span>'; }).join(''):'—')+'</dd></dl>'
+      +'<div style="margin-top:14px;padding:12px;border-radius:12px;background:var(--creux);border:1px solid var(--trait)"><small class="info" style="font-weight:600">Dépensé (validé)</small><div style="font-size:26px;font-weight:700;margin:2px 0 8px">'+euros(d.total)+'</div>'+(b?barre(d.total/b*100)+'<p class="info" style="margin-top:6px">Reste '+euros(b-d.total)+' sur le budget achats</p>':'<p class="info">Saisissez un budget pour suivre la consommation.</p>')+(c.marche?'<p class="info" style="margin-top:4px">Soit '+Math.round(d.total/c.marche*100)+' % du marché</p>':'')+'</div></section>'
+      +'<div style="flex:2 1 520px;min-width:0;display:grid;gap:12px"><section class="carte"><h2 style="margin-bottom:6px">Budget par catégorie</h2><div class="defile"><table><thead><tr><th>Catégorie</th><th class="n">Budget</th><th class="n">Dépensé</th><th>Consommation</th><th class="n">Écart</th></tr></thead><tbody>'
+      +(cats.length?cats.map(function(k){ var bu=c.budgets[k]||0, de=d.cat[k]||0; return '<tr><td><b>'+esc(k)+'</b></td><td class="n">'+(bu?euros(bu):'—')+'</td><td class="n">'+euros(de)+'</td><td>'+(bu?barre(de/bu*100):'')+'</td><td class="n" style="color:'+(bu&&de>bu?'var(--rouge)':'var(--vert)')+'">'+(bu?euros(bu-de):'—')+'</td></tr>'; }).join(''):'<tr><td colspan="5" class="vide">Aucun budget ni dépense pour ce chantier.</td></tr>')+'</tbody></table></div></section>'
+      +'<section class="carte"><h2 style="margin-bottom:6px">Lignes affectées ('+d.lignes.length+')</h2><div class="defile" style="max-height:38vh"><table><thead><tr><th>Date</th><th>Fournisseur</th><th>Ligne</th><th>Catégorie</th><th class="n">HT</th></tr></thead><tbody>'
+      +(d.lignes.length?d.lignes.sort(function(x,y){ return x.f.date<y.f.date?1:-1; }).slice(0,300).map(function(x){ return '<tr class="choix" data-facture="'+esc(x.f.id)+'"><td>'+jour(x.f.date)+'</td><td>'+esc(x.f.fournisseur)+'</td><td>'+esc(x.l.libelle)+'</td><td>'+esc(x.l.categorie)+'</td><td class="n"><b>'+euros(x.l.ht)+'</b></td></tr>'; }).join(''):'<tr><td colspan="5" class="vide">Aucune ligne validée sur ce chantier.</td></tr>')+'</tbody></table></div></section></div></div>';
+  }
+  function formulaireChantier(id){ var c=D.chantiers.filter(function(x){ return x.id===id; })[0]||{id:'',nom:'',lieu:'',adresse:'',reference:'',alias:[],marche:0,budgets:{},archive:false};
+    $('voile').innerHTML='<form class="carte" id="form-chantier" data-id="'+esc(c.id)+'"><h2>'+(c.id?'Modifier le chantier':'Nouveau chantier')+'</h2><div class="grille2"><label>Nom de l\'opération<input name="nom" required maxlength="60" value="'+esc(c.nom)+'"></label><label>Commune<input name="lieu" maxlength="60" value="'+esc(c.lieu)+'"></label><label>Adresse<input name="adresse" maxlength="160" value="'+esc(c.adresse)+'"></label><label>Référence interne<input name="reference" maxlength="40" value="'+esc(c.reference)+'"></label><label>Montant du marché HT<input name="marche" inputmode="decimal" value="'+(c.marche?esc(String(c.marche).replace('.',',')):'')+'"></label><label>Noms utilisés par les fournisseurs (séparés par ;)<input name="alias" value="'+esc(c.alias.join(' ; '))+'"></label></div>'
+      +'<b>Budget prévisionnel par catégorie (HT)</b><div class="grille2">'+D.categories.filter(function(k){ return k!=='Frais généraux'; }).map(function(k){ return '<label>'+esc(k)+'<input data-budget="'+esc(k)+'" inputmode="decimal" value="'+(c.budgets[k]?esc(String(c.budgets[k]).replace('.',',')):'')+'"></label>'; }).join('')+'</div>'
+      +(c.id?'<label style="display:flex;align-items:center;gap:10px;color:var(--texte)"><input type="checkbox" name="archive" '+(c.archive?'checked':'')+' style="min-height:0;width:20px;height:20px">Chantier archivé (n\'est plus proposé pour les nouvelles factures)</label>':'')
+      +'<p class="info">Ce chantier est le même que dans le tableau de bord : son nom et sa commune y sont mis à jour aussi.</p><div class="rang"><button class="b p" type="submit">Enregistrer</button><button class="b" type="button" data-fermer>Annuler</button></div></form>'; $('voile').classList.add('ouvert'); }
+
+  /* ---------- 4. fournisseurs ---------- */
+  function fournisseurs(){ var m={}; D.factures.forEach(function(f){ var k=f.fournisseur||'(non lu)', x=m[k]||(m[k]={n:0,valide:0,attente:0,ch:{}}); x.n++; if(f.etat==='validee'){ x.valide+=f.total_ht; f.lignes.forEach(function(l){ x.ch[l.chantier]=(x.ch[l.chantier]||0)+l.ht; }); } else if(f.etat!=='rejetee') x.attente++; });
+    var noms=Object.keys(m).sort(function(a,b){ return m[b].valide-m[a].valide; });
+    return '<div><h1>Gestion des fournisseurs</h1><p class="info">Volume par fournisseur et règles d\'affectation mémorisées.</p></div><div class="filtres"><button class="b" type="button" data-export="fournisseurs" style="margin-left:auto">Exporter en Excel</button></div>'
+      +'<section class="carte" style="padding:6px 8px"><div class="defile"><table><thead><tr><th>Fournisseur</th><th class="n">Factures</th><th class="n">Validé HT</th><th class="n">En attente</th><th>Chantiers principaux</th><th>Règle mémorisée</th></tr></thead><tbody>'
+      +(noms.length?noms.map(function(k){ var x=m[k], r=D.regles.filter(function(g){ return g.fournisseur===k; })[0], ch=Object.keys(x.ch).sort(function(a,b){ return x.ch[b]-x.ch[a]; }).slice(0,3).map(function(id){ return nomChantier(id); });
+          return '<tr><td><b>'+esc(k)+'</b></td><td class="n">'+x.n+'</td><td class="n">'+euros(x.valide)+'</td><td class="n">'+(x.attente||'—')+'</td><td>'+esc(ch.join(', ')||'—')+'</td><td>'+(r?esc('→ '+nomChantier(r.chantier)+(r.categorie?' · '+r.categorie:''))+' <button class="b" type="button" data-oublier="'+esc(r.cle)+'" style="min-height:32px;padding:0 10px;font-size:13px">Oublier</button>':'<span class="info">aucune</span>')+'</td></tr>'; }).join(''):'<tr><td colspan="6" class="vide">Aucun fournisseur pour le moment.</td></tr>')+'</tbody></table></div></section>'; }
+
+  /* ---------- 5. analyses ---------- */
+  function analyses(){ var v=valides(), mois={}, dep=depenses(); v.forEach(function(f){ var k=(f.date||'').slice(0,7)||'sans date'; mois[k]=(mois[k]||0)+f.total_ht; });
+    var cles=Object.keys(mois).sort(), maxM=Math.max.apply(null,cles.map(function(k){ return Math.abs(mois[k]); }).concat([1]));
+    var marges=D.chantiers.filter(function(c){ return !c.archive&&c.marche; }).map(function(c){ var d=(dep[c.id]||{total:0}).total; return [c.nom,c.marche,d,c.marche-d]; });
+    return '<div><h1>Analyses et statistiques</h1><p class="info">Calculées sur les affectations validées uniquement.</p></div>'
+      +'<div class="rang"><section class="carte" style="flex:1 1 420px;min-width:0"><h2 style="margin-bottom:10px">Dépenses par mois</h2>'+(cles.length?cles.map(function(k){ return '<div style="display:grid;grid-template-columns:86px 1fr 110px;gap:8px;align-items:center;margin:6px 0"><span>'+esc(k==='sans date'?k:k.slice(5)+'/'+k.slice(0,4))+'</span><span class="barre" style="min-width:0"><span><i style="width:'+Math.max(2,Math.abs(mois[k])/maxM*100)+'%"></i></span></span><span style="text-align:right;font-variant-numeric:tabular-nums">'+euros(mois[k])+'</span></div>'; }).join(''):'<p class="info">Aucune dépense validée.</p>')+'</section>'
+      +'<section class="carte" style="flex:1 1 420px;min-width:0"><h2 style="margin-bottom:6px">Marché et dépenses par chantier</h2><div class="defile"><table><thead><tr><th>Opération</th><th class="n">Marché HT</th><th class="n">Achats validés</th><th class="n">Marché − achats</th><th class="n">Part</th></tr></thead><tbody>'+(marges.length?marges.map(function(x){ return '<tr><td><b>'+esc(x[0])+'</b></td><td class="n">'+euros(x[1])+'</td><td class="n">'+euros(x[2])+'</td><td class="n">'+euros(x[3])+'</td><td class="n">'+Math.round(x[2]/x[1]*100)+' %</td></tr>'; }).join(''):'<tr><td colspan="5" class="vide">Saisissez le montant du marché des chantiers pour voir cette analyse.</td></tr>')+'</tbody></table></div><p class="info" style="margin-top:8px">« Marché − achats » ne compte que les factures fournisseurs validées ici : ni la main-d\'œuvre, ni les frais généraux. Ce n\'est pas la marge du chantier.</p></section></div>'; }
+
+  /* ---------- 6. paramètres ---------- */
+  function parametres(){ return '<div><h1>Paramètres</h1><p class="info">Catégories, validation automatique, exports.</p></div>'
+    +'<div class="rang"><form class="carte" id="form-param" style="flex:1 1 380px;display:grid;gap:12px"><h2>Catégories de dépenses</h2><label>Une catégorie par ligne<textarea name="categories">'+esc(D.categories.join('\n'))+'</textarea></label><label style="display:flex;align-items:center;gap:10px;color:var(--texte)"><input type="checkbox" name="auto" '+(D.auto?'checked':'')+' style="min-height:0;width:20px;height:20px">Valider automatiquement les factures dont toutes les lignes sont sûres et dont les totaux concordent</label><div><button class="b p" type="submit">Enregistrer</button></div></form>'
+    +'<section class="carte" style="flex:1 1 380px;display:grid;gap:10px"><h2>Exports Excel</h2><p class="info">Fichiers créés sur ce poste, à partir des données du serveur.</p><div class="rang"><button class="b" type="button" data-export="lignes">Toutes les lignes de factures</button><button class="b" type="button" data-export="chantiers">Synthèse par chantier</button><button class="b" type="button" data-export="fournisseurs">Synthèse par fournisseur</button></div><h2 style="margin-top:8px">Stockage</h2><p class="info">'+D.factures.length+' PDF d\'origine conservés sur le serveur, soit environ '+(D.factures.reduce(function(s,f){ return s+(f.taille||0); },0)/1048576).toFixed(1).replace('.',',')+' Mo.</p></section></div>'; }
+
+  /* ---------- export Excel (.xlsx écrit ici, sans bibliothèque) ---------- */
+  var TABLE_CRC=(function(){ var t=[],n,c,k; for(n=0;n<256;n++){ c=n; for(k=0;k<8;k++) c=c&1?0xEDB88320^(c>>>1):c>>>1; t[n]=c>>>0; } return t; })();
+  function crc(o){ var c=0xFFFFFFFF; for(var i=0;i<o.length;i++) c=TABLE_CRC[(c^o[i])&255]^(c>>>8); return (c^0xFFFFFFFF)>>>0; }
+  function zip(fichiers){ var enc=new TextEncoder(), parts=[], centre=[], pos=0;
+    function u16(v){ return [v&255,(v>>>8)&255]; } function u32(v){ return [v&255,(v>>>8)&255,(v>>>16)&255,(v>>>24)&255]; }
+    fichiers.forEach(function(f){ var nom=enc.encode(f[0]), d=enc.encode(f[1]), c=crc(d), tete=[0x50,0x4b,3,4].concat(u16(20),u16(0x800),u16(0),u16(0),u16(0x21),u32(c),u32(d.length),u32(d.length),u16(nom.length),u16(0));
+      parts.push(new Uint8Array(tete),nom,d); centre.push([0x50,0x4b,1,2].concat(u16(20),u16(20),u16(0x800),u16(0),u16(0),u16(0x21),u32(c),u32(d.length),u32(d.length),u16(nom.length),u16(0),u16(0),u16(0),u16(0),u32(0),u32(pos)),nom); pos+=tete.length+nom.length+d.length; });
+    var taille=0; centre.forEach(function(x){ taille+=x.length; parts.push(x instanceof Uint8Array?x:new Uint8Array(x)); });
+    parts.push(new Uint8Array([0x50,0x4b,5,6].concat(u16(0),u16(0),u16(fichiers.length),u16(fichiers.length),u32(taille),u32(pos),u16(0))));
+    return new Blob(parts,{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}); }
+  function colonne(i){ var s=''; i++; while(i){ s=String.fromCharCode(65+(i-1)%26)+s; i=Math.floor((i-1)/26); } return s; }
+  function feuille(lignes){ return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>'+lignes.map(function(l,r){ return '<row r="'+(r+1)+'">'+l.map(function(v,c){ var ref=colonne(c)+(r+1); return typeof v==='number'&&isFinite(v)?'<c r="'+ref+'"><v>'+v+'</v></c>':'<c r="'+ref+'" t="inlineStr"><is><t xml:space="preserve">'+esc(v==null?'':v)+'</t></is></c>'; }).join('')+'</row>'; }).join('')+'</sheetData></worksheet>'; }
+  function classeur(nom,feuilles){ var X='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>', f=[['[Content_Types].xml',X+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'+feuilles.map(function(_,i){ return '<Override PartName="/xl/worksheets/sheet'+(i+1)+'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'; }).join('')+'</Types>'],
+      ['_rels/.rels',X+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+      ['xl/workbook.xml',X+'<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>'+feuilles.map(function(s,i){ return '<sheet name="'+esc(s[0])+'" sheetId="'+(i+1)+'" r:id="rId'+(i+1)+'"/>'; }).join('')+'</sheets></workbook>'],
+      ['xl/_rels/workbook.xml.rels',X+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+feuilles.map(function(_,i){ return '<Relationship Id="rId'+(i+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet'+(i+1)+'.xml"/>'; }).join('')+'</Relationships>']];
+    feuilles.forEach(function(s,i){ f.push(['xl/worksheets/sheet'+(i+1)+'.xml',feuille(s[1])]); });
+    var a=document.createElement('a'); a.href=URL.createObjectURL(zip(f)); a.download=nom; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); },4000); }
+  window.__classeurAnalytique=function(){ return tableaux(); };
+  function tableaux(){ var dep=depenses(), L=[['Date','Fournisseur','N° facture','Type','Libellé','Chantier','Catégorie','Montant HT','État','Fichier']];
+    D.factures.forEach(function(f){ f.lignes.forEach(function(l){ L.push([f.date,f.fournisseur,f.numero,f.type==='avoir'?'Avoir':'Facture',l.libelle,l.chantier?nomChantier(l.chantier):'Non affecté',l.categorie,l.ht,(ETATS[f.etat]||ETATS.a_valider)[0],f.fichier]); }); });
+    var C=[['Opération','Commune','Référence','Marché HT','Budget achats','Dépensé validé','Reste sur budget'].concat(D.categories)];
+    D.chantiers.forEach(function(c){ var d=dep[c.id]||{total:0,cat:{}}, b=budgetDe(c); C.push([c.nom,c.lieu,c.reference,c.marche||0,b,Math.round(d.total*100)/100,Math.round((b-d.total)*100)/100].concat(D.categories.map(function(k){ return Math.round((d.cat[k]||0)*100)/100; }))); });
+    var fg=dep[FG]||{total:0,cat:{}}; C.push(['Frais généraux','','',0,0,Math.round(fg.total*100)/100,0].concat(D.categories.map(function(k){ return Math.round((fg.cat[k]||0)*100)/100; })));
+    var m={}; D.factures.forEach(function(f){ var x=m[f.fournisseur]||(m[f.fournisseur]={n:0,v:0,a:0}); x.n++; if(f.etat==='validee') x.v+=f.total_ht; else if(f.etat!=='rejetee') x.a+=f.total_ht; });
+    var S=[['Fournisseur','Nombre de factures','Validé HT','En attente HT']].concat(Object.keys(m).sort().map(function(k){ return [k,m[k].n,Math.round(m[k].v*100)/100,Math.round(m[k].a*100)/100]; }));
+    return {lignes:L,chantiers:C,fournisseurs:S}; }
+  function exporter(quoi){ var t=tableaux(), d=new Date().toISOString().slice(0,10);
+    classeur('SIGNATURE-analytique-'+quoi+'-'+d+'.xlsx', quoi==='lignes'?[['Lignes',t.lignes]]:quoi==='chantiers'?[['Chantiers',t.chantiers],['Lignes',t.lignes]]:[['Fournisseurs',t.fournisseurs]]); }
+
+  /* ---------- affichage et gestes ---------- */
+  function dessiner(){ menu(); $('page').innerHTML={synthese:synthese,factures:factures,chantiers:chantiers,fournisseurs:fournisseurs,analyses:analyses,parametres:parametres}[vue](); }
+  function aller(v){ vue=v; dessiner(); $('page').scrollTop=0; }
+  document.addEventListener('click',function(e){ var t;
+    if((t=e.target.closest('[data-fermer]'))||e.target===$('voile')){ $('voile').classList.remove('ouvert'); $('voile').innerHTML=''; return; }
+    if((t=e.target.closest('[data-vue]'))){ if(t.getAttribute('data-filtre')) filtre=t.getAttribute('data-filtre'); aller(t.getAttribute('data-vue')); return; }
+    if((t=e.target.closest('.filtres [data-filtre]'))){ filtre=t.getAttribute('data-filtre'); dessiner(); return; }
+    if((t=e.target.closest('[data-export]'))){ exporter(t.getAttribute('data-export')); return; }
+    if((t=e.target.closest('[data-pdf]'))){ etat('Ouverture du PDF…'); appel('/analytique/pdf?id='+encodeURIComponent(t.getAttribute('data-pdf'))).then(function(j){ etat(''); var o=atob(j.pdf), u=new Uint8Array(o.length); for(var i=0;i<o.length;i++) u[i]=o.charCodeAt(i); var url=URL.createObjectURL(new Blob([u],{type:'application/pdf'})); window.open(url,'_blank'); setTimeout(function(){ URL.revokeObjectURL(url); },60000); },function(x){ etat(''); alerte(x.message); }); return; }
+    if((t=e.target.closest('[data-histo]'))){ appel('/analytique/historique?id='+encodeURIComponent(t.getAttribute('data-histo'))).then(function(j){ $('voile').innerHTML='<div class="carte"><h2>Historique des modifications</h2><table><tbody>'+(j.historique||[]).map(function(h){ var d=new Date(h.quand); return '<tr><td style="white-space:nowrap">'+d.toLocaleDateString('fr-FR')+' '+d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})+'</td><td><b>'+esc(h.action)+'</b><div class="info">'+esc(h.detail)+'</div></td><td class="info">'+esc(h.qui)+'</td></tr>'; }).join('')+'</tbody></table><div><button class="b" type="button" data-fermer>Fermer</button></div></div>'; $('voile').classList.add('ouvert'); },function(x){ alerte(x.message); }); return; }
+    if((t=e.target.closest('[data-fiche-chantier]'))){ formulaireChantier(t.getAttribute('data-fiche-chantier')); return; }
+    if((t=e.target.closest('[data-voir-chantier]'))){ chantierVu=t.getAttribute('data-voir-chantier'); dessiner(); return; }
+    if(e.target.closest('#archives')){ voirArchives=!voirArchives; dessiner(); return; }
+    if((t=e.target.closest('[data-oublier]'))){ agir({action:'regle_supprimer',cle:t.getAttribute('data-oublier')},'Règle oubliée.').then(null,function(){}); return; }
+    if(e.target.closest('#choisir')){ $('fichiers').click(); return; }
+    if((t=e.target.closest('[data-oter]'))&&brouillon){ brouillon.lignes.splice(+t.getAttribute('data-oter'),1); dessiner(); return; }
+    if(e.target.closest('#ajouter-ligne')&&brouillon){ brouillon.lignes.push({libelle:'',ht:0,chantier:'',categorie:D.categories[0],confiance:'incertain',indice:''}); dessiner(); return; }
+    if(e.target.closest('#valider')){ envoyerFiche(true); return; }
+    if(e.target.closest('#garder')){ envoyerFiche(false); return; }
+    if((t=e.target.closest('[data-etat]'))&&brouillon){ agir({action:'etat',id:brouillon.id,etat:t.getAttribute('data-etat')}).then(function(){ brouillon=null; dessiner(); },function(){}); return; }
+    if(e.target.closest('#supprimer')&&brouillon){ $('voile').innerHTML='<div class="carte"><p>Supprimer cette facture, son PDF d\'origine et son historique ? Cette suppression est définitive.</p><div class="rang"><button class="b d" type="button" id="supprimer-oui">Supprimer définitivement</button><button class="b" type="button" data-fermer>Annuler</button></div></div>'; $('voile').classList.add('ouvert'); return; }
+    if(e.target.closest('#supprimer-oui')&&brouillon){ var id=brouillon.id; $('voile').classList.remove('ouvert'); agir({action:'supprimer',id:id},'Facture supprimée.').then(function(){ brouillon=null; choisie=''; dessiner(); },function(){}); return; }
+    if((t=e.target.closest('[data-chantier]'))){ chantierVu=t.getAttribute('data-chantier'); aller('chantiers'); return; }
+    if((t=e.target.closest('[data-facture]'))){ choisie=t.getAttribute('data-facture'); brouillon=null; if(vue!=='factures'){ filtre='toutes'; vue='factures'; } dessiner(); return; }
+  });
+  document.addEventListener('input',function(e){ var c=e.target; if(!brouillon) return;
+    if(c.hasAttribute('data-champ')){ var k=c.getAttribute('data-champ'); brouillon[k]=k==='total_ht'?nombre(c.value):c.value; if(k==='total_ht'&&$('controle')) $('controle').innerHTML=controle(); }
+    else if(c.hasAttribute('data-ligne')&&c.tagName==='INPUT'){ var l=brouillon.lignes[+c.getAttribute('data-ligne')], kk=c.getAttribute('data-k'); if(l){ l[kk]=kk==='ht'?nombre(c.value):c.value; if(kk==='ht'&&$('controle')) $('controle').innerHTML=controle(); } } });
+  document.addEventListener('change',function(e){ var c=e.target;
+    if(c.id==='fichiers'){ ajouter(c.files); c.value=''; return; }
+    if(!brouillon) return;
+    if(c.id==='tout-a'&&c.value){ brouillon.lignes.forEach(function(l){ l.chantier=c.value; l.confiance='manuel'; if(c.value===FG&&D.categories.indexOf('Frais généraux')>=0) l.categorie='Frais généraux'; }); dessiner(); return; }
+    if(c.hasAttribute('data-ligne')&&c.tagName==='SELECT'){ var l=brouillon.lignes[+c.getAttribute('data-ligne')]; if(l){ l[c.getAttribute('data-k')]=c.value; if(c.getAttribute('data-k')==='chantier'){ l.confiance=c.value?'manuel':'incertain'; dessiner(); } } } });
+  document.addEventListener('submit',function(e){ var f=e.target; e.preventDefault();
+    if(f.id==='form-chantier'){ var b={}; [].forEach.call(f.querySelectorAll('[data-budget]'),function(i){ b[i.getAttribute('data-budget')]=nombre(i.value); });
+      agir({action:'chantier',id:f.getAttribute('data-id'),nom:f.nom.value,lieu:f.lieu.value,adresse:f.adresse.value,reference:f.reference.value,alias:f.alias.value,marche:nombre(f.marche.value),budgets:b,archive:!!(f.archive&&f.archive.checked)},'Chantier enregistré.').then(function(){ $('voile').classList.remove('ouvert'); },function(){}); }
+    else if(f.id==='form-param'){ agir({action:'parametres',categories:f.categories.value.split('\n'),auto:f.auto.checked},'Paramètres enregistrés.').then(null,function(){}); } });
+  /* dépôt de fichiers par glisser-déposer, où que l'on soit dans la rubrique Factures */
+  ['dragenter','dragover'].forEach(function(n){ document.addEventListener(n,function(e){ if(vue!=='factures') return; e.preventDefault(); if($('depot')) $('depot').classList.add('survol'); }); });
+  ['dragleave','drop'].forEach(function(n){ document.addEventListener(n,function(e){ if(vue!=='factures') return; e.preventDefault(); if($('depot')) $('depot').classList.remove('survol'); if(n==='drop'&&e.dataTransfer&&e.dataTransfer.files.length) ajouter(e.dataTransfer.files); }); });
+  document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&$('voile').classList.contains('ouvert')){ $('voile').classList.remove('ouvert'); $('voile').innerHTML=''; } });
+  window.addEventListener('beforeunload',function(e){ if(enCours){ e.preventDefault(); e.returnValue=''; } });
   window.addEventListener('storage',function(e){ if(e.key==='dashboard-theme'){ if(e.newValue==='clair') document.documentElement.setAttribute('data-theme','clair'); else document.documentElement.removeAttribute('data-theme'); } });
-  verifier();
+  menu(); charger();
 })();
 </script>
+
 </body>
 </html>

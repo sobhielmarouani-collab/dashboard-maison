@@ -32,6 +32,10 @@
  *   POST /taches             (session) { action: creer|cocher|modifier|supprimer|importer|lu, … } → liste à jour
  *   GET  /partage            (session) ?cles=chantiers,alertes… → { listes, refuses }   listes partagées, selon les droits
  *   POST /partage            (session) { cle, lignes } → remplace une liste (droit vérifié, lignes nettoyées)
+ *   GET  /analytique         (session, droit finances) → chantiers, factures fournisseurs, règles, catégories
+ *   POST /analytique         (session, droit finances) { action: importer | facture | etat | supprimer | chantier | regle_supprimer | parametres, … }
+ *   GET  /analytique/pdf     (session, droit finances) ?id= → le PDF d'origine
+ *   GET  /analytique/historique (session, droit finances) ?id= → modifications d'une facture
  *   GET  /briefing           (session) ?ville= → briefing du jour de la personne, préparé à la première demande de la journée
  *   POST /briefing           (session) { action: lu | refaire } → même réponse
  *   GET  /idees              (session) → { idees, gestion, nouvelles }   boîte à idées : les siennes, ou toutes pour la direction
@@ -57,6 +61,7 @@ import { compteDe, validerCompte, listerComptes, PROFILS, DROITS } from "./compt
 import { lireTaches, agirTache, TacheRefusee } from "./taches.js";
 import { listerIdees, agirIdee, IdeeRefusee } from "./idees.js";
 import { briefingDuJour, ProactifRefuse } from "./proactif.js";
+import { lireAnalytique, agirAnalytique, lireOriginal, lireHistorique, AnalytiqueRefuse } from "./analytique.js";
 import { lirePartage, ecrirePartage, lirePhotos, ecrirePhoto, PartageRefuse, LISTES } from "./partage.js";
 import { boiteReception } from "./gmail.js";
 import { synthetiser, VoixNonConfiguree, LONGUEUR_MAX_VOIX } from "./voix.js";
@@ -441,6 +446,9 @@ const ROUTES = {
   "/photos": ["GET", "POST"],
   "/idees": ["GET", "POST"],
   "/briefing": ["GET", "POST"],
+  "/analytique": ["GET", "POST"],
+  "/analytique/pdf": ["GET"],
+  "/analytique/historique": ["GET"],
   "/comptes": ["GET", "POST"],
   "/journal": "GET",
 };
@@ -523,6 +531,30 @@ export default {
         if (e instanceof PartageRefuse) return json({ erreur: e.message }, e.statut, autorisee);
         console.error("Partage :", e);
         return json({ erreur: "Erreur du serveur." }, 500, autorisee);
+      }
+    }
+    if (chemin.startsWith("/analytique")) {
+      const c = coffre(env);
+      try {
+        const id = new URL(requete.url).searchParams.get("id") || "";
+        if (chemin === "/analytique/pdf") return json(await lireOriginal(c, compte, id), 200, autorisee);
+        if (chemin === "/analytique/historique") return json(await lireHistorique(c, compte, id), 200, autorisee);
+        let reponse = {};
+        if (requete.method === "POST") {
+          let corps;
+          try {
+            corps = await lireCorps(requete, 6_000_000); // un PDF de facture, en base64
+          } catch {
+            return json({ erreur: "Fichier trop lourd ou envoi invalide (4 Mo au plus par facture)." }, 400, autorisee);
+          }
+          reponse = await agirAnalytique(env, c, compte, corps);
+          if (corps?.action === "importer") return json(reponse, 200, autorisee);
+        }
+        return json({ ...reponse, ...(await lireAnalytique(c, compte)) }, 200, autorisee);
+      } catch (e) {
+        if (e instanceof AnalytiqueRefuse) return json({ erreur: e.message }, e.statut, autorisee);
+        console.error("Analytique :", e);
+        return json({ erreur: "Erreur du serveur pendant le traitement." }, 500, autorisee);
       }
     }
     if (chemin === "/briefing") {

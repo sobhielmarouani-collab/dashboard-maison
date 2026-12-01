@@ -58,6 +58,56 @@ export class Coffre extends DurableObject {
         valeur TEXT NOT NULL,
         PRIMARY KEY (email, cle)
       );
+      CREATE TABLE IF NOT EXISTS an_fiches (
+        id        TEXT PRIMARY KEY,
+        adresse   TEXT NOT NULL DEFAULT '',
+        reference TEXT NOT NULL DEFAULT '',
+        alias     TEXT NOT NULL DEFAULT '[]',
+        marche    REAL NOT NULL DEFAULT 0,
+        budgets   TEXT NOT NULL DEFAULT '{}',
+        archive   INTEGER NOT NULL DEFAULT 0
+      );
+      CREATE TABLE IF NOT EXISTS an_factures (
+        id          TEXT PRIMARY KEY,
+        hash        TEXT NOT NULL,
+        fichier     TEXT NOT NULL,
+        taille      INTEGER NOT NULL DEFAULT 0,
+        fournisseur TEXT NOT NULL DEFAULT '',
+        cle         TEXT NOT NULL DEFAULT '',
+        numero      TEXT NOT NULL DEFAULT '',
+        date        TEXT NOT NULL DEFAULT '',
+        type        TEXT NOT NULL DEFAULT 'facture',
+        total_ht    REAL NOT NULL DEFAULT 0,
+        total_ttc   REAL NOT NULL DEFAULT 0,
+        etat        TEXT NOT NULL DEFAULT 'a_valider',
+        auto        INTEGER NOT NULL DEFAULT 0,
+        motifs      TEXT NOT NULL DEFAULT '[]',
+        lignes      TEXT NOT NULL DEFAULT '[]',
+        remarque    TEXT NOT NULL DEFAULT '',
+        cree        INTEGER NOT NULL,
+        maj         INTEGER NOT NULL,
+        par         TEXT NOT NULL DEFAULT ''
+      );
+      CREATE TABLE IF NOT EXISTS an_fichiers (
+        hash   TEXT NOT NULL,
+        n      INTEGER NOT NULL,
+        donnee TEXT NOT NULL,
+        PRIMARY KEY (hash, n)
+      );
+      CREATE TABLE IF NOT EXISTS an_regles (
+        cle         TEXT PRIMARY KEY,
+        fournisseur TEXT NOT NULL,
+        chantier    TEXT NOT NULL,
+        categorie   TEXT NOT NULL DEFAULT ''
+      );
+      CREATE TABLE IF NOT EXISTS an_historique (
+        id      INTEGER PRIMARY KEY AUTOINCREMENT,
+        facture TEXT NOT NULL,
+        quand   INTEGER NOT NULL,
+        qui     TEXT NOT NULL,
+        action  TEXT NOT NULL,
+        detail  TEXT NOT NULL DEFAULT ''
+      );
       CREATE TABLE IF NOT EXISTS briefings (
         pour          TEXT NOT NULL,
         jour          TEXT NOT NULL,
@@ -189,6 +239,87 @@ export class Coffre extends DurableObject {
 
   ecrirePartage(cle, valeur, auteur) {
     this.sql.exec("INSERT INTO partage (cle, valeur, modifie, auteur) VALUES (?, ?, ?, ?) ON CONFLICT(cle) DO UPDATE SET valeur = excluded.valeur, modifie = excluded.modifie, auteur = excluded.auteur", cle, valeur, Date.now(), auteur);
+  }
+
+  /* ---------- gestion analytique (droits et règles dans analytique.js) ---------- */
+
+  anLireFiches() {
+    return this.sql.exec("SELECT * FROM an_fiches").toArray();
+  }
+
+  anEcrireFiche(id, adresse, reference, alias, marche, budgets, archive) {
+    this.sql.exec("INSERT INTO an_fiches (id, adresse, reference, alias, marche, budgets, archive) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET adresse = excluded.adresse, reference = excluded.reference, alias = excluded.alias, marche = excluded.marche, budgets = excluded.budgets, archive = excluded.archive", id, adresse, reference, alias, marche, budgets, archive);
+  }
+
+  anListerFactures() {
+    return this.sql.exec("SELECT * FROM an_factures ORDER BY date DESC, cree DESC LIMIT 2000").toArray();
+  }
+
+  anLireFacture(id) {
+    return this.sql.exec("SELECT * FROM an_factures WHERE id = ?", id).toArray()[0] || null;
+  }
+
+  anFactureParHash(hash) {
+    return this.sql.exec("SELECT id, fournisseur, numero FROM an_factures WHERE hash = ?", hash).toArray()[0] || null;
+  }
+
+  /* même fournisseur, même numéro, même montant : sans doute la même facture envoyée deux fois */
+  anDoublon(cle, numero, total) {
+    return this.sql.exec("SELECT id, fichier FROM an_factures WHERE cle = ? AND numero = ? AND ABS(total_ht - ?) < 0.02 AND etat != 'rejetee' LIMIT 1", cle, numero, total).toArray()[0] || null;
+  }
+
+  anEcrireFacture(f) {
+    const m = Date.now();
+    this.sql.exec(
+      "INSERT INTO an_factures (id, hash, fichier, taille, fournisseur, cle, numero, date, type, total_ht, total_ttc, etat, auto, motifs, lignes, remarque, cree, maj, par) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET fournisseur = excluded.fournisseur, cle = excluded.cle, numero = excluded.numero, date = excluded.date, type = excluded.type, total_ht = excluded.total_ht, etat = excluded.etat, auto = excluded.auto, motifs = excluded.motifs, lignes = excluded.lignes, maj = excluded.maj, par = excluded.par",
+      f.id, f.hash, f.fichier, f.taille || 0, f.fournisseur, f.cle || "", f.numero, f.date, f.type, f.total_ht, f.total_ttc || 0, f.etat, f.auto ? 1 : 0, f.motifs, f.lignes, f.remarque || "", m, m, f.par,
+    );
+  }
+
+  anEtat(id, etat) {
+    this.sql.exec("UPDATE an_factures SET etat = ?, auto = 0, maj = ? WHERE id = ?", etat, Date.now(), id);
+  }
+
+  anSupprimerFacture(id, hash) {
+    this.sql.exec("DELETE FROM an_factures WHERE id = ?", id);
+    this.sql.exec("DELETE FROM an_fichiers WHERE hash = ?", hash);
+    this.sql.exec("DELETE FROM an_historique WHERE facture = ?", id);
+  }
+
+  /* le PDF d'origine, gardé tel quel (en base64), découpé en morceaux pour tenir dans les lignes de la base */
+  anEcrireFichier(hash, pdf) {
+    this.sql.exec("DELETE FROM an_fichiers WHERE hash = ?", hash);
+    const PAS = 900000;
+    for (let i = 0, n = 0; i < pdf.length; i += PAS, n++) this.sql.exec("INSERT INTO an_fichiers (hash, n, donnee) VALUES (?, ?, ?)", hash, n, pdf.slice(i, i + PAS));
+  }
+
+  anLireFichier(hash) {
+    const l = this.sql.exec("SELECT donnee FROM an_fichiers WHERE hash = ? ORDER BY n", hash).toArray();
+    return l.length ? l.map((x) => x.donnee).join("") : null;
+  }
+
+  anListerRegles() {
+    return this.sql.exec("SELECT * FROM an_regles ORDER BY fournisseur").toArray();
+  }
+
+  anLireRegle(cle) {
+    return this.sql.exec("SELECT * FROM an_regles WHERE cle = ?", cle).toArray()[0] || null;
+  }
+
+  anEcrireRegle(cle, fournisseur, chantier, categorie) {
+    this.sql.exec("INSERT INTO an_regles (cle, fournisseur, chantier, categorie) VALUES (?, ?, ?, ?) ON CONFLICT(cle) DO UPDATE SET fournisseur = excluded.fournisseur, chantier = excluded.chantier, categorie = excluded.categorie", cle, fournisseur, chantier, categorie);
+  }
+
+  anSupprimerRegle(cle) {
+    this.sql.exec("DELETE FROM an_regles WHERE cle = ?", cle);
+  }
+
+  anNoter(facture, qui, action, detail) {
+    this.sql.exec("INSERT INTO an_historique (facture, quand, qui, action, detail) VALUES (?, ?, ?, ?, ?)", facture, Date.now(), qui, action, String(detail || "").slice(0, 400));
+  }
+
+  anLireHistorique(facture) {
+    return this.sql.exec("SELECT quand, qui, action, detail FROM an_historique WHERE facture = ? ORDER BY id DESC LIMIT 100", facture).toArray();
   }
 
   /* ---------- briefings de Sigma (rédigés une fois par jour et par personne, gardés 60 jours) ---------- */
