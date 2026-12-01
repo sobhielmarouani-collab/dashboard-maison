@@ -1,0 +1,80 @@
+/*
+ * Consommation et coûts de SIGMA (réservé à la direction).
+ *
+ * Ce que SIGMA sait compter lui-même : ses appels à l'IA (Sigma, briefings, lecture de factures) avec leurs
+ * unités de texte, les caractères envoyés à la synthèse vocale, la place occupée par la base et les passages
+ * du traitement programmé. Les coûts affichés sont des ESTIMATIONS, calculées avec les tarifs publics ci-dessous.
+ * Les coûts RÉELS ne se lisent que sur les factures des fournisseurs (Anthropic, Google Cloud, Cloudflare) :
+ * SIGMA n'y a pas accès et ne les invente pas.
+ */
+import { aujourdhuiParis } from "./agenda.js";
+import { journalProgramme } from "./proactif.js";
+
+/* Tarifs publics relevés le 1er décembre 2026, en dollars hors taxes. À mettre à jour s'ils changent. */
+export const TARIFS = {
+  releve: "2026-12-01",
+  ia_entree_par_million: 0.1,
+  ia_sortie_par_million: 0.5,
+  voix_gratuit_caracteres: 1_000_000,
+  voix_par_million: 16,
+  cloudflare_gratuit: 0,
+  cloudflare_payant: 5,
+};
+const PLAFOND_BASE_GRATUIT = 1024 * 1024 * 1024; // 1 Go pour une base sur l'offre gratuite (documentation Cloudflare)
+const USAGES = { sigma: "Sigma (questions et réponses)", briefing: "Briefings", facture: "Factures lues par l'IA", voix: "Synthèse vocale" };
+const CLE_SEUIL = "conso:seuil_mensuel";
+
+const arrondi = (v) => Math.round(v * 100) / 100;
+
+function coutMois(usages) {
+  let ia = 0;
+  for (const cle of ["sigma", "briefing", "facture"]) {
+    const u = usages[cle];
+    if (u) ia += (u.entree * TARIFS.ia_entree_par_million + u.sortie * TARIFS.ia_sortie_par_million) / 1e6;
+  }
+  const car = usages.voix?.entree || 0;
+  const voix = (Math.max(0, car - TARIFS.voix_gratuit_caracteres) * TARIFS.voix_par_million) / 1e6;
+  return { ia: arrondi(ia), voix: arrondi(voix), total: arrondi(ia + voix) };
+}
+
+export async function lireConsommation(coffre) {
+  const jour = aujourdhuiParis();
+  const debut = new Date(`${jour.slice(0, 7)}-01T12:00:00Z`);
+  debut.setUTCMonth(debut.getUTCMonth() - 11);
+  const lignes = await coffre.lireConso(debut.toISOString().slice(0, 10));
+  const parMois = new Map();
+  for (const l of lignes) {
+    const m = l.jour.slice(0, 7);
+    if (!parMois.has(m)) parMois.set(m, {});
+    const u = (parMois.get(m)[l.type] ||= { nombre: 0, entree: 0, sortie: 0 });
+    u.nombre += l.nombre; u.entree += l.entree; u.sortie += l.sortie;
+  }
+  const mois = [...parMois.entries()].sort((a, b) => b[0].localeCompare(a[0])).map(([m, usages]) => ({ mois: m, usages, cout_estime: coutMois(usages) }));
+  // prévision du mois en cours : au rythme des jours déjà écoulés
+  const courant = mois.find((x) => x.mois === jour.slice(0, 7));
+  const quantieme = Number(jour.slice(8, 10));
+  const joursDuMois = new Date(Date.UTC(Number(jour.slice(0, 4)), Number(jour.slice(5, 7)), 0)).getUTCDate();
+  const prevision = courant && quantieme >= 3 ? arrondi((courant.cout_estime.total * joursDuMois) / quantieme) : null;
+  let seuil = Number(await coffre.lireReglage(CLE_SEUIL));
+  if (!Number.isFinite(seuil) || seuil <= 0) seuil = null;
+  const octets = await coffre.tailleBase();
+  const alertes = [];
+  if (seuil && courant && courant.cout_estime.total >= seuil) alertes.push(`Le coût estimé du mois (${courant.cout_estime.total} $) dépasse le seuil de ${seuil} $.`);
+  else if (seuil && prevision && prevision >= seuil) alertes.push(`Au rythme actuel, le mois finirait vers ${prevision} $, au-dessus du seuil de ${seuil} $.`);
+  if (octets >= 0.7 * PLAFOND_BASE_GRATUIT) alertes.push(`La base occupe ${Math.round((octets / PLAFOND_BASE_GRATUIT) * 100)} % du plafond de l'offre gratuite.`);
+  const programme = await journalProgramme(coffre);
+  const coupes = programme.filter((p) => p.etat === "en_cours" && Date.now() - p.quand > 5 * 60 * 1000).length;
+  if (coupes) alertes.push(`${coupes} passage${coupes > 1 ? "s" : ""} du traitement programmé n'${coupes > 1 ? "ont" : "a"} pas abouti (limite de l'offre gratuite probablement atteinte).`);
+  return {
+    jour, mois, libelles: USAGES, tarifs: TARIFS, seuil, prevision, alertes,
+    stockage: { octets, plafond_gratuit: PLAFOND_BASE_GRATUIT },
+    programme: programme.slice(0, 30),
+    non_disponible: ["Coûts réellement facturés (à lire sur les factures Anthropic, Google Cloud et Cloudflare)", "Nombre de requêtes et temps de calcul Cloudflare (à lire dans le tableau de bord Cloudflare)"],
+  };
+}
+
+/* Seuil mensuel d'alerte, en dollars. Vide ou 0 : pas de seuil. */
+export async function reglerSeuil(coffre, corps) {
+  const v = Number(String(corps?.seuil ?? "").replace(",", "."));
+  await coffre.ecrireReglage(CLE_SEUIL, Number.isFinite(v) && v > 0 ? String(Math.min(10000, arrondi(v))) : "");
+}

@@ -15,6 +15,7 @@ import { boiteReception } from "./gmail.js";
 import { lirePartage } from "./partage.js";
 import { resumeProgbat } from "./progbat.js";
 import { lireTaches } from "./taches.js";
+import { compteDe, listerComptes } from "./comptes.js";
 
 const FUSEAU = "Europe/Paris";
 const MODELE_BRIEFING = "claude-haiku-5-5";
@@ -315,6 +316,55 @@ export async function briefingDuJour(env, coffre, compte, { ville, refaire = fal
   await coffre.ecrireBriefing(compte.email, jour, texte, auteur, JSON.stringify(c.indisponibles), JSON.stringify(depuis));
   if (!refaire || !existant) await coffre.ecrireReglage(cleInstantane, JSON.stringify(c.instantane));
   return presenter(await coffre.lireBriefing(compte.email, jour));
+}
+
+/*
+ * ---------- traitement programmé (Cron Trigger) : les briefings sont prêts avant l'arrivée, postes éteints ----------
+ *
+ * L'offre gratuite ne donne que 10 ms de calcul par exécution : chaque exécution ne prépare donc le briefing que
+ * d'UNE personne (la première qui n'a pas encore le sien aujourd'hui). Le déclencheur passe toutes les dix minutes
+ * en début de matinée, ce qui suffit pour tous les comptes. Chaque passage est noté dans un journal : une ligne
+ * restée « en cours » signale une exécution coupée par Cloudflare (limite de calcul dépassée).
+ * Rien n'est envoyé à l'extérieur : le briefing est seulement rédigé et gardé en base.
+ */
+const CLE_JOURNAL = "proactif:programme:journal";
+const ESSAIS_MAX = 2; // par personne et par jour : un compte en erreur ne bloque pas les suivants
+
+async function lireJson(coffre, cle, defaut) {
+  try { return JSON.parse((await coffre.lireReglage(cle)) || "null") ?? defaut; } catch { return defaut; }
+}
+
+export async function journalProgramme(coffre) {
+  return lireJson(coffre, CLE_JOURNAL, []);
+}
+
+export async function traitementProgramme(env, coffre) {
+  const jour = aujourdhuiParis();
+  const cleEssais = `proactif:programme:essais:${jour}`;
+  const essais = await lireJson(coffre, cleEssais, {});
+  const comptes = (await listerComptes(env, coffre)).filter((c) => c.actif);
+  for (const l of comptes) {
+    if ((essais[l.email] || 0) >= ESSAIS_MAX) continue;
+    if (await coffre.lireBriefing(l.email, jour)) continue;
+    const compte = await compteDe(env, coffre, l.email);
+    if (!compte) continue;
+    // l'essai et la ligne « en cours » sont écrits AVANT le travail : si l'exécution est coupée, la trace reste
+    essais[l.email] = (essais[l.email] || 0) + 1;
+    await coffre.ecrireReglage(cleEssais, JSON.stringify(essais));
+    const debut = Date.now();
+    const ligne = { quand: debut, jour, pour: l.email, etat: "en_cours" };
+    const journal = [ligne, ...(await journalProgramme(coffre))].slice(0, 60);
+    await coffre.ecrireReglage(CLE_JOURNAL, JSON.stringify(journal));
+    try {
+      const b = await briefingDuJour(env, coffre, compte, {});
+      Object.assign(ligne, { etat: "ok", ms: Date.now() - debut, par: b.redige_par, manque: b.indisponibles.length });
+    } catch (e) {
+      Object.assign(ligne, { etat: "erreur", ms: Date.now() - debut, erreur: propre(e?.message || e, 160) });
+    }
+    await coffre.ecrireReglage(CLE_JOURNAL, JSON.stringify(journal));
+    return ligne; // une seule personne par exécution
+  }
+  return null; // tout le monde a son briefing
 }
 
 /* Pour Sigma : « fais-moi un point », « mon briefing », « qu'est-ce qui m'attend aujourd'hui ». */

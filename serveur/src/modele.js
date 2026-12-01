@@ -497,6 +497,13 @@ export async function demanderAuModele(env, phrase, historique, etatBrut, contex
       messages,
     });
 
+    // suivi de consommation (réglages de la direction) : un appel, ses unités de texte en entrée et en sortie
+    if (coffre) {
+      const u = message.usage || {};
+      const entree = (u.input_tokens || 0) + (u.cache_creation_input_tokens || 0) + Math.round((u.cache_read_input_tokens || 0) / 10);
+      await coffre.noterConso(new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris" }).format(new Date()), "sigma", 1, entree, u.output_tokens || 0).catch(() => {});
+    }
+
     if (message.stop_reason === "refusal") {
       return { reponse: "Je préfère ne pas répondre à cette demande.", actions, confirmation };
     }

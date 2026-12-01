@@ -1687,6 +1687,7 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
         <button class="bouton" type="button" id="pf-avatar">Choisir mon avatar SIGMA</button>
         <button class="bouton" type="button" id="ps-ouvrir">Personnaliser l'accueil et le menu</button>
         <button class="bouton" type="button" id="pf-comptes">Gérer les comptes et les profils</button>
+        <button class="bouton" type="button" id="pf-conso" hidden>Consommation et coûts SIGMA</button>
         <div style="display:flex;align-items:center;gap:14px;font-size:20px"><span style="flex:1">Briefing du matin</span><button class="bouton" type="button" id="pb-voir" style="min-width:100px">Voir</button><button class="bouton" type="button" id="pb-actif" style="min-width:150px">Activé</button></div>
         <div style="display:flex;align-items:center;gap:14px;font-size:20px"><span style="flex:1">Ouvrir les mails dans</span><button class="bouton" type="button" id="r-messagerie" style="min-width:210px">Gmail</button></div>
         <div style="display:flex;align-items:center;gap:14px;font-size:20px"><span style="flex:1">Thème</span><button class="bouton" type="button" id="r-theme" style="min-width:210px">Sombre</button></div>
@@ -3881,7 +3882,7 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
       dessinerNav();
       var s=document.querySelector('#ia .cc-nom>span>span'); if(s) s.textContent = p==='direction' ? 'Assistant IA' : 'Assistant IA – '+NOMS[reel.profil==='chef'?'chef':p];
       var b=$('pf-apercu'); b.hidden = !(reel.profil==='direction'&&p!=='direction'); $('pf-apercu-nom').textContent=NOMS[chefActif()?'chef':p];
-      $('pf-voir-bloc').style.display = reel.profil==='direction' ? 'flex' : 'none'; $('pf-comptes').hidden = reel.profil!=='direction'; $('pf-voir').value = reel.profil==='direction'&&chefActif() ? 'chef' : p;
+      $('pf-voir-bloc').style.display = reel.profil==='direction' ? 'flex' : 'none'; $('pf-comptes').hidden = reel.profil!=='direction'; $('pf-conso').hidden = reel.profil!=='direction'; $('pf-voir').value = reel.profil==='direction'&&chefActif() ? 'chef' : p;
       $('pf-profil-nom').textContent=NOMS[reel.profil];
       peindre(); charger(true);
       // une page réservée à un autre profil ne reste pas ouverte
@@ -4096,6 +4097,10 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
         +'<label style="display:flex;grid-auto-flow:column;align-items:center;gap:12px;color:var(--texte)"><input id="cp-actif" type="checkbox" checked style="width:26px;height:26px;flex:none"> Compte actif</label>'
         +'<button class="bouton ok" type="submit">Enregistrer</button><button class="bouton" type="button" id="cp-annuler" hidden>Annuler la modification</button>'
         +'<p class="info" id="cp-msg">La personne se connecte avec cette adresse Google. Un compte désactivé est déconnecté aussitôt. Les droits sont appliqués par le serveur.</p></form></div></section>';
+      h+='<section class="vue page pf-page" id="v-conso" data-pour="direction"><div class="entete"><h1><svg class="i"><use href="#n-gestion"/></svg>Consommation et coûts SIGMA</h1><span class="h" data-heure></span></div>'
+        +'<div class="corps"><div class="carte" style="overflow:auto"><div id="co-alertes"></div><h2 style="margin:0 0 8px">Mois par mois</h2><div id="co-mois"></div><p class="info" id="co-note" style="margin-top:12px"></p></div>'
+        +'<div class="carte form" style="overflow:auto"><h2>Ce mois-ci</h2><div id="co-resume"></div><form id="co-form" style="display:grid;gap:10px;margin-top:6px"><label for="co-seuil">Seuil d\'alerte mensuel, en dollars<input id="co-seuil" type="number" min="0" max="10000" step="1" inputmode="decimal" placeholder="Aucun seuil"></label><button class="bouton ok" type="submit">Enregistrer le seuil</button></form>'
+        +'<h2 style="margin-top:18px">Traitement programmé</h2><div id="co-prog"></div><h2 style="margin-top:18px">Non disponible dans SIGMA</h2><div id="co-nd" class="info"></div></div></div></section>';
       h+='<section class="vue page pf-page av-page" id="v-avatar" data-pour="direction conducteur secretaire"><div class="entete"><h1><svg class="i"><use href="#n-sigma"/></svg>Choisissez votre avatar SIGMA</h1><span class="h" data-heure></span></div>'
         +'<div class="corps"><div class="carte"><div class="av-cartes" id="av-cartes"></div></div>'
         +'<div class="carte form av-apercu"><h2>Aperçu</h2><div class="av-grand" id="av-grand"></div><b id="av-nom"></b>'
@@ -4261,6 +4266,29 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
 
     /* ---- comptes (direction) ---- */
     var C=null;
+    /* ---- consommation et coûts (direction) : tout ce qui est en dollars est une estimation, calculée par le serveur ---- */
+    var CO=null;
+    function chargerConso(corps){ $('co-note').textContent='Chargement…'; appelServeur('/conso',corps?{corps:corps}:{methode:'GET'}).then(function(j){ CO=j; dessinerConso(); },function(x){ CO=null; $('co-note').textContent='Consommation non disponible : '+(x.message||'erreur')+'.'; }); }
+    function dessinerConso(){
+      if(!CO) return; var L=CO.libelles||{}, m=CO.mois||[], c=m[0]&&m[0].mois===CO.jour.slice(0,7)?m[0]:null;
+      function nb(v){ return Number(v||0).toLocaleString('fr-FR'); }
+      function dol(v){ return Number(v||0).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' $'; }
+      function moisClair(x){ var d=new Date(x+'-15T12:00:00'); return d.toLocaleDateString('fr-FR',{month:'long',year:'numeric'}); }
+      $('co-alertes').innerHTML=(CO.alertes||[]).map(function(a){ return '<p style="margin:0 0 10px;padding:10px 14px;border-radius:12px;border:1.5px solid var(--jaune);font-size:18px">'+esc(a)+'</p>'; }).join('');
+      $('co-mois').innerHTML = m.length ? '<table class="pf-tab"><thead><tr><th>Mois</th><th>Appels à Sigma</th><th>Briefings</th><th>Factures lues</th><th>Voix (caractères)</th><th>Coût estimé</th></tr></thead><tbody>'+m.map(function(x){ var u=x.usages||{};
+        return '<tr><td>'+esc(moisClair(x.mois))+'</td><td>'+nb(u.sigma&&u.sigma.nombre)+'</td><td>'+nb(u.briefing&&u.briefing.nombre)+'</td><td>'+nb(u.facture&&u.facture.nombre)+'</td><td>'+nb(u.voix&&u.voix.entree)+'</td><td><b>'+dol(x.cout_estime.total)+'</b> <small style="color:var(--discret)">estimé</small></td></tr>'; }).join('')+'</tbody></table>' : vide('Aucune consommation enregistrée pour l\'instant.');
+      var t=CO.tarifs||{}, st=CO.stockage||{}, pct=st.plafond_gratuit?Math.round(st.octets/st.plafond_gratuit*100):0;
+      $('co-note').textContent='Coûts estimés, hors taxes, calculés avec les tarifs publics relevés le '+dateCourte(t.releve)+' : IA '+t.ia_entree_par_million+' $ et '+t.ia_sortie_par_million+' $ le million d\'unités (entrée, sortie) ; voix '+t.voix_par_million+' $ le million de caractères au-delà de '+nb(t.voix_gratuit_caracteres)+' gratuits par mois. Le compteur des appels à Sigma et de la voix démarre à la mise en service de cette rubrique.';
+      function l(a,b){ return '<div style="display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--trait);font-size:18px"><span>'+a+'</span><b style="text-align:right">'+b+'</b></div>'; }
+      $('co-resume').innerHTML=l('IA (Sigma, briefings, factures)',c?dol(c.cout_estime.ia)+' <small style="color:var(--discret)">estimé</small>':'–')+l('Synthèse vocale',c?dol(c.cout_estime.voix)+' <small style="color:var(--discret)">estimé</small>':'–')
+        +l('Prévision fin de mois',CO.prevision!=null?dol(CO.prevision)+' <small style="color:var(--discret)">estimé</small>':'Disponible après quelques jours')+l('Serveur Cloudflare','Offre gratuite : '+dol(t.cloudflare_gratuit))
+        +l('Stockage de la base',(st.octets/1048576).toLocaleString('fr-FR',{maximumFractionDigits:1})+' Mo · '+pct+' % du plafond gratuit')+l('Coût réel facturé','Non disponible');
+      if(document.activeElement!==$('co-seuil')) $('co-seuil').value=CO.seuil||'';
+      var p=CO.programme||[];
+      $('co-prog').innerHTML = p.length ? p.slice(0,8).map(function(x){ var d=new Date(x.quand), e=x.etat==='ok'?['Fait','#00E5A0']:x.etat==='erreur'?['Erreur','#FF5267']:(Date.now()-x.quand>300000?['Coupé','#FF5267']:['En cours','#00BFFF']);
+        return '<div style="display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--trait);font-size:16.5px"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+p2(d.getDate())+'/'+p2(d.getMonth()+1)+' '+p2(d.getHours())+':'+p2(d.getMinutes())+' · '+esc(x.pour)+(x.ms!=null?' · '+(x.ms/1000).toLocaleString('fr-FR',{maximumFractionDigits:1})+' s':'')+'</span>'+etq(e[0],e[1])+'</div>'; }).join('') : vide('Aucun passage pour l\'instant. Le premier a lieu demain matin.');
+      $('co-nd').innerHTML=(CO.non_disponible||[]).map(function(x){ return '<p style="margin:0 0 6px">'+esc(x)+'</p>'; }).join('');
+    }
     function chargerComptes(){
       appelServeur('/comptes',{methode:'GET'}).then(function(j){ C=j; dessinerComptes(); },function(x){ $('cp-liste').innerHTML=vide('Comptes non disponibles ('+esc(x.message||'erreur')+').'); });
       appelServeur('/journal',{methode:'GET'}).then(function(j){ var l=(j.journal||[]).slice(0,12);
@@ -4462,17 +4490,19 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
       }
       if(f.id==='cp-form'){ e.preventDefault(); $('cp-msg').textContent='Enregistrement…';
         appelServeur('/comptes',{corps:{email:$('cp-email').value.trim(),nom:$('cp-nom').value.trim(),profil:$('cp-profil').value,actif:$('cp-actif').checked,chantiers:[].map.call($('cp-chantiers-l').querySelectorAll('input:checked'),function(i){ return i.value; })}}).then(function(j){ C=j; dessinerComptes(); finCompte(); $('cp-msg').textContent='Compte enregistré.'; chargerComptes(); },function(z){ $('cp-msg').textContent='Non enregistré : '+(z.message||'erreur')+'.'; }); }
+      if(f.id==='co-form'){ e.preventDefault(); chargerConso({seuil:$('co-seuil').value}); }
       if(f.id==='tp-form'){ e.preventDefault(); var t=$('tp-texte').value.trim(); if(!t) return;
         tache({action:'creer',texte:t,pour:$('tp-pour-l').hidden?'':$('tp-pour').value,priorite:$('tp-prio').value,limite:$('tp-limite').value}).then(function(){ f.reset(); $('tp-msg').textContent='Tâche ajoutée.'; },function(z){ $('tp-msg').textContent='Non enregistrée : '+(z.message||'erreur')+'.'; }); }
     });
     function finEdition(cle){ enEdition[cle]=''; var f=document.querySelector('form[data-liste="'+cle+'"]'); f.reset(); $('pt-'+cle).textContent='Ajouter '+DEFS[cle].un; f.querySelector('[data-annuler]').hidden=true; }
     document.addEventListener('click',function(e){
-      var b=e.target.closest('[data-modif],[data-suppr],[data-annuler],[data-tsuppr],[data-tprendre],[data-compte],[data-avatar],#av-valider,#av-origine,#pf-avatar,#cp-annuler,#pf-comptes,#tp-lu,#mp-maj,#pf-revenir'); if(!b) return;
+      var b=e.target.closest('[data-modif],[data-suppr],[data-annuler],[data-tsuppr],[data-tprendre],[data-compte],[data-avatar],#av-valider,#av-origine,#pf-avatar,#cp-annuler,#pf-comptes,#pf-conso,#tp-lu,#mp-maj,#pf-revenir'); if(!b) return;
       if(b.id==='pf-avatar'){ avChoix=''; aller('avatar'); return; }
       if(b.hasAttribute('data-avatar')){ avChoix=b.getAttribute('data-avatar'); $('av-msg').textContent='Aperçu : cliquez sur « Valider mon avatar » pour l\'adopter.'; dessinerAvatars(); return; }
       if(b.id==='av-valider'){ validerAvatar(avChoix); return; }
       if(b.id==='av-origine'){ validerAvatar('origine'); return; }
       if(b.id==='pf-comptes'){ aller('comptes'); return; }
+      if(b.id==='pf-conso'){ aller('conso'); return; }
       if(b.id==='cp-annuler'){ finCompte(); return; }
       if(b.hasAttribute('data-compte')){ var k=((C&&C.comptes)||[]).filter(function(y){ return y.email===b.getAttribute('data-compte'); })[0]; if(!k) return;
         $('cp-email').value=k.email; $('cp-email').readOnly=true; $('cp-nom').value=k.nom||''; $('cp-profil').value=k.profil; $('cp-actif').checked=!!k.actif; $('cp-titre').textContent='Modifier le compte'; $('cp-annuler').hidden=false; casesChantiers(k.chantiers||[]); return; }
@@ -4497,7 +4527,7 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
 
     creerPages();
     var allerProfil=aller;
-    aller=function(v){ if(v==='chantiers') v='lchantiers'; allerProfil(v); if(vueActive==='comptes') chargerComptes(); if(vueActive==='avatar') dessinerAvatars(); charger(false); if(vu()!=='direction'){ if(vueActive==='mails'&&!M) chargerMails(); } };
+    aller=function(v){ if(v==='chantiers') v='lchantiers'; allerProfil(v); if(vueActive==='comptes') chargerComptes(); if(vueActive==='conso') chargerConso(); if(vueActive==='avatar') dessinerAvatars(); charger(false); if(vu()!=='direction'){ if(vueActive==='mails'&&!M) chargerMails(); } };
     setInterval(function(){ if(!document.hidden) charger(false); },30000);
     document.addEventListener('visibilitychange',function(){ if(!document.hidden){ verifier(); charger(false); } });
     appliquer(); verifier();

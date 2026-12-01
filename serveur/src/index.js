@@ -60,7 +60,9 @@ import { lireRubriques, enregistrerRubriques, validerRubriques, trouverRubrique,
 import { compteDe, validerCompte, listerComptes, PROFILS, DROITS } from "./comptes.js";
 import { lireTaches, agirTache, TacheRefusee } from "./taches.js";
 import { listerIdees, agirIdee, IdeeRefusee } from "./idees.js";
-import { briefingDuJour, ProactifRefuse } from "./proactif.js";
+import { briefingDuJour, traitementProgramme, ProactifRefuse } from "./proactif.js";
+import { lireConsommation, reglerSeuil } from "./conso.js";
+import { aujourdhuiParis } from "./agenda.js";
 import { lireAnalytique, agirAnalytique, lireOriginal, lireHistorique, AnalytiqueRefuse } from "./analytique.js";
 import { lirePartage, ecrirePartage, lirePhotos, ecrirePhoto, PartageRefuse, LISTES } from "./partage.js";
 import { boiteReception } from "./gmail.js";
@@ -143,6 +145,7 @@ const DROIT_EXIGE = {
   "/actualites/sources": "actualites",
   "/comptes": "administration",
   "/journal": "administration",
+  "/conso": "administration",
 };
 
 /* Renvoie { email, empreinte, compte } si la session est valide et le compte toujours actif, sinon null. */
@@ -451,6 +454,7 @@ const ROUTES = {
   "/analytique/historique": ["GET"],
   "/comptes": ["GET", "POST"],
   "/journal": "GET",
+  "/conso": ["GET", "POST"],
 };
 
 export default {
@@ -579,6 +583,16 @@ export default {
         return json({ erreur: "Briefing indisponible pour le moment." }, 500, autorisee);
       }
     }
+    if (chemin === "/conso") {
+      const c = coffre(env);
+      try {
+        if (requete.method === "POST") await reglerSeuil(c, await lireCorps(requete));
+        return json(await lireConsommation(c), 200, autorisee);
+      } catch (e) {
+        console.error("Consommation :", e);
+        return json({ erreur: "Consommation indisponible pour le moment." }, 500, autorisee);
+      }
+    }
     if (chemin === "/idees") {
       const c = coffre(env);
       try {
@@ -661,7 +675,10 @@ export default {
       if (typeof corps?.texte !== "string" || !corps.texte.trim()) return json({ erreur: "Texte vide." }, 400, autorisee);
       if (corps.texte.length > LONGUEUR_MAX_VOIX * 2) return json({ erreur: "Texte trop long." }, 413, autorisee);
       try {
-        return json({ configure: true, ...(await synthetiser(env, corps)) }, 200, autorisee);
+        const son = await synthetiser(env, corps);
+        // suivi de consommation : caractères envoyés à la synthèse vocale
+        await coffre(env).noterConso(aujourdhuiParis(), "voix", 1, Math.min(corps.texte.length, LONGUEUR_MAX_VOIX), 0).catch(() => {});
+        return json({ configure: true, ...son }, 200, autorisee);
       } catch (e) {
         if (e instanceof VoixNonConfiguree) return json({ configure: false, erreur: e.message }, 200, autorisee);
         return json({ erreur: String(e?.message || e).slice(0, 400) }, 502, autorisee);
@@ -677,5 +694,15 @@ export default {
       }
     }
     return assistant(requete, env, autorisee, session);
+  },
+
+  /* Traitement programmé (Cron Trigger) : prépare le briefing d'une personne par passage, postes éteints. */
+  async scheduled(evenement, env, ctx) {
+    ctx.waitUntil(
+      traitementProgramme(env, coffre(env)).then(
+        (l) => l && console.log("Programmé :", l.pour, l.etat, l.ms ?? ""),
+        (e) => console.error("Programmé :", e?.message || e),
+      ),
+    );
   },
 };

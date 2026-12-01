@@ -18,6 +18,9 @@
     // Durée d'une connexion avant de devoir se reconnecter avec Google.
     "JOURS_SESSION": "30"
   },
+  // Traitement programmé : toutes les dix minutes entre 4 h et 5 h 50 UTC (5 h – 6 h 50 à Paris en hiver,
+  // 6 h – 7 h 50 en été). Chaque passage prépare le briefing d'une seule personne (limite de l'offre gratuite).
+  "triggers": { "crons": ["*/10 4,5 * * *"] },
   // Stockage des sessions et des compteurs (Durable Object SQLite, créé automatiquement au déploiement).
   "durable_objects": {
     "bindings": [{ "name": "COFFRE", "class_name": "Coffre" }]

@@ -349,6 +349,16 @@ export class Coffre extends DurableObject {
     this.sql.exec("INSERT INTO conso (jour, type, nombre, entree, sortie) VALUES (?, ?, ?, ?, ?) ON CONFLICT(jour, type) DO UPDATE SET nombre = nombre + excluded.nombre, entree = entree + excluded.entree, sortie = sortie + excluded.sortie", jour, type, nombre, entree, sortie);
   }
 
+  /* consommation depuis un jour donné (AAAA-MM-JJ), par jour et par usage */
+  lireConso(depuisJour) {
+    return this.sql.exec("SELECT jour, type, nombre, entree, sortie FROM conso WHERE jour >= ? ORDER BY jour", depuisJour).toArray();
+  }
+
+  /* place occupée par la base, en octets (les PDF de factures y sont rangés pour l'instant) */
+  tailleBase() {
+    return this.sql.databaseSize;
+  }
+
   /* ---------- boîte à idées (règles d'accès dans idees.js) ---------- */
 
   /* auteur null : toutes les idées (direction). Sinon celles de cette adresse. */
