@@ -591,7 +591,7 @@ export default {
           await reglerSeuil(c, corps);
           if (corps?.programme) await c.noter(session.email, "Traitement programmé réglé", typeof corps.programme.actif === "boolean" ? (corps.programme.actif ? "activé" : "désactivé") : "horaires des briefings");
         }
-        return json(await lireConsommation(c), 200, autorisee);
+        return json(await lireConsommation(env, c), 200, autorisee);
       } catch (e) {
         console.error("Consommation :", e);
         return json({ erreur: "Consommation indisponible pour le moment." }, 500, autorisee);

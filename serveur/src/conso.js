@@ -8,7 +8,8 @@
  * SIGMA n'y a pas accès et ne les invente pas.
  */
 import { aujourdhuiParis } from "./agenda.js";
-import { journalProgramme, reglagesProgramme, reglerProgramme, bilanProgramme } from "./proactif.js";
+import { journalProgramme, reglagesProgramme, reglerProgramme, bilanProgramme, briefingPrevu } from "./proactif.js";
+import { listerComptes, PROFILS } from "./comptes.js";
 
 /* Tarifs publics relevés le 1er décembre 2026, en dollars hors taxes. À mettre à jour s'ils changent. */
 export const TARIFS = {
@@ -21,7 +22,7 @@ export const TARIFS = {
   cloudflare_payant: 5,
 };
 const PLAFOND_BASE_GRATUIT = 1024 * 1024 * 1024; // 1 Go pour une base sur l'offre gratuite (documentation Cloudflare)
-const USAGES = { sigma: "Sigma (questions et réponses)", briefing: "Briefings", facture: "Factures lues par l'IA", voix: "Synthèse vocale" };
+const USAGES = { sigma: "Sigma (questions et réponses)", briefing: "Briefings", facture: "Factures lues par l'IA", voix: "Synthèse vocale", passage: "Passages programmés du serveur" };
 const CLE_SEUIL = "conso:seuil_mensuel";
 
 const arrondi = (v) => Math.round(v * 100) / 100;
@@ -37,7 +38,7 @@ function coutMois(usages) {
   return { ia: arrondi(ia), voix: arrondi(voix), total: arrondi(ia + voix) };
 }
 
-export async function lireConsommation(coffre) {
+export async function lireConsommation(env, coffre) {
   const jour = aujourdhuiParis();
   const debut = new Date(`${jour.slice(0, 7)}-01T12:00:00Z`);
   debut.setUTCMonth(debut.getUTCMonth() - 11);
@@ -63,13 +64,19 @@ export async function lireConsommation(coffre) {
   else if (seuil && prevision && prevision >= seuil) alertes.push(`Au rythme actuel, le mois finirait vers ${prevision} $, au-dessus du seuil de ${seuil} $.`);
   if (octets >= 0.7 * PLAFOND_BASE_GRATUIT) alertes.push(`La base occupe ${Math.round((octets / PLAFOND_BASE_GRATUIT) * 100)} % du plafond de l'offre gratuite.`);
   const programme = await journalProgramme(coffre);
-  const bilan = bilanProgramme(programme);
+  const reglagesProg = await reglagesProgramme(coffre);
+  const comptes = (await listerComptes(env, coffre)).filter((c) => c.actif);
+  const bilan = bilanProgramme(programme, Date.now(), reglagesProg, comptes);
+  if (bilan.oublies.length) alertes.push(`${bilan.oublies.length} briefing${bilan.oublies.length > 1 ? "s prévus n'ont" : " prévu n'a"} pas été préparé.`);
+  // réglage effectif de chaque personne, pour la page des réglages
+  const utilisateurs = comptes.map((c) => { const u = reglagesProg.utilisateurs[c.email] || {};
+    return { email: c.email, nom: c.nom || "", profil: c.profil, profil_nom: PROFILS[c.profil], actif: u.actif !== false, heure: u.heure || reglagesProg.horaires[c.profil], jours: u.jours || [1, 2, 3, 4, 5], feries: !!u.feries, conges: u.conges || [], jours_en_plus: u.jours_en_plus || [], aujourdhui: briefingPrevu(reglagesProg, c.email, c.profil, jour) }; });
   const coupes = bilan.coupes;
   if (coupes) alertes.push(`${coupes} passage${coupes > 1 ? "s" : ""} du traitement programmé n'${coupes > 1 ? "ont" : "a"} pas abouti (limite de l'offre gratuite probablement atteinte).`);
   return {
     jour, mois, libelles: USAGES, tarifs: TARIFS, seuil, prevision, alertes,
     stockage: { octets, plafond_gratuit: PLAFOND_BASE_GRATUIT },
-    programme: programme.slice(0, 30), bilan, reglages_programme: await reglagesProgramme(coffre),
+    programme: programme.slice(0, 40), bilan, reglages_programme: { actif: reglagesProg.actif, horaires: reglagesProg.horaires }, utilisateurs,
     non_disponible: ["Coûts réellement facturés (à lire sur les factures Anthropic, Google Cloud et Cloudflare)", "Nombre de requêtes et temps de calcul Cloudflare (à lire dans le tableau de bord Cloudflare)"],
   };
 }

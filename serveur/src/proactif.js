@@ -288,8 +288,7 @@ async function redigerAvecIA(env, coffre, nom, profil, c, depuis, veille) {
 
 const presenter = (b) => ({ jour: b.jour, texte: b.texte, lu: !!b.lu, cree: b.cree, redige_par: b.auteur, indisponibles: JSON.parse(b.indisponibles || "[]"), depuis: JSON.parse(b.depuis || "[]") });
 
-export async function briefingDuJour(env, coffre, compte, { ville, refaire = false } = {}) {
-  const jour = aujourdhuiParis();
+export async function briefingDuJour(env, coffre, compte, { ville, refaire = false, jour = aujourdhuiParis() } = {}) {
   const existant = await coffre.lireBriefing(compte.email, jour);
   if (existant && !refaire) return presenter(existant);
   if (existant && existant.versions >= REFAIRE_MAX) throw new ProactifRefuse("Le briefing a déjà été refait plusieurs fois aujourd'hui.", 429);
@@ -345,11 +344,37 @@ async function lireJson(coffre, cle, defaut) {
   try { return JSON.parse((await coffre.lireReglage(cle)) || "null") ?? defaut; } catch { return defaut; }
 }
 
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const JOURS_PAR_DEFAUT = [1, 2, 3, 4, 5]; // lundi à vendredi (0 = dimanche)
+
+/* Jours fériés français d'une année (métropole) : dates fixes et fêtes mobiles calculées à partir de Pâques. */
+export function joursFeries(annee) {
+  const a = annee % 19, b = Math.floor(annee / 100), c = annee % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3);
+  const h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const mois = Math.floor((h + l - 7 * m + 114) / 31), jour = ((h + l - 7 * m + 114) % 31) + 1;
+  const paques = `${annee}-${String(mois).padStart(2, "0")}-${String(jour).padStart(2, "0")}`;
+  return [`${annee}-01-01`, decaler(paques, 1), `${annee}-05-01`, `${annee}-05-08`, decaler(paques, 39), decaler(paques, 50), `${annee}-07-14`, `${annee}-08-15`, `${annee}-11-01`, `${annee}-11-11`, `${annee}-12-25`];
+}
+
+/* Réglage propre à une personne, nettoyé. Tout champ absent reprend la règle générale. */
+function nettoyerUtilisateur(u) {
+  const r = {};
+  if (typeof u?.actif === "boolean") r.actif = u.actif;
+  if (HEURE.test(String(u?.heure || ""))) r.heure = u.heure;
+  if (Array.isArray(u?.jours)) r.jours = [...new Set(u.jours.map(Number).filter((n) => Number.isInteger(n) && n >= 0 && n <= 6))].sort();
+  if (typeof u?.feries === "boolean") r.feries = u.feries; // true : briefing préparé aussi les jours fériés
+  if (Array.isArray(u?.conges)) r.conges = u.conges.filter((c) => DATE.test(c?.du || "") && DATE.test(c?.au || "") && c.du <= c.au).slice(0, 12).map((c) => ({ du: c.du, au: c.au }));
+  if (Array.isArray(u?.jours_en_plus)) r.jours_en_plus = [...new Set(u.jours_en_plus.filter((x) => DATE.test(x)))].sort().slice(-24); // samedis travaillés, par exemple
+  return r;
+}
+
 export async function reglagesProgramme(coffre) {
   const r = await lireJson(coffre, CLE_REGLAGES, {});
   const horaires = { ...HORAIRES_PAR_DEFAUT };
   for (const p of Object.keys(horaires)) if (HEURE.test(r?.horaires?.[p] || "")) horaires[p] = r.horaires[p];
-  return { actif: r?.actif !== false, horaires };
+  const utilisateurs = {};
+  for (const [email, u] of Object.entries(r?.utilisateurs || {})) utilisateurs[email] = nettoyerUtilisateur(u);
+  return { actif: r?.actif !== false, horaires, utilisateurs };
 }
 
 export async function reglerProgramme(coffre, corps) {
@@ -357,8 +382,27 @@ export async function reglerProgramme(coffre, corps) {
   const horaires = { ...avant.horaires };
   for (const p of Object.keys(horaires)) if (HEURE.test(String(corps?.horaires?.[p] || ""))) horaires[p] = corps.horaires[p];
   const actif = typeof corps?.actif === "boolean" ? corps.actif : avant.actif;
-  await coffre.ecrireReglage(CLE_REGLAGES, JSON.stringify({ actif, horaires }));
-  return { actif, horaires };
+  const utilisateurs = { ...avant.utilisateurs };
+  const email = String(corps?.utilisateur?.email || "").toLowerCase();
+  if (/^[^\s@]{1,64}@[^\s@]{1,190}$/.test(email)) utilisateurs[email] = nettoyerUtilisateur(corps.utilisateur);
+  await coffre.ecrireReglage(CLE_REGLAGES, JSON.stringify({ actif, horaires, utilisateurs }));
+  return { actif, horaires, utilisateurs };
+}
+
+/*
+ * Heure prévue du briefing d'une personne un jour donné (AAAA-MM-JJ, jour de Paris), ou null s'il n'y en a pas :
+ * briefing désactivé, congés, jour non travaillé, jour férié. Un « jour en plus » (samedi travaillé) l'emporte.
+ */
+export function briefingPrevu(reglages, email, profil, jour) {
+  const u = reglages.utilisateurs?.[email] || {};
+  if (u.actif === false) return null;
+  const heure = u.heure || reglages.horaires[profil] || null;
+  if (!heure) return null;
+  if ((u.conges || []).some((c) => c.du <= jour && jour <= c.au)) return null;
+  if ((u.jours_en_plus || []).includes(jour)) return heure;
+  if (!(u.jours || JOURS_PAR_DEFAUT).includes(new Date(`${jour}T12:00:00Z`).getUTCDay())) return null;
+  if (!u.feries && joursFeries(Number(jour.slice(0, 4))).includes(jour)) return null;
+  return heure;
 }
 
 export async function journalProgramme(coffre) {
@@ -376,6 +420,7 @@ export async function traitementProgramme(env, coffre, maintenant = Date.now()) 
   const reglages = await reglagesProgramme(coffre);
   if (!reglages.actif) return null;
   const jour = jourDe(maintenant), heure = heureParis(maintenant);
+  await coffre.noterConso(jour, "passage", 1, 0, 0).catch(() => {}); // suivi : nombre de passages du serveur
   const cleEssais = `proactif:programme:essais:${jour}`;
   const essais = await lireJson(coffre, cleEssais, {});
   let journal = await journalProgramme(coffre), change = false;
@@ -387,21 +432,28 @@ export async function traitementProgramme(env, coffre, maintenant = Date.now()) 
     }
   }
   if (change) await coffre.ecrireReglage(CLE_JOURNAL, JSON.stringify(journal));
-  const comptes = (await listerComptes(env, coffre)).filter((c) => c.actif && (reglages.horaires[c.profil] || "23:59") <= heure);
+  const comptes = (await listerComptes(env, coffre)).filter((c) => { const h = c.actif && briefingPrevu(reglages, c.email, c.profil, jour); return h && h <= heure; });
   for (const l of comptes) {
     if ((essais[l.email] || 0) >= ESSAIS_MAX) continue;
-    if (await coffre.lireBriefing(l.email, jour)) continue; // déjà prêt (programmé plus tôt, ou préparé à l'ouverture du poste)
+    if (await coffre.lireBriefing(l.email, jour)) {
+      // déjà prêt sans passage programmé : la personne l'a demandé elle-même avant l'heure. Noté une fois, pour que personne ne paraisse oublié.
+      if (!journal.some((x) => x.jour === jour && x.pour === l.email)) {
+        journal = [{ quand: maintenant, jour, pour: l.email, profil: l.profil, prevu: briefingPrevu(reglages, l.email, l.profil, jour), etat: "deja" }, ...journal].slice(0, JOURNAL_MAX);
+        await coffre.ecrireReglage(CLE_JOURNAL, JSON.stringify(journal));
+      }
+      continue;
+    }
     const compte = await compteDe(env, coffre, l.email);
     if (!compte) continue;
     // l'essai et la ligne « en cours » sont écrits AVANT le travail : si l'exécution est coupée, la trace reste
     essais[l.email] = (essais[l.email] || 0) + 1;
     await coffre.ecrireReglage(cleEssais, JSON.stringify(essais));
-    const ligne = { quand: maintenant, jour, pour: l.email, profil: compte.profil, prevu: reglages.horaires[compte.profil], essai: essais[l.email], etat: "en_cours" };
+    const ligne = { quand: maintenant, jour, pour: l.email, profil: compte.profil, prevu: briefingPrevu(reglages, l.email, compte.profil, jour), essai: essais[l.email], etat: "en_cours" };
     journal = [ligne, ...journal].slice(0, JOURNAL_MAX);
     await coffre.ecrireReglage(CLE_JOURNAL, JSON.stringify(journal));
     const debut = Date.now();
     try {
-      const b = await briefingDuJour(env, coffre, compte, {});
+      const b = await briefingDuJour(env, coffre, compte, { jour });
       Object.assign(ligne, { etat: "ok", ms: Date.now() - debut, par: b.redige_par, manque: b.indisponibles.length });
     } catch (e) {
       Object.assign(ligne, { etat: "erreur", ms: Date.now() - debut, erreur: propre(e?.message || e, 160), prevenu: true });
@@ -413,15 +465,35 @@ export async function traitementProgramme(env, coffre, maintenant = Date.now()) 
   return null; // personne à servir pour l'instant
 }
 
-/* Bilan des sept derniers jours : passages réussis, en erreur, coupés, durées. */
-export function bilanProgramme(journal, maintenant = Date.now()) {
+/*
+ * Bilan des sept derniers jours : briefings prévus, réalisés, en erreur, interrompus, reprises, durées, retards.
+ * « prevus » est recalculé à partir des réglages et des comptes actifs ; un briefing prévu sans aucune ligne au
+ * journal est compté « oublié » (cela ne doit jamais arriver : c'est le contrôle demandé).
+ */
+export function bilanProgramme(journal, maintenant = Date.now(), reglages = null, comptes = []) {
   const l = journal.filter((x) => maintenant - x.quand < 7 * 24 * 3600 * 1000);
   const ok = l.filter((x) => x.etat === "ok"), durees = ok.map((x) => x.ms || 0);
-  // retard : écart entre l'heure prévue et l'heure réelle du passage réussi
-  const retards = ok.filter((x) => x.prevu).map((x) => { const [h, m] = x.prevu.split(":").map(Number), [h2, m2] = heureParis(x.quand).split(":").map(Number); return h2 * 60 + m2 - (h * 60 + m); });
+  const minutes = (hm) => { const [h, m] = hm.split(":").map(Number); return h * 60 + m; };
+  const retards = ok.filter((x) => x.prevu).map((x) => minutes(heureParis(x.quand)) - minutes(x.prevu));
   const moy = (t) => (t.length ? Math.round(t.reduce((a, b) => a + b, 0) / t.length) : null);
-  return { depuis: l.length ? Math.min(...l.map((x) => x.quand)) : null, reussis: ok.length, erreurs: l.filter((x) => x.etat === "erreur").length, coupes: l.filter((x) => x.etat === "coupe").length,
-    duree_moyenne_ms: moy(durees), duree_max_ms: durees.length ? Math.max(...durees) : null, retard_moyen_min: moy(retards), retard_max_min: retards.length ? Math.max(...retards) : null,
+  const cles = l.map((x) => `${x.jour}|${x.pour}`), reussis = new Set(ok.map((x) => `${x.jour}|${x.pour}`));
+  let prevus = null, oublies = [], doublons = ok.length - reussis.size;
+  if (reglages && l.length) {
+    prevus = 0;
+    const debut = jourDe(Math.min(...l.map((x) => x.quand))), aujourdhui = jourDe(maintenant), heure = heureParis(maintenant);
+    for (let j = debut; j <= aujourdhui; j = decaler(j, 1)) {
+      for (const c of comptes) {
+        const h = c.actif && briefingPrevu(reglages, c.email, c.profil, j);
+        if (!h || (j === aujourdhui && h > heure)) continue;
+        prevus++;
+        // (30 minutes de marge le jour même : le temps que chacun soit servi à son tour)
+        if (!cles.includes(`${j}|${c.email}`) && !(j === aujourdhui && minutes(heure) - minutes(h) < 30)) oublies.push(`${j} ${c.email}`);
+      }
+    }
+  }
+  return { depuis: l.length ? Math.min(...l.map((x) => x.quand)) : null, prevus, reussis: ok.length, deja_prets: l.filter((x) => x.etat === "deja").length,
+    erreurs: l.filter((x) => x.etat === "erreur").length, coupes: l.filter((x) => x.etat === "coupe").length, reprises: l.filter((x) => (x.essai || 1) > 1).length,
+    oublies, doublons, duree_moyenne_ms: moy(durees), duree_max_ms: durees.length ? Math.max(...durees) : null, retard_moyen_min: moy(retards), retard_max_min: retards.length ? Math.max(...retards) : null,
     par_ia: ok.filter((x) => x.par === "ia").length, par_regles: ok.filter((x) => x.par === "regles").length };
 }
 
