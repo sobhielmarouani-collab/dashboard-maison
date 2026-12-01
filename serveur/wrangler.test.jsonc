@@ -1,0 +1,28 @@
+// SIGMA TEST — environnement d'essai, entièrement séparé de la production.
+// Serveur distinct (autre nom, autre adresse), base distincte (un Durable Object propre à ce serveur),
+// secrets distincts (à saisir dans Cloudflare sur CE serveur, jamais ici : ce fichier est public).
+// Se déploie avec : npx wrangler deploy --config wrangler.test.jsonc
+// Ne JAMAIS y mettre le jeton ProGBat ni GOOGLE_CLIENT_SECRET de la production : sans eux, aucun mail,
+// aucun agenda et aucune donnée de gestion réelle ne sont accessibles depuis l'essai.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "sigma-test",
+  "main": "src/index.js",
+  "compatibility_date": "2026-11-01",
+  "observability": { "enabled": true },
+  // l'interface est servie par ce même serveur (copie préparée par essai/preparer.mjs) : une seule adresse, distincte de la production
+  "build": { "command": "node essai/preparer.mjs" },
+  "assets": { "directory": "./essai/public" },
+  "vars": {
+    "MODE_TEST": "1",
+    "ORIGINES_AUTORISEES": "https://sigma-test.sobhi-elmarouani.workers.dev",
+    "MODELE": "claude-haiku-5-5",
+    "LIMITE_PAR_HEURE": "60",
+    "JOURS_SESSION": "30"
+  },
+  "triggers": { "crons": ["*/5 3-8 * * *"] },
+  "durable_objects": {
+    "bindings": [{ "name": "COFFRE", "class_name": "Coffre" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Coffre"] }]
+}

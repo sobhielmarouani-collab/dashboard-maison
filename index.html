@@ -576,6 +576,10 @@ h2 svg{color:var(--neon)}
 #cc-musique .nb{background:var(--vert);color:#03101f;box-shadow:0 0 10px rgba(0,229,160,.8)}
 .app-bandeau{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:60;max-width:92vw;background:rgba(255,176,32,.96);color:#1b1200;font:600 15px/1.3 var(--police);padding:9px 18px;border-radius:99px;box-shadow:0 6px 24px rgba(0,0,0,.45);display:flex;align-items:center;gap:12px}
 .app-bandeau[hidden]{display:none}
+/* SIGMA TEST : bandeau permanent, pour ne jamais confondre l'essai avec la production */
+#essai-bandeau{position:fixed;left:0;right:0;top:0;z-index:200;height:26px;background:#FF5267;color:#fff;font:700 14px/26px var(--police);text-align:center;letter-spacing:.08em;pointer-events:none}
+html[data-essai] body{padding-top:26px}
+html[data-essai] #chef{top:26px}
 .app-bandeau.app-maj{top:auto;bottom:112px;background:rgba(16,29,51,.97);color:var(--texte);border:1px solid var(--neon);box-shadow:0 0 18px rgba(0,191,255,.4)}
 .app-bandeau .bouton{height:34px;font-size:14px;padding:0 14px}
 .cc-fin-actus{display:flex;align-items:center;gap:12px}
@@ -1688,6 +1692,7 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
         <button class="bouton" type="button" id="ps-ouvrir">Personnaliser l'accueil et le menu</button>
         <button class="bouton" type="button" id="pf-comptes">Gérer les comptes et les profils</button>
         <button class="bouton" type="button" id="pf-conso" hidden>Consommation et coûts SIGMA</button>
+        <button class="bouton" type="button" id="pf-essai" hidden>Charger les données fictives d'essai</button>
         <div style="display:flex;align-items:center;gap:14px;font-size:20px"><span style="flex:1">Briefing du matin</span><button class="bouton" type="button" id="pb-voir" style="min-width:100px">Voir</button><button class="bouton" type="button" id="pb-actif" style="min-width:150px">Activé</button></div>
         <div style="display:flex;align-items:center;gap:14px;font-size:20px"><span style="flex:1">Ouvrir les mails dans</span><button class="bouton" type="button" id="r-messagerie" style="min-width:210px">Gmail</button></div>
         <div style="display:flex;align-items:center;gap:14px;font-size:20px"><span style="flex:1">Thème</span><button class="bouton" type="button" id="r-theme" style="min-width:210px">Sombre</button></div>
@@ -2327,6 +2332,10 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
      Adresse et session sont gardées sur cet appareil. La session est un jeton délivré par le serveur
      après vérification du compte Google ; le serveur refuse toute question sans session valide. */
   var CLE_ADRESSE='dashboard-maison-assistant', CLE_SESSION='dashboard-maison-session', historique=[], dernierEchange=0;
+  /* SIGMA TEST : reconnu à son adresse. Bandeau permanent, serveur d'essai imposé, bouton de données fictives. */
+  var ESSAI=/^sigma-test[.-]/.test(location.hostname);
+  if(ESSAI){ document.documentElement.setAttribute('data-essai',''); try{ localStorage.setItem(CLE_ADRESSE,location.origin); }catch(e){}
+    document.addEventListener('DOMContentLoaded',function(){ var b=document.createElement('div'); b.id='essai-bandeau'; b.setAttribute('role','status'); b.textContent='SIGMA TEST — ENVIRONNEMENT DE DÉVELOPPEMENT'; document.body.appendChild(b); document.title='SIGMA TEST'; }); }
   function lire(k){ try{ return localStorage.getItem(k)||''; }catch(e){ return ''; } }
   function ecrire(k,v){ try{ if(v) localStorage.setItem(k,v); else localStorage.removeItem(k); }catch(e){} }
   function adresseServeur(){ return lire(CLE_ADRESSE).replace(/\/+$/,'').replace(/\/assistant$/,''); }
@@ -3608,7 +3617,7 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
       /* cache de l'interface et mises à jour : la page est toujours prise sur le réseau quand il est là ;
          si une version plus récente est publiée pendant que l'écran reste ouvert, on le signale */
       if('serviceWorker' in navigator&&/^https:$|^http:$/.test(location.protocol)){
-        window.addEventListener('load',function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
+        if(!/^sigma-test[.-]/.test(location.hostname)) window.addEventListener('load',function(){ navigator.serviceWorker.register('sw.js').catch(function(){}); });
       }
       var empreinte=null;
       function verifierVersion(){
@@ -3882,7 +3891,7 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
       dessinerNav();
       var s=document.querySelector('#ia .cc-nom>span>span'); if(s) s.textContent = p==='direction' ? 'Assistant IA' : 'Assistant IA – '+NOMS[reel.profil==='chef'?'chef':p];
       var b=$('pf-apercu'); b.hidden = !(reel.profil==='direction'&&p!=='direction'); $('pf-apercu-nom').textContent=NOMS[chefActif()?'chef':p];
-      $('pf-voir-bloc').style.display = reel.profil==='direction' ? 'flex' : 'none'; $('pf-comptes').hidden = reel.profil!=='direction'; $('pf-conso').hidden = reel.profil!=='direction'; $('pf-voir').value = reel.profil==='direction'&&chefActif() ? 'chef' : p;
+      $('pf-voir-bloc').style.display = reel.profil==='direction' ? 'flex' : 'none'; $('pf-comptes').hidden = reel.profil!=='direction'; $('pf-conso').hidden = reel.profil!=='direction'; $('pf-essai').hidden = !(ESSAI&&reel.profil==='direction'); $('pf-voir').value = reel.profil==='direction'&&chefActif() ? 'chef' : p;
       $('pf-profil-nom').textContent=NOMS[reel.profil];
       peindre(); charger(true);
       // une page réservée à un autre profil ne reste pas ouverte
@@ -4518,13 +4527,14 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
     });
     function finEdition(cle){ enEdition[cle]=''; var f=document.querySelector('form[data-liste="'+cle+'"]'); f.reset(); $('pt-'+cle).textContent='Ajouter '+DEFS[cle].un; f.querySelector('[data-annuler]').hidden=true; }
     document.addEventListener('click',function(e){
-      var b=e.target.closest('[data-modif],[data-suppr],[data-annuler],[data-tsuppr],[data-tprendre],[data-compte],[data-avatar],#av-valider,#av-origine,#pf-avatar,#cp-annuler,#pf-comptes,#pf-conso,#co-actif,#tp-lu,#mp-maj,#pf-revenir'); if(!b) return;
+      var b=e.target.closest('[data-modif],[data-suppr],[data-annuler],[data-tsuppr],[data-tprendre],[data-compte],[data-avatar],#av-valider,#av-origine,#pf-avatar,#cp-annuler,#pf-comptes,#pf-conso,#pf-essai,#co-actif,#tp-lu,#mp-maj,#pf-revenir'); if(!b) return;
       if(b.id==='pf-avatar'){ avChoix=''; aller('avatar'); return; }
       if(b.hasAttribute('data-avatar')){ avChoix=b.getAttribute('data-avatar'); $('av-msg').textContent='Aperçu : cliquez sur « Valider mon avatar » pour l\'adopter.'; dessinerAvatars(); return; }
       if(b.id==='av-valider'){ validerAvatar(avChoix); return; }
       if(b.id==='av-origine'){ validerAvatar('origine'); return; }
       if(b.id==='pf-comptes'){ aller('comptes'); return; }
       if(b.id==='pf-conso'){ aller('conso'); return; }
+      if(b.id==='pf-essai'){ b.disabled=true; b.textContent='Chargement…'; appelServeur('/essai',{corps:{}}).then(function(){ b.textContent='Données fictives chargées'; charger(true); },function(z){ b.disabled=false; b.textContent='Échec : '+(z.message||'erreur'); }); return; }
       if(b.id==='co-actif'){ chargerConso({programme:{actif:b.getAttribute('data-actif')==='0'}}); return; }
       if(b.id==='cp-annuler'){ finCompte(); return; }
       if(b.hasAttribute('data-compte')){ var k=((C&&C.comptes)||[]).filter(function(y){ return y.email===b.getAttribute('data-compte'); })[0]; if(!k) return;

@@ -63,6 +63,7 @@ import { listerIdees, agirIdee, IdeeRefusee } from "./idees.js";
 import { briefingDuJour, traitementProgramme, ProactifRefuse } from "./proactif.js";
 import { lireConsommation, reglerSeuil } from "./conso.js";
 import { aujourdhuiParis } from "./agenda.js";
+import { estEssai, remplirEssai } from "./essai.js";
 import { lireAnalytique, agirAnalytique, lireOriginal, lireHistorique, AnalytiqueRefuse } from "./analytique.js";
 import { lirePartage, ecrirePartage, lirePhotos, ecrirePhoto, PartageRefuse, LISTES } from "./partage.js";
 import { boiteReception } from "./gmail.js";
@@ -146,6 +147,7 @@ const DROIT_EXIGE = {
   "/comptes": "administration",
   "/journal": "administration",
   "/conso": "administration",
+  "/essai": "administration",
 };
 
 /* Renvoie { email, empreinte, compte } si la session est valide et le compte toujours actif, sinon null. */
@@ -455,12 +457,14 @@ const ROUTES = {
   "/comptes": ["GET", "POST"],
   "/journal": "GET",
   "/conso": ["GET", "POST"],
+  "/essai": "POST",
 };
 
 export default {
   async fetch(requete, env) {
     const chemin = new URL(requete.url).pathname;
-    const origine = requete.headers.get("Origin");
+    // (SIGMA TEST sert lui-même son interface : une lecture venant de sa propre page n'annonce pas d'origine)
+    const origine = requete.headers.get("Origin") || (estEssai(env) && requete.headers.get("Sec-Fetch-Site") === "same-origin" ? new URL(requete.url).origin : null);
     const autorisee = origine && liste(env.ORIGINES_AUTORISEES).includes(origine) ? origine : null;
 
     if (!ROUTES[chemin]) return json({ erreur: "Introuvable." }, 404, autorisee);
@@ -476,7 +480,9 @@ export default {
       return json(
         {
           client_id: env.GOOGLE_CLIENT_ID || null,
-          agenda: env.GOOGLE_CLIENT_SECRET ? { perimetre: [PERIMETRE_AGENDA, ...PERIMETRES_MAIL].join(" ") } : null,
+          // dans l'essai : ni agenda ni mails réels, quels que soient les secrets présents
+          agenda: env.GOOGLE_CLIENT_SECRET && !estEssai(env) ? { perimetre: [PERIMETRE_AGENDA, ...PERIMETRES_MAIL].join(" ") } : null,
+          test: estEssai(env),
         },
         200,
         autorisee,
@@ -581,6 +587,17 @@ export default {
         if (e instanceof ProactifRefuse) return json({ erreur: e.message }, e.statut, autorisee);
         console.error("Briefing :", e);
         return json({ erreur: "Briefing indisponible pour le moment." }, 500, autorisee);
+      }
+    }
+    // SIGMA TEST seulement : aucune liaison Google réelle, et chargement de données fictives
+    if (estEssai(env) && chemin === "/agenda/relier") return json({ erreur: "Désactivé dans SIGMA TEST : aucun agenda ni mail réel." }, 403, autorisee);
+    if (chemin === "/essai") {
+      if (!estEssai(env)) return json({ erreur: "Introuvable." }, 404, autorisee);
+      try {
+        return json(await remplirEssai(env, coffre(env), compte), 200, autorisee);
+      } catch (e) {
+        console.error("Essai :", e);
+        return json({ erreur: "Chargement impossible." }, 500, autorisee);
       }
     }
     if (chemin === "/conso") {
