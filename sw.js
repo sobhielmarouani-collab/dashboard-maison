@@ -10,8 +10,8 @@
  * Mise à jour : la page est toujours demandée au réseau d'abord, le cache ne sert que de
  * secours hors connexion. Une nouvelle version est donc prise au prochain chargement.
  */
-const CACHE = "signature-interface-v2";
-const INTERFACE = ["./", "index.html", "manifest.webmanifest", "logo-signature.png", "sigma-5.jpg", "icones/icone-192.png", "icones/icone-512.png", "icones/apple-touch-icon.png"];
+const CACHE = "signature-interface-v3";
+const INTERFACE = ["./", "index.html", "analytique.html", "manifest.webmanifest", "logo-signature.png", "sigma-5.jpg", "icones/icone-192.png", "icones/icone-512.png", "icones/apple-touch-icon.png"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(INTERFACE)).then(() => self.skipWaiting()));

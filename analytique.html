@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#050D1C">
+<title>SIGNATURE · Gestion analytique</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icones/icone-192.png">
+<!--
+  Module « Gestion analytique » du tableau de bord SIGNATURE.
+  Ce n'est pas une seconde application : c'est une page de la même application, ouverte dans sa propre fenêtre.
+  Elle réutilise la connexion du tableau de bord (même navigateur, même jeton), le même serveur, les mêmes droits
+  et la même liste de chantiers. Étape actuelle : essai de la fenêtre indépendante, avant le développement complet.
+-->
+<style>
+:root{--fond:#060E1F;--carte:#0D1B36;--creux:#0A1730;--trait:#1E3358;--texte:#EAF2FF;--discret:#9FB4CE;--neon:#00BFFF;--vert:#33E6B0;--orange:#FFC552;--rouge:#FF8095}
+html[data-theme="clair"]{--fond:#EEF3FA;--carte:#FFFFFF;--creux:#F4F7FC;--trait:#C9D6E8;--texte:#0B1B33;--discret:#4A5D78;--neon:#0077B6;--vert:#0B7A5A;--orange:#8A5A00;--rouge:#B3243A}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;background:var(--fond);color:var(--texte);font-family:Inter,"Segoe UI",system-ui,sans-serif;font-size:16px;line-height:1.45}
+header{display:flex;align-items:center;gap:14px;padding:12px 20px;background:var(--creux);border-bottom:1px solid var(--trait)}
+header img{height:34px;width:auto}
+header b{letter-spacing:.14em;font-size:14px}
+header span{color:var(--discret);font-size:14px}
+header em{margin-left:auto;font-style:normal;font-size:12.5px;font-weight:600;padding:4px 10px;border-radius:999px;border:1px solid var(--orange);color:var(--orange)}
+main{max-width:980px;margin:0 auto;padding:26px 22px;display:grid;gap:18px}
+h1{margin:0;font-size:26px}
+p{margin:0}
+.info{color:var(--discret)}
+.carte{background:var(--carte);border:1px solid var(--trait);border-radius:16px;padding:18px 20px}
+ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+li{display:grid;grid-template-columns:26px minmax(0,1fr);gap:12px;align-items:start;padding:12px 14px;border-radius:12px;background:var(--creux);border:1px solid var(--trait)}
+li i{width:22px;height:22px;border-radius:50%;margin-top:1px;border:2px solid var(--discret)}
+li.ok i{border-color:var(--vert);background:var(--vert)}
+li.non i{border-color:var(--rouge);background:var(--rouge)}
+li b{display:block;font-size:16px}
+li small{color:var(--discret);font-size:14.5px;overflow-wrap:anywhere}
+button{font:inherit;font-weight:600;height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--trait);background:var(--creux);color:var(--texte);cursor:pointer}
+button:focus-visible{outline:2px solid var(--neon);outline-offset:2px}
+#bilan{font-size:18px;font-weight:600}
+</style>
+<script>try{ if(localStorage.getItem('dashboard-theme')==='clair') document.documentElement.setAttribute('data-theme','clair'); }catch(e){}</script>
+</head>
+<body>
+<header><img src="logo-signature.png" alt="SIGNATURE"><b>SIGNATURE</b><span>Gestion analytique</span><em>Essai de la fenêtre</em></header>
+<main>
+  <div><h1>Essai de la fenêtre indépendante</h1><p class="info">Cette fenêtre vérifie qu'elle fait bien partie du tableau de bord SIGNATURE avant que le module soit développé. Elle ne contient encore aucune donnée analytique.</p></div>
+  <section class="carte"><ul id="controles"></ul></section>
+  <section class="carte" style="display:grid;gap:12px">
+    <p id="bilan">Vérification en cours…</p>
+    <p class="info">À essayer vous-même : déplacer cette fenêtre, la redimensionner, la glisser sur le deuxième écran, puis utiliser le tableau de bord pendant qu'elle reste ouverte.</p>
+    <div style="display:flex;flex-wrap:wrap;gap:10px"><button type="button" id="refaire">Refaire la vérification</button><button type="button" id="fermer">Fermer cette fenêtre</button></div>
+  </section>
+</main>
+<script>
+(function(){
+  'use strict';
+  /* mêmes réglages que le tableau de bord : adresse du serveur et connexion gardées par le navigateur, communes à toutes ses fenêtres */
+  var CLE_ADRESSE='dashboard-maison-assistant', CLE_SESSION='dashboard-maison-session';
+  function lire(c){ try{ return localStorage.getItem(c)||''; }catch(e){ return ''; } }
+  function adresse(){ return lire(CLE_ADRESSE).replace(/\/+$/,'').replace(/\/assistant$/,''); }
+  function session(){ try{ var s=JSON.parse(lire(CLE_SESSION)||'null'); if(s&&s.jeton&&s.expire>Date.now()) return s; }catch(e){} return null; }
+  function appel(chemin){ var s=session(); return fetch(adresse()+chemin,{headers:s?{Authorization:'Bearer '+s.jeton}:{}}).then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if(!r.ok) throw Object.assign(new Error(j.erreur||('erreur '+r.status)),{statut:r.status}); return j; }); }); }
+  var NOMS={direction:'Direction',conducteur:'Conducteur de travaux',secretaire:'Secrétaire de direction'};
+  var liste=document.getElementById('controles'), lignes={};
+  function ligne(cle,titre){ var li=document.createElement('li'), i=document.createElement('i'), d=document.createElement('div'), b=document.createElement('b'), s=document.createElement('small'); b.textContent=titre; s.textContent='Vérification…'; d.appendChild(b); d.appendChild(s); li.appendChild(i); li.appendChild(d); liste.appendChild(li); lignes[cle]={li:li,s:s,etat:null}; }
+  function poser(cle,ok,texte){ var l=lignes[cle]; l.li.className=ok?'ok':'non'; l.s.textContent=texte; l.etat=ok; bilan(); }
+  function bilan(){ var v=Object.keys(lignes).map(function(k){ return lignes[k].etat; }), b=document.getElementById('bilan');
+    if(v.indexOf(null)>=0){ b.textContent='Vérification en cours…'; return; }
+    var non=v.filter(function(x){ return !x; }).length;
+    b.textContent = non ? non+' point'+(non>1?'s':'')+' à revoir : le détail est indiqué ci-dessus.' : 'Tout est bon : la fenêtre fait bien partie du tableau de bord.'; b.style.color = non ? 'var(--orange)' : 'var(--vert)'; }
+  function verifier(){
+    liste.textContent=''; lignes={};
+    ligne('fenetre','Fenêtre indépendante'); ligne('tableau','Tableau de bord toujours ouvert'); ligne('connexion','Même connexion, sans nouvelle authentification');
+    ligne('droits','Mêmes droits d\'accès'); ligne('chantiers','Même liste de chantiers'); ligne('theme','Même thème');
+    var appli=window.matchMedia&&(matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: window-controls-overlay)').matches||matchMedia('(display-mode: minimal-ui)').matches);
+    poser('fenetre',true,(appli?'Ouverte comme fenêtre de l\'application installée':'Ouverte comme fenêtre du navigateur')+', '+window.innerWidth+' × '+window.innerHeight+' points.');
+    var parent=null; try{ parent=window.opener&&!window.opener.closed?window.opener:null; }catch(e){}
+    poser('tableau',!!parent,parent?'Le tableau de bord qui a ouvert cette fenêtre est toujours là.':'Cette fenêtre n\'a pas été ouverte depuis le menu du tableau de bord, ou celui-ci a été fermé.');
+    poser('theme',true,document.documentElement.getAttribute('data-theme')==='clair'?'Thème clair, comme le tableau de bord.':'Thème sombre, comme le tableau de bord.');
+    if(!adresse()||!session()){ ['connexion','droits','chantiers'].forEach(function(k){ poser(k,false,'Aucune connexion trouvée : ouvrez d\'abord le tableau de bord et connectez Sigma dans Réglages.'); }); return; }
+    appel('/session').then(function(j){
+      poser('connexion',true,'Connecté en tant que '+(j.nom||j.email)+', profil '+(NOMS[j.profil]||j.profil)+'.');
+      var ok=!!(j.droits&&j.droits.finances);
+      poser('droits',ok,ok?'Ce compte a le droit « finances » : le module lui sera ouvert.':'Ce compte n\'a pas le droit « finances » : le module lui sera refusé, par le serveur lui-même.');
+    },function(x){ poser('connexion',false,'Le serveur n\'a pas reconnu la connexion ('+x.message+').'); poser('droits',false,'Non vérifiable sans connexion.'); });
+    appel('/partage?cles=chantiers').then(function(j){
+      var l=j.listes&&j.listes.chantiers; if(!l){ poser('chantiers',false,'Ce compte n\'a pas accès à la liste des chantiers.'); return; }
+      var noms=l.lignes.map(function(c){ return c.nom; });
+      poser('chantiers',true,noms.length?noms.length+' chantier'+(noms.length>1?'s':'')+' lu'+(noms.length>1?'s':'')+' dans la base du tableau de bord : '+noms.slice(0,8).join(', ')+(noms.length>8?'…':'')+'.':'La liste est lue, mais elle est vide pour le moment.');
+    },function(x){ poser('chantiers',false,'Lecture impossible ('+x.message+').'); });
+  }
+  document.getElementById('refaire').addEventListener('click',verifier);
+  document.getElementById('fermer').addEventListener('click',function(){ window.close(); });
+  /* le thème suit celui du tableau de bord, même changé pendant que la fenêtre est ouverte */
+  window.addEventListener('storage',function(e){ if(e.key==='dashboard-theme'){ if(e.newValue==='clair') document.documentElement.setAttribute('data-theme','clair'); else document.documentElement.removeAttribute('data-theme'); } });
+  verifier();
+})();
+</script>
+</body>
+</html>

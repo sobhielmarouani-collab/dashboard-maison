@@ -1151,6 +1151,7 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
   <symbol id="n-taches" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="17" rx="2"/><path d="M8 12l2.500 2.500L16 9"/></symbol>
   <symbol id="n-actualites" viewBox="0 0 24 24"><path d="M4 5h13v14H6a2 2 0 0 1-2-2V5z"/><path d="M17 9h3v8a2 2 0 0 1-2 2"/><path d="M7 9h7M7 12.500h7M7 16h4"/></symbol>
   <symbol id="n-meteo" viewBox="0 0 24 24"><circle cx="16" cy="8" r="3"/><path d="M7 19a4.500 4.500 0 0 1 .5-9 6 6 0 0 1 11.500 2 3.500 3.500 0 0 1-.5 7z"/></symbol>
+  <symbol id="n-analytique" viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6zM15 3v4h4M9 17v-3M12.500 17v-6M16 17v-4"/></symbol>
   <symbol id="n-gestion" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2M20 20v-4"/></symbol>
   <symbol id="n-personnel" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3"/><circle cx="5" cy="10" r="2.2"/><circle cx="19" cy="10" r="2.2"/><path d="M6.500 20a5.500 5.500 0 0 1 11 0M1.800 18.500A3.600 3.600 0 0 1 6 15M22.200 18.500A3.600 3.600 0 0 0 18 15"/></symbol>
   <symbol id="n-livraisons" viewBox="0 0 24 24"><path d="M2.500 6h11v10h-11zM13.500 9.500h4l3 3.500v3h-7"/><circle cx="7" cy="17.500" r="2"/><circle cx="17" cy="17.500" r="2"/></symbol>
@@ -3140,6 +3141,11 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
     /* ---- raccourci SIGMA : retour à l'accueil et écoute ---- */
     $('nav').addEventListener('click',function(e){
       var b=e.target.closest('[data-special]'); if(!b) return;
+      if(b.getAttribute('data-special')==='analytique'){
+        /* une seule fenêtre : si elle est déjà ouverte, elle revient devant */
+        var f=window.open('analytique.html','signature-analytique','popup=yes,width=1480,height=940,left=80,top=60');
+        if(f){ try{ f.focus(); }catch(z){} } else dire(NOM,'La fenêtre de gestion analytique a été bloquée par le navigateur. Autorisez les fenêtres pour cette application.',false);
+        return; }
       aller('accueil'); setTimeout(function(){ $('ia').click(); },150);
     });
 
@@ -3716,7 +3722,9 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
 
     /* ---- menu selon le profil ---- */
     function dessinerNav(){
-      var p=vu(), l=NAVS[p]; if(!l){ l=RACCOURCIS.map(function(o){ return o[2]==='chantiers'?[o[0],o[1],'lchantiers']:o; }); l.splice(Math.max(1,l.length-3),0,['dossiers','Dossiers','dossiers']); } var reste=$('nav-reste')?$('nav-reste').textContent:'';
+      var p=vu(), l=NAVS[p]; if(!l){ l=RACCOURCIS.map(function(o){ return o[2]==='chantiers'?[o[0],o[1],'lchantiers']:o; }); l.splice(Math.max(1,l.length-3),0,['dossiers','Dossiers','dossiers']);
+        /* module de gestion analytique : même application, ouvert dans sa propre fenêtre (réservé à la direction) */
+        if(reel.profil==='direction'){ var ig=l.map(function(o){ return o[0]; }).indexOf('gestion'); l.splice(ig>=0?ig+1:2,0,['analytique','Analytique','']); } } var reste=$('nav-reste')?$('nav-reste').textContent:'';
       $('nav').innerHTML=l.map(function(o){ return '<button class="carte nav" type="button" '+(o[2]?'data-aller="'+o[2]+'"':'data-special="'+o[0]+'"')+'><svg class="i"><use href="#n-'+o[0]+'"/></svg>'+o[1]+(o[0]==='minuteur'?'<small id="nav-reste">'+esc(reste)+'</small>':'')+'</button>'; }).join('');
       [].forEach.call($('nav').children,function(b){ b.classList.toggle('actif',b.getAttribute('data-aller')===vueActive); });
       if(typeof window.dispositionMenu==='function') window.dispositionMenu();
