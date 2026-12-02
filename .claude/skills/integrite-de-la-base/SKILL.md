@@ -9,15 +9,20 @@ Niveau d'autonomie : **1 dans SIGMA TEST ; 4 pour toute écriture en production*
 
 ## Étapes
 
-1. La structure est dans `serveur/src/coffre.js` ; la liste des tables dans `docs/architecture.md`.
-2. Évolution de structure : ajouter seulement (table ou colonne), jamais supprimer ni renommer dans la même publication ; l'ancienne version du code doit continuer à fonctionner.
-3. Contrôles à mener dans SIGMA TEST : nombre de lignes par table, factures sans fichier, fichiers sans facture, morceaux de PDF manquants, comptes sans profil, tâches sans destinataire, taille de la base.
-4. Écrire le résultat : conforme, anomalies (avec leur nombre), ou « contrôle non exécuté ».
+1. La structure est dans `serveur/src/coffre.js` ; les tables et leur rôle dans `docs/architecture.md`.
+2. Comment la structure évolue réellement :
+   - elle est appliquée en production dès la publication, au premier réveil de la base : le code de structure fusionné **est** l'évolution, il n'y a pas d'étape séparée ;
+   - `CREATE TABLE IF NOT EXISTS` est sans effet sur une table qui existe déjà : pour changer une table existante, ajouter un `ALTER TABLE … ADD COLUMN` après le bloc de création ;
+   - toute colonne ajoutée a une valeur par défaut, sinon l'ancienne version du code ne peut plus écrire ;
+   - ne jamais toucher à la section `migrations` de `wrangler.jsonc` ni au nom de la base (`"principal"`) : la base entière deviendrait inaccessible.
+3. Règle : ajouter seulement. Supprimer ou renommer une table ou une colonne est une migration (niveau 4), jamais dans la même publication que le code qui cesse de l'utiliser.
+4. Contrôles, dans SIGMA TEST : requêtes de `docs/procedures/controles-integrite.md`.
+5. Écrire le résultat : conforme, anomalies (avec leur nombre), ou « contrôle non exécuté ».
 
 ## Garde-fous
 
-Aucun contrôle automatique n'existe encore sur la production : ne pas prétendre le contraire. Aucune correction de données sans accord.
+Aucun contrôle automatique n'existe sur la production et aucun outil du dépôt ne permet d'y lancer une requête : ne pas prétendre le contraire. Aucune correction de données sans accord.
 
 ## Résultat attendu
 
-Un compte rendu court : ce qui a été fait, ce qui a été constaté, ce qui n'a pas pu être vérifié. Trois états seulement pour un contrôle : opérationnel, non configuré, contrôle non exécuté.
+Un compte rendu court : ce qui a été fait, ce qui a été constaté, ce qui n'a pas pu être vérifié. État d'un contrôle : opérationnel, non configuré, contrôle non exécuté. Résultat d'un contrôle exécuté : conforme ou anomalie.

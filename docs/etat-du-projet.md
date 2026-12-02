@@ -28,18 +28,32 @@ Moteur proactif : période du 2 au 8 décembre 2026. Bilan à remettre le 9 déc
 |---|---|---|
 | `main` | Production | En ligne |
 | `sigma-test` | Support de l'environnement SIGMA TEST | Non fusionnée ; environnement à créer dans Cloudflare par le propriétaire |
-| `maintenance-phases-0-2` | Mémoire technique, agents, Skills, tests automatiques | En attente de validation |
+| `maintenance-phases-0-2` | Mémoire technique, agents, Skills, tests automatiques | Pull Request n° 1, en réception ; **non fusionnée**. Tant qu'elle ne l'est pas, ces documents et les contrôles GitHub n'existent que sur cette branche |
 | `sauvegarde-avant-*` | Points de retour avant chaque grande publication | À conserver |
 
 ## En attente d'une décision du propriétaire
 
 - Validation graphique des cinq maquettes du dashboard Secrétaire (aucun développement avant).
 - Retour sur l'écran du chef de chantier sur tablette, avant l'étape 3 (pointage et rapport journalier).
-- Activation de la protection de la branche `main`.
+- Fusion de la Pull Request n° 1, puis activation de la protection de la branche `main` (principe validé).
+- Séparation entre « fusionner » et « mettre en production » (proposition dans `procedures/protection-github.md`).
+- Les constats de `points-a-traiter.md`.
 - Création du compte Google dédié et du dossier d'essai pour Google Drive (option retenue : compte professionnel dédié, lecture seule par défaut, essai dans SIGMA TEST d'abord).
 - Modèles de compte prorata à transmettre.
 
+## Hors de l'ordre des priorités, non planifié
+
+Sauvegarde indépendante des données (priorité technique reconnue, non planifiée) · centre de maintenance · R2 · Google Drive. Ils ne démarrent que sur décision du propriétaire ; consigne en cours : aucun développement technique non indispensable aux priorités.
+
+## Vocabulaire
+
+- **Phases 0 à 2** : 0 mémoire technique, 1 fiches d'agents et de Skills, 2 tests automatiques. Les phases suivantes (centre de maintenance, contrôles en production) ne sont pas décidées.
+- **Compte prorata** : compte des dépenses communes d'un chantier réparties entre les entreprises ; modèles attendus du propriétaire.
+- **Priorité 5** : l'écran d'accueil du profil Secrétaire existe ; le dashboard complet (cinq maquettes à valider) et l'ouverture de la gestion analytique à ce profil restent à faire.
+
 ## Jamais vérifié en conditions réelles
+
+Reconnaissance des fiches `.claude/agents/` et `.claude/skills/` par Claude Code à l'ouverture d'une session dans le dépôt (les essais de réception ont été faits par des sessions neuves à qui l'on a demandé de lire ces fiches) ·
 
 Durée réelle de retour dans le temps de la base Cloudflare · publication de SIGMA TEST · comportement de Google Drive avec un compte dédié · écran du chef sur la tablette du chantier · fonctionnement hors connexion et notifications en arrière-plan (ne pas les annoncer tant qu'ils ne sont pas testés).
 

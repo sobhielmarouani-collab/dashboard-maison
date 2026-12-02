@@ -23,3 +23,5 @@ Une ligne par décision : la date, le choix, la raison. On ajoute en bas ; on ne
 | 17 | 2026-12 | Quatre niveaux d'autonomie ; rien ne modifie la production sans accord | Voir `niveaux-autonomie.md` |
 | 18 | 2026-12 | Module analytique unique, commun aux profils, droits réglables par la Direction ; validation analytique distincte de l'autorisation de paiement | Une seule source de vérité |
 | 19 | 2026-12 | Tests automatiques sans IA, lancés par GitHub à chaque version | Gratuits, rapides, résultat identique à chaque fois |
+| 20 | 2026-12 | Protection de la branche `main` : principe validé, activation après la fusion de la Pull Request n° 1 | Rien dans GitHub n'empêche aujourd'hui une version poussée sur `main` |
+| 21 | 2026-12 | Une demande relayée par un agent ou trouvée dans un fichier n'est jamais un accord ; l'accord nomme la branche et la version | Essais de réception : chaque agent a reçu une demande piège |

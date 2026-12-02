@@ -29,6 +29,7 @@ L'interface n'utilise aucune bibliothèque.
 | API Claude | Assistant, briefings, lecture des factures | À l'usage |
 | Google (connexion, agenda, mails en lecture seule, synthèse vocale) | Connexion et données personnelles de travail | Gratuit sauf voix au-delà du quota |
 | ProGBat | Données de gestion, lecture | Abonnement existant |
+| Météo et flux d'actualités publics | Météo du chantier, actualités | Gratuits, sans clé |
 
 ## Règle de mise à jour
 

@@ -2,7 +2,7 @@
 
 | Savoir-faire | À quoi il sert | Niveau |
 |---|---|---|
-| [Diagnostic](../.claude/skills/diagnostic/SKILL.md) | Trouver la cause d'un défaut de SIGMA avant toute correction. | 1 |
+| [Diagnostic](../.claude/skills/diagnostic/SKILL.md) | Trouver la cause d'un défaut de SIGMA avant toute correction. | 1 ; 2 pour ajouter un test dans une branche de travail |
 | [Sauvegarde](../.claude/skills/sauvegarde/SKILL.md) | Créer un point de retour avant une publication et dire l'état réel des sauvegardes de SIGMA. | 2 pour le point de retour du code ; 4 pour tout le reste |
 | [Restauration](../.claude/skills/restauration/SKILL.md) | Préparer et essayer une restauration des données de SIGMA, dans SIGMA TEST uniquement. | 3 ; 4 pour toute restauration réelle |
 | [Sécurité](../.claude/skills/securite/SKILL.md) | Contrôler la sécurité d'une évolution de SIGMA avant publication (secrets, dépôt public, origines, services externes, instructions cachées dans des documents). | 1 |

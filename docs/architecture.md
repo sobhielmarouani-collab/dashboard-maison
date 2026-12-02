@@ -46,25 +46,68 @@ Il n'y a **ni D1, ni R2, ni KV** aujourd'hui. Les PDF des factures sont dans la 
 
 ### Routes
 
-`/config` `/connexion` `/session` `/deconnexion` `/preferences` · `/agenda/…` (etat, relier, delier, creer, modifier, annuler, supprimer) · `/mails` · `/progbat` · `/actualites` · `/voix` · `/briefing` · `/taches` `/partage` `/photos` `/idees` · `/analytique/…` · `/conso` `/journal` · et la route principale de l'assistant.
+`/config` `/connexion` `/session` `/deconnexion` `/preferences` · `/assistant` (l'assistant Sigma) · `/agenda/…` (etat, relier, delier, evenements, creer, modifier, annuler, supprimer, confirmer) · `/mails` · `/progbat` · `/actualites` `/actualites/sources` · `/voix` · `/briefing` · `/taches` `/partage` `/photos` `/idees` · `/analytique/…` (dont `/analytique/pdf`, `/analytique/historique`) · `/comptes` `/journal` `/conso`.
+
+Routes réservées par un droit, vérifié à la porte d'entrée (`DROIT_EXIGE` dans `index.js`) : `/comptes`, `/journal`, `/conso` → `administration` ; `/progbat` → `finances` ; `/actualites`, `/actualites/sources` → `actualites`. Toute route hors connexion exige une session valide et un compte actif. Couvert par `serveur/tests/routes-droits.test.mjs`.
 
 ### Tables de la base
 
-`sessions`, `demandes`, `agenda_google`, `reglages`, `propositions`, `comptes`, `preferences`, `an_fiches`, `an_factures`, `an_fichiers`, `an_regles`, `an_historique`, `briefings`, `conso`, `idees`, `photos`, `partage`, `taches`, `avis`, `journal`.
+| Table | Rôle |
+|---|---|
+| `sessions` | Connexions en cours |
+| `demandes` | Compteur des questions à l'IA par personne (limite horaire) |
+| `agenda_google` | Liaison de chaque personne avec son agenda Google |
+| `reglages` | Réglages généraux (programme des briefings, seuils, journal du traitement programmé) |
+| `propositions` | Actions d'agenda proposées par l'assistant, en attente de confirmation humaine |
+| `comptes` | Comptes, profil et exceptions de droits |
+| `preferences` | Préférences d'affichage par personne |
+| `an_fiches`, `an_factures`, `an_fichiers`, `an_regles`, `an_historique` | Gestion analytique : fiches, factures, PDF d'origine en morceaux, règles d'affectation, historique |
+| `briefings` | Briefings préparés, par personne et par jour |
+| `conso` | Compteurs de consommation (IA, voix, passages programmés) |
+| `idees` | Idées notées |
+| `photos` | Petites images jointes aux listes partagées (usage actuel limité ; les photos de chantier du chef sont une étape future, prévue avec R2) |
+| `partage` | Listes communes : chantiers, alertes de chantier, planning, livraisons, affectations, dossiers |
+| `taches` | Tâches et instructions entre personnes |
+| `avis` | Messages d'information affichés à une personne (dont l'alerte d'échec d'un briefing à la Direction) |
+| `journal` | Journal des actions d'administration |
+
+Les tables sont créées par `CREATE TABLE IF NOT EXISTS` au démarrage de la base (`coffre.js`).
 
 ### Profils et droits
 
-Quatre profils : `direction`, `conducteur`, `secretaire`, `chef`. Les droits par défaut viennent du profil ; la Direction peut ajouter ou retirer des droits par personne. Le chef de chantier ne voit que ses chantiers affectés (clé `_chantiers`) et certains droits ne peuvent jamais lui être donnés (`INTERDITS_CHEF`). Tout est vérifié par le serveur.
+Source : `serveur/src/comptes.js`. Tout est vérifié par le serveur, et l'assistant reçoit exactement les droits de la personne connectée.
+
+| Droit | Direction | Conducteur | Secrétaire | Chef |
+|---|---|---|---|---|
+| `administration` — comptes et droits | oui | jamais | jamais | jamais |
+| `finances` — chiffre d'affaires, trésorerie, marges, devis | oui | sur exception | sur exception | jamais |
+| `actualites` | oui | sur exception | sur exception | jamais |
+| `facturation` — factures et règlements, nombres et statuts | oui | sur exception | oui | jamais |
+| `montants` — montants des factures et règlements | oui | sur exception | sur exception | jamais |
+| `administratif` — dossiers et échéances | oui | sur exception | oui | jamais |
+| `documents` — documents de l'entreprise | oui | sur exception | oui | jamais |
+| `personnel_admin` — absences, congés, visites médicales | oui | sur exception | oui | jamais |
+| `chantiers` — chantiers et alertes | oui | oui | sur exception | oui, ses chantiers seulement |
+| `affectations` — personnel sur les chantiers | oui | oui | sur exception | oui, ses chantiers seulement |
+| `livraisons` — livraisons et commandes | oui | oui | sur exception | oui, ses chantiers seulement |
+
+« Sur exception » : droit que la Direction peut accorder ou retirer personne par personne. « Jamais » : impossible même par exception (`reserve`, `INTERDITS_CHEF`).
+
+- Les adresses du secret `ADRESSES_AUTORISEES` sont les propriétaires : toujours Direction, non modifiables depuis l'application. Les autres comptes sont créés par la Direction.
+- Chef de chantier : limité aux chantiers affectés (clé `_chantiers`), lecture seule sur les listes partagées, jamais de salaires ni de données personnelles.
+- Tâches : la Direction en donne à tous, le conducteur aux chefs de chantier.
+- Connexion : par Google ; la session dure `JOURS_SESSION` jours (30).
 
 ### Traitement programmé
 
-Déclencheur `*/5 3-8 * * *` (heure universelle), soit 5 h – 9 h 55 à Paris. L'heure utile est calculée en heure de Paris dans le code. Un seul briefing par passage. Heures par défaut : Direction 6 h, Conducteur 6 h 15, Chef 6 h 30, Secrétaire 7 h 30, du lundi au vendredi, hors jours fériés. Réglages par personne, trois reprises par jour au plus, journal de 200 lignes, alerte à la Direction en cas d'échec, arrêt immédiat possible.
+Déclencheur `*/5 3-8 * * *` (heure universelle) : 4 h – 9 h 55 à Paris en hiver, 5 h – 10 h 55 en été ; la plage 5 h – 9 h 55 est donc couverte toute l'année. L'heure utile est calculée en heure de Paris dans le code. Un seul briefing par passage. Heures par défaut : Direction 6 h, Conducteur 6 h 15, Chef 6 h 30, Secrétaire 7 h 30, du lundi au vendredi, hors jours fériés. Réglages par personne, trois essais par jour et par personne au plus (`ESSAIS_MAX`), trois rédactions au plus (`REFAIRE_MAX`), journal de 200 lignes, alerte à la Direction en cas d'échec, arrêt immédiat possible.
 
 ## Configuration et secrets
 
 - Valeurs publiques : `serveur/wrangler.jsonc` (`ORIGINES_AUTORISEES`, `MODELE`, `LIMITE_PAR_HEURE`, `JOURS_SESSION`).
 - Secrets, dans Cloudflare uniquement (seuls les noms figurent ici, jamais les valeurs) : `ANTHROPIC_API_KEY`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `ADRESSES_AUTORISEES`, `PROGBAT_JETON`, `GOOGLE_TTS_CLE`.
-- Réglages facultatifs lus par le code : `MODELE_BRIEFING`, `MODELE_ANALYTIQUE`, `VOIX_GOOGLE`.
+- Réglages facultatifs lus par le code : `MODELE_BRIEFING`, `MODELE_ANALYTIQUE`, `VOIX_GOOGLE` ; `GOOGLE_CLES_TEST` sert uniquement aux essais sur un ordinateur.
+- Exception connue à la règle « aucun nom » : l'adresse GitHub Pages du dépôt, formée sur le nom du compte, figure dans `ORIGINES_AUTORISEES`. Elle est publique par nature.
 
 ## Limites de l'offre gratuite Cloudflare (vérifiées dans la documentation)
 
@@ -79,4 +122,4 @@ Déclencheur `*/5 3-8 * * *` (heure universelle), soit 5 h – 9 h 55 à Paris. 
 
 ## Ce qui n'existe pas encore
 
-Sauvegarde indépendante de la base · restauration testée · R2 · connexion à Google Drive · alertes et rappels · pointages · centre de maintenance · protection de la branche `main`.
+Sauvegarde indépendante de la base · restauration testée · R2 · connexion à Google Drive · alertes et rappels à quatre niveaux (seule existe l'alerte d'échec d'un briefing, envoyée à la Direction) · pointages · centre de maintenance · protection de la branche `main`.

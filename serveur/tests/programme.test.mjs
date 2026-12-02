@@ -1,4 +1,5 @@
 // Test de non-régression du serveur SIGMA. Données entièrement fictives. Lancement : npm test (dans serveur/).
+import "./horloge.mjs";
 import assert from "node:assert/strict";
 import { briefingDuJour, collecter, traitementProgramme, journalProgramme, reglerProgramme, reglagesProgramme, bilanProgramme } from "../src/proactif.js";
 const auj=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Paris"}).format(new Date()); const dec=(n)=>{const d=new Date(auj+"T12:00:00Z");d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};

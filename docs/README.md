@@ -7,8 +7,9 @@ Tout ce qu'il faut pour maintenir SIGMA, versionné avec le code.
 - [État du projet](etat-du-projet.md)
 - [Historique des décisions techniques](decisions.md)
 - [Registre des incidents](incidents.md)
+- [Points à traiter : défauts connus du code en production](points-a-traiter.md)
 - [Niveaux d'autonomie et autorisations](niveaux-autonomie.md)
-- Procédures : [maintenance](procedures/maintenance.md) · [sauvegarde](procedures/sauvegarde.md) · [restauration](procedures/restauration.md) · [publication](procedures/publication.md) · [retour arrière](procedures/retour-arriere.md)
+- Procédures : [maintenance](procedures/maintenance.md) · [sauvegarde](procedures/sauvegarde.md) · [restauration](procedures/restauration.md) · [publication](procedures/publication.md) · [retour arrière](procedures/retour-arriere.md) · [contrôles d'intégrité](procedures/controles-integrite.md) · [protection GitHub](procedures/protection-github.md)
 - [Les huit responsabilités de maintenance](agents.md) (fiches dans `.claude/agents/`)
 - [Les douze savoir-faire techniques](skills.md) (fiches dans `.claude/skills/`)
 

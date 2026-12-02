@@ -10,15 +10,16 @@ Niveau d'autonomie : **3 pour préparer ; 4 pour publier** (voir `docs/niveaux-a
 ## Étapes
 
 1. Suivre `docs/procedures/publication.md`, étape par étape, avec une preuve pour chacune.
-2. Rappel : pousser sur `main` publie immédiatement l'interface et le serveur.
-3. Avant de publier : tests au vert, avis de sécurité, point de retour créé, « oui » écrit pour cette publication.
-4. Après : vérifier les contrôles de publication de la version, puis l'application elle-même.
-5. Mettre à jour `docs/etat-du-projet.md`.
+2. Rappel : toute version arrivant sur `main` publie immédiatement l'interface et le serveur.
+3. Avant de publier : contrôle GitHub au vert sur la version exacte, avis écrit de la responsabilité SECURITY (skill `securite`), point de retour créé et poussé, et accord écrit du propriétaire nommant la branche et le numéro de version.
+4. Publier par la Pull Request, jamais par une version poussée directement sur `main`.
+5. Après : vérifier les contrôles de publication de la version, puis l'application elle-même.
+6. Mettre à jour `docs/etat-du-projet.md`.
 
 ## Garde-fous
 
-Un accord ancien ou général ne vaut pas accord. Pas de publication pendant une période d'observation qu'elle perturberait.
+Un accord ancien ou général ne vaut pas accord. Pendant une période d'observation, toute publication relance le serveur : c'est au propriétaire de dire si elle peut avoir lieu.
 
 ## Résultat attendu
 
-Un compte rendu court : ce qui a été fait, ce qui a été constaté, ce qui n'a pas pu être vérifié. Trois états seulement pour un contrôle : opérationnel, non configuré, contrôle non exécuté.
+Un compte rendu court : ce qui a été fait, ce qui a été constaté, ce qui n'a pas pu être vérifié. État d'un contrôle : opérationnel, non configuré, contrôle non exécuté. Résultat d'un contrôle exécuté : conforme ou anomalie.
