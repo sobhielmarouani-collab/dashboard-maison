@@ -663,7 +663,7 @@ h2 svg{color:var(--neon)}
 /* thème appliqué avant l'affichage, pour éviter un éclair de la mauvaise couleur */
 (function(){ var R=document.documentElement, p='direction'; try{ if(localStorage.getItem('dashboard-theme')==='clair') R.setAttribute('data-theme','clair');
   var o=JSON.parse(localStorage.getItem('dashboard-profil')||'null'), v=localStorage.getItem('dashboard-voir-comme');
-  if(o&&(o.profil==='conducteur'||o.profil==='secretaire')) p=o.profil; else if(o&&o.profil==='chef'){ p='conducteur'; R.setAttribute('data-lecture',''); R.setAttribute('data-chef',''); } else if(v==='chef'){ p='conducteur'; R.setAttribute('data-chef',''); } else if(v==='conducteur'||v==='secretaire') p=v; }catch(e){} R.setAttribute('data-profil',p); })();
+  if(o&&(o.profil==='conducteur'||o.profil==='secretaire')){ p=o.profil; if(p==='secretaire') R.setAttribute('data-adm',''); } else if(o&&o.profil==='chef'){ p='conducteur'; R.setAttribute('data-lecture',''); R.setAttribute('data-chef',''); } else if(v==='chef'){ p='conducteur'; R.setAttribute('data-chef',''); } else if(v==='conducteur'||v==='secretaire'){ p=v; if(v==='secretaire') R.setAttribute('data-adm',''); } }catch(e){} R.setAttribute('data-profil',p); })();
 </script>
 <style>
 /* ============ STYLE « VERRE LIQUIDE » ============
@@ -788,6 +788,83 @@ html[data-profil="conducteur"] [data-pour]:not([data-pour~="conducteur"]),
 html[data-profil="secretaire"] [data-pour]:not([data-pour~="secretaire"]){display:none!important}
 /* chef de chantier (écran provisoire) : consultation seule, le serveur refuse de toute façon les modifications */
 html[data-lecture] form[data-liste],html[data-lecture] [data-modif],html[data-lecture] [data-suppr]{display:none!important}
+/* ============ SECRÉTAIRE DE DIRECTION : écran d'accueil dédié (maquette validée le 3 décembre 2026) ============
+   Posé par-dessus la scène, comme l'écran du chef de chantier : la scène garde Sigma, les réglages et les pages communes.
+   Conçu pour 1920 × 1080 sans défilement général ; chaque fenêtre défile seule si son contenu dépasse. */
+#adm{display:none}
+html[data-adm] #scene{visibility:hidden}
+html[data-adm] #adm{display:grid}
+html[data-adm][data-adm-fond] #scene{visibility:visible}
+html[data-adm][data-adm-fond] #adm{display:none}
+#adm-retour{display:none;position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:70;height:52px;padding:0 22px;border-radius:26px;border:1px solid #35b6ff;background:linear-gradient(180deg,#19a8ff,#2f7df0);color:#03101f;font:700 17px var(--police);box-shadow:0 8px 24px rgba(0,6,20,.5)}
+html[data-adm][data-adm-fond] #adm-retour{display:block}
+#adm{--a-tx:#F3F7FC;--a-d:#9FB4CE;--a-n:#00BFFF;--a-v:#00E5A0;--a-o:#FFB020;--a-r:#FF5267;--a-m:#B388FF;--a-trait:rgba(255,255,255,.18);--a-creux:rgba(255,255,255,.07);
+  position:fixed;inset:0;z-index:40;box-sizing:border-box;padding:12px 16px 14px;gap:12px;grid-template-columns:96px minmax(250px,300px) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);min-width:1180px;min-height:660px;overflow:auto;
+  color:var(--a-tx);font-family:var(--police);font-size:15px;line-height:1.3;
+  background:radial-gradient(620px 420px at 12% 8%,rgba(0,140,255,.55) 0%,transparent 70%),radial-gradient(560px 460px at 92% 12%,rgba(120,90,255,.42) 0%,transparent 70%),radial-gradient(700px 480px at 78% 96%,rgba(0,200,190,.30) 0%,transparent 70%),radial-gradient(620px 460px at 18% 100%,rgba(30,90,255,.38) 0%,transparent 70%),#040A18}
+#adm button{font-family:inherit;color:inherit;cursor:pointer}
+#adm button:disabled{cursor:default}
+#adm svg.ai{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#adm .a-apercu{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:16px;padding:6px 14px;border-radius:12px;background:#FFB020;color:#231500;font-weight:700;font-size:15px}
+#adm .a-apercu button{height:34px;padding:0 14px;border-radius:17px;border:0;background:#0B1B33;color:#fff;font-weight:700}
+#adm .a-tete{grid-column:1/-1;display:flex;align-items:center;gap:18px;min-height:56px;min-width:0}
+#adm .a-tete img{height:52px;width:auto;flex:none}
+#adm .a-tete .date{font-size:19px;padding-left:18px;border-left:1px solid var(--a-trait);white-space:nowrap}
+#adm .a-tete .heure{font-size:34px;font-weight:700;font-variant-numeric:tabular-nums}
+#adm .a-tete .droite{margin-left:auto;display:flex;align-items:center;gap:10px}
+#adm .a-pastille{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:15px;border:1px solid var(--k,var(--a-trait));color:var(--k,var(--a-tx));font-size:13px;font-weight:700;white-space:nowrap}
+#adm .a-rond{position:relative;width:46px;height:46px;border-radius:50%;border:1px solid var(--a-trait);background:var(--a-creux);display:grid;place-items:center;flex:none}
+#adm .a-rond i{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:10px;background:var(--a-r);color:#fff;font:700 12.5px/20px var(--police);font-style:normal;text-align:center}
+#adm .a-carte{min-width:0;min-height:0;box-sizing:border-box;border-radius:22px;border:1px solid rgba(255,255,255,.22);background:linear-gradient(140deg,rgba(255,255,255,.13),rgba(255,255,255,.04) 45%,rgba(255,255,255,.07));box-shadow:0 14px 34px rgba(0,6,20,.42),inset 0 1px 0 rgba(255,255,255,.42);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+#adm .a-nav{display:flex;flex-direction:column;gap:8px;min-height:0;overflow:auto;scrollbar-width:none}
+#adm .a-nav button{position:relative;flex:1 1 0;min-height:50px;max-height:74px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:2px 4px;font-size:12.5px;font-weight:700;line-height:1.1;border-radius:16px;border:1px solid rgba(255,255,255,.22);background:linear-gradient(140deg,rgba(255,255,255,.13),rgba(255,255,255,.04));text-align:center}
+#adm .a-nav button.actif{border-color:#35b6ff;background:linear-gradient(180deg,rgba(25,168,255,.55),rgba(47,125,240,.35));box-shadow:0 0 18px rgba(0,160,255,.45)}
+#adm .a-nav button:disabled{opacity:.55}
+#adm .a-nav button em{position:absolute;top:3px;right:5px;font:700 9.5px var(--police);font-style:normal;color:var(--a-o);letter-spacing:.02em}
+#adm .a-sigma{display:flex;flex-direction:column;overflow:hidden}
+#adm .a-sigma .img{flex:1 1 auto;min-height:150px;background:#07142b center top/cover no-repeat}
+#adm .a-sigma .txt{padding:12px 14px 14px;display:grid;grid-template-columns:minmax(0,1fr);gap:8px;flex:none;min-width:0}
+#adm .a-sigma .txt .a-b{min-width:0;padding:0 8px;overflow:hidden;text-overflow:ellipsis;font-size:13.5px}
+#adm .a-sigma .nom{font-size:21px;font-weight:700;line-height:1}
+#adm .a-sigma small{color:var(--a-d);font-size:13px}
+#adm .a-sigma p{margin:0;font-size:14px;line-height:1.35;max-height:76px;overflow:auto}
+#adm .a-b{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 14px;border-radius:14px;border:1px solid var(--a-trait);background:var(--a-creux);font-size:14px;font-weight:700;white-space:nowrap;text-decoration:none;color:inherit}
+#adm .a-b.ok{border-color:#35b6ff;background:linear-gradient(180deg,#19a8ff,#2f7df0);color:#03101f}
+#adm .a-b:disabled{opacity:.5}
+#adm.ecoute .a-parler{box-shadow:0 0 0 3px rgba(0,229,160,.6)}
+#adm .a-zone{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:auto minmax(0,1fr) minmax(0,1fr);gap:12px;min-height:0;min-width:0}
+#adm .a-kpi{display:flex;align-items:center;gap:14px;padding:10px 16px;text-align:left}
+#adm .a-kpi .ic{width:50px;height:50px;border-radius:14px;background:var(--a-creux);display:grid;place-items:center;flex:none;color:var(--k)}
+#adm .a-kpi .ic svg.ai{width:26px;height:26px;stroke-width:2}
+#adm .a-kpi span.l{display:block;font-size:14px;color:var(--a-d)}
+#adm .a-kpi b{display:block;font-size:30px;line-height:1;font-variant-numeric:tabular-nums}
+#adm .a-kpi span.s{display:block;font-size:13px;color:var(--a-d);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#adm .a-fenetre{display:flex;flex-direction:column;padding:12px 14px;overflow:hidden}
+#adm .a-fenetre h2{margin:0 0 6px;display:flex;align-items:center;gap:10px;font-size:18px;font-weight:700;flex:none}
+#adm .a-fenetre h2 svg.ai{color:var(--a-n)}
+#adm .a-fenetre h2 small{margin-left:auto;font-size:13px;font-weight:400;color:var(--a-d);white-space:nowrap}
+#adm .a-defile{flex:1 1 auto;min-height:0;overflow:auto;scrollbar-width:thin}
+#adm .a-l{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--a-trait);min-width:0}
+#adm .a-l>span:first-child{flex:1;min-width:0}
+#adm .a-l b{display:block;font-size:14.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#adm .a-l i{display:block;font-style:normal;font-size:12.5px;color:var(--a-d);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#adm .a-e{flex:none;display:inline-block;padding:2px 10px;border-radius:999px;border:1px solid var(--k);color:var(--k);font-size:12px;font-weight:700;white-space:nowrap;font-style:normal}
+#adm .a-vide{padding:14px 4px;color:var(--a-d);font-size:14px;line-height:1.4}
+#adm .a-pied{display:flex;gap:8px;flex-wrap:wrap;padding-top:8px;flex:none}
+#adm .a-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:4px;flex:none}
+#adm .a-stats div{border-radius:14px;border:1px solid var(--a-trait);background:var(--a-creux);padding:8px 10px;min-width:0}
+#adm .a-stats b{display:block;font-size:24px;line-height:1.1;color:var(--k);font-variant-numeric:tabular-nums}
+#adm .a-stats span{display:block;font-size:12px;color:var(--a-d);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#adm .a-tuiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#adm .a-tuiles a,#adm .a-tuiles span{display:flex;align-items:center;gap:8px;height:38px;padding:0 10px;border-radius:12px;border:1px solid var(--a-trait);background:var(--a-creux);font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:inherit;text-decoration:none}
+#adm .a-tuiles span{opacity:.6}
+#adm .a-tuiles svg.ai{width:18px;height:18px;color:var(--a-n)}
+#adm .a-voile{position:fixed;inset:0;z-index:5;background:rgba(3,8,16,.78);display:none;align-items:center;justify-content:center;padding:16px}
+#adm .a-voile.ouvert{display:flex}
+#adm .a-fen{width:min(680px,100%);max-height:86vh;overflow:auto;background:#040A18;border:1px solid rgba(255,255,255,.22);border-radius:22px;padding:18px 20px}
+#adm .a-fen h2{margin:0 0 10px;font-size:20px;display:flex;align-items:center;gap:10px}
+#adm .a-fen p{margin:0 0 10px;font-size:16px;line-height:1.45}
+@media (max-height:820px){ #adm .a-sigma .img{min-height:90px} #adm .a-kpi b{font-size:24px} #adm .a-fenetre h2{font-size:16px} }
 /* ============ CHEF DE CHANTIER : écran dédié, adapté à l'ordinateur, à la tablette et au téléphone ============
    Posé par-dessus la scène (qui garde Sigma, les réglages et les pages communes). Même habillage que les autres profils. */
 #chef{display:none}
@@ -1891,6 +1968,8 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
 </main>
 <div id="chef"></div>
 <button id="chef-retour" type="button">← Retour à l'écran chantier</button>
+<div id="adm"></div>
+<button id="adm-retour" type="button">← Retour à l'accueil</button>
 
 <script>
 (function(){
@@ -3881,7 +3960,7 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
     window.redessinerMenu=dessinerNav;
     function appliquer(){
       var p=vu();
-      document.documentElement.setAttribute('data-profil',p); document.documentElement.toggleAttribute('data-lecture',reel.profil==='chef'); document.documentElement.toggleAttribute('data-chef',chefActif()); document.documentElement.removeAttribute('data-chef-fond');
+      document.documentElement.setAttribute('data-profil',p); document.documentElement.toggleAttribute('data-lecture',reel.profil==='chef'); document.documentElement.toggleAttribute('data-chef',chefActif()); document.documentElement.removeAttribute('data-chef-fond'); document.documentElement.toggleAttribute('data-adm',admActif()); document.documentElement.removeAttribute('data-adm-fond');
       dessinerNav();
       var s=document.querySelector('#ia .cc-nom>span>span'); if(s) s.textContent = p==='direction' ? 'Assistant IA' : 'Assistant IA – '+NOMS[reel.profil==='chef'?'chef':p];
       var b=$('pf-apercu'); b.hidden = !(reel.profil==='direction'&&p!=='direction'); $('pf-apercu-nom').textContent=NOMS[chefActif()?'chef':p];
@@ -4333,7 +4412,7 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
       $('cp-droits-l').innerHTML=cles.map(function(k){ var v=valeurs?valeurs[k]===true:(cat[k].par_defaut||[]).indexOf(p)>=0; return '<label style="display:flex;grid-auto-flow:column;align-items:center;gap:12px;color:var(--texte);font-size:17px"><input type="checkbox" data-droit="'+esc(k)+'"'+(v?' checked':'')+' style="width:24px;height:24px;flex:none"> '+esc(cat[k].nom)+'</label>'; }).join(''); }
     function finCompte(){ $('cp-form').reset(); $('cp-email').readOnly=false; $('cp-titre').textContent='Ajouter un compte'; $('cp-annuler').hidden=true; casesChantiers([]); casesDroits(null); }
     var M=null;
-    function chargerMails(){ appelServeur('/mails',{methode:'GET'}).then(function(j){ M=j; dessinerMails(); },function(x){ M={erreur:x.message}; dessinerMails(); }); }
+    function chargerMails(){ appelServeur('/mails',{methode:'GET'}).then(function(j){ M=j; dessinerMails(); admDessiner(); },function(x){ M={erreur:x.message}; dessinerMails(); admDessiner(); }); }
     window.redessinerMails=function(){ dessinerMails(); };
     function dessinerMails(){
       if(!$('mp-liste')) return; if(window.reglerMessagerie) window.reglerMessagerie();
@@ -4506,7 +4585,117 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
     window.addEventListener('offline',function(){ if(chefActif()) chefDessiner(); });
     setInterval(function(){ if(!chefPret||!chefActif()) return; var n=new Date(), h=$('chef-heure'); if(h) h.textContent=p2(n.getHours())+':'+p2(n.getMinutes()); },20000);
     window.repeindreProfil=function(){ peindre(); };
-    function peindre(){ var p=vu(); if(p==='conducteur') dessinerConducteur(); else if(p==='secretaire') dessinerSecretaire(); else dessinerChantiers(etatDonnees); dessinerPages(); dessinerDossiers(); chefSync='ok'; chefDessiner(); }
+    /* ================= SECRÉTAIRE DE DIRECTION : écran d'accueil dédié =================
+       Données réelles seulement : mails, agenda, tâches, dossiers et gestion analytique viennent du serveur ;
+       les modules qui n'existent pas encore affichent « Données non disponibles ». */
+    var admPret=false, admAn=null, admAnQuand=0, admBrief=null;
+    var AI={accueil:'M3 11l9-7 9 7v9h-6v-6H9v6H3z',mails:'M3 5h18v14H3zM3.500 7l8.500 6 8.500-6',agenda:'M3 5h18v16H3zM3 10h18M8 3v4M16 3v4',taches:'M5 4h14v17H5zM9 9h6M9 13h6M9 17h3',euro:'M18 7.500a6.500 6.500 0 1 0 0 9M4 10.500h10M4 13.500h10',analytique:'M6 3h9l4 4v14H6zM15 3v4h4M9 17v-3M12.500 17v-6M16 17v-4',personnel:'M9 11a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7zM2.500 20a6.500 6.500 0 0 1 13 0M16 4.500a3.500 3.500 0 0 1 0 6.500M21.500 20a6 6 0 0 0-4-5.600',prorata:'M12 3a9 9 0 1 0 9 9h-9z',chantiers:'M3 20h18M6 20V9l6-4 6 4v11M10 20v-5h4v5',offres:'M4 5h16v5H4zM4 14h16v5H4zM7 7.500h3M7 16.500h3',dossiers:'M3 6h7l2 2h9v11H3z',reglages:'M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M16 4v4M10 10v4M18 16v4',cloche:'M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21h4',micro:'M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM6 11a6 6 0 0 0 12 0M12 17v4',soleil:'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.900 4.900l1.400 1.400M17.700 17.700l1.400 1.400M2 12h2M20 12h2M4.900 19.100l1.400-1.400M17.700 6.300l1.400-1.400',lune:'M20 14.500A8 8 0 0 1 9.500 4 8 8 0 1 0 20 14.500z',alerte:'M12 4L2.500 20h19zM12 10v4.500M12 17.200v.3',echeance:'M3 5h18v16H3zM3 10h18M8 3v4M16 3v4M8 14h3',ouvrir:'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',ok:'M5 12.500l4.500 4.500L19 7.500'};
+    function ai(k){ return '<svg class="ai" viewBox="0 0 24 24" aria-hidden="true"><path d="'+AI[k]+'"/></svg>'; }
+    function admActif(){ return reel.profil==='secretaire' || (reel.profil==='direction'&&lire(CLE_VOIR)==='secretaire'); }
+    function admDroitAn(){ var d=reel.droits||{}; return ['an_saisie','an_avis','an_validation','an_comptable','an_paiement'].some(function(k){ return d[k]===true; }); }
+    function ae(t,c){ return '<em class="a-e" style="--k:var(--a-'+c+')">'+esc(t)+'</em>'; }
+    function al(a,b,d){ return '<div class="a-l"><span><b>'+esc(a)+'</b>'+(b?'<i>'+esc(b)+'</i>':'')+'</span>'+(d||'')+'</div>'; }
+    function avide(t){ return '<div class="a-vide">'+esc(t)+'</div>'; }
+    var ADM_ND='Données non disponibles. Ce module est en cours de développement.';
+    /* gestion analytique : les mêmes données que la fenêtre indépendante, relues au plus toutes les deux minutes */
+    function admChargerAn(force){ if(!admDroitAn()||(!force&&Date.now()-admAnQuand<120000)) return; admAnQuand=Date.now();
+      appelServeur('/analytique',{methode:'GET'}).then(function(j){ admAn=j; admDessiner(); },function(x){ admAn={erreur:x.message||'erreur'}; admDessiner(); }); }
+    function admDessiner(){
+      var racine=$('adm'); if(!racine) return;
+      if(!admActif()){ if(racine.innerHTML) racine.innerHTML=''; admPret=false; return; }
+      admChargerAn(false);
+      var n=new Date(), h='', taches=mesTaches(), a=auj(), avis=(T.avis||[]).length;
+      var tard=taches.filter(function(t){ return t.limite&&t.limite<a; }).length;
+      var F=admAn&&Array.isArray(admAn.factures)?admAn.factures:null, sf=function(f){ return f.suivi||{}; };
+      var fCtl=F?F.filter(function(f){ return f.etat==='a_valider'&&!sf(f).soumise&&!sf(f).retour; }):[], fSou=F?F.filter(function(f){ return f.etat==='a_valider'&&!!sf(f).soumise; }):[], fRet=F?F.filter(function(f){ return f.etat==='a_valider'&&!sf(f).soumise&&!!sf(f).retour; }):[], fDou=F?F.filter(function(f){ return f.etat==='doublon'; }):[];
+      var fSans=fCtl.filter(function(f){ return (f.lignes||[]).some(function(l){ return !l.chantier; }); });
+      if(reel.profil==='direction') h+='<div class="a-apercu"><span>Aperçu de l\'écran Secrétaire de direction — vos propres droits restent ceux de la Direction.</span><button type="button" data-adm="revenir">Revenir à Direction</button></div>';
+      h+='<header class="a-tete"><img src="logo-signature.png" alt="SIGNATURE, entreprise générale du bâtiment"><span class="date">'+esc(n.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).replace(/^./,function(c){ return c.toUpperCase(); }))+'</span><b class="heure" id="adm-heure">'+p2(n.getHours())+':'+p2(n.getMinutes())+'</b>'
+        +'<span class="droite">'+(etatDonnees?'<span class="a-pastille" style="--k:var(--a-r)">'+esc(etatDonnees)+'</span>':'<span class="a-pastille" style="--k:var(--a-v)">'+ai('ok')+'Connecté</span>')
+        +'<button class="a-rond" type="button" data-adm="cloche" aria-label="Notifications'+(avis?', '+avis+' nouvelles':'')+'">'+ai('cloche')+(avis?'<i>'+avis+'</i>':'')+'</button></span></header>';
+      /* menu : les entrées sans module restent visibles, comme sur la maquette, mais inactives */
+      function nv(k,t,cible,bientot){ return '<button type="button"'+(cible==='accueil'?' class="actif"':'')+(bientot?' disabled title="Module en cours de développement"':' data-adm-va="'+cible+'"')+'>'+ai(k)+'<span>'+t+'</span>'+(bientot?'<em>Bientôt</em>':'')+'</button>'; }
+      h+='<nav class="a-nav" aria-label="Menu">'+nv('accueil','Accueil','accueil')+nv('mails','Mails','mails')+nv('agenda','Agenda','agenda')+nv('taches','Tâches','tachesp')+nv('euro','Facturation','',true)+(admDroitAn()?nv('analytique','Analytique','analytique'):nv('analytique','Analytique','',true))+nv('personnel','Personnel','',true)+nv('prorata','Prorata','',true)+nv('chantiers','Chantiers','',true)+nv('offres','Appels<br>d\'offres','',true)+nv('dossiers','Dossiers','dossiers')+nv('reglages','Réglages','reglages')+'</nav>';
+      h+='<section class="a-carte a-sigma"><div class="img" role="img" aria-label="Avatar SIGMA Secrétaire de direction" style="background-image:url(sigma-administratif.png)"></div><div class="txt"><div class="nom">SIGMA</div><small>Assistant IA · Secrétaire de direction</small><p id="adm-dit">'+esc($('ia-texte').textContent)+'</p>'
+        +'<button class="a-b ok a-parler" type="button" data-adm="parler">'+ai('micro')+'<span id="adm-etat">Parler à Sigma</span></button>'
+        +'<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px"><button class="a-b" type="button" data-adm="briefing">'+ai('soleil')+'Briefing matin</button><button class="a-b" type="button" disabled title="Arrive avec les alertes et rappels">'+ai('lune')+'Briefing soir</button></div></div></section>';
+      h+='<main class="a-zone">';
+      function kpi(ic,lib,nb,det,coul,cible){ return '<button class="a-carte a-kpi" type="button"'+(cible?' data-adm-va="'+cible+'"':' disabled')+' style="--k:var(--a-'+coul+')"><span class="ic">'+ai(ic)+'</span><span style="min-width:0"><span class="l">'+lib+'</span><b>'+nb+'</b><span class="s">'+esc(det)+'</span></span></button>'; }
+      var mOk=M&&M.autorise&&M.non_lus!=null;
+      h+=kpi('mails','Mails non lus',mOk?M.non_lus:'–',mOk?'Hors publicité':(M?'Messagerie non reliée':'Chargement…'),'n','mails')
+        +kpi('analytique','Factures à traiter',F?fCtl.length+fRet.length:'–',F?(fRet.length?fRet.length+' retournée'+(fRet.length>1?'s':'')+' · ':'')+fSou.length+' en validation':(admDroitAn()?(admAn&&admAn.erreur?'Lecture impossible':'Chargement…'):'Accès non ouvert'),'o',admDroitAn()?'analytique':'')
+        +kpi('echeance','Échéances à venir','–','Données non disponibles','m','')
+        +kpi('alerte','À traiter en priorité',tard+(F?fRet.length:0),(tard?tard+' tâche'+(tard>1?'s':'')+' en retard':'Aucune tâche en retard')+(F&&fRet.length?' · '+fRet.length+' facture'+(fRet.length>1?'s':'')+' retournée'+(fRet.length>1?'s':''):''),tard||(F&&fRet.length)?'r':'v','tachesp');
+      /* mails */
+      h+='<section class="a-carte a-fenetre"><h2>'+ai('mails')+'Mails professionnels<small>'+(mOk?M.non_lus+' non lu'+(M.non_lus>1?'s':''):'')+'</small></h2><div class="a-defile">'
+        +(!M?avide('Chargement…'):M.erreur?avide('Mails non disponibles ('+String(M.erreur).slice(0,80)+').'):!M.autorise?avide('Messagerie non reliée. Ouvrez « Mails » pour autoriser la lecture de votre boîte.'):(M.messages||[]).length?M.messages.slice(0,6).map(function(m){ return al(String(m.de||'').replace(/<.*$/,'').trim()+' — '+(m.objet||''),m.extrait||'',m.non_lu?ae('Non lu','n'):''); }).join(''):avide('Boîte de réception vide.'))
+        +'</div><div class="a-pied"><button class="a-b" type="button" data-adm-va="mails">Ouvrir</button></div></section>';
+      /* agenda */
+      var rd=[]; try{ rd=rendezVousDuJour('accueil'); }catch(z){}
+      h+='<section class="a-carte a-fenetre"><h2>'+ai('agenda')+'Agenda<small>Aujourd\'hui</small></h2><div class="a-defile">'+(rd.length?rd.slice(0,7).map(function(r){ return al((r.h?r.h+' · ':'')+(r.t||''),r.d||'',''); }).join(''):avide('Rien de prévu aujourd\'hui.'))+'</div><div class="a-pied"><button class="a-b" type="button" data-adm-va="agenda">Ouvrir</button></div></section>';
+      /* tâches, messages et demandes de documents reçus */
+      h+='<section class="a-carte a-fenetre"><h2>'+ai('taches')+'Tâches à traiter<small>'+(taches.length||'')+'</small></h2><div class="a-defile">'+(taches.length?taches.slice(0,8).map(function(t){
+          var de=t.auteur===t.pour?'Ma tâche':(t.auteur_nom||'Direction'), g=t.genre==='message'?'Message · ':t.genre==='document'?'Document demandé · ':'';
+          var b=t.auteur!==t.pour&&!t.pris?'<button class="a-b ok" type="button" data-adm-prendre="'+t.id+'" style="height:34px">Prendre</button>':'<button class="a-b" type="button" data-adm-fait="'+t.id+'" style="height:34px">Fait</button>';
+          return al(t.texte,g+de+(t.limite?' · avant le '+dateCourte(t.limite):'')+(t.limite&&t.limite<a?' · en retard':''),b); }).join(''):avide(T.taches?'Aucune tâche en attente.':'Chargement…'))
+        +'</div><div class="a-pied"><button class="a-b" type="button" data-adm-va="tachesp">Tout voir et écrire</button></div></section>';
+      /* gestion analytique */
+      h+='<section class="a-carte a-fenetre"><h2>'+ai('analytique')+'Gestion analytique</h2>';
+      if(!admDroitAn()) h+='<div class="a-defile">'+avide('Accès non ouvert pour ce compte. La Direction peut l\'accorder dans « Gérer les comptes et les profils ».')+'</div>';
+      else if(!F) h+='<div class="a-defile">'+avide(admAn&&admAn.erreur?'Lecture impossible ('+String(admAn.erreur).slice(0,80)+').':'Chargement…')+'</div>';
+      else { function st(nb,lib,c){ return '<div style="--k:var(--a-'+c+')"><b>'+nb+'</b><span>'+lib+'</span></div>'; }
+        h+='<div class="a-stats">'+st(fCtl.length,'À contrôler','n')+st(fSans.length,'À affecter','o')+st(fSou.length,'Validation','n')+st(fRet.length,'Retournées','r')+'</div><div class="a-defile">'
+          +(fRet.concat(fCtl).length?fRet.concat(fCtl).slice(0,5).map(function(f){ var r=!!sf(f).retour&&!sf(f).soumise; return al((f.fournisseur||'Fournisseur non lu')+(f.numero?' · '+f.numero:''),r?'Retournée : '+(sf(f).retour.motif||''):((f.motifs||[])[0]||'À contrôler'),ae(r?'À corriger':(f.lignes||[]).some(function(l){ return !l.chantier; })?'À affecter':'À contrôler',r?'r':'o')); }).join(''):avide(fDou.length?fDou.length+' doublon(s) possible(s) à vérifier.':'Aucune facture à traiter.'))+'</div>'; }
+      h+='<div class="a-pied"><button class="a-b ok" type="button" data-adm-va="analytique"'+(admDroitAn()?'':' disabled')+'>'+ai('ouvrir')+'Ouvrir la gestion analytique</button></div></section>';
+      /* modules à venir : rien d'inventé */
+      h+='<section class="a-carte a-fenetre"><h2>'+ai('personnel')+'Personnel</h2><div class="a-defile">'+avide(ADM_ND)+'</div></section>';
+      h+='<section class="a-carte a-fenetre"><h2>'+ai('prorata')+'Compte prorata</h2><div class="a-defile">'+avide(ADM_ND)+'</div></section>';
+      /* dossiers communs : les liens enregistrés par la direction */
+      var ds=dossiersVus();
+      h+='<section class="a-carte a-fenetre"><h2>'+ai('dossiers')+'Dossiers communs<small>'+ds.length+'</small></h2><div class="a-defile"><div class="a-tuiles">'+ds.slice(0,12).map(function(d){ var lien=/^https:\/\//.test(d.lien||'')?d.lien:''; return lien?'<a href="'+esc(lien)+'" target="_blank" rel="noopener">'+ai('dossiers')+esc(d.nom)+'</a>':'<span title="Lien non enregistré">'+ai('dossiers')+esc(d.nom)+'</span>'; }).join('')+'</div></div><div class="a-pied"><button class="a-b" type="button" data-adm-va="dossiers">Ouvrir</button></div></section>';
+      h+='<section class="a-carte a-fenetre"><h2>'+ai('alerte')+'Échéances administratives</h2><div class="a-defile">'+avide(ADM_ND)+'</div></section>';
+      h+='</main><div class="a-voile" id="adm-voile"><div class="a-fen" role="dialog" aria-modal="true" id="adm-fen"></div></div>';
+      var voile=$('adm-voile'), ouvert=voile&&voile.classList.contains('ouvert')?$('adm-fen').innerHTML:null, d1=[].map.call(racine.querySelectorAll('.a-defile'),function(x){ return x.scrollTop; });
+      racine.innerHTML=h; admPret=true;
+      if(ouvert!=null){ $('adm-fen').innerHTML=ouvert; $('adm-voile').classList.add('ouvert'); }
+      [].forEach.call(racine.querySelectorAll('.a-defile'),function(x,i){ if(d1[i]) x.scrollTop=d1[i]; });
+      admMiroir();
+    }
+    function admMiroir(){ if(!admPret) return; var ia=$('ia'); if($('adm-dit')) $('adm-dit').textContent=$('ia-texte').textContent;
+      var e=ia.classList.contains('ecoute'); $('adm').classList.toggle('ecoute',e); if($('adm-etat')) $('adm-etat').textContent=e?'Je vous écoute…':ia.classList.contains('parle')?'Sigma parle…':'Parler à Sigma'; }
+    try{ var admObs=new MutationObserver(admMiroir); admObs.observe($('ia-texte'),{childList:true,characterData:true,subtree:true}); admObs.observe($('ia'),{attributes:true,attributeFilter:['class']}); }catch(e){}
+    function admFenetre(html){ $('adm-fen').innerHTML=html+'<div class="a-pied" style="justify-content:flex-end"><button class="a-b" type="button" data-adm="fermer">Fermer</button></div>'; $('adm-voile').classList.add('ouvert'); }
+    function admBriefing(){
+      function montrer(){ var b=admBrief; admFenetre('<h2>'+ai('soleil')+'Briefing du matin</h2>'+String(b.texte||'').split(/\n{2,}/).map(function(x){ return '<p>'+esc(x)+'</p>'; }).join('')+((b.indisponibles||[]).length?'<p style="font-size:14px;color:var(--a-d)">Données non disponibles ce matin : '+esc(b.indisponibles.join(' ; '))+'.</p>':'')+'<div class="a-pied"><button class="a-b ok" type="button" data-adm="ecouter">▶ Écouter</button></div>'); }
+      if(admBrief&&admBrief.jour===auj()) return montrer();
+      admFenetre('<h2>'+ai('soleil')+'Briefing du matin</h2><p>Préparation du briefing…</p>');
+      appelServeur('/briefing',{methode:'GET'}).then(function(j){ if(j.briefing){ admBrief=j.briefing; montrer(); } else admFenetre('<h2>Briefing du matin</h2><p>Briefing non disponible pour le moment.</p>'); },function(x){ admFenetre('<h2>Briefing du matin</h2><p>Briefing indisponible : '+esc((x.message||'erreur').slice(0,120))+'.</p>'); });
+    }
+    function admCloche(){ var l=window.avisEquipe?window.avisEquipe():[];
+      admFenetre('<h2>'+ai('cloche')+'Notifications</h2>'+(l.length?l.slice(0,15).map(function(x){ return '<div class="a-l"'+(x.lu?' style="opacity:.6"':'')+'><span><b style="white-space:normal">'+esc(x.texte)+'</b><i>'+(x.lu?'Déjà vu':'Nouveau')+'</i></span></div>'; }).join(''):avide('Aucune notification.')));
+      if(window.avisEquipeLus) window.avisEquipeLus(); }
+    function admOuvrirAn(){ var f=window.open('analytique.html','signature-analytique','popup=yes,width=1480,height=940,left=80,top=60'); if(f){ try{ f.focus(); }catch(z){} } else dire(NOM,'La fenêtre de gestion analytique a été bloquée par le navigateur. Autorisez les fenêtres pour cette application.',false); }
+    document.addEventListener('click',function(e){
+      var b=e.target.closest('#adm [data-adm],#adm [data-adm-va],#adm [data-adm-prendre],#adm [data-adm-fait],#adm-retour');
+      if(!b){ if(e.target.id==='adm-voile') e.target.classList.remove('ouvert'); return; }
+      if(b.id==='adm-retour'){ document.documentElement.removeAttribute('data-adm-fond'); admAnQuand=0; admDessiner(); return; }
+      var x=b.getAttribute('data-adm'), id;
+      if((id=b.getAttribute('data-adm-va'))){ if(id==='accueil') return; if(id==='analytique') return admOuvrirAn(); document.documentElement.setAttribute('data-adm-fond',''); aller(id); return; }
+      if((id=b.getAttribute('data-adm-prendre'))){ b.disabled=true; tache({action:'accepter',id:+id}).then(null,function(z){ dire(NOM,'Non enregistré : '+(z.message||'erreur')+'.',false); }); return; }
+      if((id=b.getAttribute('data-adm-fait'))){ b.disabled=true; tache({action:'cocher',id:+id,fait:true}).then(null,function(z){ dire(NOM,'Non enregistré : '+(z.message||'erreur')+'.',false); }); return; }
+      if(x==='parler') $('ia').click();
+      else if(x==='briefing') admBriefing();
+      else if(x==='ecouter'){ if(admBrief){ $('adm-voile').classList.remove('ouvert'); dire(NOM,String(admBrief.texte).replace(/\n+/g,' '),true); } }
+      else if(x==='cloche') admCloche();
+      else if(x==='fermer') $('adm-voile').classList.remove('ouvert');
+      else if(x==='revenir'){ ecrire(CLE_VOIR,''); appliquer(); aller('accueil'); }
+    });
+    /* depuis une page de la scène, le bouton Accueil ramène à l'écran de la secrétaire */
+    document.addEventListener('click',function(e){ if(admActif()&&e.target.closest('#nav [data-aller="accueil"]')){ document.documentElement.removeAttribute('data-adm-fond'); admDessiner(); } });
+    /* la fenêtre analytique a pu changer des factures : on relit au retour sur l'application */
+    window.addEventListener('focus',function(){ if(admActif()&&!document.documentElement.hasAttribute('data-adm-fond')) admChargerAn(Date.now()-admAnQuand>15000); });
+    setInterval(function(){ if(!admPret||!admActif()) return; var n=new Date(), h=$('adm-heure'); if(h) h.textContent=p2(n.getHours())+':'+p2(n.getMinutes()); admChargerAn(false); },20000);
+    function peindre(){ var p=vu(); if(p==='conducteur') dessinerConducteur(); else if(p==='secretaire') dessinerSecretaire(); else dessinerChantiers(etatDonnees); dessinerPages(); dessinerDossiers(); chefSync='ok'; chefDessiner(); admDessiner(); }
 
     /* ---- gestes ---- */
     document.addEventListener('submit',function(e){

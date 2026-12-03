@@ -31,3 +31,7 @@ Une ligne par décision : la date, le choix, la raison. On ajoute en bas ; on ne
 | 25 | 2026-12 | Pas de second système : le même module, la même base, la même fenêtre indépendante, dont le contenu suit les droits | Une seule source de vérité |
 | 26 | 2026-12 | Messages, tâches et demandes de documents empruntent le circuit existant des tâches | Même suivi, même réponse du destinataire, pas de nouvelle messagerie à maintenir |
 | 27 | 2026-12 | Le droit `communication` n'est jamais accordé à un chef de chantier ; le chef répond aux demandes reçues | Son écran d'envoi viendra avec les demandes de commande et les signalements |
+| 28 | 2026-12 | Les cinq maquettes du dashboard Administratif sont validées ; ordre : interface, analytique, communication, suivi des chantiers, personnel, compte prorata, tests | Décision du propriétaire |
+| 29 | 2026-12 | L'accueil de la secrétaire est un écran dédié posé par-dessus la scène commune, comme celui du chef de chantier | Aucun risque pour les écrans Direction et Conducteur, qui ne changent pas |
+| 30 | 2026-12 | Une fenêtre dont le module n'existe pas encore affiche « Données non disponibles », et son entrée de menu reste visible mais inactive | Rien d'inventé ; l'écran garde l'organisation validée |
+| 31 | 2026-12 | Pointage individuel (avec saisie groupée), sans aucun calcul de salaire | Décision du propriétaire ; remplace l'hypothèse d'un pointage par équipe |

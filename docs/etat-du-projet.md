@@ -27,11 +27,11 @@ Le détail tâche par tâche est dans `suivi-des-taches.md`. Consignes : pas de 
 | `sigma-test` | Support de l'environnement SIGMA TEST | Non fusionnée ; environnement à créer dans Cloudflare par le propriétaire |
 | `maintenance-phases-0-2` | Mémoire technique, agents, Skills, tests automatiques | Pull Request n° 1, en réception ; **non fusionnée**. Tant qu'elle ne l'est pas, ces documents et les contrôles GitHub n'existent que sur cette branche |
 | `administratif-analytique` | Droits de la gestion analytique, circuit de validation, communication interne de la secrétaire | En test, non fusionnée ; part de `maintenance-phases-0-2` |
+| `administratif-interface` | Nouvel écran d'accueil de la secrétaire (maquette validée), filtres de la fenêtre analytique | En test, non fusionnée ; part de `administratif-analytique` |
 | `sauvegarde-avant-*` | Points de retour avant chaque grande publication | À conserver |
 
 ## En attente d'une décision du propriétaire
 
-- Validation graphique des cinq maquettes du dashboard Secrétaire (aucun développement avant).
 - Retour sur l'écran du chef de chantier sur tablette, avant l'étape 3 (pointage et rapport journalier).
 - Fusion de la Pull Request n° 1, puis activation de la protection de la branche `main` (principe validé).
 - Séparation entre « fusionner » et « mettre en production » (proposition dans `procedures/protection-github.md`).
