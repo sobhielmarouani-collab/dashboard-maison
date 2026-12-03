@@ -52,6 +52,8 @@ Il n'y a **ni D1, ni R2, ni KV** aujourd'hui. Les PDF des factures sont dans la 
 
 Sur la branche `administratif-suivi-chantiers` : `/suivi` et `/suivi/historique`, réservées au droit `administratif` (module `suivi.js`).
 
+Sur la branche `securite-chantiers-alertes` : `/alertes` et `/alertes/historique` (module `alertes.js`), ouvertes à toute personne connectée, qui n'y voit que ses propres alertes ; les règles (jalons par catégorie) sont réservées au droit `administration`. Le calcul n'est pas appelé par le traitement programmé.
+
 Routes réservées par un droit, vérifié à la porte d'entrée (`DROIT_EXIGE` dans `index.js`) : `/comptes`, `/journal`, `/conso` → `administration` ; `/progbat` → `finances` ; `/actualites`, `/actualites/sources` → `actualites`. Toute route hors connexion exige une session valide et un compte actif. Couvert par `serveur/tests/routes-droits.test.mjs`.
 
 ### Tables de la base
@@ -74,7 +76,8 @@ Routes réservées par un droit, vérifié à la porte d'entrée (`DROIT_EXIGE` 
 | `taches` | Tâches et instructions entre personnes |
 | `avis` | Messages d'information affichés à une personne (dont l'alerte d'échec d'un briefing à la Direction) |
 | `journal` | Journal des actions d'administration |
-| `adm_pieces`, `adm_historique` | Branche `administratif-suivi-chantiers` : pièces administratives suivies par chantier (état, dates, lien et identifiant Drive) et leur historique |
+| `adm_pieces`, `adm_historique` | Branche `administratif-suivi-chantiers` : pièces administratives suivies par chantier (état, dates, lien et identifiant Drive) et leur historique. Colonne `retenue` (branche `securite-chantiers-alertes`) : montants, restitutions, caution, relances et justificatifs d'une retenue de garantie |
+| `alertes`, `alertes_historique` | Branche `securite-chantiers-alertes` : une ligne par alerte et par destinataire (niveau, état, dernier jalon notifié, report, remontée) et son historique. Réglage `alertes:regles` : jalons choisis par la Direction |
 
 Les tables sont créées par `CREATE TABLE IF NOT EXISTS` au démarrage de la base (`coffre.js`).
 

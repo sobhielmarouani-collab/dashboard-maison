@@ -861,6 +861,23 @@ html[data-adm][data-adm-fond] #adm-retour{display:block}
 #adm .a-tuiles svg.ai{width:18px;height:18px;color:var(--a-n)}
 #adm .a-voile{position:fixed;inset:0;z-index:5;background:rgba(3,8,16,.78);display:none;align-items:center;justify-content:center;padding:16px}
 #adm .a-voile.ouvert{display:flex}
+#adm .a-onglets{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 10px}
+#adm .a-onglets button{height:34px;padding:0 14px;border-radius:999px;border:1px solid var(--a-trait);background:transparent;color:var(--a-d);font-size:14px;font-weight:700}
+#adm .a-onglets button.actif{border-color:var(--a-n);color:var(--a-tx);background:var(--a-creux)}
+#adm .a-al{padding:10px 0;border-top:1px solid var(--a-trait)}
+#adm .a-al .t{display:flex;align-items:flex-start;gap:10px}
+#adm .a-al .t b{font-size:15.5px;font-weight:600;min-width:0}
+#adm .a-al.neuve .t b{font-weight:800}
+#adm .a-al .s{margin:4px 0 8px;font-size:13.5px;color:var(--a-d)}
+#adm .a-al .b{display:flex;gap:8px;flex-wrap:wrap}
+#adm .a-al .b .a-b{height:34px;font-size:13px;padding:0 12px}
+#adm .a-al .h{font-size:13px;color:var(--a-d)}
+#adm .a-al .h:not(:empty){margin-top:8px}
+#adm .a-al .h input{height:32px;border-radius:10px;border:1px solid var(--a-trait);background:var(--a-creux);color:var(--a-tx);padding:0 8px;font:inherit;color-scheme:dark}
+#adm .a-note{font-size:13.5px;color:var(--a-d)}
+#adm .a-regle{margin:0 0 10px;padding:8px 12px;border:1px solid var(--a-trait);border-radius:14px;display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13.5px}
+#adm .a-regle legend{font-size:14.5px;font-weight:700;padding:0 6px}
+#adm .a-regle label{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 #adm .a-fen{width:min(680px,100%);max-height:86vh;overflow:auto;background:#040A18;border:1px solid rgba(255,255,255,.22);border-radius:22px;padding:18px 20px}
 #adm .a-fen h2{margin:0 0 10px;font-size:20px;display:flex;align-items:center;gap:10px}
 #adm .a-fen p{margin:0 0 10px;font-size:16px;line-height:1.45}
@@ -4597,7 +4614,7 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
     /* ================= SECRÉTAIRE DE DIRECTION : écran d'accueil dédié =================
        Données réelles seulement : mails, agenda, tâches, dossiers et gestion analytique viennent du serveur ;
        les modules qui n'existent pas encore affichent « Données non disponibles ». */
-    var admPret=false, admAn=null, admAnQuand=0, admBrief=null, admSu=null, admSuQuand=0;
+    var admPret=false, admAn=null, admAnQuand=0, admBrief=null, admSu=null, admSuQuand=0, admAl=null, admAlQuand=0, admAlVue='';
     var AI={accueil:'M3 11l9-7 9 7v9h-6v-6H9v6H3z',mails:'M3 5h18v14H3zM3.500 7l8.500 6 8.500-6',agenda:'M3 5h18v16H3zM3 10h18M8 3v4M16 3v4',taches:'M5 4h14v17H5zM9 9h6M9 13h6M9 17h3',euro:'M18 7.500a6.500 6.500 0 1 0 0 9M4 10.500h10M4 13.500h10',analytique:'M6 3h9l4 4v14H6zM15 3v4h4M9 17v-3M12.500 17v-6M16 17v-4',personnel:'M9 11a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7zM2.500 20a6.500 6.500 0 0 1 13 0M16 4.500a3.500 3.500 0 0 1 0 6.500M21.500 20a6 6 0 0 0-4-5.600',prorata:'M12 3a9 9 0 1 0 9 9h-9z',chantiers:'M3 20h18M6 20V9l6-4 6 4v11M10 20v-5h4v5',offres:'M4 5h16v5H4zM4 14h16v5H4zM7 7.500h3M7 16.500h3',dossiers:'M3 6h7l2 2h9v11H3z',reglages:'M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M16 4v4M10 10v4M18 16v4',cloche:'M6 17V11a6 6 0 0 1 12 0v6l2 2H4zM10 21h4',micro:'M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM6 11a6 6 0 0 0 12 0M12 17v4',soleil:'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.900 4.900l1.400 1.400M17.700 17.700l1.400 1.400M2 12h2M20 12h2M4.900 19.100l1.400-1.400M17.700 6.300l1.400-1.400',lune:'M20 14.500A8 8 0 0 1 9.500 4 8 8 0 1 0 20 14.500z',alerte:'M12 4L2.500 20h19zM12 10v4.500M12 17.200v.3',echeance:'M3 5h18v16H3zM3 10h18M8 3v4M16 3v4M8 14h3',ouvrir:'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',ok:'M5 12.500l4.500 4.500L19 7.500'};
     function ai(k){ return '<svg class="ai" viewBox="0 0 24 24" aria-hidden="true"><path d="'+AI[k]+'"/></svg>'; }
     function admActif(){ return reel.profil==='secretaire' || (reel.profil==='direction'&&lire(CLE_VOIR)==='secretaire'); }
@@ -4613,13 +4630,16 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
     function admDroitSu(){ return (reel.droits||{}).administratif===true; }
     function admChargerSu(force){ if(!admDroitSu()||(!force&&Date.now()-admSuQuand<120000)) return; admSuQuand=Date.now();
       appelServeur('/suivi',{methode:'GET'}).then(function(j){ admSu=j; admDessiner(); },function(x){ admSu={erreur:x.message||'erreur'}; admDessiner(); }); }
+    /* alertes et rappels : celles de la personne connectée, calculées par le serveur ; relues au plus toutes les deux minutes */
+    function admChargerAl(force){ if(!force&&Date.now()-admAlQuand<120000) return; admAlQuand=Date.now();
+      appelServeur('/alertes',{methode:'GET'}).then(function(j){ admAl=j; admDessiner(); if(admAlVue&&(force||!document.querySelector('#adm-fen .a-al'))) admCloche(admAlVue); },function(x){ admAl={erreur:x.message||'erreur'}; admDessiner(); }); }
     function admOuvrirSu(){ var f=window.open('suivi.html','signature-suivi','popup=yes,width=1600,height=960,left=60,top=40'); if(f){ try{ f.focus(); }catch(z){} } else dire(NOM,'La fenêtre du suivi administratif a été bloquée par le navigateur. Autorisez les fenêtres pour cette application.',false); }
     function admDessiner(){
       var racine=$('adm'); if(!racine) return;
       if(!admActif()){ if(racine.innerHTML) racine.innerHTML=''; admPret=false; return; }
-      admChargerAn(false); admChargerSu(false);
+      admChargerAn(false); admChargerSu(false); admChargerAl(false);
       var E=admSu&&Array.isArray(admSu.a_traiter)?admSu.a_traiter:null, eCrit=E?E.filter(function(x){ return x.niveau==='critique'; }).length:0;
-      var n=new Date(), h='', taches=mesTaches(), a=auj(), avis=(T.avis||[]).length;
+      var n=new Date(), h='', taches=mesTaches(), a=auj(), avis=(T.avis||[]).length, alN=admAl&&admAl.nouvelles||0;
       var tard=taches.filter(function(t){ return t.limite&&t.limite<a; }).length;
       var F=admAn&&Array.isArray(admAn.factures)?admAn.factures:null, sf=function(f){ return f.suivi||{}; };
       var fCtl=F?F.filter(function(f){ return f.etat==='a_valider'&&!sf(f).soumise&&!sf(f).retour; }):[], fSou=F?F.filter(function(f){ return f.etat==='a_valider'&&!!sf(f).soumise; }):[], fRet=F?F.filter(function(f){ return f.etat==='a_valider'&&!sf(f).soumise&&!!sf(f).retour; }):[], fDou=F?F.filter(function(f){ return f.etat==='doublon'; }):[];
@@ -4627,7 +4647,7 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
       if(reel.profil==='direction') h+='<div class="a-apercu"><span>Aperçu de l\'écran Secrétaire de direction — vos propres droits restent ceux de la Direction.</span><button type="button" data-adm="revenir">Revenir à Direction</button></div>';
       h+='<header class="a-tete"><img src="logo-signature.png" alt="SIGNATURE, entreprise générale du bâtiment"><span class="date">'+esc(n.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).replace(/^./,function(c){ return c.toUpperCase(); }))+'</span><b class="heure" id="adm-heure">'+p2(n.getHours())+':'+p2(n.getMinutes())+'</b>'
         +'<span class="droite">'+(etatDonnees?'<span class="a-pastille" style="--k:var(--a-r)">'+esc(etatDonnees)+'</span>':'<span class="a-pastille" style="--k:var(--a-v)">'+ai('ok')+'Connecté</span>')
-        +'<button class="a-rond" type="button" data-adm="cloche" aria-label="Notifications'+(avis?', '+avis+' nouvelles':'')+'">'+ai('cloche')+(avis?'<i>'+avis+'</i>':'')+'</button></span></header>';
+        +'<button class="a-rond" type="button" data-adm="cloche" aria-label="Alertes et notifications'+((avis+alN)?', '+(avis+alN)+' nouvelles':'')+'">'+ai('cloche')+((avis+alN)?'<i>'+(avis+alN)+'</i>':'')+'</button></span></header>';
       /* menu : les entrées sans module restent visibles, comme sur la maquette, mais inactives */
       function nv(k,t,cible,bientot){ return '<button type="button"'+(cible==='accueil'?' class="actif"':'')+(bientot?' disabled title="Module en cours de développement"':' data-adm-va="'+cible+'"')+'>'+ai(k)+'<span>'+t+'</span>'+(bientot?'<em>Bientôt</em>':'')+'</button>'; }
       h+='<nav class="a-nav" aria-label="Menu">'+nv('accueil','Accueil','accueil')+nv('mails','Mails','mails')+nv('agenda','Agenda','agenda')+nv('taches','Tâches','tachesp')+nv('euro','Facturation','',true)+(admDroitAn()?nv('analytique','Analytique','analytique'):nv('analytique','Analytique','',true))+nv('personnel','Personnel','',true)+nv('prorata','Prorata','',true)+(admDroitSu()?nv('chantiers','Chantiers','suivi'):nv('chantiers','Chantiers','',true))+nv('offres','Appels<br>d\'offres','',true)+nv('dossiers','Dossiers','dossiers')+nv('reglages','Réglages','reglages')+'</nav>';
@@ -4684,19 +4704,48 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
     try{ var admObs=new MutationObserver(admMiroir); admObs.observe($('ia-texte'),{childList:true,characterData:true,subtree:true}); admObs.observe($('ia'),{attributes:true,attributeFilter:['class']}); }catch(e){}
     function admFenetre(html){ $('adm-fen').innerHTML=html+'<div class="a-pied" style="justify-content:flex-end"><button class="a-b" type="button" data-adm="fermer">Fermer</button></div>'; $('adm-voile').classList.add('ouvert'); }
     function admBriefing(){
+      admAlVue='';
       function montrer(){ var b=admBrief; admFenetre('<h2>'+ai('soleil')+'Briefing du matin</h2>'+String(b.texte||'').split(/\n{2,}/).map(function(x){ return '<p>'+esc(x)+'</p>'; }).join('')+((b.indisponibles||[]).length?'<p style="font-size:14px;color:var(--a-d)">Données non disponibles ce matin : '+esc(b.indisponibles.join(' ; '))+'.</p>':'')+'<div class="a-pied"><button class="a-b ok" type="button" data-adm="ecouter">▶ Écouter</button></div>'); }
       if(admBrief&&admBrief.jour===auj()) return montrer();
       admFenetre('<h2>'+ai('soleil')+'Briefing du matin</h2><p>Préparation du briefing…</p>');
       appelServeur('/briefing',{methode:'GET'}).then(function(j){ if(j.briefing){ admBrief=j.briefing; montrer(); } else admFenetre('<h2>Briefing du matin</h2><p>Briefing non disponible pour le moment.</p>'); },function(x){ admFenetre('<h2>Briefing du matin</h2><p>Briefing indisponible : '+esc((x.message||'erreur').slice(0,120))+'.</p>'); });
     }
-    function admCloche(){ var l=window.avisEquipe?window.avisEquipe():[];
-      admFenetre('<h2>'+ai('cloche')+'Notifications</h2>'+(l.length?l.slice(0,15).map(function(x){ return '<div class="a-l"'+(x.lu?' style="opacity:.6"':'')+'><span><b style="white-space:normal">'+esc(x.texte)+'</b><i>'+(x.lu?'Déjà vu':'Nouveau')+'</i></span></div>'; }).join(''):avide('Aucune notification.')));
-      if(window.avisEquipeLus) window.avisEquipeLus(); }
+    /* la cloche : d'abord les alertes et rappels (à traiter), ensuite les notifications de l'équipe */
+    var AL_K={information:'n',important:'o',urgent:'o',critique:'r'}, AL_N={information:'Information',important:'Important',urgent:'Urgent',critique:'Critique'}, AL_E={nouvelle:'Nouvelle',lue:'Lue',reportee:'Reportée',traitee:'Traitée',cloturee:'Clôturée'};
+    function alJour(j){ var m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(j||''); return m?m[3]+'/'+m[2]+'/'+m[1]:''; }
+    function alJalon(n){ return n==null?'':n===0?'Jour J':n<0?'J'+n:'J+'+n; }
+    function alLigne(x,ouverte){ var k=' data-al-cle="'+esc(x.cle)+'"';
+      return '<div class="a-al'+(x.etat==='nouvelle'?' neuve':'')+'"><div class="t">'+ae(AL_N[x.niveau]||x.niveau,AL_K[x.niveau]||'n')+'<b>'+esc(x.titre)+'</b></div>'
+        +'<div class="s">'+esc([x.detail,x.echeance?'Échéance '+alJour(x.echeance):'',alJalon(x.jalon),x.etat==='reportee'?'Reportée au '+alJour(x.reporte):AL_E[x.etat]||'',x.remontee?'Remontée à la direction':''].filter(Boolean).join(' · '))+'</div>'
+        +'<div class="b">'+(ouverte?(x.etat==='nouvelle'?'<button class="a-b" type="button" data-al="lue"'+k+'>Lue</button>':'')+'<button class="a-b ok" type="button" data-al="traitee"'+k+'>Traitée</button><button class="a-b" type="button" data-al="reporter"'+k+'>Reporter</button><button class="a-b" type="button" data-al="cloturer"'+k+'>Clôturer</button>':'<button class="a-b" type="button" data-al="rouvrir"'+k+'>Rouvrir</button>')+'<button class="a-b" type="button" data-al="historique"'+k+'>Historique</button></div><div class="h" data-al-zone="'+esc(x.cle)+'"></div></div>'; }
+    function admCloche(vue){ vue=typeof vue==='string'?vue:'alertes'; admAlVue=vue;
+      var l=window.avisEquipe?window.avisEquipe():[], A=admAl||{}, ouv=A.alertes||[], clos=A.closes||[], h='<h2>'+ai('cloche')+'Alertes et rappels</h2>';
+      h+='<div class="a-onglets">'+[['alertes','À traiter'+(ouv.length?' ('+ouv.length+')':'')],['closes','Historique'],['avis','Notifications'+(l.length?' ('+l.length+')':'')]].concat(A.regles?[['regles','Règles']]:[]).map(function(o){ return '<button type="button" data-al-vue="'+o[0]+'"'+(o[0]===vue?' class="actif"':'')+'>'+esc(o[1])+'</button>'; }).join('')+'</div>';
+      if(vue==='avis'){ h+=l.length?l.slice(0,15).map(function(x){ return '<div class="a-l"'+(x.lu?' style="opacity:.6"':'')+'><span><b style="white-space:normal">'+esc(x.texte)+'</b><i>'+(x.lu?'Déjà vu':'Nouveau')+'</i></span></div>'; }).join(''):avide('Aucune notification.'); if(window.avisEquipeLus) window.avisEquipeLus(); }
+      else if(!admAl) h+=avide('Lecture des alertes…');
+      else if(A.erreur) h+=avide('Données non disponibles : '+String(A.erreur).slice(0,120)+'.');
+      else if(vue==='closes') h+=clos.length?clos.map(function(x){ return alLigne(x,false); }).join(''):avide('Aucune alerte traitée ou clôturée.');
+      else if(vue==='regles'&&A.regles){ h+='<p class="a-note">Pour chaque catégorie : les rappels envoyés avant et après l\'échéance. Aucun mail n\'est envoyé : les alertes restent dans SIGMA.</p>'
+        +Object.keys(A.regles).map(function(c){ var r=A.regles[c]; return '<fieldset class="a-regle" data-al-cat="'+esc(c)+'"><legend><label><input type="checkbox" data-al-actif'+(r.actif?' checked':'')+'> '+esc(r.nom)+'</label></legend>'+(A.jalons||[]).map(function(j){ return '<label><input type="checkbox" value="'+j.jalon+'"'+(r.jalons.indexOf(j.jalon)>=0?' checked':'')+'> '+esc(j.nom)+'</label>'; }).join('')+'</fieldset>'; }).join('')
+        +'<div class="a-pied"><span id="adm-al-msg" class="a-note"></span><button class="a-b ok" type="button" data-al="regles">Enregistrer les règles</button></div>'; }
+      else h+=ouv.length?ouv.map(function(x){ return alLigne(x,true); }).join(''):avide('Aucune alerte à traiter.');
+      admFenetre(h); }
+    function admAlerte(b){ var x=b.getAttribute('data-al'), cle=b.getAttribute('data-al-cle'), zone=cle?[].filter.call(document.querySelectorAll('#adm [data-al-zone]'),function(z){ return z.getAttribute('data-al-zone')===cle; })[0]:null;
+      function envoyer(corps){ b.disabled=true; appelServeur('/alertes',{methode:'POST',corps:corps}).then(function(){ admChargerAl(true); },function(z){ b.disabled=false; var m=$('adm-al-msg')||zone; if(m) m.textContent='Non enregistré : '+(z.message||'erreur').slice(0,140); }); }
+      if(x==='regles'){ var r={}; [].forEach.call(document.querySelectorAll('#adm [data-al-cat]'),function(f){ r[f.getAttribute('data-al-cat')]={actif:f.querySelector('[data-al-actif]').checked,jalons:[].filter.call(f.querySelectorAll('input[value]'),function(i){ return i.checked; }).map(function(i){ return +i.value; })}; }); return envoyer({action:'regles',regles:r}); }
+      if(x==='historique'){ if(!zone) return; if(zone.innerHTML){ zone.innerHTML=''; return; } zone.textContent='Lecture…';
+        return appelServeur('/alertes/historique?cle='+encodeURIComponent(cle),{methode:'GET'}).then(function(j){ zone.innerHTML=(j.historique||[]).map(function(e){ return '<div>'+esc(new Date(e.quand).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}))+' — '+esc(e.action)+(e.detail?' : '+esc(e.detail):'')+(e.qui&&e.qui!=='sigma'?' ('+esc(e.qui)+')':'')+'</div>'; }).join('')||'Aucun historique.'; },function(z){ zone.textContent='Historique indisponible : '+(z.message||'erreur').slice(0,120); }); }
+      if(x==='reporter'){ if(!zone) return; var d=new Date(Date.now()+86400000), dem=jourISO(d), max=jourISO(new Date(Date.now()+30*86400000));
+        zone.innerHTML='<label>Reporter jusqu\'au <input type="date" min="'+dem+'" max="'+max+'" value="'+dem+'"></label> <button class="a-b ok" type="button" data-al="reporter-ok" data-al-cle="'+esc(cle)+'">Valider le report</button>'; return; }
+      if(x==='reporter-ok'){ var i=zone&&zone.querySelector('input'); return envoyer({action:'reporter',cle:cle,jusqu:i?i.value:''}); }
+      envoyer({action:x,cle:cle}); }
     function admOuvrirAn(){ var f=window.open('analytique.html','signature-analytique','popup=yes,width=1480,height=940,left=80,top=60'); if(f){ try{ f.focus(); }catch(z){} } else dire(NOM,'La fenêtre de gestion analytique a été bloquée par le navigateur. Autorisez les fenêtres pour cette application.',false); }
     document.addEventListener('click',function(e){
-      var b=e.target.closest('#adm [data-adm],#adm [data-adm-va],#adm [data-adm-prendre],#adm [data-adm-fait],#adm-retour');
-      if(!b){ if(e.target.id==='adm-voile') e.target.classList.remove('ouvert'); return; }
+      var b=e.target.closest('#adm [data-al],#adm [data-al-vue],#adm [data-adm],#adm [data-adm-va],#adm [data-adm-prendre],#adm [data-adm-fait],#adm-retour');
+      if(!b){ if(e.target.id==='adm-voile'){ admAlVue=''; e.target.classList.remove('ouvert'); } return; }
       if(b.id==='adm-retour'){ document.documentElement.removeAttribute('data-adm-fond'); admAnQuand=0; admDessiner(); return; }
+      if(b.hasAttribute('data-al-vue')) return admCloche(b.getAttribute('data-al-vue'));
+      if(b.hasAttribute('data-al')) return admAlerte(b);
       var x=b.getAttribute('data-adm'), id;
       if((id=b.getAttribute('data-adm-va'))){ if(id==='accueil') return; if(id==='analytique') return admOuvrirAn(); if(id==='suivi') return admOuvrirSu(); document.documentElement.setAttribute('data-adm-fond',''); aller(id); return; }
       if((id=b.getAttribute('data-adm-prendre'))){ b.disabled=true; tache({action:'accepter',id:+id}).then(null,function(z){ dire(NOM,'Non enregistré : '+(z.message||'erreur')+'.',false); }); return; }
@@ -4705,14 +4754,14 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
       else if(x==='briefing') admBriefing();
       else if(x==='ecouter'){ if(admBrief){ $('adm-voile').classList.remove('ouvert'); dire(NOM,String(admBrief.texte).replace(/\n+/g,' '),true); } }
       else if(x==='cloche') admCloche();
-      else if(x==='fermer') $('adm-voile').classList.remove('ouvert');
+      else if(x==='fermer'){ admAlVue=''; $('adm-voile').classList.remove('ouvert'); }
       else if(x==='revenir'){ ecrire(CLE_VOIR,''); appliquer(); aller('accueil'); }
     });
     /* depuis une page de la scène, le bouton Accueil ramène à l'écran de la secrétaire */
     document.addEventListener('click',function(e){ if(admActif()&&e.target.closest('#nav [data-aller="accueil"]')){ document.documentElement.removeAttribute('data-adm-fond'); admDessiner(); } });
     /* la fenêtre analytique a pu changer des factures : on relit au retour sur l'application */
-    window.addEventListener('focus',function(){ if(admActif()&&!document.documentElement.hasAttribute('data-adm-fond')) { admChargerAn(Date.now()-admAnQuand>15000); admChargerSu(Date.now()-admSuQuand>15000); } });
-    setInterval(function(){ if(!admPret||!admActif()) return; var n=new Date(), h=$('adm-heure'); if(h) h.textContent=p2(n.getHours())+':'+p2(n.getMinutes()); admChargerAn(false); admChargerSu(false); },20000);
+    window.addEventListener('focus',function(){ if(admActif()&&!document.documentElement.hasAttribute('data-adm-fond')) { admChargerAn(Date.now()-admAnQuand>15000); admChargerSu(Date.now()-admSuQuand>15000); admChargerAl(Date.now()-admAlQuand>15000); } });
+    setInterval(function(){ if(!admPret||!admActif()) return; var n=new Date(), h=$('adm-heure'); if(h) h.textContent=p2(n.getHours())+':'+p2(n.getMinutes()); admChargerAn(false); admChargerSu(false); admChargerAl(false); },20000);
     function peindre(){ var p=vu(); if(p==='conducteur') dessinerConducteur(); else if(p==='secretaire') dessinerSecretaire(); else dessinerChantiers(etatDonnees); dessinerPages(); dessinerDossiers(); chefSync='ok'; chefDessiner(); admDessiner(); }
 
     /* ---- gestes ---- */

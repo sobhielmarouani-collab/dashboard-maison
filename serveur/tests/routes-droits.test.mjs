@@ -37,7 +37,7 @@ for (const chemin of ["/analytique", "/analytique/pdf?id=x", "/analytique/histor
 // Le suivi administratif des chantiers est fermé au chef et au conducteur (sauf droit accordé par la direction).
 for (const chemin of ["/suivi", "/suivi/historique?id=x"]) for (const email of ["chef@x.fr", "cond@x.fr"]) assert.equal(await appel(chemin, email), 403, `${chemin} doit refuser ${email}`);
 // Sans session, ou avec un compte inconnu ou désactivé : aucune route protégée ne répond.
-for (const chemin of [...Object.keys(RESERVEES), "/partage", "/taches", "/briefing", "/analytique/historique", "/photos", "/idees", "/preferences", "/suivi"]) {
+for (const chemin of [...Object.keys(RESERVEES), "/partage", "/taches", "/briefing", "/analytique/historique", "/photos", "/idees", "/preferences", "/suivi", "/alertes", "/alertes/historique?cle=x"]) {
   assert.equal(await appel(chemin, undefined), 401, `${chemin} sans session`);
   assert.equal(await appel(chemin, "inconnu@x.fr"), 401, `${chemin} avec un compte inconnu`);
 }

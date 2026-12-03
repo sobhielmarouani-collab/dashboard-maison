@@ -196,6 +196,36 @@ export class Coffre extends DurableObject {
         detail   TEXT NOT NULL DEFAULT ''
       );
       CREATE INDEX IF NOT EXISTS adm_historique_piece ON adm_historique (piece);
+      CREATE TABLE IF NOT EXISTS alertes (
+        cle       TEXT NOT NULL,
+        pour      TEXT NOT NULL,
+        categorie TEXT NOT NULL,
+        source    TEXT NOT NULL DEFAULT '',
+        objet     TEXT NOT NULL DEFAULT '',
+        chantier  TEXT NOT NULL DEFAULT '',
+        niveau    TEXT NOT NULL DEFAULT 'information',
+        titre     TEXT NOT NULL DEFAULT '',
+        detail    TEXT NOT NULL DEFAULT '',
+        echeance  TEXT NOT NULL DEFAULT '',
+        etat      TEXT NOT NULL DEFAULT 'nouvelle',
+        jalon     TEXT NOT NULL DEFAULT '',
+        reporte   TEXT NOT NULL DEFAULT '',
+        remontee  INTEGER NOT NULL DEFAULT 0,
+        cree      INTEGER NOT NULL DEFAULT 0,
+        modifie   INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (cle, pour)
+      );
+      CREATE INDEX IF NOT EXISTS alertes_pour ON alertes (pour, etat);
+      CREATE TABLE IF NOT EXISTS alertes_historique (
+        id     INTEGER PRIMARY KEY AUTOINCREMENT,
+        cle    TEXT NOT NULL,
+        pour   TEXT NOT NULL,
+        quand  INTEGER NOT NULL,
+        qui    TEXT NOT NULL,
+        action TEXT NOT NULL,
+        detail TEXT NOT NULL DEFAULT ''
+      );
+      CREATE INDEX IF NOT EXISTS alertes_historique_cle ON alertes_historique (cle, pour);
       CREATE TABLE IF NOT EXISTS journal (
         id     INTEGER PRIMARY KEY AUTOINCREMENT,
         quand  INTEGER NOT NULL,
@@ -315,6 +345,37 @@ export class Coffre extends DurableObject {
 
   anEtat(id, etat) {
     this.sql.exec("UPDATE an_factures SET etat = ?, auto = 0, maj = ? WHERE id = ?", etat, Date.now(), id);
+  }
+
+  /* ---------- alertes et rappels ---------- */
+  alertesLister(pour) {
+    // les alertes closes depuis plus de 90 jours ne sont plus relues (elles restent dans l'historique)
+    const depuis = Date.now() - 90 * 24 * 60 * 60 * 1000;
+    return pour
+      ? this.sql.exec("SELECT * FROM alertes WHERE pour = ? AND (etat IN ('nouvelle','lue','reportee') OR modifie > ?)", pour, depuis).toArray()
+      : this.sql.exec("SELECT * FROM alertes WHERE etat IN ('nouvelle','lue','reportee') OR modifie > ?", depuis).toArray();
+  }
+
+  alerteLire(cle, pour) {
+    return this.sql.exec("SELECT * FROM alertes WHERE cle = ? AND pour = ?", cle, pour).toArray()[0] || null;
+  }
+
+  alerteEcrire(a) {
+    this.sql.exec(
+      `INSERT INTO alertes (cle, pour, categorie, source, objet, chantier, niveau, titre, detail, echeance, etat, jalon, reporte, remontee, cree, modifie)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(cle, pour) DO UPDATE SET niveau = excluded.niveau, titre = excluded.titre, detail = excluded.detail, echeance = excluded.echeance,
+         etat = excluded.etat, jalon = excluded.jalon, reporte = excluded.reporte, remontee = excluded.remontee, modifie = excluded.modifie`,
+      a.cle, a.pour, a.categorie, a.source, a.objet, a.chantier, a.niveau, a.titre, a.detail, a.echeance, a.etat, a.jalon, a.reporte, a.remontee ? 1 : 0, a.cree, a.modifie,
+    );
+  }
+
+  alerteNoter(cle, pour, qui, action, detail = "") {
+    this.sql.exec("INSERT INTO alertes_historique (cle, pour, quand, qui, action, detail) VALUES (?, ?, ?, ?, ?, ?)", cle, pour, Date.now(), qui, action, String(detail).slice(0, 300));
+  }
+
+  alertesHistorique(cle, pour) {
+    return this.sql.exec("SELECT quand, qui, action, detail FROM alertes_historique WHERE cle = ? AND pour = ? ORDER BY id DESC LIMIT 60", cle, pour).toArray();
   }
 
   /* ---------- suivi administratif des chantiers ---------- */
