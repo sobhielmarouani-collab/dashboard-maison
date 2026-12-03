@@ -1,0 +1,91 @@
+# Recette A4 à A6 dans SIGMA TEST — procédure de migration, sans effacement
+
+**Projet soumis au propriétaire le 3 décembre 2026, relu par les responsabilités Sécurité et Sauvegarde (avis favorables sous réserves, toutes intégrées ci-dessous). Rien n'est exécuté avant sa validation finale.** Intervention sur SIGMA TEST uniquement. Aucune fusion, aucune modification de la production.
+
+## Principe : une base neuve à côté, aucun effacement
+
+Pour essayer une migration il faut une base à l'ancien format. Plutôt que d'effacer la base de test, le serveur de test est dirigé vers une **seconde base vide**, nommée `recette-a4`, par un réglage du seul fichier `wrangler.test.jsonc` (`BASE_ESSAI`). La base de test actuelle (`principal`) n'est ni modifiée ni effacée : on y revient en retirant le réglage.
+
+Ce réglage n'est lu qu'en mode essai. En production le nom de la base reste `principal`, quoi qu'il arrive : un test automatique le vérifie.
+
+## Outils ajoutés, dans SIGMA TEST seulement
+
+Sur la branche `sigma-test`, jamais fusionnée dans `main` :
+
+- `/essai/etat` : nom de la base, liste des tables et des colonnes, nombre de lignes par table, contrôles d'intégrité de `controles-integrite.md`. Lecture seule.
+- `/essai/export` : copie complète de la base de test. Lecture seule.
+
+Protections exigées par la relecture de sécurité, dans le code et dans les tests :
+
+- Hors du mode essai, les deux adresses répondent « Introuvable » avant tout autre contrôle, et la base lit un second verrou.
+- Direction seulement, contrôlé par le serveur ; lecture seulement ; aucune requête venant de l'appelant.
+- `/essai/etat` ne donne que la structure, les nombres de lignes, une empreinte du contenu par table et le résultat des contrôles : aucun contenu, aucune adresse.
+- `/essai/export` ne contient ni clé de session, ni jeton Google, ni secret.
+- `BASE_ESSAI` est ignoré hors du mode essai et n'accepte qu'une seule valeur, `recette-a4` ; toute autre valeur laisse la base `principal` (une faute de frappe ne peut donc pas créer une troisième base).
+- Aucune écriture dans la base pendant un état ou un export (la trace va au journal technique de Cloudflare).
+
+Le fichier d'export contient l'adresse du propriétaire : il n'entre jamais dans le dépôt ni dans la conversation. C'est le propriétaire qui le télécharge et le garde. Seules son empreinte SHA-256 et les états (sans adresse) servent de preuve. C'est une **copie indépendante dont la restauration n'a jamais été essayée** : aucun outil de restauration n'existe encore (partie B de la recette).
+
+Contenu de l'export : toutes les tables lues dans la base elle-même (pas une liste écrite à la main), leur structure, toutes leurs lignes triées, les compteurs de numérotation, le nom et l'identifiant de la base, la version du code, la date, et une empreinte SHA-256 par table. Les clés de session, les propositions en attente et le compteur de demandes sont seulement comptés.
+
+`procedures/sauvegarde.md` interdit de garder une sauvegarde non chiffrée hors de Cloudflare. Cet export en est une : il demande une **exception écrite du propriétaire, limitée à la base de test**, qui ne contient que des données fictives et son adresse.
+
+## Vérifications avant de commencer
+
+| N° | Vérification | Preuve attendue |
+|---|---|---|
+| V1 | Identité du Worker | Le fichier porte `sigma-test` ; l'adresse de test répond `test: true` ; la construction GitHub s'appelle « Workers Builds: sigma-test » |
+| V2 | Branche | `sigma-test`, version relevée |
+| V3 | Base | `/essai/etat` annonce la base `principal` du Worker de test |
+| V4 | Aucune donnée réelle | Tous les chantiers portent `[ESSAI]` ; les seuls comptes sont ceux du propriétaire et les comptes fictifs ; aucune facture, aucun agenda relié, aucun mail |
+| V6 | Réglages Cloudflare, lus par le propriétaire | Commande de déploiement du projet `sigma-test` : `npx wrangler deploy --config wrangler.test.jsonc` ; le projet de production ne construit que `main` ; secrets du Worker de test (noms seulement) : ni `PROGBAT_JETON`, ni `GOOGLE_CLIENT_SECRET` |
+| V7 | Configuration | Le nom du Worker et le bloc `migrations` de `wrangler.test.jsonc` sont identiques dans les six versions déployées (test automatique) |
+| V5 | Production | Aucune construction du Worker de production à partir de `sigma-test` ; version de `main`, date de la dernière construction Cloudflare de production, date de la dernière publication GitHub Pages, liste des Pull Requests |
+
+## Déroulé
+
+Chaque déploiement est fait par Cloudflare, à partir d'une version poussée sur la branche `sigma-test`, avec la commande déjà réglée : `npx wrangler deploy --config wrangler.test.jsonc`. L'agent ne lance jamais lui-même de déploiement et n'a aucun accès au compte Cloudflare. Interdits : `npm run deploy` et `wrangler deploy` sans `--config`. Chaque changement de version se fait par une nouvelle version ajoutée à la branche, jamais par réécriture de l'historique. Avant et après chaque déploiement : vérification V5.
+
+| Étape | Déploiement | Ce qui est fait | Preuve |
+|---|---|---|---|
+| 1 | n° 1 | Version actuelle + outils d'état et d'export. Base inchangée (`principal`) | Tests automatiques ; construction réussie |
+| 2 | — | A3 : état de la base de test actuelle (E0). Export complet = **sauvegarde indépendante**, remise au propriétaire avec son empreinte SHA-256 | Fichier d'export ; état E0 |
+| 3 | n° 2 | **Ancienne version** : le code de la production (`4d3aba7`) avec le support de l'essai, le verrou contre les secrets de production, les outils d'état et d'export et rien d'autre (différence avec `main` relue et jointe aux preuves), dirigée vers la base neuve `recette-a4`. Arrêt si l'état annonce `principal` | État : base `recette-a4`, tables de la production seulement, toutes vides |
+| 4 | — | Le propriétaire se reconnecte (base neuve = aucune session). Données fictives chargées une seule fois, par une variante adaptée à l'ancienne version (sans pièces administratives, avec une facture fictive et son fichier, créés sans IA donc sans dépense) ; un compte Conducteur fictif (adresse en `example.com`, que personne ne peut ouvrir) et des tâches créés | État E1 et export E1 : la base « comme en production » |
+| 5 | n° 3 | **Version actuelle** sur la base `recette-a4` : c'est la migration (A4) | État E2, pris avant toute autre action, comparé à E1 : empreintes identiques sur les tables d'origine ; quatre tables nouvelles (`adm_pieces`, `adm_historique`, `alertes`, `alertes_historique`), vides ; trois colonnes nouvelles à leur valeur par défaut (`taches.genre`, `an_factures.suivi`, `adm_pieces.retenue`) ; puis les tâches et la facture anciennes s'ouvrent |
+| 6 | — | A5 : la fiche du conducteur créé à l'étape 4 | Accès conservé, marqué « tous les chantiers, à confirmer » |
+| 7 | n° 4 et n° 5 | A6 : la même version republiée deux fois (versions vides) | États E3 et E4 comparés à un état de référence pris juste avant : structure et empreintes identiques ; aucun contenu en double sous deux numéros ; aucune erreur au démarrage |
+| 8 | n° 6 | Retour à la base `principal` (réglage retiré) | Même identifiant de base et mêmes empreintes qu'en E0, hors sessions et écritures du traitement programmé : la base de test d'origine n'a pas bougé |
+| 9 | — | Contrôleur indépendant : un agent qui n'a pas participé relit les preuves et rend un avis favorable ou défavorable | Avis écrit |
+
+Six déploiements, tous sur `sigma-test`.
+
+## Comparer deux états
+
+Certaines tables changent d'elles-mêmes : sessions, compteur de demandes, journal, briefings, avis, consommation, réglages écrits par le traitement programmé (de 3 h à 8 h 55 UTC). Elles sont listées à part et ne déclenchent pas d'arrêt. Les alertes aussi, car elles sont recalculées à l'ouverture de l'écran. Pour ces tables, la règle est : toute ligne de l'état précédent est encore là, et chaque ligne nouvelle est expliquée. Les autres tables doivent avoir la même empreinte de contenu. Un contrôle cherche les contenus en double sous deux numéros différents. L'intervention se fait hors de la plage du traitement programmé, et rien d'autre que la lecture de l'état n'est fait entre deux états à comparer.
+
+## Arrêt immédiat
+
+L'intervention s'arrête, et le propriétaire est prévenu, si : la production montre le moindre changement ; une construction échoue ; un état ne correspond pas à l'attendu ; le nom ou l'identifiant de la base annoncé n'est pas celui prévu à l'étape ; une donnée réelle apparaît dans la base de test.
+
+## Ce qui reste après l'intervention
+
+- La base `recette-a4` reste dans le Worker de test, inutilisée. Elle ne contient que des données fictives. Son effacement, comme celui de toute donnée, demanderait un accord séparé.
+- Les outils d'état et d'export restent dans SIGMA TEST pour la suite de la recette (partie B).
+
+## Ce qui pourrait faire perdre la base de test
+
+Supprimer ou renommer le Worker `sigma-test` dans Cloudflare, ou modifier le bloc `migrations` du fichier de test. Rien d'autre : le code ne contient aucun effacement de base.
+
+## Décisions attendues du propriétaire
+
+1. Validation de cette procédure.
+2. Exception pour l'export non chiffré de la base de test, gardé sur son poste.
+3. Moment : le compte Cloudflare et son quota quotidien sont communs avec la production, dont le moteur proactif est en observation jusqu'au 8 décembre. Six déploiements et des exports de test peuvent brouiller les chiffres du bilan du 9. Soit attendre le 9, soit accepter et le noter au bilan.
+4. Confirmations V6, lues dans Cloudflare.
+
+## Limites
+
+- L'ancienne version est le code de la production, pas la base de la production : la migration est essayée sur des données fictives créées par ce code. Une donnée réelle d'une forme inattendue ne peut pas être couverte ici.
+- L'ancienne version déployée est un assemblage : le code de la production plus le strict nécessaire à l'essai. Preuve jointe : le fichier de la base (`coffre.js`) y est identique à celui de `4d3aba7`, hors la lecture de l'état et de l'export.
+- La facture fictive est créée par l'outil d'essai, pas par un import réel.
