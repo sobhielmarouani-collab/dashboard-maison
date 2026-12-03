@@ -110,9 +110,19 @@ label{display:grid;gap:4px;font-size:13px;color:var(--discret)}
   function nombre(t){ var n=Number(String(t).replace(/\s/g,'').replace(',','.')); return isFinite(n)?Math.round(n*100)/100:0; }
 
   /* ---------- état ---------- */
-  var FG='fg', D={chantiers:[],categories:[],auto:true,factures:[],regles:[]}, vue='synthese', filtre='toutes', choisie='', brouillon=null, chantierVu='', voirArchives=false, file=[], enCours=false, bilan={faites:0,total:0,erreurs:[]};
+  var FG='fg', D={chantiers:[],categories:[],auto:true,factures:[],regles:[],droits:null}, vue='synthese', filtre='toutes', choisie='', brouillon=null, chantierVu='', voirArchives=false, file=[], enCours=false, bilan={faites:0,total:0,erreurs:[]};
   var RUBRIQUES=[['synthese','Synthèse générale','M4 13h6V4H4zM14 20h6v-9h-6zM4 20h6v-3H4zM14 7h6V4h-6z'],['factures','Factures','M7 3h8l4 4v14H7zM15 3v4h4M10 12h6M10 16h6'],['chantiers','Par chantier','M3 20h18M6 20V9l6-4 6 4v11M10 20v-5h4v5'],['fournisseurs','Fournisseurs','M3 7h11v9H3zM14 10h4l3 3v3h-7M7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM17 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z'],['analyses','Analyses','M4 20V10M10 20V4M16 20v-7M22 20H2'],['parametres','Paramètres','M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M16 4v4M10 10v4M18 16v4']];
   var ETATS={validee:['Validée','var(--vert)'],a_valider:['À valider','var(--orange)'],doublon:['Doublon ?','var(--rouge)'],rejetee:['Écartée','var(--discret)']};
+  /* Droits de la personne, donnés par le serveur. Ils ne servent ici qu'à l'affichage : le serveur revérifie chaque action. */
+  function peut(k){ return !D.droits||D.droits[k]===true; }
+  function su(f){ return f.suivi||{}; }
+  function quand(x){ if(!x||!x.quand) return ''; var d=new Date(x.quand); return d.toLocaleDateString('fr-FR')+' à '+d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'}); }
+  function qui(x){ return x&&x.qui?String(x.qui).split('@')[0]:''; }
+  function soumise(f){ return f.etat==='a_valider'&&!!su(f).soumise; }
+  function retournee(f){ return f.etat==='a_valider'&&!su(f).soumise&&!!su(f).retour; }
+  /* étiquette d'état : l'état analytique, puis les deux validations suivantes, toujours distinctes */
+  function etqF(f){ if(soumise(f)) return '<span class="etq" style="--k:var(--neon)">Soumise</span>'; if(retournee(f)) return '<span class="etq" style="--k:var(--rouge)">Retournée</span>';
+    return etq(f.etat)+(f.etat==='validee'&&su(f).comptable?' <span class="etq" style="--k:var(--vert)">Compta</span>':'')+(f.etat==='validee'&&su(f).paiement?' <span class="etq" style="--k:var(--vert)">Paiement autorisé</span>':''); }
   function nomChantier(id){ if(id===FG) return 'Frais généraux'; var c=D.chantiers.filter(function(x){ return x.id===id; })[0]; return c?c.nom:(id?'Chantier supprimé':'—'); }
   function valides(){ return D.factures.filter(function(f){ return f.etat==='validee'; }); }
   function attente(){ return D.factures.filter(function(f){ return f.etat==='a_valider'||f.etat==='doublon'; }); }
@@ -124,7 +134,9 @@ label{display:grid;gap:4px;font-size:13px;color:var(--discret)}
   function etat(t){ $('etat-serveur').textContent=t||''; }
 
   /* ---------- chargement ---------- */
-  function recu(j){ ['chantiers','categories','factures','regles'].forEach(function(k){ if(Array.isArray(j[k])) D[k]=j[k]; }); if(typeof j.auto==='boolean') D.auto=j.auto; dessiner(); }
+  function recu(j){ ['chantiers','categories','factures','regles'].forEach(function(k){ if(Array.isArray(j[k])) D[k]=j[k]; }); if(typeof j.auto==='boolean') D.auto=j.auto; if(j.droits&&typeof j.droits==='object') D.droits=j.droits;
+    /* sans le droit « finances », seule la rubrique Factures existe */
+    if(!peut('finances')&&vue!=='factures') vue='factures'; dessiner(); }
   function charger(){ if(!adresse()||!session()){ $('page').innerHTML='<div class="carte vide">Aucune connexion trouvée. Ouvrez le tableau de bord, connectez Sigma dans Réglages, puis rouvrez cette fenêtre.</div>'; return; }
     etat('Chargement…'); appel('/analytique').then(function(j){ etat(''); recu(j); },function(x){ etat(''); $('page').innerHTML='<div class="carte vide">'+esc(x.statut===403?'Ce compte n\'a pas accès à la gestion analytique.':'Lecture impossible : '+x.message+'.')+'</div>'; }); }
   function agir(corps,ok){ etat('Enregistrement…'); return appel('/analytique',corps).then(function(j){ etat(ok||'Enregistré.'); setTimeout(function(){ etat(''); },2500); recu(j); return j; },function(x){ etat(''); alerte(x.message); throw x; }); }
@@ -132,7 +144,7 @@ label{display:grid;gap:4px;font-size:13px;color:var(--discret)}
 
   /* ---------- menu ---------- */
   function menu(){ var n=attente().length;
-    $('menu').innerHTML=RUBRIQUES.map(function(r){ return '<button type="button" data-vue="'+r[0]+'"'+(vue===r[0]?' aria-current="page"':'')+'><svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+r[2]+'"/></svg>'+r[1]+(r[0]==='factures'&&n?'<em>'+n+'</em>':'')+'</button>'; }).join('')+'<p>Sigma consulte uniquement les affectations validées.</p>'; }
+    $('menu').innerHTML=RUBRIQUES.filter(function(r){ return r[0]==='factures'||peut('finances'); }).map(function(r){ return '<button type="button" data-vue="'+r[0]+'"'+(vue===r[0]?' aria-current="page"':'')+'><svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+r[2]+'"/></svg>'+r[1]+(r[0]==='factures'&&n?'<em>'+n+'</em>':'')+'</button>'; }).join('')+'<p>'+(peut('finances')?'Sigma consulte uniquement les affectations validées.':'Validation analytique, validation comptable et autorisation de paiement sont trois décisions distinctes.')+'</p>'; }
 
   /* ---------- 1. synthèse ---------- */
   function synthese(){
@@ -156,17 +168,21 @@ label{display:grid;gap:4px;font-size:13px;color:var(--discret)}
   }
 
   /* ---------- 2. factures ---------- */
-  function listeFiltree(){ return D.factures.filter(function(f){ return filtre==='toutes'||(filtre==='avoirs'?f.type==='avoir':filtre==='sans'?(f.etat==='a_valider'&&f.lignes.some(function(l){ return !l.chantier; })):f.etat===filtre); }); }
+  function listeFiltree(){ return D.factures.filter(function(f){ return filtre==='toutes'||(filtre==='soumise'?soumise(f):filtre==='retour'?retournee(f):filtre==='compta'?(f.etat==='validee'&&!su(f).comptable):filtre==='payer'?(f.etat==='validee'&&!!su(f).comptable&&!su(f).paiement):false)||(filtre==='avoirs'?f.type==='avoir':filtre==='sans'?(f.etat==='a_valider'&&f.lignes.some(function(l){ return !l.chantier; })):f.etat===filtre); }); }
   function factures(){
     var F=[['toutes','Toutes',D.factures.length],['a_valider','À valider',D.factures.filter(function(f){ return f.etat==='a_valider'; }).length],['validee','Validées',valides().length],['sans','Sans chantier',D.factures.filter(function(f){ return f.etat==='a_valider'&&f.lignes.some(function(l){ return !l.chantier; }); }).length],['doublon','Doublons',D.factures.filter(function(f){ return f.etat==='doublon'; }).length],['avoirs','Avoirs',D.factures.filter(function(f){ return f.type==='avoir'; }).length],['rejetee','Écartées',D.factures.filter(function(f){ return f.etat==='rejetee'; }).length]];
+    /* circuit de validation : en attente de validation, retournées pour correction, puis ce qui attend la comptabilité et le paiement */
+    F.splice(2,0,['soumise','En attente de validation',D.factures.filter(soumise).length],['retour','Retournées',D.factures.filter(retournee).length]);
+    if(peut('comptable')) F.push(['compta','À valider en comptabilité',D.factures.filter(function(f){ return f.etat==='validee'&&!su(f).comptable; }).length]);
+    if(peut('paiement')) F.push(['payer','Paiement à autoriser',D.factures.filter(function(f){ return f.etat==='validee'&&!!su(f).comptable&&!su(f).paiement; }).length]);
     var l=listeFiltree(), sel=D.factures.filter(function(f){ return f.id===choisie; })[0];
-    return '<div><h1>Importation et gestion des factures</h1><p class="info">Déposez les PDF : chaque facture est lue, puis affectée ligne par ligne. Ce qui est incertain attend votre validation.</p></div>'
-      +'<div class="rang" style="align-items:stretch"><div id="depot"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 3h8l4 4v14H7zM15 3v4h4M12 17v-6M9.500 13.500L12 11l2.500 2.500"/></svg><div style="flex:1;min-width:0"><b style="font-size:16px">Déposez ici vos factures PDF</b><div class="info">Plusieurs dizaines à la fois, 4 Mo au plus par fichier. Les originaux sont conservés.</div></div><button class="b p" type="button" id="choisir">Choisir des fichiers</button></div>'
-      +'<div class="carte" style="flex:1 1 280px" id="avancement">'+avancement()+'</div></div>'
+    return '<div><h1>'+(peut('saisie')?'Importation et gestion des factures':'Dépenses des chantiers')+'</h1><p class="info">'+(peut('saisie')?'Déposez les PDF : chaque facture est lue, puis affectée ligne par ligne. '+(peut('validation')?'Ce qui est incertain attend votre validation.':'Contrôlez, corrigez, puis soumettez à validation.'):'Les lignes de dépenses rattachées aux chantiers. Vous pouvez donner un avis technique sur chaque facture.')+'</p></div>'
+      +(!peut('saisie')?'':'<div class="rang" style="align-items:stretch"><div id="depot"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 3h8l4 4v14H7zM15 3v4h4M12 17v-6M9.500 13.500L12 11l2.500 2.500"/></svg><div style="flex:1;min-width:0"><b style="font-size:16px">Déposez ici vos factures PDF</b><div class="info">Plusieurs dizaines à la fois, 4 Mo au plus par fichier. Les originaux sont conservés.</div></div><button class="b p" type="button" id="choisir">Choisir des fichiers</button></div>'
+      +'<div class="carte" style="flex:1 1 280px" id="avancement">'+avancement()+'</div></div>')
       +'<div class="filtres">'+F.map(function(x){ return '<button type="button" data-filtre="'+x[0]+'" aria-pressed="'+(filtre===x[0])+'">'+x[1]+' · '+x[2]+'</button>'; }).join('')+'<button class="b" type="button" data-export="lignes" style="margin-left:auto">Exporter en Excel</button></div>'
       +'<div class="rang"><section class="carte" style="flex:3 1 460px;min-width:0;padding:6px 8px"><div class="defile" style="max-height:62vh"><table><thead><tr><th>Fournisseur</th><th>N°</th><th>Date</th><th class="n">Total HT</th><th>Affectation</th><th>État</th></tr></thead><tbody>'
       +(l.length?l.map(function(f){ var cibles=[]; f.lignes.forEach(function(x){ var n=x.chantier?nomChantier(x.chantier):'non affecté'; if(cibles.indexOf(n)<0) cibles.push(n); });
-          return '<tr class="choix'+(f.id===choisie?' actif':'')+'" data-facture="'+esc(f.id)+'"><td><b>'+esc(f.fournisseur||'(fournisseur non lu)')+'</b>'+(f.type==='avoir'?' <span class="etq" style="--k:var(--violet)">Avoir</span>':'')+'</td><td>'+esc(f.numero||'—')+'</td><td>'+jour(f.date)+'</td><td class="n">'+euros(f.total_ht)+'</td><td>'+esc(cibles.length>2?cibles.length+' affectations':cibles.join(' + ')||'—')+'</td><td>'+etq(f.etat)+(f.auto?' <span class="info" title="Validée automatiquement : toutes les lignes étaient sûres">auto</span>':'')+'</td></tr>'; }).join(''):'<tr><td colspan="6" class="vide">'+(D.factures.length?'Aucune facture dans ce filtre.':'Aucune facture importée pour le moment.')+'</td></tr>')
+          return '<tr class="choix'+(f.id===choisie?' actif':'')+'" data-facture="'+esc(f.id)+'"><td><b>'+esc(f.fournisseur||'(fournisseur non lu)')+'</b>'+(f.type==='avoir'?' <span class="etq" style="--k:var(--violet)">Avoir</span>':'')+'</td><td>'+esc(f.numero||'—')+'</td><td>'+jour(f.date)+'</td><td class="n">'+euros(f.total_ht)+'</td><td>'+esc(cibles.length>2?cibles.length+' affectations':cibles.join(' + ')||'—')+'</td><td>'+etqF(f)+(f.auto?' <span class="info" title="Validée automatiquement : toutes les lignes étaient sûres">auto</span>':'')+'</td></tr>'; }).join(''):'<tr><td colspan="6" class="vide">'+(D.factures.length?'Aucune facture dans ce filtre.':'Aucune facture importée pour le moment.')+'</td></tr>')
       +'</tbody></table></div></section><section class="carte" style="flex:2 1 420px;min-width:0" id="fiche">'+(sel?fiche(sel):'<p class="vide">Choisissez une facture dans la liste pour voir et corriger son affectation.</p>')+'</section></div>';
   }
   function avancement(){ if(!bilan.total) return '<small class="info" style="font-weight:600">Analyse</small><div style="font-size:20px;font-weight:700;margin:4px 0">En attente de fichiers</div><p class="info">Comptez quelques secondes par facture. Gardez cette fenêtre ouverte pendant l\'analyse.</p>';
@@ -176,8 +192,9 @@ label{display:grid;gap:4px;font-size:13px;color:var(--discret)}
   function optionsCategorie(v){ return D.categories.map(function(c){ return '<option'+(c===v?' selected':'')+'>'+esc(c)+'</option>'; }).join(''); }
   function fiche(f){
     if(!brouillon||brouillon.id!==f.id) brouillon={id:f.id,fournisseur:f.fournisseur,numero:f.numero,date:f.date,total_ht:f.total_ht,type:f.type,lignes:f.lignes.map(function(l){ return {libelle:l.libelle,ht:l.ht,chantier:l.chantier,categorie:l.categorie,confiance:l.confiance,indice:l.indice}; })};
+    var S=su(f), modif=peut('validation')||(peut('saisie')&&f.etat!=='validee'&&!S.soumise);
     var b=brouillon, CONF={sur:['Sûr','var(--vert)'],regle:['Règle','var(--vert)'],manuel:['Choisi','var(--vert)'],incertain:['Incertain','var(--orange)']};
-    return '<div class="rang" style="align-items:center"><h2>'+esc(f.fichier)+'</h2><span style="margin-left:auto">'+etq(f.etat)+'</span></div>'
+    return '<div class="rang" style="align-items:center"><h2>'+esc(f.fichier)+'</h2><span style="margin-left:auto">'+etqF(f)+'</span></div>'+suiviFiche(f)+(f.partielle?'<p class="info">Seules les lignes de vos chantiers sont affichées.</p>':'')+'<fieldset'+(modif?'':' disabled')+' style="border:0;padding:0;margin:0;min-width:0">'
       +(f.motifs&&f.motifs.length?'<p class="info" style="margin:6px 0;color:var(--orange)">'+esc(f.motifs.join(' ; '))+'</p>':'')+(f.remarque?'<p class="info">Remarque de lecture : '+esc(f.remarque)+'</p>':'')
       +'<div class="grille2" style="margin:10px 0"><label>Fournisseur<input data-champ="fournisseur" value="'+esc(b.fournisseur)+'" maxlength="80"></label><label>N° de facture<input data-champ="numero" value="'+esc(b.numero)+'" maxlength="40"></label><label>Date<input type="date" data-champ="date" value="'+esc(b.date)+'"></label><label>Total HT<input data-champ="total_ht" inputmode="decimal" value="'+esc(String(b.total_ht).replace('.',','))+'"></label></div>'
       +'<div class="rang" style="align-items:center;margin-bottom:6px"><b>Lignes</b><label style="margin-left:auto;display:flex;align-items:center;gap:8px">Tout affecter à<select id="tout-a">'+optionsChantier('')+'</select></label></div>'
@@ -186,13 +203,37 @@ label{display:grid;gap:4px;font-size:13px;color:var(--discret)}
             +'<div class="choix2"><select data-ligne="'+i+'" data-k="chantier" aria-label="Chantier">'+optionsChantier(l.chantier)+'</select><select data-ligne="'+i+'" data-k="categorie" aria-label="Catégorie">'+optionsCategorie(l.categorie)+'</select><span class="etq" style="--k:'+c[1]+'" title="'+esc(l.indice||'')+'">'+(l.chantier?c[0]:'Sans chantier')+'</span></div></div>'; }).join('')+'</div>'
       +'<div style="margin:8px 0"><button class="b" type="button" id="ajouter-ligne" style="min-height:36px">+ Ajouter une ligne</button></div>'
       +'<div id="controle">'+controle()+'</div>'
-      +'<label style="display:flex;align-items:center;gap:10px;margin:10px 0;color:var(--texte)"><input type="checkbox" id="memoriser" style="min-height:0;width:20px;height:20px">Mémoriser cette affectation pour ce fournisseur (si tout va au même chantier)</label>'
-      +'<div class="rang"><button class="b ok" type="button" id="valider">Valider l\'affectation</button><button class="b" type="button" id="garder">Enregistrer sans valider</button><button class="b" type="button" data-pdf="'+esc(f.id)+'">Voir le PDF</button><button class="b" type="button" data-histo="'+esc(f.id)+'">Historique</button></div>'
-      +'<div class="rang" style="margin-top:8px">'+(f.etat!=='doublon'?'<button class="b" type="button" data-etat="doublon">Signaler un doublon</button>':'<button class="b" type="button" data-etat="a_valider">Ce n\'est pas un doublon</button>')+(f.etat!=='rejetee'?'<button class="b" type="button" data-etat="rejetee">Écarter</button>':'<button class="b" type="button" data-etat="a_valider">Reprendre</button>')+'<button class="b d" type="button" id="supprimer">Supprimer</button></div>';
+      +'</fieldset>'+boutonsFiche(f,modif);
   }
+  /* Ce que la facture a traversé : soumission, retour, avis technique, puis les trois validations, chacune avec son auteur. */
+  function suiviFiche(f){ var S=su(f), l=[];
+    if(retournee(f)) l.push('<div class="controle" style="--k:var(--rouge)"><b>Retournée pour correction</b> par '+esc(qui(S.retour))+', le '+quand(S.retour)+' : '+esc(S.retour.motif||'')+'</div>');
+    if(soumise(f)) l.push('<div class="controle" style="--k:var(--neon)">Soumise à validation par '+esc(qui(S.soumise))+', le '+quand(S.soumise)+'.</div>');
+    (S.avis||[]).slice(-3).forEach(function(a){ var k={favorable:['Avis technique favorable','var(--vert)'],reserve:['Avis technique avec réserve','var(--orange)'],defavorable:['Avis technique défavorable','var(--rouge)']}[a.sens]||['Avis technique','var(--discret)']; l.push('<div class="controle" style="--k:'+k[1]+'"><b>'+k[0]+'</b> de '+esc(qui(a))+', le '+quand(a)+(a.texte?' : '+esc(a.texte):'')+'</div>'); });
+    if(f.etat==='validee') l.push('<div class="info" style="margin:6px 0">1. Validation analytique : '+(S.validee?esc(qui(S.validee))+', le '+quand(S.validee)+(S.validee.auto?' (automatique)':''):'faite')+' · 2. Validation comptable : '+(S.comptable?esc(qui(S.comptable))+', le '+quand(S.comptable):'<b>à faire</b>')+' · 3. Autorisation de paiement : '+(S.paiement?esc(qui(S.paiement))+', le '+quand(S.paiement):'<b>non donnée</b>')+'</div>');
+    return l.join(''); }
+  /* Les boutons proposés suivent les droits ; le serveur refuse de toute façon ce qui n'est pas permis. */
+  function boutonsFiche(f,modif){ var S=su(f), h='', voir='<button class="b" type="button" data-pdf="'+esc(f.id)+'">Voir le PDF</button><button class="b" type="button" data-histo="'+esc(f.id)+'">Historique</button>';
+    if(peut('validation')&&modif) h+='<label style="display:flex;align-items:center;gap:10px;margin:10px 0;color:var(--texte)"><input type="checkbox" id="memoriser" style="min-height:0;width:20px;height:20px">Mémoriser cette affectation pour ce fournisseur (si tout va au même chantier)</label>';
+    h+='<div class="rang">';
+    if(peut('validation')) h+='<button class="b ok" type="button" id="valider">Valider l\'affectation</button>'+(f.etat!=='validee'?'<button class="b" type="button" id="retourner">Retourner pour correction</button>':'');
+    if(peut('saisie')&&modif) h+='<button class="b" type="button" id="garder">Enregistrer'+(peut('validation')?' sans valider':'')+'</button>'+(!peut('validation')&&f.etat==='a_valider'?'<button class="b ok" type="button" id="soumettre">Soumettre à validation</button>':'');
+    if(peut('saisie')&&!peut('validation')&&S.soumise) h+='<button class="b" type="button" id="reprendre">Reprendre pour corriger</button>';
+    h+=voir+'</div>';
+    if(f.etat==='validee'&&(peut('comptable')||peut('paiement'))){ h+='<div class="rang" style="margin-top:8px">';
+      if(peut('comptable')) h+=S.comptable?(S.paiement?'':'<button class="b" type="button" data-circuit="comptable" data-retirer="1">Retirer la validation comptable</button>'):'<button class="b ok" type="button" data-circuit="comptable">Validation comptable</button>';
+      if(peut('paiement')) h+=S.paiement?'<button class="b" type="button" data-circuit="paiement" data-retirer="1">Retirer l\'autorisation de paiement</button>':(S.comptable?'<button class="b ok" type="button" data-circuit="paiement">Autoriser le paiement</button>':'');
+      h+='</div>'; }
+    if(peut('avis')) h+='<div class="rang" style="margin-top:10px;align-items:center"><select id="avis-sens" aria-label="Avis technique" style="flex:0 0 190px"><option value="favorable">Avis favorable</option><option value="reserve">Avis avec réserve</option><option value="defavorable">Avis défavorable</option></select><input id="avis-texte" maxlength="300" placeholder="Votre remarque technique" aria-label="Remarque technique" style="flex:1 1 220px"><button class="b ok" type="button" id="avis-envoyer">Donner mon avis</button></div>';
+    if((peut('saisie')||peut('validation'))&&(f.etat!=='validee'||peut('validation'))||peut('suppression')){ h+='<div class="rang" style="margin-top:8px">';
+      if((peut('saisie')||peut('validation'))&&(f.etat!=='validee'||peut('validation'))) h+=(f.etat!=='doublon'?'<button class="b" type="button" data-etat="doublon">Signaler un doublon</button>':'<button class="b" type="button" data-etat="a_valider">Ce n\'est pas un doublon</button>')+(f.etat!=='rejetee'?'<button class="b" type="button" data-etat="rejetee">Écarter</button>':'<button class="b" type="button" data-etat="a_valider">Reprendre</button>');
+      if(peut('suppression')) h+='<button class="b d" type="button" id="supprimer">Supprimer</button>';
+      h+='</div>'; }
+    return h; }
   function controle(){ if(!brouillon) return ''; var s=Math.round(brouillon.lignes.reduce(function(t,l){ return t+l.ht; },0)*100)/100, ok=Math.abs(s-brouillon.total_ht)<=0.02, sans=brouillon.lignes.filter(function(l){ return !l.chantier; }).length;
     return '<div class="controle" style="--k:'+(ok&&!sans?'var(--vert)':'var(--rouge)')+'">Contrôle : lignes '+euros(s)+(ok?' = ':' ≠ ')+'total HT '+euros(brouillon.total_ht)+(ok?'':' (écart '+euros(s-brouillon.total_ht)+')')+(sans?' · '+sans+' ligne(s) sans chantier':'')+'</div>'; }
-  function envoyerFiche(valider){ if(!brouillon) return; agir({action:'facture',id:brouillon.id,fournisseur:brouillon.fournisseur,numero:brouillon.numero,date:brouillon.date,total_ht:brouillon.total_ht,type:brouillon.type,lignes:brouillon.lignes,valider:valider,memoriser:valider&&$('memoriser').checked},valider?'Affectation validée.':'Enregistré.').then(function(){ brouillon=null; dessiner(); },function(){}); }
+  function envoyerFiche(valider,puis){ if(!brouillon) return; var id=brouillon.id; return agir({action:'facture',id:id,fournisseur:brouillon.fournisseur,numero:brouillon.numero,date:brouillon.date,total_ht:brouillon.total_ht,type:brouillon.type,lignes:brouillon.lignes,valider:valider,memoriser:valider&&!!($('memoriser')&&$('memoriser').checked)},valider?'Affectation validée.':'Enregistré.').then(function(){ brouillon=null; if(puis) return puis(id); dessiner(); },function(){}); }
+  function circuit(corps,ok){ return agir(corps,ok).then(function(){ brouillon=null; dessiner(); },function(){}); }
 
   /* file d'analyse : une facture à la fois, pour rester dans les limites du serveur */
   function ajouter(fichiers){ if(!enCours&&!file.length) bilan={faites:0,total:0,erreurs:[]};
@@ -298,6 +339,13 @@ label{display:grid;gap:4px;font-size:13px;color:var(--discret)}
     if(e.target.closest('#ajouter-ligne')&&brouillon){ brouillon.lignes.push({libelle:'',ht:0,chantier:'',categorie:D.categories[0],confiance:'incertain',indice:''}); dessiner(); return; }
     if(e.target.closest('#valider')){ envoyerFiche(true); return; }
     if(e.target.closest('#garder')){ envoyerFiche(false); return; }
+    /* soumettre : les corrections sont d'abord enregistrées, puis la facture part en validation */
+    if(e.target.closest('#soumettre')&&brouillon){ envoyerFiche(false,function(id){ return circuit({action:'soumettre',id:id},'Soumise à validation.'); }); return; }
+    if(e.target.closest('#reprendre')&&brouillon){ circuit({action:'reprendre',id:brouillon.id},'Facture reprise.'); return; }
+    if(e.target.closest('#retourner')&&brouillon){ $('voile').innerHTML='<div class="carte"><h2>Retourner pour correction</h2><label>Ce qui doit être corrigé<input id="retour-motif" maxlength="300" autocomplete="off"></label><div class="rang" style="margin-top:10px"><button class="b ok" type="button" id="retourner-oui">Retourner</button><button class="b" type="button" data-fermer>Annuler</button></div></div>'; $('voile').classList.add('ouvert'); $('retour-motif').focus(); return; }
+    if(e.target.closest('#retourner-oui')&&brouillon){ var m=$('retour-motif').value.trim(); if(!m){ $('retour-motif').focus(); return; } $('voile').classList.remove('ouvert'); circuit({action:'retourner',id:brouillon.id,motif:m},'Facture retournée.'); return; }
+    if(e.target.closest('#avis-envoyer')&&brouillon){ circuit({action:'avis',id:brouillon.id,sens:$('avis-sens').value,texte:$('avis-texte').value.trim()},'Avis enregistré.'); return; }
+    if((t=e.target.closest('[data-circuit]'))&&brouillon){ var a=t.getAttribute('data-circuit'), r=t.getAttribute('data-retirer')==='1'; circuit({action:a,id:brouillon.id,retirer:r},a==='comptable'?(r?'Validation comptable retirée.':'Validation comptable enregistrée.'):(r?'Autorisation retirée.':'Paiement autorisé.')); return; }
     if((t=e.target.closest('[data-etat]'))&&brouillon){ agir({action:'etat',id:brouillon.id,etat:t.getAttribute('data-etat')}).then(function(){ brouillon=null; dessiner(); },function(){}); return; }
     if(e.target.closest('#supprimer')&&brouillon){ $('voile').innerHTML='<div class="carte"><p>Supprimer cette facture, son PDF d\'origine et son historique ? Cette suppression est définitive.</p><div class="rang"><button class="b d" type="button" id="supprimer-oui">Supprimer définitivement</button><button class="b" type="button" data-fermer>Annuler</button></div></div>'; $('voile').classList.add('ouvert'); return; }
     if(e.target.closest('#supprimer-oui')&&brouillon){ var id=brouillon.id; $('voile').classList.remove('ouvert'); agir({action:'supprimer',id:id},'Facture supprimée.').then(function(){ brouillon=null; choisie=''; dessiner(); },function(){}); return; }

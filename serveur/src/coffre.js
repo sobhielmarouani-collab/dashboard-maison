@@ -182,6 +182,11 @@ export class Coffre extends DurableObject {
     const colT = this.sql.exec("PRAGMA table_info(taches)").toArray().map((c) => c.name);
     if (!colT.includes("pris")) this.sql.exec("ALTER TABLE taches ADD COLUMN pris INTEGER NOT NULL DEFAULT 0");
     if (!colT.includes("note")) this.sql.exec("ALTER TABLE taches ADD COLUMN note TEXT NOT NULL DEFAULT ''");
+    // nature de l'envoi : tâche, message ou demande de document (les lignes d'avant sont des tâches)
+    if (!colT.includes("genre")) this.sql.exec("ALTER TABLE taches ADD COLUMN genre TEXT NOT NULL DEFAULT 'tache'");
+    // circuit de validation d'une facture : soumission, retour, avis technique, validation comptable, autorisation de paiement
+    const colF = this.sql.exec("PRAGMA table_info(an_factures)").toArray().map((c) => c.name);
+    if (!colF.includes("suivi")) this.sql.exec("ALTER TABLE an_factures ADD COLUMN suivi TEXT NOT NULL DEFAULT '{}'");
   }
 
   creerSession(empreinte, email, expire) {
@@ -278,6 +283,11 @@ export class Coffre extends DurableObject {
 
   anEtat(id, etat) {
     this.sql.exec("UPDATE an_factures SET etat = ?, auto = 0, maj = ? WHERE id = ?", etat, Date.now(), id);
+  }
+
+  /* Le suivi du circuit est écrit à part : une modification de la facture ne l'efface jamais par mégarde. */
+  anSuivi(id, suivi) {
+    this.sql.exec("UPDATE an_factures SET suivi = ?, maj = ? WHERE id = ?", suivi, Date.now(), id);
   }
 
   anSupprimerFacture(id, hash) {
@@ -422,9 +432,9 @@ export class Coffre extends DurableObject {
     return this.sql.exec("SELECT * FROM taches WHERE id = ?", id).toArray()[0] || null;
   }
 
-  creerTache(texte, auteur, pour, priorite, limite, fait = 0) {
+  creerTache(texte, auteur, pour, priorite, limite, fait = 0, genre = "tache") {
     const m = Date.now();
-    return this.sql.exec("INSERT INTO taches (texte, auteur, pour, priorite, limite, fait, cree, modifie) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id", texte, auteur, pour, priorite, limite, fait, m, m).toArray()[0].id;
+    return this.sql.exec("INSERT INTO taches (texte, auteur, pour, priorite, limite, fait, cree, modifie, genre) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id", texte, auteur, pour, priorite, limite, fait, m, m, genre).toArray()[0].id;
   }
 
   modifierTache(id, texte, pour, priorite, limite) {

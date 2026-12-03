@@ -5,13 +5,13 @@ const coffre={ lirePartage:(c)=>P[c]?{valeur:JSON.stringify(P[c]),modifie:1}:nul
  anLireFiches:()=>Object.values(FICHES), anEcrireFiche:(id,adresse,reference,alias,marche,budgets,archive)=>{FICHES[id]={id,adresse,reference,alias,marche,budgets,archive}},
  anListerFactures:()=>Object.values(F), anLireFacture:(id)=>F[id]||null, anFactureParHash:(h)=>Object.values(F).find(f=>f.hash===h)||null,
  anDoublon:(cle,num,t)=>Object.values(F).find(f=>f.cle===cle&&f.numero===num&&Math.abs(f.total_ht-t)<.02&&f.etat!=="rejetee")||null,
- anEcrireFacture:(f)=>{F[f.id]={...(F[f.id]||{cree:1}),...f,maj:2}}, anEtat:(id,e)=>{F[id].etat=e}, anSupprimerFacture:(id)=>{delete F[id]},
+ anEcrireFacture:(f)=>{F[f.id]={...(F[f.id]||{cree:1}),...f,maj:2}}, anEtat:(id,e)=>{F[id].etat=e}, anSuivi:(id,v)=>{F[id].suivi=v}, anSupprimerFacture:(id)=>{delete F[id]},
  anEcrireFichier:(h,p)=>{FI[h]=p}, anLireFichier:(h)=>FI[h]||null, anListerRegles:()=>Object.values(RG), anLireRegle:(c)=>RG[c]||null, anEcrireRegle:(cle,fournisseur,chantier,categorie)=>{RG[cle]={cle,fournisseur,chantier,categorie}}, anSupprimerRegle:(c)=>{delete RG[c]},
  anNoter:(facture,qui,action,detail)=>{H.push({facture,qui,action,detail,quand:1})}, anLireHistorique:(id)=>H.filter(h=>h.facture===id) };
 let reponseIA={};
 globalThis.fetch=async(u,o)=>{ const corps=JSON.parse(o.body); if(!corps.messages[0].content[0].source.data.startsWith("JVBER")) throw new Error("pdf absent"); if(!/id c1aaaaaa : Opération A, Ville A/.test(corps.messages[0].content[1].text)) throw new Error("liste des chantiers absente");
   return new Response(JSON.stringify({id:"m",type:"message",role:"assistant",model:"x",content:[{type:"tool_use",id:"t",name:"enregistrer_facture",input:reponseIA}],stop_reason:"tool_use",usage:{input_tokens:3000,output_tokens:400}}),{status:200,headers:{"content-type":"application/json"}}); };
-const env={ANTHROPIC_API_KEY:"test"}, dir={email:"d@x",droits:{finances:true}}, max={email:"m@x",droits:{chantiers:true}};
+const env={ANTHROPIC_API_KEY:"test"}, dir={email:"d@x",droits:{finances:true,an_saisie:true,an_avis:true,an_validation:true,an_comptable:true,an_paiement:true,an_suppression:true}}, max={email:"m@x",droits:{chantiers:true}};
 const pdf=(n)=>"JVBERi0xLjQK"+"A".repeat(200)+n;
 const essai=async(nom,f)=>{ try{ const r=await f(); console.log(nom,"→",typeof r==="string"?r:JSON.stringify(r).slice(0,330)); return r; }catch(e){ console.log(nom,"REFUS",e.statut,e.message); } };
 await essai("conducteur lit",()=>lireAnalytique(coffre,max));

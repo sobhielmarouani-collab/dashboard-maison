@@ -1,0 +1,141 @@
+// Test de non-régression du serveur SIGMA. Données entièrement fictives. Lancement : npm test (dans serveur/).
+// Gestion analytique : ce que chaque profil peut faire et ne peut pas faire, et le circuit de validation.
+import assert from "node:assert/strict";
+const R = new URL("../src/", import.meta.url).href;
+const { lireAnalytique, agirAnalytique, lireOriginal, lireHistorique, analytiquePourSigma, AnalytiqueRefuse } = await import(R + "analytique.js");
+const { droitsDe } = await import(R + "comptes.js");
+
+const P = { chantiers: [{ id: "c1aaaaaa", nom: "Opération A", lieu: "Ville A" }, { id: "c2aaaaaa", nom: "Opération B", lieu: "" }] };
+const F = {}, FI = {}, RG = {}, H = [], REG = {};
+const FICHES = { c1aaaaaa: { id: "c1aaaaaa", adresse: "", reference: "", alias: "[]", marche: 500000, budgets: '{"Béton":90000}', archive: 0 } };
+const coffre = {
+  lirePartage: (c) => (P[c] ? { valeur: JSON.stringify(P[c]), modifie: 1 } : null), ecrirePartage: (c, v) => { P[c] = JSON.parse(v); },
+  lireReglage: (c) => REG[c] ?? null, ecrireReglage: (c, v) => { REG[c] = v; }, noter: () => {}, noterConso: async () => {},
+  anLireFiches: () => Object.values(FICHES), anEcrireFiche: (id, adresse, reference, alias, marche, budgets, archive) => { FICHES[id] = { id, adresse, reference, alias, marche, budgets, archive }; },
+  anListerFactures: () => Object.values(F), anLireFacture: (id) => F[id] || null, anFactureParHash: (h) => Object.values(F).find((f) => f.hash === h) || null,
+  anDoublon: () => null, anEcrireFacture: (f) => { F[f.id] = { suivi: "{}", ...(F[f.id] || {}), ...f }; }, anEtat: (id, e) => { F[id].etat = e; }, anSuivi: (id, v) => { F[id].suivi = v; },
+  anSupprimerFacture: (id) => { delete F[id]; }, anEcrireFichier: (h, p) => { FI[h] = p; }, anLireFichier: (h) => FI[h] || null,
+  anListerRegles: () => Object.values(RG), anLireRegle: (c) => RG[c] || null, anEcrireRegle: (cle, fournisseur, chantier, categorie) => { RG[cle] = { cle, fournisseur, chantier, categorie }; }, anSupprimerRegle: (c) => { delete RG[c]; },
+  anNoter: (facture, qui, action, detail) => { H.push({ facture, qui, action, detail }); }, anLireHistorique: (id) => H.filter((h) => h.facture === id),
+};
+let reponseIA = {};
+globalThis.fetch = async () => new Response(JSON.stringify({ id: "m", type: "message", role: "assistant", model: "x", content: [{ type: "tool_use", id: "t", name: "enregistrer_facture", input: reponseIA }], stop_reason: "tool_use", usage: { input_tokens: 1, output_tokens: 1 } }), { status: 200, headers: { "content-type": "application/json" } });
+const env = { ANTHROPIC_API_KEY: "test" };
+const compte = (email, profil, exceptions = {}) => ({ email, profil, droits: droitsDe(profil, exceptions), chantiers: null });
+const dir = compte("dir@x.test", "direction"), sec = compte("sec@x.test", "secretaire"), cond = compte("cond@x.test", "conducteur"), chef = compte("chef@x.test", "chef", { an_saisie: true, an_avis: true, an_validation: true });
+const secDeleguee = compte("sec2@x.test", "secretaire", { an_validation: true });
+const pdf = (n) => "JVBERi0xLjQK" + "A".repeat(200) + n;
+const refuse = (statut) => (e) => e instanceof AnalytiqueRefuse && e.statut === statut;
+const agir = (c, corps) => agirAnalytique(env, coffre, c, corps);
+const suivi = (id) => JSON.parse(F[id].suivi || "{}");
+
+// --- droits d'office : aucune validation ni suppression pour la secrétaire, rien pour le chef
+assert.deepEqual([sec.droits.an_saisie, sec.droits.an_validation, sec.droits.an_comptable, sec.droits.an_paiement, sec.droits.an_suppression, sec.droits.finances], [true, false, false, false, false, false]);
+assert.deepEqual([cond.droits.an_avis, cond.droits.an_saisie, cond.droits.an_validation, cond.droits.finances], [true, false, false, false]);
+assert.ok(Object.entries(chef.droits).filter(([k]) => k.startsWith("an_")).every(([, v]) => v === false), "aucun droit analytique pour un chef, même accordé par exception");
+
+// --- le chef de chantier n'entre pas
+await assert.rejects(lireAnalytique(coffre, chef), refuse(403));
+for (const action of ["importer", "facture", "soumettre", "avis", "comptable", "paiement", "supprimer", "chantier", "parametres"]) await assert.rejects(agir(chef, { action, id: "x", pdf: pdf(0) }), refuse(403), `chef : ${action}`);
+
+// --- la secrétaire importe : jamais de validation automatique, même si tout concorde
+reponseIA = { lisible: true, type: "facture", fournisseur: "Béton Essai", numero: "FA-1", date: "2026-11-24", total_ht: 1000, total_ttc: 1200, lignes: [{ libelle: "Béton", montant_ht: 700, chantier: "c1aaaaaa", confiance: "sur", categorie: "Béton" }, { libelle: "Pompe", montant_ht: 300, chantier: "c1aaaaaa", confiance: "sur", categorie: "Location" }] };
+const f1 = (await agir(sec, { action: "importer", nom: "fa1.pdf", pdf: pdf(1) })).facture;
+assert.equal(f1.etat, "a_valider", "importée par la secrétaire : en attente, pas validée");
+// la même facture importée par la direction est validée automatiquement, comme avant
+const fDir = (await agir(dir, { action: "importer", nom: "fa-dir.pdf", pdf: pdf(9) })).facture;
+assert.equal(fDir.etat, "validee");
+
+// --- ce que la secrétaire voit : les factures, mais ni marché ni budget
+const vueSec = await lireAnalytique(coffre, sec);
+assert.equal(vueSec.factures.length, 2);
+assert.ok(vueSec.chantiers.every((c) => c.marche === 0 && Object.keys(c.budgets).length === 0), "ni marché ni budget sans le droit finances");
+assert.ok(!JSON.stringify(vueSec).includes("500000") && !JSON.stringify(vueSec).includes("90000"));
+assert.deepEqual(vueSec.droits, { saisie: true, avis: false, validation: false, comptable: false, paiement: false, suppression: false, finances: false });
+assert.equal((await lireAnalytique(coffre, dir)).chantiers[0].marche, 500000, "la direction garde le marché");
+await assert.rejects(analytiquePourSigma(coffre, sec), refuse(403));
+
+// --- elle corrige et ventile sur deux chantiers, puis soumet
+await agir(sec, { action: "facture", id: f1.id, lignes: [{ libelle: "Béton", ht: 700, chantier: "c1aaaaaa", categorie: "Béton" }, { libelle: "Pompe", ht: 300, chantier: "c2aaaaaa", categorie: "Location" }] });
+assert.deepEqual(JSON.parse(F[f1.id].lignes).map((l) => l.chantier), ["c1aaaaaa", "c2aaaaaa"], "ventilation sur deux chantiers");
+await assert.rejects(agir(sec, { action: "facture", id: f1.id, valider: true }), refuse(403), "la secrétaire ne valide pas");
+assert.equal(F[f1.id].etat, "a_valider");
+await agir(sec, { action: "soumettre", id: f1.id });
+assert.equal(suivi(f1.id).soumise.qui, "sec@x.test");
+await assert.rejects(agir(sec, { action: "soumettre", id: f1.id }), refuse(409));
+await assert.rejects(agir(sec, { action: "facture", id: f1.id, numero: "X" }), refuse(409), "soumise : pas de modification sans la reprendre");
+// une facture dont les totaux ne concordent pas ne peut pas être soumise
+reponseIA = { lisible: true, type: "facture", fournisseur: "Loueur Essai", numero: "L-2", date: "2026-11-25", total_ht: 500, lignes: [{ libelle: "Nacelle", montant_ht: 300, chantier: "c2aaaaaa", confiance: "sur", categorie: "Location" }] };
+const f2 = (await agir(sec, { action: "importer", nom: "l2.pdf", pdf: pdf(2) })).facture;
+await assert.rejects(agir(sec, { action: "soumettre", id: f2.id }), refuse(400));
+
+// --- ce qui reste interdit à la secrétaire
+for (const [action, plus] of [["retourner", { motif: "x" }], ["comptable", {}], ["paiement", {}], ["supprimer", {}], ["avis", { sens: "favorable" }], ["chantier", { nom: "Z", marche: 1 }], ["parametres", { categories: ["A"] }], ["regle_supprimer", { cle: "x" }]]) {
+  await assert.rejects(agir(sec, { action, id: f1.id, ...plus }), refuse(403), `secrétaire : ${action}`);
+}
+await assert.rejects(agir(sec, { action: "etat", id: fDir.id, etat: "a_valider" }), refuse(403), "défaire une validation est une décision de validation");
+assert.ok(F[f1.id] && F[fDir.id], "aucune facture supprimée");
+
+// --- le conducteur : dépenses des chantiers seulement, avis technique, rien d'autre
+reponseIA = { lisible: true, type: "facture", fournisseur: "Assureur Essai", numero: "AS-3", date: "2026-11-26", total_ht: 4000, lignes: [{ libelle: "Assurance", montant_ht: 4000, chantier: "fg", confiance: "sur", categorie: "Frais généraux" }] };
+const fFG = (await agir(sec, { action: "importer", nom: "as3.pdf", pdf: pdf(3) })).facture;
+await agir(sec, { action: "facture", id: f2.id, total_ht: 500, lignes: [{ libelle: "Nacelle", ht: 300, chantier: "c2aaaaaa", categorie: "Location" }, { libelle: "Frais de dossier", ht: 200, chantier: "fg", categorie: "Frais généraux" }] });
+const vueCond = await lireAnalytique(coffre, cond);
+assert.ok(!vueCond.factures.some((f) => f.id === fFG.id), "une facture de frais généraux n'est pas montrée au conducteur");
+const f2Cond = vueCond.factures.find((f) => f.id === f2.id);
+assert.deepEqual(f2Cond.lignes.map((l) => l.chantier), ["c2aaaaaa"], "les lignes de frais généraux sont retirées");
+assert.equal(f2Cond.total_ht, 300, "il ne voit que le montant de son chantier");
+assert.ok(!JSON.stringify(vueCond).includes("4000") && !JSON.stringify(vueCond).includes("500000"));
+assert.equal(vueCond.regles.length, 0);
+await assert.rejects(lireOriginal(coffre, cond, fFG.id), refuse(403));
+await assert.rejects(lireHistorique(coffre, cond, fFG.id), refuse(403));
+assert.ok((await lireOriginal(coffre, cond, f1.id)).pdf.startsWith("JVBER"));
+for (const [action, plus] of [["importer", { pdf: pdf(7) }], ["facture", { numero: "X" }], ["facture", { valider: true }], ["soumettre", {}], ["retourner", { motif: "x" }], ["comptable", {}], ["paiement", {}], ["supprimer", {}], ["etat", { etat: "rejetee" }]]) {
+  await assert.rejects(agir(cond, { action, id: f1.id, ...plus }), refuse(403), `conducteur : ${action}`);
+}
+await assert.rejects(agir(cond, { action: "avis", id: fFG.id, sens: "favorable" }), refuse(403), "pas d'avis sur une facture qu'il ne voit pas");
+await assert.rejects(agir(cond, { action: "avis", id: f1.id, sens: "reserve" }), refuse(400), "une réserve s'explique");
+await agir(cond, { action: "avis", id: f1.id, sens: "reserve", texte: "Quantité à vérifier avec le bon de livraison" });
+assert.equal(suivi(f1.id).avis[0].sens, "reserve");
+assert.equal(F[f1.id].etat, "a_valider", "un avis n'est pas une validation");
+
+// --- la direction retourne, la secrétaire corrige et soumet de nouveau, la direction valide
+await assert.rejects(agir(dir, { action: "retourner", id: f1.id }), refuse(400), "un retour porte un motif");
+await agir(dir, { action: "retourner", id: f1.id, motif: "Le poste pompe va sur l'opération A" });
+assert.equal(suivi(f1.id).retour.motif, "Le poste pompe va sur l'opération A"); assert.equal(suivi(f1.id).soumise, null);
+assert.equal((await lireAnalytique(coffre, sec)).factures.find((f) => f.id === f1.id).suivi.retour.qui, "dir@x.test", "la secrétaire voit la facture retournée");
+await agir(sec, { action: "facture", id: f1.id, lignes: [{ libelle: "Béton", ht: 700, chantier: "c1aaaaaa", categorie: "Béton" }, { libelle: "Pompe", ht: 300, chantier: "c1aaaaaa", categorie: "Location" }] });
+await agir(sec, { action: "soumettre", id: f1.id });
+assert.equal(suivi(f1.id).retour, null);
+await agir(dir, { action: "facture", id: f1.id, valider: true });
+assert.equal(F[f1.id].etat, "validee"); assert.equal(suivi(f1.id).validee.qui, "dir@x.test"); assert.equal(suivi(f1.id).soumise, null);
+await assert.rejects(agir(sec, { action: "facture", id: f1.id, numero: "X" }), refuse(409), "validée : la secrétaire ne la modifie plus");
+
+// --- trois décisions distinctes, dans l'ordre : analytique, comptable, paiement
+await assert.rejects(agir(dir, { action: "paiement", id: f1.id }), refuse(409), "pas de paiement sans validation comptable");
+await assert.rejects(agir(dir, { action: "comptable", id: f2.id }), refuse(409), "pas de validation comptable sans validation analytique");
+await agir(dir, { action: "comptable", id: f1.id });
+assert.ok(suivi(f1.id).comptable && !suivi(f1.id).paiement, "valider en comptabilité n'autorise pas le paiement");
+await agir(dir, { action: "paiement", id: f1.id });
+assert.equal(suivi(f1.id).paiement.qui, "dir@x.test");
+await assert.rejects(agir(dir, { action: "comptable", id: f1.id, retirer: true }), refuse(409));
+// une facture remise à valider perd ses validations suivantes
+await agir(dir, { action: "etat", id: f1.id, etat: "a_valider" });
+assert.deepEqual([suivi(f1.id).validee, suivi(f1.id).comptable, suivi(f1.id).paiement], [null, null, null]);
+
+// --- délégation individuelle : la validation analytique accordée à une personne ne donne rien d'autre
+await agir(sec, { action: "soumettre", id: f1.id });
+await agir(secDeleguee, { action: "facture", id: f1.id, valider: true });
+assert.equal(F[f1.id].etat, "validee");
+for (const action of ["comptable", "paiement", "supprimer", "parametres"]) await assert.rejects(agir(secDeleguee, { action, id: f1.id }), refuse(403), `déléguée : ${action}`);
+assert.equal((await lireAnalytique(coffre, secDeleguee)).chantiers[0].marche, 0);
+
+// --- historique : chaque étape y figure, avec son auteur
+const hist = (await lireHistorique(coffre, dir, f1.id)).historique.map((h) => h.action);
+for (const etape of ["Importée", "Soumise à validation", "Avis technique", "Retournée pour correction", "Validée", "Validation comptable", "Paiement autorisé", "Remise à valider"]) assert.ok(hist.includes(etape), `historique : ${etape}`);
+assert.ok(H.every((h) => h.qui), "chaque ligne d'historique a un auteur");
+
+// --- seule la suppression accordée supprime
+await agir(dir, { action: "supprimer", id: fFG.id });
+assert.ok(!F[fFG.id]);
+console.log("analytique : droits par profil et circuit de validation conformes");

@@ -32,6 +32,8 @@ for (const chemin of Object.keys(RESERVEES)) {
 }
 // Le chef de chantier n'accède pas non plus aux actualités, même si une exception tente de le lui accorder.
 assert.equal(await appel("/actualites", "chef@x.fr"), 403, "/actualites doit refuser le chef");
+// La gestion analytique refuse un profil sans aucun droit analytique, par sa vraie porte d'entrée.
+for (const chemin of ["/analytique", "/analytique/pdf?id=x", "/analytique/historique?id=x"]) assert.equal(await appel(chemin, "chef@x.fr"), 403, `${chemin} doit refuser le chef`);
 // Sans session, ou avec un compte inconnu ou désactivé : aucune route protégée ne répond.
 for (const chemin of [...Object.keys(RESERVEES), "/partage", "/taches", "/briefing", "/analytique/historique", "/photos", "/idees", "/preferences"]) {
   assert.equal(await appel(chemin, undefined), 401, `${chemin} sans session`);

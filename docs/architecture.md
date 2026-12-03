@@ -90,12 +90,30 @@ Source : `serveur/src/comptes.js`. Tout est vérifié par le serveur, et l'assis
 | `chantiers` — chantiers et alertes | oui | oui | sur exception | oui, ses chantiers seulement |
 | `affectations` — personnel sur les chantiers | oui | oui | sur exception | oui, ses chantiers seulement |
 | `livraisons` — livraisons et commandes | oui | oui | sur exception | oui, ses chantiers seulement |
+| `an_saisie` — analytique : importer, contrôler, corriger, affecter, soumettre | oui | sur exception | oui | jamais |
+| `an_avis` — analytique : dépenses des chantiers, avis technique | oui | oui | sur exception | jamais |
+| `an_validation` — validation analytique définitive, retour pour correction | oui | sur exception | sur exception | jamais |
+| `an_comptable` — validation comptable | oui | sur exception | sur exception | jamais |
+| `an_paiement` — autorisation de paiement | oui | sur exception | sur exception | jamais |
+| `an_suppression` — supprimer une facture | oui | sur exception | sur exception | jamais |
+| `communication` — messages, tâches et demandes de documents aux autres profils | oui | sur exception | oui | jamais |
+
+Les lignes `an_*` et `communication` existent sur la branche `administratif-analytique`, pas encore en production.
+
+Gestion analytique (branche `administratif-analytique`) :
+
+- Trois décisions distinctes, dans cet ordre, chacune avec son droit et son auteur : validation analytique, validation comptable, autorisation de paiement. SIGMA n'exécute aucun règlement : l'autorisation est une décision consignée.
+- Circuit : en cours de contrôle → soumise à validation → validée, ou retournée pour correction avec un motif. Le suivi est gardé dans la colonne `suivi` de `an_factures` ; chaque étape est inscrite dans `an_historique`.
+- Sans le droit `finances`, ni marché ni budget ne sortent du serveur, et seule la rubrique « Factures » existe dans la fenêtre.
+- Avec le seul droit `an_avis`, on ne reçoit que les lignes rattachées à un chantier : jamais les frais généraux.
+- L'import ne valide automatiquement que si la personne qui importe a le droit `an_validation`.
+- La Direction règle ces droits personne par personne dans « Gérer les comptes et les profils ».
 
 « Sur exception » : droit que la Direction peut accorder ou retirer personne par personne. « Jamais » : impossible même par exception (`reserve`, `INTERDITS_CHEF`).
 
 - Les adresses du secret `ADRESSES_AUTORISEES` sont les propriétaires : toujours Direction, non modifiables depuis l'application. Les autres comptes sont créés par la Direction.
 - Chef de chantier : limité aux chantiers affectés (clé `_chantiers`), lecture seule sur les listes partagées, jamais de salaires ni de données personnelles.
-- Tâches : la Direction en donne à tous, le conducteur aux chefs de chantier.
+- Tâches : la Direction en donne à tous, le conducteur aux chefs de chantier. Sur la branche `administratif-analytique` : le droit `communication` permet d'écrire à tous, sous trois formes (tâche, message, demande de document, colonne `genre` de `taches`) ; le destinataire répond par la prise en charge, le point d'avancement et la clôture.
 - Connexion : par Google ; la session dure `JOURS_SESSION` jours (30).
 
 ### Traitement programmé
