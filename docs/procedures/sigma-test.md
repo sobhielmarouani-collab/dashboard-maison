@@ -36,7 +36,7 @@ Communication externe : SIGMA TEST n'envoie rien à personne. Ses seuls appels s
 | 1 | Cloudflare → Workers & Pages | Créer une application, en important un dépôt GitHub. Choisir `dashboard-maison` | L'écran de configuration du projet |
 | 2 | Même écran | Nom du projet : `sigma-test` (exactement). Branche : `sigma-test`. Commande de construction : vide. Commande de déploiement : `npx wrangler deploy --config wrangler.test.jsonc`. Dans les réglages avancés, dossier racine (Path) : `serveur` | — |
 | 3 | Même écran | Valider. Attendre la fin de la construction | Statut « réussi » et une adresse `https://sigma-test.….workers.dev` |
-| 4 | Worker `sigma-test` → Paramètres → Variables et secrets | Ajouter trois valeurs, toutes en type **Secret** : `ANTHROPIC_API_KEY`, `GOOGLE_CLIENT_ID`, `ADRESSES_AUTORISEES` (l'adresse professionnelle du propriétaire) | Trois lignes « Secret », valeurs masquées |
+| 4 | Worker `sigma-test` → Paramètres → Variables et secrets | Ajouter quatre valeurs, toutes en type **Secret** : `ANTHROPIC_API_KEY`, `GOOGLE_CLIENT_ID`, `ADRESSES_AUTORISEES` (l'adresse professionnelle du propriétaire) et `CLE_ETAT_ESSAI` (voir plus bas) | Quatre lignes « Secret », valeurs masquées |
 | 5 | Worker `sigma-test` → Paramètres → Builds | Vérifier : branche `sigma-test`, et constructions des autres branches désactivées | Seule la branche `sigma-test` déclenche une publication |
 | 6 | Google Cloud → Identifiants → le client OAuth de SIGMA | Ajouter l'adresse de l'étape 3 aux « Origines JavaScript autorisées ». Ne rien changer d'autre | La connexion Google fonctionne sur l'adresse de test |
 | 7 | Navigateur, adresse de l'étape 3 | Se connecter avec le compte professionnel | Bandeau rouge « SIGMA TEST — ENVIRONNEMENT DE DÉVELOPPEMENT », profil Direction |
@@ -50,6 +50,26 @@ Points d'attention :
 - **Étape 4, jamais dans la conversation** : les valeurs se saisissent dans Cloudflare, nulle part ailleurs.
 - **Étape 6** : c'est une modification de la configuration Google, limitée à une adresse autorisée. Aucune permission nouvelle n'est demandée aux utilisateurs.
 - **Vérifier la production après l'étape 3** : le Worker `assistant-dashboard-travail` ne doit montrer aucune nouvelle publication.
+
+## Clé des empreintes : `CLE_ETAT_ESSAI`
+
+L'état de la base (outil de recette) ne montre aucun contenu, seulement des empreintes. Elles sont calculées en HMAC-SHA-256 avec ce secret, pour qu'une valeur devinée ne puisse pas y être confirmée.
+
+- 64 caractères aléatoires, tirés par un gestionnaire de mots de passe ou par `openssl rand -hex 32`. Ni phrase, ni générateur en ligne, ni réutilisation d'un autre secret.
+- Saisi sur le seul Worker `sigma-test`, en type Secret. Jamais sur la production, jamais dans le dépôt, une conversation ou une capture d'écran.
+- Ne pas le changer pendant une recette : deux états ne se comparent que s'ils ont été lus avec la même clé.
+- Sans lui, ou s'il fait moins de 32 caractères, l'outil refuse de rendre un état (aucun repli sur une empreinte simple ni sur un autre secret).
+- Il ne sert à rien d'autre. Les empreintes de structure (le schéma des tables, public dans le dépôt) restent simples.
+
+## Règle de routage (incident 16)
+
+SIGMA TEST sert ses pages lui-même, et Cloudflare regarde les fichiers avant d'appeler le serveur. Par défaut il sert `suivi.html` aussi à l'adresse `/suivi`, qui est celle des données du suivi : la fenêtre recevait alors une page à la place de ses données. D'où, dans `wrangler.test.jsonc`, `"html_handling": "none"` : une page ne répond qu'à son adresse exacte. Ne pas retirer ce réglage. Signe visible du mauvais réglage : `/suivi.html` devient `/suivi` dans la barre d'adresse.
+
+Avant tout envoi qui touche les pages servies, les routes ou ce fichier : lancer le vrai moteur en local, `npx wrangler dev --config wrangler.test.jsonc` (sur un port libre, en n'arrêtant que son propre processus), et vérifier que `/suivi` et `/analytique` répondent en JSON, que les `.html` répondent 200 et que `/` mène à `/index.html`. Les tests automatiques n'utilisent pas ce moteur ; le test `pages-et-routes` en reproduit la règle.
+
+## Après chaque envoi
+
+Attendre le statut « réussi » de la construction et noter son heure. Recharger la page. Dans l'état de la base, vérifier les lignes « Outils : version … », « Empreintes : … » et « Date : » (postérieure à la fin de la construction) avant toute comparaison. Ne demander une vérification au propriétaire qu'après ce contrôle (incident 17).
 
 ## Offre gratuite
 

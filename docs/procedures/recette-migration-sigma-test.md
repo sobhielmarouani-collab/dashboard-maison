@@ -51,7 +51,7 @@ Essayé le 3 décembre 2026 sur une base fictive en mémoire : création, déchi
 | V2 | Branche | `sigma-test`, version relevée |
 | V3 | Bases | `/essai/etat` donne le nom et l'identifiant réel de la base ; les identifiants de `principal` et de `recette-a4` sont différents ; la configuration ne contient aucune liaison vers un autre Worker (test automatique) |
 | V4 | Aucune donnée réelle | Tous les chantiers portent `[ESSAI]` ; les seuls comptes sont ceux du propriétaire et les comptes fictifs ; aucune facture, aucun agenda relié, aucun mail |
-| V6 | Réglages Cloudflare, lus par le propriétaire | Commande de déploiement du projet `sigma-test` : `npx wrangler deploy --config wrangler.test.jsonc` ; le projet de production ne construit que `main` ; secrets du Worker de test (noms seulement) : ni `PROGBAT_JETON`, ni `GOOGLE_CLIENT_SECRET` |
+| V6 | Réglages Cloudflare, lus par le propriétaire | Commande de déploiement du projet `sigma-test` : `npx wrangler deploy --config wrangler.test.jsonc` ; le projet de production ne construit que `main` ; secrets du Worker de test (noms seulement) : les quatre prévus, dont `CLE_ETAT_ESSAI`, et ni `PROGBAT_JETON`, ni `GOOGLE_CLIENT_SECRET` |
 | V7 | Configuration | Le nom du Worker et le bloc `migrations` de `wrangler.test.jsonc` sont identiques dans les six versions déployées (test automatique) |
 | V5 | Production | Aucune construction du Worker de production à partir de `sigma-test` ; version de `main`, date de la dernière construction Cloudflare de production, date de la dernière publication GitHub Pages, liste des Pull Requests |
 
@@ -106,6 +106,7 @@ Cloudflare compte les demandes et le temps de calcul par Worker : la consommatio
 | 3 déc., 16 h 12 | Contrôle Sécurité des trois réserves du propriétaire et de V4 (agent indépendant) | Favorable sous réserves. Tâches d'exemple : confirmé, et envoyées à l'IA (P7). Isolation du stockage local : confirmée, aucun contournement. Bandeau : correctif sûr, test à renforcer (fait, `fb08b93`). Données réelles : aucune, contenu recalculé. État E0 : pas « sans adresse » (corrigé : empreintes salées, `fb08b93`). Briefing payé puis écarté (P8) | — |
 | 3 déc., 16 h 53 | Déploiement n° 1 quater : `fb08b93` (bandeau des fenêtres secondaires, empreintes de l'état protégées, tests renforcés) | Construction réussie à 16 h 54 min 53 s, 19 tests sur 19 | Inchangée |
 | 3 déc., 16 h 55 | Deux anomalies signalées par le propriétaire | État « identique » : lu à 16 h 53, avant la fin de la construction (incident 17). Fenêtres de suivi et d'analytique bloquées : collision entre l'adresse des pages et celle des données dans SIGMA TEST (incident 16), constatée en ligne et reproduite avec le moteur Cloudflare en local. Correctif préparé : `4894780` | — |
+| 3 déc., 17 h 05 | Contrôles Maintenance, Sécurité et Qualité du diagnostic et du correctif (agents indépendants) | Diagnostic de l'incident 16 confirmé avec le moteur Cloudflare en local, par deux contrôleurs ; écriture depuis ces fenêtres bloquée elle aussi. Correctif jugé suffisant et sans effet sur la production. Clé des empreintes : HMAC-SHA-256 conforme, indépendante de la production, jamais exposée, aucun repli. Trois avis favorables sous réserves ; réserves intégrées dans la version `83e6457` (20 tests) | — |
 
 ## Comparer deux états
 
