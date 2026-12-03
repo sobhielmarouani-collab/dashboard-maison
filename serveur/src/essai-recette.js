@@ -19,6 +19,13 @@ export const FORMAT = "sigma-test-export-1";
 
 const hexa = (tampon) => [...new Uint8Array(tampon)].map((o) => o.toString(16).padStart(2, "0")).join("");
 export const empreinte = async (valeur) => hexa(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(typeof valeur === "string" ? valeur : JSON.stringify(valeur))));
+/*
+ * Dans l'état, les empreintes sont salées par une clé que seul ce serveur connaît (dérivée d'un de ses secrets, jamais affichée) :
+ * une empreinte simple d'une colonne à une seule valeur permettrait de confirmer une adresse que l'on devine.
+ * La clé ne change pas d'une version à l'autre : deux états de la même base restent comparables.
+ */
+const cleEtat = async (env) => crypto.subtle.importKey("raw", await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`sigma-test-etat|${env.ANTHROPIC_API_KEY || ""}`)), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+const empreinteSalee = async (cle, valeur) => hexa(await crypto.subtle.sign("HMAC", cle, new TextEncoder().encode(JSON.stringify(valeur))));
 const lisible = (v) => (v instanceof ArrayBuffer || ArrayBuffer.isView(v) ? { binaire: btoa(String.fromCharCode(...new Uint8Array(v.buffer || v))) } : v);
 
 export class Coffre extends CoffreDeBase {
@@ -26,6 +33,9 @@ export class Coffre extends CoffreDeBase {
   async essaiLire(complet, nom) {
     if (!estEssai(this.env)) throw new Error("Réservé à SIGMA TEST.");
     const debut = Date.now();
+    // export : empreintes simples, recalculables à partir du contenu qu'il porte ; état : empreintes salées, sans contenu
+    const cle = complet ? null : await cleEtat(this.env);
+    const marque = (v) => (cle ? empreinteSalee(cle, v) : empreinte(v));
     const tous = this.sql.exec("SELECT type, name, tbl_name, sql FROM sqlite_master ORDER BY type, name").toArray().filter((o) => !/^(_cf_|sqlite_)/.test(o.name));
     const tables = [];
     for (const t of tous.filter((o) => o.type === "table")) {
@@ -38,8 +48,8 @@ export class Coffre extends CoffreDeBase {
       let doublons = null;
       if (numero >= 0) { const vus = new Set(); doublons = 0; for (const l of lignes) { const s = JSON.stringify(l.filter((_, i) => i !== numero)); if (vus.has(s)) doublons++; else vus.add(s); } }
       const fiche = {
-        nom: t.name, lignes: lignes.length, empreinte: await empreinte(lignes), doublons,
-        colonnes: await Promise.all(colonnes.map(async (c, i) => ({ nom: c.name, type: c.type, obligatoire: !!c.notnull, defaut: c.dflt_value, cle: c.pk, empreinte: await empreinte(lignes.map((l) => l[i])) }))),
+        nom: t.name, lignes: lignes.length, empreinte: await marque(lignes), doublons,
+        colonnes: await Promise.all(colonnes.map(async (c, i) => ({ nom: c.name, type: c.type, obligatoire: !!c.notnull, defaut: c.dflt_value, cle: c.pk, empreinte: await marque(lignes.map((l) => l[i])) }))),
         structure: await empreinte(t.sql || ""),
       };
       if (complet) {
@@ -54,7 +64,7 @@ export class Coffre extends CoffreDeBase {
     let numerotation = [];
     try { numerotation = this.sql.exec("SELECT name, seq FROM sqlite_sequence ORDER BY name").toArray().map((o) => ({ table: o.name, dernier: o.seq })); } catch { /* aucune table à numéro automatique */ }
     return {
-      format: FORMAT, nature: complet ? "export" : "etat", quand: new Date(debut).toISOString(),
+      format: FORMAT, nature: complet ? "export" : "etat", empreintes: complet ? "simples" : "salées", quand: new Date(debut).toISOString(),
       base: { nom, identifiant: this.ctx.id.toString() },
       structure: await empreinte(tous.map((o) => `${o.type}:${o.name}:${o.sql || ""}`).join("\n")),
       tables, index, numerotation,

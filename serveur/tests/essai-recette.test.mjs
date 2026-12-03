@@ -2,6 +2,7 @@
 // Outils de recette de SIGMA TEST : seconde base, état, export, et migration d'une base au format de la production.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { baseMemoire } from "./base-memoire.mjs";
 const R = new URL("../src/", import.meta.url).href;
 const { Coffre, nomBase, routeRecette, MASQUES } = await import(R + "essai-recette.js");
@@ -82,7 +83,17 @@ assert.deepEqual([tx.sessions.lignes, tx.sessions.donnees.length, tx.sessions.ma
 assert.equal(tx.agenda_google.donnees.length, 1); assert.ok(tx.agenda_google.donnees[0].includes(null) && tx.agenda_google.donnees[0].includes("patron@x.fr"));
 assert.deepEqual(Object.keys(MASQUES).sort(), ["agenda_google", "demandes", "propositions", "sessions"]);
 assert.equal(tx.taches.donnees.length, 2); assert.ok(texteX.includes("Commander le béton")); assert.ok(tx.taches.sql.startsWith("CREATE TABLE"));
-assert.deepEqual(X.tables.map((t) => [t.nom, t.empreinte]), E2.tables.map((t) => [t.nom, t.empreinte]), "l'export porte les mêmes empreintes que l'état");
+// l'export porte des empreintes simples, recalculables à partir de son contenu ; l'état porte des empreintes salées
+assert.deepEqual([X.empreintes, E2.empreintes], ["simples", "salées"]);
+const simple = (v) => createHash("sha256").update(JSON.stringify(v)).digest("hex");
+for (const t of X.tables) if (!t.masque) assert.equal(t.empreinte, simple(t.donnees), `export vérifiable : ${t.nom}`);
+// une empreinte simple d'une colonne à une seule valeur confirmerait une adresse devinée : l'état n'en contient aucune
+const devinables = [["patron@x.fr"], [["EMPREINTE-DE-SESSION-A-NE-JAMAIS-EXPORTER", "patron@x.fr"]], [], "[]"].map(simple).concat(X.tables.map((t) => t.empreinte), X.tables.flatMap((t) => t.colonnes.map((c) => c.empreinte)));
+const duEtat = new Set(E2.tables.flatMap((t) => [t.empreinte, ...t.colonnes.map((c) => c.empreinte)]));
+assert.ok(devinables.every((h) => !duEtat.has(h)), "aucune empreinte de l'état n'est une empreinte simple");
+// la clé vient d'un secret du serveur : autre secret, autres empreintes ; même secret, mêmes empreintes d'une version à l'autre
+const avecCle = async (k) => (await Coffre.prototype.essaiLire.call({ sql: m.sql, ctx: m.ctx, env: { ...ESSAI, ANTHROPIC_API_KEY: k } }, false, "recette-a4")).tables.find((t) => t.nom === "comptes").empreinte;
+assert.notEqual(await avecCle("a"), await avecCle("b")); assert.equal(await avecCle("a"), await avecCle("a")); assert.notEqual(await avecCle("a"), t2.comptes.empreinte);
 
 // --- par la vraie porte d'entrée du serveur
 const noms = [];
@@ -170,6 +181,14 @@ assert.deepEqual(pagesServies.sort(), ["analytique.html", "index.html", "sauvega
 for (const f of pagesServies) {
   const texte = f === "sauvegarde.html" ? page : lirePage(f);
   assert.ok(texte.includes("SIGMA TEST — ENVIRONNEMENT DE DÉVELOPPEMENT"), `${f} : bandeau de l'environnement de test`);
-  if (f !== "sauvegarde.html") assert.match(texte, /\/\^sigma-test\[\.-\]\/\.test\(location\.hostname\)/, `${f} : bandeau seulement à l'adresse de test`);
+}
+// le bandeau des fenêtres secondaires, exécuté pour de bon : présent à l'adresse de test, absent partout ailleurs
+for (const f of ["analytique.html", "suivi.html"]) {
+  const texte = lirePage(f), debut = texte.indexOf("<script>/* SIGMA TEST seulement : bandeau permanent");
+  assert.ok(debut > 0 && debut < texte.indexOf("<script>", debut + 10), `${f} : le bandeau est le premier script de la page`);
+  const code = texte.slice(debut + "<script>".length, texte.indexOf("</script>", debut));
+  const lancer = (hote) => { const poses = [], doc = { title: "T", body: { appendChild: (e) => poses.push(e) }, documentElement: { setAttribute: (a) => poses.push(a) }, createElement: () => ({ style: {}, setAttribute() {} }) }; new Function("location", "document", code)({ hostname: hote }, doc); return [poses.length, poses.find((e) => e && e.textContent)?.textContent || null, doc.title]; };
+  assert.deepEqual(lancer("sigma-test.sobhi-elmarouani.workers.dev"), [2, "SIGMA TEST — ENVIRONNEMENT DE DÉVELOPPEMENT", "SIGMA TEST — T"], `${f} : bandeau à l'adresse de test`);
+  for (const hote of ["sobhielmarouani-collab.github.io", "assistant-dashboard-travail.sobhi-elmarouani.workers.dev", "localhost", "pas-sigma-test.example"]) assert.deepEqual(lancer(hote), [0, null, "T"], `${f} : rien à l'adresse ${hote}`);
 }
 console.log("outils de recette de SIGMA TEST : conformes");

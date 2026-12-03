@@ -44,7 +44,7 @@
 </section>
 <section>
 <h2 style="margin-top:0">3. État de la base (preuve pour la recette)</h2>
-<p>Nom et identifiant de la base, tables, nombres de lignes, empreintes et contrôles d'intégrité. Aucun contenu, aucune adresse. Lecture seule.</p>
+<p>Nom et identifiant de la base, tables, nombres de lignes, empreintes et contrôles d'intégrité. Aucun contenu. Les empreintes sont salées par une clé connue du seul serveur de test : elles ne permettent pas de retrouver une valeur, même devinée. Lecture seule.</p>
 <button id="etat" type="button">Lire l'état de la base</button>
 <pre id="etat-texte" hidden></pre>
 <button id="etat-copier" type="button" hidden>Copier l'état</button>
@@ -95,7 +95,7 @@
     b.disabled=true; dire('etat-texte','Lecture…');
     fetch('/essai/etat',{cache:'no-store',headers:{Authorization:'Bearer '+s.jeton}}).then(function(r){ return r.json().catch(function(){ return null; }).then(function(j){ if(!r.ok) throw new Error(refus(r.status,j)); return j; }); })
     .then(function(x){
-      var n=0, l=['ÉTAT SIGMA TEST','Base : '+x.base.nom+' ('+x.base.identifiant+')','Date : '+x.quand,'Structure : '+x.structure];
+      var n=0, l=['ÉTAT SIGMA TEST','Base : '+x.base.nom+' ('+x.base.identifiant+')','Date : '+x.quand,'Structure : '+x.structure,'Empreintes : '+(x.empreintes||'simples')];
       x.tables.forEach(function(t){ n+=t.lignes; });
       l.push('Contenu : '+x.tables.length+' tables, '+n+' lignes','Contrôles : '+Object.keys(x.controles).map(function(k){ return k+'='+x.controles[k]; }).join(' '),'Repères : '+Object.keys(x.reperes||{}).map(function(k){ return k+'='+x.reperes[k]; }).join(' '),'Numérotation : '+(x.numerotation.map(function(q){ return q.table+'='+q.dernier; }).join(' ')||'aucune'),'Index : '+x.index.length,'Durée : '+x.duree_ms+' ms','table | lignes | empreinte | doublons | colonnes');
       x.tables.forEach(function(t){ l.push(t.nom+' | '+t.lignes+' | '+t.empreinte+' | '+(t.doublons==null?'-':t.doublons)+' | '+t.colonnes.map(function(c){ return c.nom+'='+c.empreinte.slice(0,10); }).join(' ')); });
