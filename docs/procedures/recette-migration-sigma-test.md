@@ -1,6 +1,6 @@
 # Recette A4 à A6 dans SIGMA TEST — procédure de migration, sans effacement
 
-**Projet soumis au propriétaire le 3 décembre 2026, relu par les responsabilités Sécurité et Sauvegarde (avis favorables sous réserves, toutes intégrées ci-dessous). Rien n'est exécuté avant sa validation finale.** Intervention sur SIGMA TEST uniquement. Aucune fusion, aucune modification de la production.
+**Validée par le propriétaire le 3 décembre 2026, avec ses conditions (intégrées ci-dessous). Relue par les responsabilités Sécurité et Sauvegarde. Les déploiements attendent sa confirmation des vérifications V6.** Intervention sur SIGMA TEST uniquement. Aucune fusion, aucune modification de la production.
 
 ## Principe : une base neuve à côté, aucun effacement
 
@@ -24,11 +24,24 @@ Protections exigées par la relecture de sécurité, dans le code et dans les te
 - `BASE_ESSAI` est ignoré hors du mode essai et n'accepte qu'une seule valeur, `recette-a4` ; toute autre valeur laisse la base `principal` (une faute de frappe ne peut donc pas créer une troisième base).
 - Aucune écriture dans la base pendant un état ou un export (la trace va au journal technique de Cloudflare).
 
-Le fichier d'export contient l'adresse du propriétaire : il n'entre jamais dans le dépôt ni dans la conversation. C'est le propriétaire qui le télécharge et le garde. Seules son empreinte SHA-256 et les états (sans adresse) servent de preuve. C'est une **copie indépendante dont la restauration n'a jamais été essayée** : aucun outil de restauration n'existe encore (partie B de la recette).
+## Sauvegarde chiffrée
 
-Contenu de l'export : toutes les tables lues dans la base elle-même (pas une liste écrite à la main), leur structure, toutes leurs lignes triées, les compteurs de numérotation, le nom et l'identifiant de la base, la version du code, la date, et une empreinte SHA-256 par table. Les clés de session, les propositions en attente et le compteur de demandes sont seulement comptés.
+Décision du propriétaire : aucune exception à la règle de chiffrement. La sauvegarde n'existe donc sur le disque que chiffrée.
 
-`procedures/sauvegarde.md` interdit de garder une sauvegarde non chiffrée hors de Cloudflare. Cet export en est une : il demande une **exception écrite du propriétaire, limitée à la base de test**, qui ne contient que des données fictives et son adresse.
+- Page `sauvegarde.html`, servie par SIGMA TEST seulement. Le propriétaire y saisit une phrase secrète d'au moins 12 caractères ; la page lit l'export, le chiffre **dans le navigateur** (AES-256-GCM, clé dérivée par PBKDF2-SHA-256, 600 000 tours) et télécharge le fichier chiffré. La phrase n'est envoyée nulle part ; l'agent ne la connaît jamais.
+- Le fichier ne contient ni clé de session, ni jeton, ni secret : sessions, propositions en attente et compteur de demandes sont seulement comptés ; le jeton Google chiffré n'est pas exporté.
+- Contenu : toutes les tables lues dans la base elle-même, leur structure, toutes leurs lignes, les compteurs de numérotation, le nom et l'identifiant de la base, la date, une empreinte SHA-256 par table.
+- La page affiche un reçu sans adresse ni contenu : nom et identifiant de la base, nombre de tables et de lignes, empreinte SHA-256 du fichier chiffré et du contenu. C'est ce reçu, et lui seul, qui est transmis comme preuve.
+- Le fichier et la phrase secrète restent sur l'ordinateur du propriétaire, la phrase dans son coffre de mots de passe. Jamais dans le dépôt ni dans une conversation.
+
+### Restauration
+
+1. Contrôler l'empreinte du fichier (Windows, PowerShell : `Get-FileHash fichier -Algorithm SHA256`) : elle doit être celle du reçu.
+2. Vérifier la sauvegarde : page `sauvegarde.html`, partie « Vérifier », ou, sans le serveur, `SIGMA_PHRASE='…' node outils/dechiffrer-sauvegarde-essai.mjs <fichier>`. Le résultat dit « lisible et complète » ou nomme les tables altérées. Rien n'est écrit.
+3. Obtenir le contenu en clair, si nécessaire : même commande avec `--sortie <fichier>`. Ce fichier en clair est à supprimer après usage.
+4. Réinjecter dans une base : **l'outil n'existe pas encore**. Le fichier contient tout ce qu'il faut (structure et lignes), mais la réinjection sera écrite et essayée dans SIGMA TEST en partie B de la recette. D'ici là, cette sauvegarde est une copie complète et vérifiable, pas une restauration prouvée.
+
+Essayé le 3 décembre 2026 sur une base fictive en mémoire : création, déchiffrement hors serveur (contenu identique à l'octet près), vérification, refus d'une mauvaise phrase, refus d'un fichier altéré.
 
 ## Vérifications avant de commencer
 
@@ -36,7 +49,7 @@ Contenu de l'export : toutes les tables lues dans la base elle-même (pas une li
 |---|---|---|
 | V1 | Identité du Worker | Le fichier porte `sigma-test` ; l'adresse de test répond `test: true` ; la construction GitHub s'appelle « Workers Builds: sigma-test » |
 | V2 | Branche | `sigma-test`, version relevée |
-| V3 | Base | `/essai/etat` annonce la base `principal` du Worker de test |
+| V3 | Bases | `/essai/etat` donne le nom et l'identifiant réel de la base ; les identifiants de `principal` et de `recette-a4` sont différents ; la configuration ne contient aucune liaison vers un autre Worker (test automatique) |
 | V4 | Aucune donnée réelle | Tous les chantiers portent `[ESSAI]` ; les seuls comptes sont ceux du propriétaire et les comptes fictifs ; aucune facture, aucun agenda relié, aucun mail |
 | V6 | Réglages Cloudflare, lus par le propriétaire | Commande de déploiement du projet `sigma-test` : `npx wrangler deploy --config wrangler.test.jsonc` ; le projet de production ne construit que `main` ; secrets du Worker de test (noms seulement) : ni `PROGBAT_JETON`, ni `GOOGLE_CLIENT_SECRET` |
 | V7 | Configuration | Le nom du Worker et le bloc `migrations` de `wrangler.test.jsonc` sont identiques dans les six versions déployées (test automatique) |
@@ -49,9 +62,9 @@ Chaque déploiement est fait par Cloudflare, à partir d'une version poussée su
 | Étape | Déploiement | Ce qui est fait | Preuve |
 |---|---|---|---|
 | 1 | n° 1 | Version actuelle + outils d'état et d'export. Base inchangée (`principal`) | Tests automatiques ; construction réussie |
-| 2 | — | A3 : état de la base de test actuelle (E0). Export complet = **sauvegarde indépendante**, remise au propriétaire avec son empreinte SHA-256 | Fichier d'export ; état E0 |
+| 2 | — | A3 : état de la base de test actuelle (E0). Le propriétaire crée la **sauvegarde chiffrée**, la vérifie et transmet le reçu | Reçu (empreintes) ; état E0 |
 | 3 | n° 2 | **Ancienne version** : le code de la production (`4d3aba7`) avec le support de l'essai, le verrou contre les secrets de production, les outils d'état et d'export et rien d'autre (différence avec `main` relue et jointe aux preuves), dirigée vers la base neuve `recette-a4`. Arrêt si l'état annonce `principal` | État : base `recette-a4`, tables de la production seulement, toutes vides |
-| 4 | — | Le propriétaire se reconnecte (base neuve = aucune session). Données fictives chargées une seule fois, par une variante adaptée à l'ancienne version (sans pièces administratives, avec une facture fictive et son fichier, créés sans IA donc sans dépense) ; un compte Conducteur fictif (adresse en `example.com`, que personne ne peut ouvrir) et des tâches créés | État E1 et export E1 : la base « comme en production » |
+| 4 | — | Le propriétaire se reconnecte (base neuve = aucune session). Données fictives chargées une seule fois, par une variante adaptée à l'ancienne version (sans pièces administratives, avec une facture fictive et son fichier, créés sans IA donc sans dépense) ; un compte Conducteur fictif (adresse en `example.com`, que personne ne peut ouvrir) et des tâches créés | État E1 : la base « comme en production » |
 | 5 | n° 3 | **Version actuelle** sur la base `recette-a4` : c'est la migration (A4) | État E2, pris avant toute autre action, comparé à E1 : empreintes identiques sur les tables d'origine ; quatre tables nouvelles (`adm_pieces`, `adm_historique`, `alertes`, `alertes_historique`), vides ; trois colonnes nouvelles à leur valeur par défaut (`taches.genre`, `an_factures.suivi`, `adm_pieces.retenue`) ; puis les tâches et la facture anciennes s'ouvrent |
 | 6 | — | A5 : la fiche du conducteur créé à l'étape 4 | Accès conservé, marqué « tous les chantiers, à confirmer » |
 | 7 | n° 4 et n° 5 | A6 : la même version republiée deux fois (versions vides) | États E3 et E4 comparés à un état de référence pris juste avant : structure et empreintes identiques ; aucun contenu en double sous deux numéros ; aucune erreur au démarrage |
@@ -59,6 +72,23 @@ Chaque déploiement est fait par Cloudflare, à partir d'une version poussée su
 | 9 | — | Contrôleur indépendant : un agent qui n'a pas participé relit les preuves et rend un avis favorable ou défavorable | Avis écrit |
 
 Six déploiements, tous sur `sigma-test`.
+
+## Retour à la base initiale, à tout moment
+
+La base `principal` n'est jamais ouverte par la version ancienne et n'est modifiée par aucune étape. Y revenir, c'est republier la version actuelle sans le réglage `BASE_ESSAI` : une version déjà préparée, la même qu'à l'étape 8.
+
+| Si… | Alors |
+|---|---|
+| une construction Cloudflare échoue | La version précédente reste en service. Corriger, ou republier la version de retour |
+| un état ne correspond pas à l'attendu | Arrêt. Republier la version de retour ; comparer l'état à E0 |
+| la version de retour ne se construit pas | Le propriétaire revient à un déploiement antérieur dans Cloudflare (Worker `sigma-test` → Déploiements) |
+| la base `principal` ne correspond plus à E0 | Arrêt. La sauvegarde chiffrée de l'étape 2 fait foi |
+
+La base `recette-a4` peut être abandonnée à n'importe quelle étape : elle ne contient que des données fictives.
+
+## Consommation des essais
+
+Cloudflare compte les demandes et le temps de calcul par Worker : la consommation de `sigma-test` se lit à part de celle de `assistant-dashboard-travail`. Seul le plafond quotidien du compte est commun. Les essais représentent quelques centaines de demandes pour un plafond de 100 000 par jour ; l'agent tient le compte de ses appels et s'arrête si le serveur de test répond par un dépassement. Aucune question n'est posée à l'IA pendant A2 à A6. L'intervention a lieu hors de la plage du traitement programmé. Le bilan d'observation du 9 décembre portera la mention des six déploiements et de leur date.
 
 ## Comparer deux états
 
@@ -79,9 +109,9 @@ Supprimer ou renommer le Worker `sigma-test` dans Cloudflare, ou modifier le blo
 
 ## Décisions attendues du propriétaire
 
-1. Validation de cette procédure.
-2. Exception pour l'export non chiffré de la base de test, gardé sur son poste.
-3. Moment : le compte Cloudflare et son quota quotidien sont communs avec la production, dont le moteur proactif est en observation jusqu'au 8 décembre. Six déploiements et des exports de test peuvent brouiller les chiffres du bilan du 9. Soit attendre le 9, soit accepter et le noter au bilan.
+1. Validation de cette procédure : donnée le 3 décembre.
+2. Export : aucune exception, sauvegarde chiffrée (ci-dessus).
+3. Moment : essais faits tout de suite, consommation identifiée à part (décision du 3 décembre). Rappel : le compte Cloudflare et son quota quotidien sont communs avec la production, dont le moteur proactif est en observation jusqu'au 8 décembre. Six déploiements et des exports de test peuvent brouiller les chiffres du bilan du 9. Soit attendre le 9, soit accepter et le noter au bilan.
 4. Confirmations V6, lues dans Cloudflare.
 
 ## Limites
