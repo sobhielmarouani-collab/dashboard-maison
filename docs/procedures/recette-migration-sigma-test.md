@@ -90,6 +90,13 @@ La base `recette-a4` peut être abandonnée à n'importe quelle étape : elle ne
 
 Cloudflare compte les demandes et le temps de calcul par Worker : la consommation de `sigma-test` se lit à part de celle de `assistant-dashboard-travail`. Seul le plafond quotidien du compte est commun. Les essais représentent quelques centaines de demandes pour un plafond de 100 000 par jour ; l'agent tient le compte de ses appels et s'arrête si le serveur de test répond par un dépassement. Aucune question n'est posée à l'IA pendant A2 à A6. L'intervention a lieu hors de la plage du traitement programmé. Le bilan d'observation du 9 décembre portera la mention des six déploiements et de leur date.
 
+## Journal de l'intervention
+
+| Heure (UTC) | Action | Résultat | Production avant et après |
+|---|---|---|---|
+| 3 déc., 14 h 52 | Déploiement n° 1 : `9160534` (outils d'état, d'export, sauvegarde chiffrée) | Construction Cloudflare réussie, 19 tests sur 19 | `main` `4d3aba7`, dernière construction du 1er décembre : inchangée |
+| 3 déc., 15 h 04 | Déploiement n° 1 bis : `d134da6` (correction de la page de sauvegarde, incident 12) | Construction réussie, 19 tests sur 19, page corrigée en ligne | Inchangée |
+
 ## Comparer deux états
 
 Certaines tables changent d'elles-mêmes : sessions, compteur de demandes, journal, briefings, avis, consommation, réglages écrits par le traitement programmé (de 3 h à 8 h 55 UTC). Elles sont listées à part et ne déclenchent pas d'arrêt. Les alertes aussi, car elles sont recalculées à l'ouverture de l'écran. Pour ces tables, la règle est : toute ligne de l'état précédent est encore là, et chaque ligne nouvelle est expliquée. Les autres tables doivent avoir la même empreinte de contenu. Un contrôle cherche les contenus en double sous deux numéros différents. L'intervention se fait hors de la plage du traitement programmé, et rien d'autre que la lecture de l'état n'est fait entre deux états à comparer.
