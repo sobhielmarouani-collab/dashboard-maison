@@ -16,6 +16,8 @@ export const nomBase = (env) => (estEssai(env) && BASES_ESSAI.includes(env.BASE_
 /* Ce qui ne sort jamais dans un export : clés de session, propositions en attente, compteur de demandes, jeton Google chiffré. */
 export const MASQUES = { sessions: "*", propositions: "*", demandes: "*", agenda_google: ["chiffre"] };
 export const FORMAT = "sigma-test-export-1";
+/* Version des outils de recette, à augmenter à chaque changement : elle figure dans l'état, pour savoir quelle version a répondu. */
+export const OUTILS = "5";
 
 const hexa = (tampon) => [...new Uint8Array(tampon)].map((o) => o.toString(16).padStart(2, "0")).join("");
 export const empreinte = async (valeur) => hexa(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(typeof valeur === "string" ? valeur : JSON.stringify(valeur))));
@@ -48,22 +50,24 @@ export class Coffre extends CoffreDeBase {
     const tables = [];
     for (const t of tous.filter((o) => o.type === "table")) {
       const colonnes = this.sql.exec(`PRAGMA table_info("${t.name}")`).toArray();
-      const lignes = this.sql.exec(`SELECT * FROM "${t.name}" ORDER BY rowid`).toArray().map((l) => colonnes.map((c) => lisible(l[c.name])));
+      const toutes = this.sql.exec(`SELECT * FROM "${t.name}" ORDER BY rowid`).toArray().map((l) => colonnes.map((c) => lisible(l[c.name])));
       const masque = MASQUES[t.name];
+      // dans l'export, ce qui est masqué ne sort sous aucune forme : les empreintes ne portent que sur ce qui est exporté
+      const lignes = !complet || !masque ? toutes : masque === "*" ? [] : toutes.map((l) => l.map((v, i) => (masque.includes(colonnes[i].name) ? null : v)));
       const cle = colonnes.filter((c) => c.pk);
       const numero = cle.length === 1 && /INT/i.test(cle[0].type) ? colonnes.indexOf(cle[0]) : -1;
       // contenus identiques sous deux numéros différents (ne se cherche que sur les tables à numéro automatique)
       let doublons = null;
-      if (numero >= 0) { const vus = new Set(); doublons = 0; for (const l of lignes) { const s = JSON.stringify(l.filter((_, i) => i !== numero)); if (vus.has(s)) doublons++; else vus.add(s); } }
+      if (numero >= 0) { const vus = new Set(); doublons = 0; for (const l of toutes) { const s = JSON.stringify(l.filter((_, i) => i !== numero)); if (vus.has(s)) doublons++; else vus.add(s); } }
       const fiche = {
-        nom: t.name, lignes: lignes.length, empreinte: await marque(lignes), doublons,
+        nom: t.name, lignes: toutes.length, empreinte: await marque(lignes), doublons,
         colonnes: await Promise.all(colonnes.map(async (c, i) => ({ nom: c.name, type: c.type, obligatoire: !!c.notnull, defaut: c.dflt_value, cle: c.pk, empreinte: await marque(lignes.map((l) => l[i])) }))),
         structure: await empreinte(t.sql || ""),
       };
       if (complet) {
         fiche.sql = t.sql;
         fiche.masque = masque === "*" ? "lignes non exportées" : masque ? `colonnes non exportées : ${masque.join(", ")}` : null;
-        fiche.donnees = masque === "*" ? [] : masque ? lignes.map((l) => l.map((v, i) => (masque.includes(colonnes[i].name) ? null : v))) : lignes;
+        fiche.donnees = lignes;
       }
       tables.push(fiche);
     }
@@ -72,7 +76,7 @@ export class Coffre extends CoffreDeBase {
     let numerotation = [];
     try { numerotation = this.sql.exec("SELECT name, seq FROM sqlite_sequence ORDER BY name").toArray().map((o) => ({ table: o.name, dernier: o.seq })); } catch { /* aucune table à numéro automatique */ }
     return {
-      format: FORMAT, nature: complet ? "export" : "etat", empreintes: complet ? "simples" : "HMAC-SHA-256, clé propre à SIGMA TEST", quand: new Date(debut).toISOString(),
+      format: FORMAT, outils: OUTILS, nature: complet ? "export" : "etat", empreintes: complet ? "simples" : "HMAC-SHA-256, clé propre à SIGMA TEST", quand: new Date(debut).toISOString(),
       base: { nom, identifiant: this.ctx.id.toString() },
       structure: await empreinte(tous.map((o) => `${o.type}:${o.name}:${o.sql || ""}`).join("\n")),
       tables, index, numerotation,

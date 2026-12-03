@@ -2,6 +2,8 @@
 // Serveur distinct (autre nom, autre adresse), base distincte (un Durable Object propre à ce serveur),
 // secrets distincts (à saisir dans Cloudflare sur CE serveur, jamais ici : ce fichier est public).
 // Se déploie avec : npx wrangler deploy --config wrangler.test.jsonc
+// Secrets de CE serveur : ANTHROPIC_API_KEY, GOOGLE_CLIENT_ID, ADRESSES_AUTORISEES, et CLE_ETAT_ESSAI (clé des empreintes de l'état,
+// propre à SIGMA TEST, au moins 32 caractères aléatoires, qui ne sert à rien d'autre).
 // Ne JAMAIS y mettre le jeton ProGBat ni GOOGLE_CLIENT_SECRET de la production : sans eux, aucun mail,
 // aucun agenda et aucune donnée de gestion réelle ne sont accessibles depuis l'essai.
 {
