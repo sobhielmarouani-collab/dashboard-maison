@@ -16,14 +16,16 @@ Constats relevés pendant la réception des phases 0 à 2 (2 décembre 2026), en
 | N° | Constat | Où | État |
 |---|---|---|---|
 | S1 | Les droits `facturation`, `administratif`, `documents`, `personnel_admin` sont déclarés mais aucune route ne les contrôle, car aucune ne sert encore ces données. À brancher avant le dashboard Secrétaire | `comptes.js` | lu |
-| S2 | La gestion analytique n'a qu'un droit (`finances`) pour lire, modifier et supprimer. La décision 18 demande des droits réglables et une validation distincte | `analytique.js` | lu |
+| S2 | La gestion analytique n'a qu'un droit (`finances`) pour lire, modifier et supprimer. La décision 18 demande des droits réglables et une validation distincte | `analytique.js` | **traité sur la branche `administratif-analytique`**, pas encore en production |
 | S3 | Deux chantiers de nom presque identique : le chef affecté à l'un reçoit aussi les alertes et livraisons de l'autre (rattachement par le nom, pas par l'identifiant) | `partage.js` | essai en mémoire |
-| S4 | Un chef qui demande à l'assistant une tâche pour un nom inconnu reçoit la liste des comptes avec leur profil | `taches.js` | essai en mémoire |
+| S4 | Un chef qui demande à l'assistant une tâche pour un nom inconnu reçoit la liste des comptes avec leur profil | `taches.js` | **corrigé sur la branche `administratif-analytique`**, test à l'appui ; pas encore en production |
 | S5 | La voix (service facturé) est ouverte à toute personne connectée, sans la limite horaire de l'assistant | `index.js` | lu |
 | S6 | Le droit de lire les actualités permet aussi d'en changer les sources pour toute l'entreprise | `index.js` | lu |
 | S7 | Le nom de profil n'est pas vérifié strictement à l'enregistrement d'un compte (seule la Direction peut le faire : défaut de robustesse, pas une faille ouverte) | `comptes.js` | essai en mémoire |
 | S8 | Une future route oubliée dans `DROIT_EXIGE` n'aurait que le contrôle de connexion | `index.js` | lu ; couvert en partie par `routes-droits.test.mjs` |
 | S9 | Dépôt public : un prénom d'apparence réelle figure dans des exemples de `modele.js` ; les adresses d'essai utilisent un domaine existant | `modele.js`, `serveur/tests/` | lu |
+
+| S10 | Enregistrer un compte depuis « Gérer les comptes » n'envoyait aucun droit individuel : toute exception posée auparavant aurait été effacée | `index.html` | corrigé sur la branche `administratif-analytique` |
 
 ## Performance et coûts
 

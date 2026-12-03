@@ -3868,7 +3868,10 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
 
     /* ---- menu selon le profil ---- */
     function dessinerNav(){
-      var p=vu(), l=NAVS[p]; if(!l){ l=RACCOURCIS.map(function(o){ return o[2]==='chantiers'?[o[0],o[1],'lchantiers']:o; }); l.splice(Math.max(1,l.length-3),0,['dossiers','Dossiers','dossiers']);
+      var p=vu(), l=NAVS[p], dr=reel.droits||{};
+      /* gestion analytique : proposée à qui a au moins un droit analytique ; la fenêtre et le serveur n'ouvrent que ce que ces droits permettent */
+      if(l&&reel.profil===p&&['an_saisie','an_avis','an_validation','an_comptable','an_paiement'].some(function(k){ return dr[k]===true; })){ l=l.slice(); var id=l.map(function(o){ return o[0]; }).indexOf('dossiers'); l.splice(id>=0?id+1:l.length-3,0,['analytique','Analytique','']); }
+      if(!l){ l=RACCOURCIS.map(function(o){ return o[2]==='chantiers'?[o[0],o[1],'lchantiers']:o; }); l.splice(Math.max(1,l.length-3),0,['dossiers','Dossiers','dossiers']);
         /* module de gestion analytique : même application, ouvert dans sa propre fenêtre (réservé à la direction) */
         if(reel.profil==='direction'){ var ig=l.map(function(o){ return o[0]; }).indexOf('gestion'); l.splice(ig>=0?ig+1:2,0,['analytique','Analytique','']); } } var reste=$('nav-reste')?$('nav-reste').textContent:'';
       $('nav').innerHTML=l.map(function(o){ return '<button class="carte nav" type="button" '+(o[2]?'data-aller="'+o[2]+'"':'data-special="'+o[0]+'"')+'><svg class="i"><use href="#n-'+o[0]+'"/></svg>'+o[1]+(o[0]==='minuteur'?'<small id="nav-reste">'+esc(reste)+'</small>':'')+'</button>'; }).join('');
@@ -3888,7 +3891,7 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
       // une page réservée à un autre profil ne reste pas ouverte
       var vue=$('v-'+vueActive); if(vue&&vue.hasAttribute('data-pour')&&vue.getAttribute('data-pour').split(' ').indexOf(p)<0) aller('accueil');
     }
-    function retenir(j){ restaurerAvatar(j); if(j&&NOMS[j.profil]){ confirme=true; reel={profil:j.profil,nom:j.nom||''}; ecrire(CLE_PROFIL,JSON.stringify(reel)); if(reel.profil!=='direction') ecrire(CLE_VOIR,''); appliquer(); } }
+    function retenir(j){ restaurerAvatar(j); if(j&&NOMS[j.profil]){ confirme=true; reel={profil:j.profil,nom:j.nom||'',droits:(j.droits&&typeof j.droits==='object')?j.droits:{}}; ecrire(CLE_PROFIL,JSON.stringify(reel)); if(reel.profil!=='direction') ecrire(CLE_VOIR,''); appliquer(); } }
     /* le profil est redemandé au serveur à l'ouverture et après chaque connexion */
     function verifier(){
       var s=session(); if(!s||Date.now()-verifie<30000) return; verifie=Date.now();
@@ -4082,6 +4085,7 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
         +'<div class="corps"><div class="carte"><div id="tp-avis"></div><div id="tp-liste"></div></div>'
         +'<form class="carte form" id="tp-form"><h2>Ajouter une tâche</h2><label for="tp-texte">Tâche<input id="tp-texte" type="text" autocomplete="off" maxlength="200" required></label>'
         +'<label for="tp-pour" id="tp-pour-l" hidden>Pour<select id="tp-pour"></select></label>'
+        +'<label for="tp-genre" id="tp-genre-l" hidden>Nature<select id="tp-genre"><option value="tache">Tâche à faire</option><option value="message">Message</option><option value="document">Demande de document</option></select></label>'
         +'<label for="tp-prio">Priorité<select id="tp-prio"><option value="normale">Normale</option><option value="haute">Haute</option><option value="urgente">Urgente</option></select></label>'
         +'<label for="tp-limite">Date limite (facultatif)<input id="tp-limite" type="date"></label><button class="bouton ok" type="submit">Ajouter</button>'
         +'<p class="info" id="tp-msg">Les tâches données par la direction apparaissent ici. Une tâche terminée reste affichée, rayée.</p></form></div></section>';
@@ -4094,6 +4098,7 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
         +'<label for="cp-nom">Prénom<input id="cp-nom" type="text" autocomplete="off" maxlength="60"></label>'
         +'<label for="cp-profil">Profil<select id="cp-profil"><option value="conducteur">Conducteur de travaux</option><option value="chef">Chef de chantier</option><option value="secretaire">Secrétaire de direction</option><option value="direction">Direction (voit tout)</option></select></label>'
         +'<fieldset id="cp-chantiers" hidden style="border:1px solid var(--trait);border-radius:12px;padding:10px 14px;min-width:0"><legend style="padding:0 6px;font-size:18px;color:var(--discret)">Chantiers visibles par ce chef</legend><div id="cp-chantiers-l" style="display:grid;gap:8px;max-height:210px;overflow:auto"></div></fieldset>'
+        +'<fieldset id="cp-droits" hidden style="border:1px solid var(--trait);border-radius:12px;padding:10px 14px;min-width:0"><legend style="padding:0 6px;font-size:18px;color:var(--discret)">Droits de cette personne</legend><div id="cp-droits-l" style="display:grid;gap:8px;max-height:250px;overflow:auto"></div></fieldset>'
         +'<label style="display:flex;grid-auto-flow:column;align-items:center;gap:12px;color:var(--texte)"><input id="cp-actif" type="checkbox" checked style="width:26px;height:26px;flex:none"> Compte actif</label>'
         +'<button class="bouton ok" type="submit">Enregistrer</button><button class="bouton" type="button" id="cp-annuler" hidden>Annuler la modification</button>'
         +'<p class="info" id="cp-msg">La personne se connecte avec cette adresse Google. Un compte désactivé est déconnecté aussitôt. Les droits sont appliqués par le serveur.</p></form></div></section>';
@@ -4139,12 +4144,15 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
       var a=auj(), tt=T.taches||[], pers=(T.personnes||[]).filter(function(x){ return x.email!==T.moi; }), choisi=$('tp-pour').value;
       $('tp-titre').textContent = reel.profil==='direction' ? 'Tâches de l\'équipe' : 'Mes tâches';
       $('tp-pour-l').hidden=!pers.length;
-      $('tp-pour').innerHTML=pers.map(function(x){ return '<option value="'+esc(x.email)+'">'+esc(x.nom)+' – '+esc(x.profil_nom)+'</option>'; }).join('')+'<option value="">Moi</option>';
-      if(choisi) $('tp-pour').value=choisi;
+      /* messages et demandes de documents : pour qui a le droit « communication » (la secrétaire de direction par défaut) ; « Moi » reste alors le choix de départ */
+      var com=reel.profil!=='direction'&&(reel.droits||{}).communication===true&&pers.length>0, opts=pers.map(function(x){ return '<option value="'+esc(x.email)+'">'+esc(x.nom)+' – '+esc(x.profil_nom)+'</option>'; }).join('');
+      $('tp-pour').innerHTML=com?'<option value="">Moi</option>'+opts:opts+'<option value="">Moi</option>';
+      if(choisi&&(!com||tpChoisi)) $('tp-pour').value=choisi; else if(com) $('tp-pour').value='';
+      $('tp-genre-l').hidden=!com||!$('tp-pour').value; if($('tp-genre-l').hidden) $('tp-genre').value='tache';
       $('tp-avis').innerHTML = (T.avis||[]).length ? '<div class="pf-avis">'+T.avis.map(function(x){ return '<span>'+esc(x.texte)+'</span>'; }).join('')+'<button class="bouton" type="button" id="tp-lu" style="height:38px;font-size:15px;justify-self:start;padding:0 14px;margin-top:4px">Marquer comme lus</button></div>' : '';
       $('tp-liste').innerHTML = etatDonnees ? vide(etatDonnees) : tt.length ? '<table class="pf-tab"><thead><tr><th>Tâche</th><th>Priorité</th><th>Date limite</th><th>Donnée par</th><th>Suivi</th><th></th></tr></thead><tbody>'
         +tt.map(function(t){ var pr=PRIOS[t.priorite]||PRIOS.normale, tard=!t.fait&&t.limite&&t.limite<a;
-          return '<tr class="'+(t.fait?'fait':'')+'"><td><label style="display:flex;gap:12px;align-items:center;cursor:pointer"><input type="checkbox" data-tache="'+t.id+'"'+(t.fait?' checked':'')+(t.pour!==T.moi?' disabled':'')+' style="width:24px;height:24px;flex:none;margin:0">'+esc(t.texte)+'</label></td><td>'+etq(pr[0],pr[1])+'</td><td>'+(t.limite?etq(dateCourte(t.limite)+'/'+t.limite.slice(0,4),tard?'#FF5267':'#9FB4CE'):'')+'</td><td>'+(t.auteur===T.moi?(t.pour===T.moi?'Moi':'Moi → '+esc(t.pour_nom)):esc(t.auteur_nom))+'</td><td>'+suiviTache(t)
+          return '<tr class="'+(t.fait?'fait':'')+'"><td><label style="display:flex;gap:12px;align-items:center;cursor:pointer"><input type="checkbox" data-tache="'+t.id+'"'+(t.fait?' checked':'')+(t.pour!==T.moi?' disabled':'')+' style="width:24px;height:24px;flex:none;margin:0">'+(t.genre==='message'?etq('Message','#00BFFF')+' ':t.genre==='document'?etq('Document demandé','#B388FF')+' ':'')+esc(t.texte)+'</label></td><td>'+etq(pr[0],pr[1])+'</td><td>'+(t.limite?etq(dateCourte(t.limite)+'/'+t.limite.slice(0,4),tard?'#FF5267':'#9FB4CE'):'')+'</td><td>'+(t.auteur===T.moi?(t.pour===T.moi?'Moi':'Moi → '+esc(t.pour_nom)):esc(t.auteur_nom))+'</td><td>'+suiviTache(t)
             +(t.pour===T.moi&&t.auteur!==T.moi&&!t.fait?'<input type="text" data-tnote="'+t.id+'" value="'+esc(t.note||'')+'" maxlength="200" placeholder="Point d\'avancement…" aria-label="Point d\'avancement" style="display:block;margin-top:6px;width:230px;height:36px;font-size:15px;padding:0 10px;border-radius:10px">':(t.note&&t.auteur!==t.pour?'<div style="font-size:14.5px;color:var(--discret);margin-top:4px;max-width:240px">'+esc(t.note)+'</div>':''))+'</td><td class="a">'+(t.auteur===T.moi?'<button class="bouton danger" type="button" data-tsuppr="'+t.id+'">Supprimer</button>':'')+'</td></tr>'; }).join('')+'</tbody></table>'
         : vide('Aucune tâche.');
     }
@@ -4268,7 +4276,7 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
     function restaurerAvatar(j){ var a=j&&j.preferences&&j.preferences.avatar; if(a&&window.avatarSigma&&a!==window.avatarSigma.courant()){ window.avatarSigma.choisir(a); avChoix=''; if($('av-cartes')) dessinerAvatars(); } }
 
     /* ---- comptes (direction) ---- */
-    var C=null;
+    var C=null, tpChoisi=false;
     /* ---- consommation et coûts (direction) : tout ce qui est en dollars est une estimation, calculée par le serveur ---- */
     var CO=null;
     function chargerConso(corps){ $('co-note').textContent='Chargement…'; appelServeur('/conso',corps?{corps:corps}:{methode:'GET'}).then(function(j){ CO=j; dessinerConso(); },function(x){ CO=null; $('co-note').textContent='Consommation non disponible : '+(x.message||'erreur')+'.'; }); }
@@ -4307,7 +4315,7 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
       $('co-nd').innerHTML=(CO.non_disponible||[]).map(function(x){ return '<p style="margin:0 0 6px">'+esc(x)+'</p>'; }).join('');
     }
     function chargerComptes(){
-      appelServeur('/comptes',{methode:'GET'}).then(function(j){ C=j; dessinerComptes(); },function(x){ $('cp-liste').innerHTML=vide('Comptes non disponibles ('+esc(x.message||'erreur')+').'); });
+      appelServeur('/comptes',{methode:'GET'}).then(function(j){ C=j; dessinerComptes(); if(!$('cp-email').readOnly) casesDroits(null); },function(x){ $('cp-liste').innerHTML=vide('Comptes non disponibles ('+esc(x.message||'erreur')+').'); });
       appelServeur('/journal',{methode:'GET'}).then(function(j){ var l=(j.journal||[]).slice(0,12);
         $('cp-journal').innerHTML = l.length ? '<table class="pf-tab"><tbody>'+l.map(function(x){ var d=new Date(x.quand); return '<tr><td style="white-space:nowrap;color:var(--discret);font-size:16px">'+p2(d.getDate())+'/'+p2(d.getMonth()+1)+' '+p2(d.getHours())+':'+p2(d.getMinutes())+'</td><td style="font-size:16px"><b>'+esc(x.action)+'</b> · '+esc(x.detail)+'</td></tr>'; }).join('')+'</tbody></table>' : vide('Aucune action enregistrée.'); },function(){ $('cp-journal').innerHTML=''; });
     }
@@ -4319,7 +4327,11 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
     function casesChantiers(coches){ var l=lignes('chantiers'), chef=$('cp-profil').value==='chef'; $('cp-chantiers').hidden=!chef; if(!chef) return;
       if(coches==null) coches=[].map.call($('cp-chantiers-l').querySelectorAll('input:checked'),function(i){ return i.value; });
       $('cp-chantiers-l').innerHTML = l.length ? l.map(function(c){ return '<label style="display:flex;grid-auto-flow:column;align-items:center;gap:12px;color:var(--texte)"><input type="checkbox" value="'+esc(c.id)+'"'+(coches.indexOf(c.id)>=0?' checked':'')+' style="width:26px;height:26px;flex:none"> '+esc(c.nom)+'</label>'; }).join('') : '<p class="cc-nd">Aucun chantier enregistré.</p>'; }
-    function finCompte(){ $('cp-form').reset(); $('cp-email').readOnly=false; $('cp-titre').textContent='Ajouter un compte'; $('cp-annuler').hidden=true; casesChantiers([]); }
+    /* droits individuels : ceux du profil, que la direction peut accorder ou retirer personne par personne (le serveur ignore ce qui n'est pas accordable) */
+    function casesDroits(valeurs){ var p=$('cp-profil').value, cat=(C&&C.droits)||{}, cles=Object.keys(cat).filter(function(k){ return !cat[k].reserve; }), montrer=(p==='conducteur'||p==='secretaire')&&cles.length>0;
+      $('cp-droits').hidden=!montrer; if(!montrer){ $('cp-droits-l').innerHTML=''; return; }
+      $('cp-droits-l').innerHTML=cles.map(function(k){ var v=valeurs?valeurs[k]===true:(cat[k].par_defaut||[]).indexOf(p)>=0; return '<label style="display:flex;grid-auto-flow:column;align-items:center;gap:12px;color:var(--texte);font-size:17px"><input type="checkbox" data-droit="'+esc(k)+'"'+(v?' checked':'')+' style="width:24px;height:24px;flex:none"> '+esc(cat[k].nom)+'</label>'; }).join(''); }
+    function finCompte(){ $('cp-form').reset(); $('cp-email').readOnly=false; $('cp-titre').textContent='Ajouter un compte'; $('cp-annuler').hidden=true; casesChantiers([]); casesDroits(null); }
     var M=null;
     function chargerMails(){ appelServeur('/mails',{methode:'GET'}).then(function(j){ M=j; dessinerMails(); },function(x){ M={erreur:x.message}; dessinerMails(); }); }
     window.redessinerMails=function(){ dessinerMails(); };
@@ -4506,7 +4518,7 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
         enregistrer(cle,l).then(function(){ finEdition(cle); $('pm-'+cle).textContent='Enregistré.'; },function(z){ $('pm-'+cle).textContent='Non enregistré : '+(z.message||'erreur')+'.'; });
       }
       if(f.id==='cp-form'){ e.preventDefault(); $('cp-msg').textContent='Enregistrement…';
-        appelServeur('/comptes',{corps:{email:$('cp-email').value.trim(),nom:$('cp-nom').value.trim(),profil:$('cp-profil').value,actif:$('cp-actif').checked,chantiers:[].map.call($('cp-chantiers-l').querySelectorAll('input:checked'),function(i){ return i.value; })}}).then(function(j){ C=j; dessinerComptes(); finCompte(); $('cp-msg').textContent='Compte enregistré.'; chargerComptes(); },function(z){ $('cp-msg').textContent='Non enregistré : '+(z.message||'erreur')+'.'; }); }
+        appelServeur('/comptes',{corps:{email:$('cp-email').value.trim(),nom:$('cp-nom').value.trim(),profil:$('cp-profil').value,actif:$('cp-actif').checked,chantiers:[].map.call($('cp-chantiers-l').querySelectorAll('input:checked'),function(i){ return i.value; }),droits:(function(){ var d={}; [].forEach.call($('cp-droits-l').querySelectorAll('[data-droit]'),function(i){ d[i.getAttribute('data-droit')]=i.checked; }); return d; })()}}).then(function(j){ C=j; dessinerComptes(); finCompte(); $('cp-msg').textContent='Compte enregistré.'; chargerComptes(); },function(z){ $('cp-msg').textContent='Non enregistré : '+(z.message||'erreur')+'.'; }); }
       if(f.id==='co-form'){ e.preventDefault(); chargerConso({seuil:$('co-seuil').value}); }
       if(f.hasAttribute('data-pers')){ e.preventDefault(); var q=function(n){ return f.querySelector('[name='+n+']'); }, jj=[0,1,2,3,4,5,6].filter(function(d){ return q('j'+d).checked; });
         var u={email:f.getAttribute('data-pers'),actif:q('actif').checked,heure:q('heure').value,jours:jj,feries:q('feries').checked,conges:q('du').value&&q('au').value?[{du:q('du').value,au:q('au').value}]:[],jours_en_plus:q('plus').value?[q('plus').value]:[]};
@@ -4514,7 +4526,8 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
         $('co-pers-msg').textContent='Enregistré.'; chargerConso({programme:{utilisateur:u}}); }
       if(f.id==='co-pform'){ e.preventDefault(); var hh={}; ['direction','conducteur','chef','secretaire'].forEach(function(k){ hh[k]=$('co-h-'+k).value; }); chargerConso({programme:{horaires:hh}}); }
       if(f.id==='tp-form'){ e.preventDefault(); var t=$('tp-texte').value.trim(); if(!t) return;
-        tache({action:'creer',texte:t,pour:$('tp-pour-l').hidden?'':$('tp-pour').value,priorite:$('tp-prio').value,limite:$('tp-limite').value}).then(function(){ f.reset(); $('tp-msg').textContent='Tâche ajoutée.'; },function(z){ $('tp-msg').textContent='Non enregistrée : '+(z.message||'erreur')+'.'; }); }
+        var g=$('tp-genre-l').hidden?'tache':$('tp-genre').value;
+        tache({action:'creer',texte:t,pour:$('tp-pour-l').hidden?'':$('tp-pour').value,genre:g,priorite:$('tp-prio').value,limite:$('tp-limite').value}).then(function(){ f.reset(); tpChoisi=false; $('tp-genre-l').hidden=true; $('tp-msg').textContent=g==='message'?'Message envoyé.':g==='document'?'Demande envoyée.':'Tâche ajoutée.'; },function(z){ $('tp-msg').textContent='Non enregistrée : '+(z.message||'erreur')+'.'; }); }
     });
     function finEdition(cle){ enEdition[cle]=''; var f=document.querySelector('form[data-liste="'+cle+'"]'); f.reset(); $('pt-'+cle).textContent='Ajouter '+DEFS[cle].un; f.querySelector('[data-annuler]').hidden=true; }
     document.addEventListener('click',function(e){
@@ -4528,7 +4541,7 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
       if(b.id==='co-actif'){ chargerConso({programme:{actif:b.getAttribute('data-actif')==='0'}}); return; }
       if(b.id==='cp-annuler'){ finCompte(); return; }
       if(b.hasAttribute('data-compte')){ var k=((C&&C.comptes)||[]).filter(function(y){ return y.email===b.getAttribute('data-compte'); })[0]; if(!k) return;
-        $('cp-email').value=k.email; $('cp-email').readOnly=true; $('cp-nom').value=k.nom||''; $('cp-profil').value=k.profil; $('cp-actif').checked=!!k.actif; $('cp-titre').textContent='Modifier le compte'; $('cp-annuler').hidden=false; casesChantiers(k.chantiers||[]); return; }
+        $('cp-email').value=k.email; $('cp-email').readOnly=true; $('cp-nom').value=k.nom||''; $('cp-profil').value=k.profil; $('cp-actif').checked=!!k.actif; $('cp-titre').textContent='Modifier le compte'; $('cp-annuler').hidden=false; casesChantiers(k.chantiers||[]); casesDroits(k.droits||{}); return; }
       var cle, id=b.getAttribute('data-id');
       if((cle=b.getAttribute('data-modif'))){ var x=lignes(cle).filter(function(y){ return y.id===id; })[0]; if(!x) return; enEdition[cle]=id;
         DEFS[cle].champs.forEach(function(c){ $('pc-'+cle+'-'+c[0]).value=x[c[0]]==null?'':x[c[0]]; }); $('pt-'+cle).textContent='Modifier'; document.querySelector('form[data-liste="'+cle+'"] [data-annuler]').hidden=false; }
@@ -4544,7 +4557,8 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
       var c=e.target;
       if(c.hasAttribute&&c.hasAttribute('data-tnote')){ tache({action:'note',id:Number(c.getAttribute('data-tnote')),note:c.value}).then(null,function(){}); return; }
       if(c.hasAttribute&&c.hasAttribute('data-tache')) tache({action:'cocher',id:Number(c.getAttribute('data-tache')),fait:c.checked}).then(null,function(){ c.checked=!c.checked; });
-      if(c.id==='cp-profil'){ casesChantiers(null); }
+      if(c.id==='cp-profil'){ casesChantiers(null); casesDroits(null); }
+      if(c.id==='tp-pour'){ tpChoisi=!!c.value; var gl=$('tp-genre-l'); if(gl){ gl.hidden=!(reel.profil!=='direction'&&(reel.droits||{}).communication===true&&c.value); if(gl.hidden) $('tp-genre').value='tache'; } }
       if(c.id==='pf-voir'){ ecrire(CLE_VOIR,c.value==='direction'?'':c.value); appliquer(); aller('accueil'); }
     });
 

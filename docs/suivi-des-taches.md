@@ -1,6 +1,6 @@
 # Tableau de suivi des tâches
 
-Tableau permanent, mis à jour à chaque avancée. Dernière mise à jour : 3 décembre 2026.
+Tableau permanent, mis à jour à chaque avancée. Dernière mise à jour : 3 décembre 2026 (développement administratif, branche `administratif-analytique`).
 
 **Statuts** : À faire · En cours · En test · En attente de validation · Validé · En production · Bloqué.
 
@@ -52,13 +52,14 @@ Tableau permanent, mis à jour à chaque avancée. Dernière mise à jour : 3 d�
 | 4.1 | Cinq maquettes | En attente de validation | Validation graphique du propriétaire | — | Accord écrit sur les cinq écrans |
 | 4.2 | Écran d'accueil du profil | En production | — | — | — |
 | 4.3 | Dashboard complet | À faire | 4.1 | Développement d'après les maquettes validées | Conforme aux maquettes, sans défilement en 1920×1080 |
-| 4.4 | Intégration de la gestion analytique | À faire | 4.1 ; points S1 et S2 (droits séparés lecture, saisie, validation) | Droits réglables par la Direction, validation analytique distincte du paiement | La secrétaire fait ce que ses droits permettent, rien de plus ; contrôle par le serveur |
+| 4.4 | Intégration de la gestion analytique : droits séparés, circuit de validation, fenêtre indépendante depuis le menu, réglage des droits par la Direction | En test | SIGMA TEST (1.3) pour l'essai en conditions réelles ; accord du propriétaire pour la mise en ligne | Essai avec de vraies factures dans SIGMA TEST ; décision sur l'entrée « Analytique » du menu Conducteur | 15 tests automatiques au vert, dont les accès interdits par profil ; essais d'écran des trois profils ; la secrétaire ne voit ni marché ni budget et ne valide ni ne supprime |
 | 4.5 | Gestion administrative | À faire | 4.3 ; point S1 | Dossiers, échéances | Échéances suivies, alertes branchées sur 2.3 |
 | 4.6 | Gestion du personnel | À faire | 4.3 ; 3.4 | Absences, congés, visites ; éléments variables issus des pointages, sans salaires | Aucun salaire stocké ; données visibles des seuls profils autorisés |
 | 4.7 | Compte prorata | Bloqué | Modèles à transmettre par le propriétaire | Développement d'après les modèles ; aucun taux non confirmé appliqué | Calcul conforme au modèle sur un chantier d'essai |
 | 4.8 | Documents administratifs des chantiers | À faire | 4.3 ; liste par chantier réglable | Liste, pièces manquantes, relances en brouillon | Liste par chantier, état de chaque pièce, aucun envoi sans validation |
 | 4.9 | Installation sur le poste de la secrétaire (Windows, version actuelle) | En cours | Aucune : compte existant, adresse de l'organisation | Installation par le propriétaire selon la procédure ; liaison Google des mails et de l'agenda | Icône sur le bureau, fenêtre indépendante, profil « Secrétaire de direction », mails, agenda, tâches et briefing visibles |
-| 4.10 | Messages de la secrétaire vers la Direction, le conducteur et les chefs | À faire | — | Aujourd'hui elle reçoit des tâches mais ne peut en donner qu'à elle-même | Elle envoie un message ou une demande ; le destinataire le reçoit ; contrôle par le serveur |
+| 4.10 | Messages, tâches et demandes de documents de la secrétaire vers la Direction, le conducteur et les chefs | En test | Accord du propriétaire pour la mise en ligne | Envoi direct par un chef de chantier (prévu avec 3.7) ; essai entre postes réels | Elle envoie, le destinataire est prévenu et répond ; un profil sans le droit est refusé par le serveur |
+| 4.11 | Brancher côté serveur les droits factures, administratif, documents et personnel | À faire | 4.5, 4.6, 4.8 : ces droits ne protègent des données que lorsqu'elles existent | À faire avec chaque module | Chaque route nouvelle refuse un profil sans le droit ; test à l'appui |
 
 ## Priorité 5 — Validation générale
 

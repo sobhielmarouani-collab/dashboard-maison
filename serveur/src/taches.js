@@ -3,7 +3,9 @@
  * Règles, appliquées ici côté serveur :
  *   - chacun voit les tâches qu'il a reçues et celles qu'il a données ; la direction voit tout ;
  *   - chacun peut se créer une tâche ; la direction peut en donner une à n'importe qui, le conducteur de travaux
- *     à un chef de chantier seulement ; personne d'autre ne peut en donner ;
+ *     à un chef de chantier ; une personne qui a le droit « communication »
+ *     (la secrétaire de direction par défaut) à toute autre personne ; personne d'autre ne peut en donner ;
+ *   - un envoi est une tâche, un message ou une demande de document : même circuit, même suivi, même réponse ;
  *   - le destinataire confirme la prise en charge, peut donner un point d'avancement, puis coche la tâche ;
  *     à chaque étape, celui qui l'a donnée reçoit un avis (cloche, et Sigma le lui annonce) ;
  *   - une tâche est cochée par son destinataire (ou la direction) ;
@@ -13,6 +15,8 @@
 import { compteDe, listerComptes, PROFILS } from "./comptes.js";
 
 const PRIORITES = ["normale", "haute", "urgente"];
+const GENRES = { tache: "Nouvelle tâche", message: "Nouveau message", document: "Demande de document" };
+const nettoyerGenre = (v) => (Object.hasOwn(GENRES, v) ? v : "tache");
 
 export class TacheRefusee extends Error {
   constructor(message, statut = 400) {
@@ -44,7 +48,7 @@ function presenter(t, noms) {
     id: t.id, texte: t.texte, auteur: t.auteur, pour: t.pour,
     auteur_nom: noms[t.auteur] || t.auteur.split("@")[0], pour_nom: noms[t.pour] || t.pour.split("@")[0],
     priorite: PRIORITES[t.priorite] || "normale", limite: t.limite || "", fait: !!t.fait, fait_le: t.fait || null, cree: t.cree,
-    pris: !!t.pris, pris_le: t.pris || null, note: t.note || "",
+    pris: !!t.pris, pris_le: t.pris || null, note: t.note || "", genre: nettoyerGenre(t.genre),
   };
 }
 
@@ -64,15 +68,20 @@ export async function lireTaches(env, coffre, compte) {
     avis_recents: (await coffre.lireAvisRecents(compte.email)).map((a) => ({ id: a.id, quand: a.quand, texte: a.texte, lu: !!a.lu })),
     // la liste des personnes ne sert qu'à attribuer : elle n'est donnée qu'à la direction
     // (le conducteur de travaux ne reçoit que les chefs de chantier, seuls comptes auxquels il peut donner une tâche)
-    personnes: comptes.filter((c) => direction || (compte.profil === "conducteur" && c.profil === "chef")).map((c) => ({ email: c.email, nom: noms[c.email], profil: c.profil, profil_nom: PROFILS[c.profil] })),
+    personnes: comptes.filter((c) => c.email !== compte.email || direction).filter((c) => peutDonner(compte, c.profil)).map((c) => ({ email: c.email, nom: noms[c.email], profil: c.profil, profil_nom: PROFILS[c.profil] })),
     moi: compte.email,
   };
 }
 
-/* Qui peut donner une tâche à qui : la direction à tous, le conducteur de travaux aux chefs de chantier. */
-const REFUS_DONNER = "Seule la direction peut donner une tâche à une autre personne (et le conducteur de travaux à un chef de chantier).";
+/*
+ * Qui peut écrire à qui : la direction à tous ; une personne qui a le droit « communication » à tous ;
+ * le conducteur de travaux aux chefs de chantier (et à tous si la direction lui accorde ce droit). Le destinataire répond
+ * toujours par la prise en charge, le point d'avancement et la clôture : l'échange va donc dans les deux sens.
+ */
+const REFUS_DONNER = "Votre profil ne permet pas d'envoyer une tâche ou un message à cette personne.";
 function peutDonner(compte, profilDestinataire) {
-  return compte.profil === "direction" || (compte.profil === "conducteur" && profilDestinataire === "chef");
+  if (!profilDestinataire) return false;
+  return compte.profil === "direction" || compte.droits?.communication === true || (compte.profil === "conducteur" && profilDestinataire === "chef");
 }
 
 export async function agirTache(env, coffre, compte, corps) {
@@ -116,10 +125,11 @@ export async function agirTache(env, coffre, compte, corps) {
       if (!peutDonner(compte, dest?.profil)) throw new TacheRefusee(REFUS_DONNER, 403);
       if (!dest) throw new TacheRefusee("Destinataire inconnu ou désactivé.");
     }
-    await coffre.creerTache(texte, moi, pour, nettoyerPriorite(corps.priorite), nettoyerLimite(corps.limite));
+    const genre = pour === moi ? "tache" : nettoyerGenre(corps.genre);
+    await coffre.creerTache(texte, moi, pour, nettoyerPriorite(corps.priorite), nettoyerLimite(corps.limite), 0, genre);
     if (pour !== moi) {
-      await coffre.creerAvis(pour, `Nouvelle tâche de ${nomDe(moi)} : ${texte}`);
-      await coffre.noter(moi, "Tâche donnée", `à ${pour} : ${texte}`);
+      await coffre.creerAvis(pour, `${GENRES[genre]} de ${nomDe(moi)} : ${texte}`);
+      await coffre.noter(moi, { tache: "Tâche donnée", message: "Message envoyé", document: "Document demandé" }[genre], `à ${pour} : ${texte}`);
     }
     return;
   }
@@ -169,8 +179,9 @@ export async function agirTache(env, coffre, compte, corps) {
     let pour = t.pour;
     if (corps.pour !== undefined && String(corps.pour).trim().toLowerCase() !== t.pour) {
       pour = String(corps.pour).trim().toLowerCase();
-      if (pour !== moi && !direction) throw new TacheRefusee("Seule la direction peut donner une tâche à une autre personne.", 403);
-      if (!(await compteDe(env, coffre, pour))) throw new TacheRefusee("Destinataire inconnu ou désactivé.");
+      const dest = await compteDe(env, coffre, pour);
+      if (pour !== moi && !peutDonner(compte, dest?.profil)) throw new TacheRefusee(REFUS_DONNER, 403);
+      if (!dest) throw new TacheRefusee("Destinataire inconnu ou désactivé.");
       if (pour !== moi) await coffre.creerAvis(pour, `Nouvelle tâche de ${nomDe(moi)} : ${texte}`);
     } else if (t.pour !== moi && (texte !== t.texte || limite !== t.limite || priorite !== t.priorite)) {
       await coffre.creerAvis(t.pour, `Tâche modifiée par ${nomDe(moi)} : ${texte}`);
@@ -197,14 +208,19 @@ async function trouverPersonne(env, coffre, compte, designation) {
   if (!d || ["moi", "moi meme", "me", "mes taches"].includes(d)) return { email: compte.email };
   const { comptes, noms } = await annuaire(env, coffre);
   const autres = comptes.filter((c) => c.email !== compte.email);
+  // la liste des comptes n'est donnée qu'à ceux à qui la personne peut écrire
+  const joignables = autres.filter((c) => peutDonner(compte, c.profil));
   let trouves = [];
   if (/\bchef/.test(d)) trouves = autres.filter((c) => c.profil === "chef");
   else if (/conduct|chantier|travaux/.test(d)) trouves = autres.filter((c) => c.profil === "conducteur");
   else if (/secretai|assistant|administrati/.test(d)) trouves = autres.filter((c) => c.profil === "secretaire");
   else if (/direct|gerant|patron/.test(d)) trouves = autres.filter((c) => c.profil === "direction");
   if (!trouves.length) trouves = autres.filter((c) => { const n = simple(noms[c.email]), l = simple(c.email.split("@")[0]); return (n && (n === d || d.split(" ").includes(n))) || l === d; });
+  // on ne nomme jamais une personne à qui le demandeur ne peut pas écrire
+  if (trouves.length && !trouves.some((c) => peutDonner(compte, c.profil))) throw new TacheRefusee(REFUS_DONNER, 403);
+  trouves = trouves.filter((c) => peutDonner(compte, c.profil));
   if (trouves.length === 1) return { email: trouves[0].email, nom: noms[trouves[0].email], profil: PROFILS[trouves[0].profil], cle: trouves[0].profil };
-  if (!trouves.length) throw new TacheRefusee(`Personne introuvable : « ${String(designation).slice(0, 40)} ». Comptes existants : ${autres.map((c) => `${noms[c.email]} (${PROFILS[c.profil]})`).join(", ") || "aucun autre compte"}.`);
+  if (!trouves.length) throw new TacheRefusee(`Personne introuvable : « ${String(designation).slice(0, 40)} ».${joignables.length ? ` Personnes à qui vous pouvez écrire : ${joignables.map((c) => `${noms[c.email]} (${PROFILS[c.profil]})`).join(", ")}.` : ""}`);
   throw new TacheRefusee(`Plusieurs personnes correspondent : ${trouves.map((c) => noms[c.email]).join(", ")}. Demande laquelle.`);
 }
 

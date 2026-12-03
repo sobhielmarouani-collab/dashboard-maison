@@ -32,10 +32,10 @@
  *   POST /taches             (session) { action: creer|cocher|modifier|supprimer|importer|lu, … } → liste à jour
  *   GET  /partage            (session) ?cles=chantiers,alertes… → { listes, refuses }   listes partagées, selon les droits
  *   POST /partage            (session) { cle, lignes } → remplace une liste (droit vérifié, lignes nettoyées)
- *   GET  /analytique         (session, droit finances) → chantiers, factures fournisseurs, règles, catégories
- *   POST /analytique         (session, droit finances) { action: importer | facture | etat | supprimer | chantier | regle_supprimer | parametres, … }
- *   GET  /analytique/pdf     (session, droit finances) ?id= → le PDF d'origine
- *   GET  /analytique/historique (session, droit finances) ?id= → modifications d'une facture
+ *   GET  /analytique         (session, un droit analytique) → chantiers, factures, règles, catégories, selon les droits
+ *   POST /analytique         (session, le droit de l'action) { action: importer | facture | soumettre | reprendre | retourner | avis | comptable | paiement | etat | supprimer | chantier | regle_supprimer | parametres, … }
+ *   GET  /analytique/pdf     (session, un droit analytique) ?id= → le PDF d'origine
+ *   GET  /analytique/historique (session, un droit analytique) ?id= → modifications et validations d'une facture
  *   GET  /briefing           (session) ?ville= → briefing du jour de la personne, préparé à la première demande de la journée
  *   POST /briefing           (session) { action: lu | refaire } → même réponse
  *   GET  /idees              (session) → { idees, gestion, nouvelles }   boîte à idées : les siennes, ou toutes pour la direction
