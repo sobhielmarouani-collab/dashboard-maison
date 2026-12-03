@@ -88,6 +88,17 @@ export function porteeDe(profil, exceptions = {}) {
 }
 
 /*
+ * Chantiers sur lesquels une personne peut contrôler les dépenses en gestion analytique (droit « an_avis »).
+ * Liste vide ou absente : tous les chantiers. La direction la règle personne par personne.
+ */
+export function porteeAnalytique(profil, exceptions = {}) {
+  if (profil === "direction" || profil === "chef") return null;
+  const l = Array.isArray(exceptions?._chantiers_an) ? exceptions._chantiers_an : [];
+  const propre = [...new Set(l.map(String).filter((i) => ID_CHANTIER.test(i)))].slice(0, CHANTIERS_MAX);
+  return propre.length ? propre : null;
+}
+
+/*
  * Compte de la personne connectée : { email, nom, profil, droits, proprietaire } ou null si elle n'a pas (ou plus) accès.
  */
 export async function compteDe(env, coffre, email) {
@@ -99,7 +110,7 @@ export async function compteDe(env, coffre, email) {
   const ligne = await coffre.lireCompte(email);
   if (!ligne || !ligne.actif || !PROFILS[ligne.profil]) return null;
   const exceptions = lireExceptions(ligne.droits);
-  return { email, nom: ligne.nom || "", profil: ligne.profil, droits: droitsDe(ligne.profil, exceptions), chantiers: porteeDe(ligne.profil, exceptions), proprietaire: false };
+  return { email, nom: ligne.nom || "", profil: ligne.profil, droits: droitsDe(ligne.profil, exceptions), chantiers: porteeDe(ligne.profil, exceptions), chantiers_an: porteeAnalytique(ligne.profil, exceptions), proprietaire: false };
 }
 
 function lireExceptions(texte) {
@@ -130,6 +141,8 @@ export function validerCompte(env, corps) {
   }
   // chantiers affectés à un chef de chantier : gardés avec ses exceptions, sous une clé à part
   if (profil === "chef") exceptions._chantiers = porteeDe("chef", { _chantiers: Array.isArray(corps?.chantiers) ? corps.chantiers : [] });
+  // chantiers autorisés en gestion analytique (conducteur de travaux, secrétaire) : aucun coché = tous
+  if (profil === "conducteur" || profil === "secretaire") { const l = porteeAnalytique(profil, { _chantiers_an: Array.isArray(corps?.chantiers_an) ? corps.chantiers_an : [] }); if (l) exceptions._chantiers_an = l; }
   return { email, nom, profil, actif: corps?.actif !== false, exceptions };
 }
 
@@ -142,7 +155,7 @@ export async function listerComptes(env, coffre) {
     .filter((l) => !estProprietaire(env, l.email))
     .map((l) => ({
       email: l.email, nom: l.nom || "", profil: l.profil, actif: !!l.actif, proprietaire: false,
-      droits: droitsDe(l.profil, lireExceptions(l.droits)), chantiers: porteeDe(l.profil, lireExceptions(l.droits)), modifie: l.modifie,
+      droits: droitsDe(l.profil, lireExceptions(l.droits)), chantiers: porteeDe(l.profil, lireExceptions(l.droits)), chantiers_an: porteeAnalytique(l.profil, lireExceptions(l.droits)), modifie: l.modifie,
     }));
   return [...proprietaires, ...autres];
 }

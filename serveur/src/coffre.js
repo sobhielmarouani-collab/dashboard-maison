@@ -167,6 +167,35 @@ export class Coffre extends DurableObject {
         texte TEXT NOT NULL,
         lu    INTEGER NOT NULL DEFAULT 0
       );
+      CREATE TABLE IF NOT EXISTS adm_pieces (
+        id        TEXT PRIMARY KEY,
+        chantier  TEXT NOT NULL,
+        type      TEXT NOT NULL,
+        libelle   TEXT NOT NULL DEFAULT '',
+        tiers     TEXT NOT NULL DEFAULT '',
+        etat      TEXT NOT NULL DEFAULT 'manquant',
+        date      TEXT NOT NULL DEFAULT '',
+        echeance  TEXT NOT NULL DEFAULT '',
+        prevue    TEXT NOT NULL DEFAULT '',
+        effective TEXT NOT NULL DEFAULT '',
+        lien      TEXT NOT NULL DEFAULT '',
+        drive_id  TEXT NOT NULL DEFAULT '',
+        note      TEXT NOT NULL DEFAULT '',
+        cree      INTEGER NOT NULL DEFAULT 0,
+        modifie   INTEGER NOT NULL DEFAULT 0,
+        par       TEXT NOT NULL DEFAULT ''
+      );
+      CREATE INDEX IF NOT EXISTS adm_pieces_chantier ON adm_pieces (chantier);
+      CREATE TABLE IF NOT EXISTS adm_historique (
+        id       INTEGER PRIMARY KEY AUTOINCREMENT,
+        piece    TEXT NOT NULL,
+        chantier TEXT NOT NULL DEFAULT '',
+        quand    INTEGER NOT NULL,
+        qui      TEXT NOT NULL,
+        action   TEXT NOT NULL,
+        detail   TEXT NOT NULL DEFAULT ''
+      );
+      CREATE INDEX IF NOT EXISTS adm_historique_piece ON adm_historique (piece);
       CREATE TABLE IF NOT EXISTS journal (
         id     INTEGER PRIMARY KEY AUTOINCREMENT,
         quand  INTEGER NOT NULL,
@@ -283,6 +312,39 @@ export class Coffre extends DurableObject {
 
   anEtat(id, etat) {
     this.sql.exec("UPDATE an_factures SET etat = ?, auto = 0, maj = ? WHERE id = ?", etat, Date.now(), id);
+  }
+
+  /* ---------- suivi administratif des chantiers ---------- */
+  suiviLister() {
+    return this.sql.exec("SELECT * FROM adm_pieces ORDER BY chantier, cree, id").toArray();
+  }
+
+  suiviLire(id) {
+    return this.sql.exec("SELECT * FROM adm_pieces WHERE id = ?", id).toArray()[0] || null;
+  }
+
+  suiviEcrire(p) {
+    this.sql.exec(
+      `INSERT INTO adm_pieces (id, chantier, type, libelle, tiers, etat, date, echeance, prevue, effective, lien, drive_id, note, cree, modifie, par)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(id) DO UPDATE SET type = excluded.type, libelle = excluded.libelle, tiers = excluded.tiers, etat = excluded.etat, date = excluded.date,
+         echeance = excluded.echeance, prevue = excluded.prevue, effective = excluded.effective, lien = excluded.lien, drive_id = excluded.drive_id,
+         note = excluded.note, modifie = excluded.modifie, par = excluded.par`,
+      p.id, p.chantier, p.type, p.libelle, p.tiers, p.etat, p.date, p.echeance, p.prevue, p.effective, p.lien, p.drive_id, p.note, p.cree, p.modifie, p.par,
+    );
+  }
+
+  /* Seule la pièce est retirée : son historique reste. */
+  suiviSupprimer(id) {
+    this.sql.exec("DELETE FROM adm_pieces WHERE id = ?", id);
+  }
+
+  suiviNoter(piece, chantier, qui, action, detail = "") {
+    this.sql.exec("INSERT INTO adm_historique (piece, chantier, quand, qui, action, detail) VALUES (?, ?, ?, ?, ?, ?)", piece, chantier, Date.now(), qui, action, String(detail).slice(0, 400));
+  }
+
+  suiviHistorique(piece) {
+    return this.sql.exec("SELECT quand, qui, action, detail FROM adm_historique WHERE piece = ? ORDER BY id DESC LIMIT 100", piece).toArray();
   }
 
   /* Le suivi du circuit est écrit à part : une modification de la facture ne l'efface jamais par mégarde. */

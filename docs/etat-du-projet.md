@@ -28,6 +28,7 @@ Le détail tâche par tâche est dans `suivi-des-taches.md`. Consignes : pas de 
 | `maintenance-phases-0-2` | Mémoire technique, agents, Skills, tests automatiques | Pull Request n° 1, en réception ; **non fusionnée**. Tant qu'elle ne l'est pas, ces documents et les contrôles GitHub n'existent que sur cette branche |
 | `administratif-analytique` | Droits de la gestion analytique, circuit de validation, communication interne de la secrétaire | En test, non fusionnée ; part de `maintenance-phases-0-2` |
 | `administratif-interface` | Nouvel écran d'accueil de la secrétaire (maquette validée), filtres de la fenêtre analytique | En test, non fusionnée ; part de `administratif-analytique` |
+| `administratif-suivi-chantiers` | Suivi administratif des chantiers (fenêtre indépendante), rôle étendu du conducteur en gestion analytique | En test, non fusionnée ; part de `administratif-interface` |
 | `sauvegarde-avant-*` | Points de retour avant chaque grande publication | À conserver |
 
 ## En attente d'une décision du propriétaire
@@ -36,7 +37,7 @@ Le détail tâche par tâche est dans `suivi-des-taches.md`. Consignes : pas de 
 - Fusion de la Pull Request n° 1, puis activation de la protection de la branche `main` (principe validé).
 - Séparation entre « fusionner » et « mettre en production » (proposition dans `procedures/protection-github.md`).
 - Les constats de `points-a-traiter.md`.
-- Création du compte Google dédié et du dossier d'essai pour Google Drive (option retenue : compte professionnel dédié, lecture seule par défaut, essai dans SIGMA TEST d'abord).
+- Google Drive : accès personne par personne à la place du compte dédié (voir `architecture-google-drive.md`) ; aucune autorisation Google nouvelle sans validation.
 - Modèles de compte prorata à transmettre.
 
 ## Hors de l'ordre des priorités, non planifié
