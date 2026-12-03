@@ -61,7 +61,7 @@ Les cinq maquettes sont **validées** (3 décembre 2026) : accueil, gestion anal
 | 4.15 | Facture PDF portant sur plusieurs chantiers : le conducteur ne peut ni l'ouvrir, ni la télécharger, ni l'obtenir par lien direct ou par Sigma, tant que tous ses chantiers ne lui sont pas autorisés | En test | 1.3 pour l'essai avec de vraies factures | Version expurgée du PDF (pages ou lignes masquées) : non développée, à décider — elle demande un traitement de PDF côté serveur | Le serveur refuse l'original (test) ; à l'écran, seules ses lignes apparaissent, sans total de facture ; l'assistant Sigma ne donne aucun chiffre analytique sans le droit « finances » |
 | 4.16 | Retenues de garantie : montant initial, restant, réception, dates prévisionnelle et effective, restitutions partielles, caution bancaire et mainlevée, relances, justificatifs, totaux par chantier et général, échu non réglé, à réclamer bientôt | En test | 1.3 ; accord pour la mise en ligne | Reprise automatique du montant depuis le marché quand il sera saisi dans SIGMA (aujourd'hui : saisi une fois, à la main) ; export | La date prévisionnelle est proposée (réception + 1 an), jamais imposée : elle se corrige ; les montants ne sont montrés qu'avec le droit correspondant ; tests à l'appui |
 | 4.14 | Google Drive : accès personne par personne, avec le compte professionnel de chacun (décision définitive du 3 décembre) ; huit Drives partagés | Validé | Fin de la réorganisation Workspace ; accord du propriétaire avant toute nouvelle autorisation Google | Rien n'est développé. À faire : lecture et recherche Drive avec l'autorisation de la personne connectée, y compris pour Sigma (recherche, voix, aperçu, analyse par IA) | Une recherche ne renvoie jamais un document que la personne ne peut pas ouvrir dans Drive ; essai dans SIGMA TEST avec deux comptes |
-| 4.6 | Étape 5 — Personnel : pointage individuel avec saisie groupée, salariés et intérimaires, plusieurs chantiers par jour, heures supplémentaires, samedi travaillé, congés, absences, intempéries, paniers, trajets et transport, zones configurables, historique et corrections, documents et habilitations, export des variables de paie | À faire | 3.4 (pointages des chefs) ; décision de conservation des données personnelles | Tables, droit `personnel_admin` branché, écran d'après la maquette n° 4 | Aucun calcul de salaire ; export pour le comptable ; données visibles des seuls profils autorisés ; toute correction tracée |
+| 4.6 | Étape 5 — Personnel : pointage individuel avec saisie groupée, salariés et intérimaires, plusieurs chantiers par jour, heures supplémentaires, samedi travaillé, congés, absences, intempéries, paniers, trajets et transport, zones configurables, historique et corrections, documents et habilitations, export des variables de paie | À faire | **Validation de `conservation-donnees-personnelles.md` par le propriétaire** ; alertes (2.3) ; 3.4 (pointages des chefs) ; décision de conservation des données personnelles | Ordre validé : 1 pointage individuel côté chef, 2 saisie groupée des équipes, 3 transmission au dashboard Administratif, 4 contrôle et corrections par la secrétaire, 5 validation et historique, 6 export des variables de paie. Tables, droit `personnel_admin` branché, écran d'après la maquette n° 4 | Aucun calcul de salaire ; export pour le comptable ; données visibles des seuls profils autorisés ; toute correction tracée |
 | 4.7 | Étape 6 — Compte prorata : marchés et avenants, taux par entreprise et par lot, appels de fonds, règlements et dépenses, solde, justificatifs, relances et attestations, bilan et clôture, exports Excel et PDF | Bloqué | Modèles SIGNATURE à transmettre par le propriétaire | Tout le module, d'après la maquette n° 3 et les modèles | Calcul conforme au modèle sur un chantier d'essai ; aucun taux non confirmé appliqué |
 | 4.11 | Brancher côté serveur les droits factures, administratif, documents et personnel | À faire | 4.8, 4.6 : fait avec chaque module | — | Chaque route nouvelle refuse un profil sans le droit ; test à l'appui |
 | 4.12 | Étape 7 — Tests complets du dashboard Administratif | À faire | 4.3 à 4.7 ; 1.3 | Scénarios complets dans SIGMA TEST | Chaque scénario réussi par profil ; aucun écart avec les maquettes validées non signalé |
@@ -76,6 +76,20 @@ Les cinq maquettes sont **validées** (3 décembre 2026) : accueil, gestion anal
 | 5.3 | Communication entre les postes | À faire | 3.9 | Essai croisé complet | Voir 3.9, étendu à la secrétaire |
 | 5.4 | Synchronisation des données | À faire | 5.1 | Deux postes modifient la même liste | Aucune perte, aucun écrasement silencieux |
 | 5.5 | Installation sur les postes | À faire | 1.8 ; 5.1 | Notice par profil, installation accompagnée | Chaque collaborateur connecté avec son compte et son profil |
+
+## Dépendances entre les Pull Requests
+
+Vérifié le 3 décembre 2026. Les cinq branches s'empilent : chacune contient la précédente, aucune n'est en conflit avec `main`. Elles se fusionnent donc dans l'ordre, ou d'un seul coup par la dernière.
+
+| N° | Branche | Repose sur | Peut être mise en ligne seule ? |
+|---|---|---|---|
+| 1 | `maintenance-phases-0-2` | `main` | Oui : documentation et tests, aucun changement visible |
+| 2 | `administratif-analytique` | n° 1 | Oui, après la n° 1 |
+| 3 | `administratif-interface` | n° 2 | Oui, après la n° 2 |
+| 4 | `administratif-suivi-chantiers` | n° 3 | Déconseillé sans la n° 5 : la règle stricte des chantiers autorisés et la protection des PDF sont dans la n° 5 |
+| 5 | `securite-chantiers-alertes` | n° 4 | Oui, après la n° 4 |
+
+Chaque fusion vers `main` est une mise en production : accord écrit du propriétaire, branche et version nommées.
 
 ## Hors priorités, en réserve
 
