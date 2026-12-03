@@ -71,7 +71,9 @@ Chaque déploiement est fait par Cloudflare, à partir d'une version poussée su
 | 8 | n° 6 | Retour à la base `principal` (réglage retiré) | Même identifiant de base et mêmes empreintes qu'en E0, hors sessions et écritures du traitement programmé : la base de test d'origine n'a pas bougé |
 | 9 | — | Contrôleur indépendant : un agent qui n'a pas participé relit les preuves et rend un avis favorable ou défavorable | Avis écrit |
 
-Six déploiements, tous sur `sigma-test`.
+Six déploiements prévus, tous sur `sigma-test`, plus deux déploiements intercalaires autorisés un par un (n° 1 bis : correction ; n° 1 ter : lecture de l'état par le propriétaire).
+
+L'état est lu par le propriétaire sur la page de sauvegarde (bouton « Lire l'état de la base ») et transmis à l'agent : il ne contient ni contenu ni adresse.
 
 ## Retour à la base initiale, à tout moment
 
@@ -96,6 +98,8 @@ Cloudflare compte les demandes et le temps de calcul par Worker : la consommatio
 |---|---|---|---|
 | 3 déc., 14 h 52 | Déploiement n° 1 : `9160534` (outils d'état, d'export, sauvegarde chiffrée) | Construction Cloudflare réussie, 19 tests sur 19 | `main` `4d3aba7`, dernière construction du 1er décembre : inchangée |
 | 3 déc., 15 h 04 | Déploiement n° 1 bis : `d134da6` (correction de la page de sauvegarde, incident 12) | Construction réussie, 19 tests sur 19, page corrigée en ligne | Inchangée |
+| 3 déc., 15 h 25 | Sauvegarde chiffrée créée et vérifiée par le propriétaire | « Lisible et complète ». Base `principal`, identifiant `79e543bc…5ab758`, 24 tables, 34 lignes, structure `a22e3d62…65fe80` (identique à celle que le code actuel crée sur une base neuve), fichier chiffré `df86b8af…2f50fc`, contenu `fb528fda…e245e8` | — |
+| 3 déc., 15 h 31 | Déploiement n° 1 ter : `8743fc4` (bouton « Lire l'état de la base » sur la page de sauvegarde : le navigateur de l'agent n'a pas de session, c'est le propriétaire qui transmet l'état) | Construction réussie, 19 tests sur 19 | Inchangée |
 
 ## Comparer deux états
 
