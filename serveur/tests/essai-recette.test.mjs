@@ -1,0 +1,116 @@
+// Test de non-régression du serveur SIGMA. Données entièrement fictives. Lancement : npm test (dans serveur/).
+// Outils de recette de SIGMA TEST : seconde base, état, export, et migration d'une base au format de la production.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { baseMemoire } from "./base-memoire.mjs";
+const R = new URL("../src/", import.meta.url).href;
+const { Coffre, nomBase, routeRecette, MASQUES } = await import(R + "essai-recette.js");
+const { Coffre: CoffreProduction } = await import(new URL("./ancien/coffre-production.js", import.meta.url).href);
+const serveur = (await import(R + "index.js")).default;
+const ESSAI = { MODE_TEST: "1" };
+
+// --- choix de la base : « principal » partout, sauf la seule base de recette, et seulement dans l'essai
+assert.equal(nomBase({}), "principal"); assert.equal(nomBase({ BASE_ESSAI: "recette-a4" }), "principal", "ignoré en production");
+assert.equal(nomBase({ MODE_TEST: "1", BASE_ESSAI: "recette-a4" }), "recette-a4");
+for (const v of ["recette-a5", "Recette-A4", "", " recette-a4", "principal2", undefined]) assert.equal(nomBase({ MODE_TEST: "1", BASE_ESSAI: v }), "principal", `valeur refusée : ${v}`);
+
+// --- une base au format de la production (le fichier coffre.js de la version en ligne), remplie par son propre code
+const m = baseMemoire();
+const ancien = new CoffreProduction(m.ctx, {});
+ancien.ecrireCompte("chef.essai@example.com", "[ESSAI] Chef", "chef", 1, JSON.stringify({ _chantiers: ["essaiaaa0001"] }));
+ancien.ecrirePartage("chantiers", JSON.stringify([{ id: "essaiaaa0001", nom: "[ESSAI] Résidence A" }]), "patron@x.fr");
+ancien.creerTache("[ESSAI] Commander le béton", "patron@x.fr", "chef.essai@example.com", "haute", "2026-12-10");
+ancien.creerTache("[ESSAI] Relancer le sous-traitant", "patron@x.fr", "patron@x.fr", "normale", "");
+ancien.noter("patron@x.fr", "Compte créé", "essai"); ancien.creerAvis("chef.essai@example.com", "[ESSAI] Nouvelle tâche");
+ancien.creerSession("EMPREINTE-DE-SESSION-A-NE-JAMAIS-EXPORTER", "patron@x.fr", Date.now() + 1e6);
+ancien.enregistrerAgenda("patron@x.fr", "JETON-GOOGLE-CHIFFRE-A-NE-JAMAIS-EXPORTER", "x");
+const outil = (env = ESSAI) => ({ sql: m.sql, ctx: m.ctx, env });
+const lire = (complet, env) => Coffre.prototype.essaiLire.call(outil(env), complet, "recette-a4");
+// le jeu « ancien » : seulement en essai, seulement dans la base de recette, une seule fois
+assert.throws(() => Coffre.prototype.essaiJeuAncien.call(outil({}), "recette-a4"), /Réservé/);
+assert.throws(() => Coffre.prototype.essaiJeuAncien.call(outil(), "principal"), /Réservé/, "jamais dans la base de test d'origine");
+Coffre.prototype.essaiJeuAncien.call(outil(), "recette-a4");
+assert.throws(() => Coffre.prototype.essaiJeuAncien.call(outil(), "recette-a4"), /Déjà chargé/);
+await assert.rejects(lire(false, {}), /Réservé/, "aucun état hors de SIGMA TEST");
+
+// --- état E1 : aucune écriture, aucun contenu, aucune adresse
+const avant = m.ecritures();
+const E1 = await lire(false);
+assert.equal(m.ecritures(), avant, "lire l'état n'écrit rien");
+const texteE1 = JSON.stringify(E1);
+for (const interdit of ["patron@x.fr", "example.com", "Commander", "EMPREINTE-DE-SESSION", "JETON-GOOGLE", "\"donnees\":"]) assert.ok(!texteE1.includes(interdit), `l'état ne contient pas « ${interdit} »`);
+assert.equal(E1.tables.length, 20, "les vingt tables de la production"); assert.deepEqual(E1.base, { nom: "recette-a4", identifiant: "identifiant-de-test" });
+assert.deepEqual(Object.values(E1.controles), [0, 0, 0, 0, 0], "base d'origine cohérente");
+const t1 = Object.fromEntries(E1.tables.map((t) => [t.nom, t]));
+assert.deepEqual([t1.taches.lignes, t1.comptes.lignes, t1.an_factures.lignes, t1.an_fichiers.lignes, t1.sessions.lignes], [2, 2, 1, 2, 1]);
+
+// --- la migration : le code actuel démarre sur cette base (A4)
+const actuel = new Coffre(m.ctx, ESSAI);
+const E2 = await actuel.essaiLire(false, "recette-a4");
+const t2 = Object.fromEntries(E2.tables.map((t) => [t.nom, t]));
+assert.deepEqual(E2.tables.map((t) => t.nom).filter((n) => !t1[n]).sort(), ["adm_historique", "adm_pieces", "alertes", "alertes_historique"], "quatre tables nouvelles, pas une de plus");
+for (const n of ["adm_historique", "adm_pieces", "alertes", "alertes_historique"]) assert.equal(t2[n].lignes, 0, `${n} naît vide`);
+const ajoutees = [];
+for (const t of E1.tables) {
+  assert.ok(t2[t.nom], `table conservée : ${t.nom}`); assert.equal(t2[t.nom].lignes, t.lignes, `aucune ligne perdue ni ajoutée : ${t.nom}`);
+  const c2 = Object.fromEntries(t2[t.nom].colonnes.map((c) => [c.nom, c]));
+  for (const c of t.colonnes) assert.equal(c2[c.nom]?.empreinte, c.empreinte, `contenu intact : ${t.nom}.${c.nom}`);
+  for (const c of t2[t.nom].colonnes) if (!t.colonnes.some((x) => x.nom === c.nom)) { ajoutees.push(`${t.nom}.${c.nom}`); assert.ok(c.obligatoire && c.defaut !== null, `colonne ajoutée avec une valeur par défaut : ${c.nom}`); }
+}
+assert.deepEqual(ajoutees.sort(), ["an_factures.suivi", "taches.genre"], "deux colonnes ajoutées aux tables existantes");
+assert.ok(t2.adm_pieces.colonnes.some((c) => c.nom === "retenue"));
+assert.deepEqual(E2.numerotation.filter((n) => E1.numerotation.some((x) => x.table === n.table)), E1.numerotation, "numérotation inchangée");
+assert.deepEqual(Object.values(E2.controles), [0, 0, 0, 0, 0]);
+// les données anciennes se lisent avec le code actuel, à leur valeur par défaut
+assert.deepEqual(actuel.listerTaches("chef.essai@example.com").map((t) => [t.texte, t.genre]), [["[ESSAI] Commander le béton", "tache"]]);
+assert.equal(actuel.anLireFacture("essaifac0001").suivi, "{}"); assert.equal(actuel.anLireFichier("essaihash0001"), "RklDSElFUiBGSUNUSUYgREUgUkVDRVRURQ==", "le fichier de la facture se reconstitue");
+assert.equal(actuel.lireCompte("conducteur.essai@example.com").droits, "{}", "la fiche du conducteur n'est pas réécrite : « à confirmer » est calculé à la lecture");
+
+// --- republier deux fois la même version (A6) : rien ne change, rien ne se dédouble
+for (const passage of [1, 2]) {
+  const E = await new Coffre(m.ctx, ESSAI).essaiLire(false, "recette-a4");
+  assert.equal(E.structure, E2.structure, `structure identique, passage ${passage}`);
+  assert.deepEqual(E.tables.map((t) => [t.nom, t.lignes, t.empreinte, t.doublons]), E2.tables.map((t) => [t.nom, t.lignes, t.empreinte, t.doublons]), `contenu identique, passage ${passage}`);
+}
+assert.ok(E2.tables.every((t) => !t.doublons), "aucun contenu en double");
+
+// --- export : complet, mais sans clé de session, ni jeton, ni secret
+const X = await actuel.essaiLire(true, "recette-a4"), texteX = JSON.stringify(X);
+for (const interdit of ["EMPREINTE-DE-SESSION", "JETON-GOOGLE"]) assert.ok(!texteX.includes(interdit), `l'export ne contient pas « ${interdit} »`);
+const tx = Object.fromEntries(X.tables.map((t) => [t.nom, t]));
+assert.deepEqual([tx.sessions.lignes, tx.sessions.donnees.length, tx.sessions.masque], [1, 0, "lignes non exportées"], "sessions : comptées, jamais exportées");
+assert.equal(tx.agenda_google.donnees.length, 1); assert.ok(tx.agenda_google.donnees[0].includes(null) && tx.agenda_google.donnees[0].includes("patron@x.fr"));
+assert.deepEqual(Object.keys(MASQUES).sort(), ["agenda_google", "demandes", "propositions", "sessions"]);
+assert.equal(tx.taches.donnees.length, 2); assert.ok(texteX.includes("Commander le béton")); assert.ok(tx.taches.sql.startsWith("CREATE TABLE"));
+assert.deepEqual(X.tables.map((t) => [t.nom, t.empreinte]), E2.tables.map((t) => [t.nom, t.empreinte]), "l'export porte les mêmes empreintes que l'état");
+
+// --- par la vraie porte d'entrée du serveur
+const noms = [];
+const faux = (profil) => new Proxy({ lireSession: async () => (profil ? "x@x.fr" : null), lireCompte: async () => (profil && profil !== "direction" ? { email: "x@x.fr", nom: "X", profil, actif: 1, droits: JSON.stringify({ administration: true }) } : null), essaiLire: async (c, n) => ({ nature: c ? "export" : "etat", base: { nom: n } }) }, { get: (o, cle) => o[cle] || (async () => null) });
+const env = (profil, plus = {}) => ({ ORIGINES_AUTORISEES: "https://sigma-test.example", ADRESSES_AUTORISEES: profil === "direction" ? "x@x.fr" : "autre@x.fr", GOOGLE_CLIENT_ID: "id", COFFRE: { idFromName: (n) => (noms.push(n), n), get: () => faux(profil) }, ...plus });
+const appel = async (chemin, e, methode = "GET") => { const r = await serveur.fetch(new Request("https://sigma-test.example" + chemin, { method: methode, headers: { Origin: "https://sigma-test.example", Authorization: "Bearer " + "a".repeat(40), "Content-Type": "application/json" }, body: methode === "POST" ? "{}" : undefined }), e, { waitUntil() {} }); return [r.status, await r.json().catch(() => ({}))]; };
+// hors de SIGMA TEST : « Introuvable », pour tout le monde, Direction comprise, même avec le réglage de base présent
+for (const profil of [null, "chef", "secretaire", "direction"]) for (const chemin of ["/essai/etat", "/essai/export", "/essai/jeu-ancien", "/essai"]) {
+  const [s] = await appel(chemin, env(profil, { BASE_ESSAI: "recette-a4" }), chemin === "/essai/etat" || chemin === "/essai/export" ? "GET" : "POST");
+  assert.equal(s, 404, `production, ${profil || "sans session"}, ${chemin}`);
+}
+assert.ok(noms.every((n) => n === "principal"), "en production, la base est toujours « principal »");
+// dans SIGMA TEST : connexion exigée, Direction seulement, lecture seulement
+assert.equal((await appel("/essai/etat", env(null, ESSAI)))[0], 401);
+for (const profil of ["chef", "secretaire", "conducteur"]) for (const chemin of ["/essai/etat", "/essai/export"]) assert.equal((await appel(chemin, env(profil, ESSAI)))[0], 403, `${profil} ${chemin}`);
+assert.equal((await appel("/essai/export", env("direction", ESSAI), "POST"))[0], 405);
+noms.length = 0;
+let [s, j] = await appel("/essai/etat", env("direction", ESSAI)); assert.deepEqual([s, j.nature, j.base.nom], [200, "etat", "principal"]);
+[s, j] = await appel("/essai/export", env("direction", { ...ESSAI, BASE_ESSAI: "recette-a4" })); assert.deepEqual([s, j.nature, j.base.nom], [200, "export", "recette-a4"]);
+assert.deepEqual([...new Set(noms)], ["principal", "recette-a4"]);
+assert.equal((await appel("/essai/jeu-ancien", env("direction", ESSAI), "POST"))[0], 409, "jamais dans la base de test d'origine");
+assert.deepEqual((await routeRecette({}, {}, "/essai/export")), [{ erreur: "Introuvable." }, 404]);
+
+// --- configuration : même Worker, même déclaration de base dans toutes les versions ; rien de l'essai dans le fichier de production
+const lireConf = (f) => JSON.parse(readFileSync(new URL("../" + f, import.meta.url), "utf8").replace(/^\s*\/\/.*$/gm, ""));
+const t = lireConf("wrangler.test.jsonc"), p = lireConf("wrangler.jsonc");
+assert.equal(t.name, "sigma-test"); assert.deepEqual(t.migrations, [{ tag: "v1", new_sqlite_classes: ["Coffre"] }], "déclaration de la base : ne jamais la changer");
+assert.deepEqual(t.durable_objects.bindings, [{ name: "COFFRE", class_name: "Coffre" }]);
+assert.ok([undefined, "recette-a4"].includes(t.vars.BASE_ESSAI)); assert.equal(p.vars.BASE_ESSAI, undefined); assert.equal(p.vars.MODE_TEST, undefined);
+assert.equal(readFileSync(new URL("../src/coffre.js", import.meta.url), "utf8").includes("essai"), false, "coffre.js ne contient rien de l'essai");
+console.log("outils de recette de SIGMA TEST : conformes");

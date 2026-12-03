@@ -1,0 +1,102 @@
+/*
+ * SIGMA TEST seulement : outils de recette. Rien ici ne fonctionne hors du mode essai (double contrôle : la route et la base).
+ *  - choix d'une seconde base de test, à côté de la première, sans rien effacer ;
+ *  - état de la base (structure, nombres de lignes, empreintes : aucun contenu, aucune adresse) ;
+ *  - export complet de la base de test (sans clé de session, sans jeton, sans secret) ;
+ *  - jeu de données « ancien format » pour essayer une migration.
+ * Ce fichier vit sur la branche sigma-test. coffre.js n'est pas modifié : la classe ci-dessous l'étend.
+ */
+import { Coffre as CoffreDeBase } from "./coffre.js";
+import { estEssai } from "./essai.js";
+
+/* Une seule base supplémentaire est admise. Toute autre valeur, ou le mode production, donne « principal ». */
+export const BASES_ESSAI = ["recette-a4"];
+export const nomBase = (env) => (estEssai(env) && BASES_ESSAI.includes(env.BASE_ESSAI) ? env.BASE_ESSAI : "principal");
+
+/* Ce qui ne sort jamais dans un export : clés de session, propositions en attente, compteur de demandes, jeton Google chiffré. */
+export const MASQUES = { sessions: "*", propositions: "*", demandes: "*", agenda_google: ["chiffre"] };
+export const FORMAT = "sigma-test-export-1";
+
+const hexa = (tampon) => [...new Uint8Array(tampon)].map((o) => o.toString(16).padStart(2, "0")).join("");
+export const empreinte = async (valeur) => hexa(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(typeof valeur === "string" ? valeur : JSON.stringify(valeur))));
+const lisible = (v) => (v instanceof ArrayBuffer || ArrayBuffer.isView(v) ? { binaire: btoa(String.fromCharCode(...new Uint8Array(v.buffer || v))) } : v);
+
+export class Coffre extends CoffreDeBase {
+  /* Lecture seule. complet = false : état (aucune ligne). complet = true : export (lignes, moins ce qui est masqué). */
+  async essaiLire(complet, nom) {
+    if (!estEssai(this.env)) throw new Error("Réservé à SIGMA TEST.");
+    const debut = Date.now();
+    const tous = this.sql.exec("SELECT type, name, tbl_name, sql FROM sqlite_master ORDER BY type, name").toArray().filter((o) => !/^(_cf_|sqlite_)/.test(o.name));
+    const tables = [];
+    for (const t of tous.filter((o) => o.type === "table")) {
+      const colonnes = this.sql.exec(`PRAGMA table_info("${t.name}")`).toArray();
+      const lignes = this.sql.exec(`SELECT * FROM "${t.name}" ORDER BY rowid`).toArray().map((l) => colonnes.map((c) => lisible(l[c.name])));
+      const masque = MASQUES[t.name];
+      const cle = colonnes.filter((c) => c.pk);
+      const numero = cle.length === 1 && /INT/i.test(cle[0].type) ? colonnes.indexOf(cle[0]) : -1;
+      // contenus identiques sous deux numéros différents (ne se cherche que sur les tables à numéro automatique)
+      let doublons = null;
+      if (numero >= 0) { const vus = new Set(); doublons = 0; for (const l of lignes) { const s = JSON.stringify(l.filter((_, i) => i !== numero)); if (vus.has(s)) doublons++; else vus.add(s); } }
+      const fiche = {
+        nom: t.name, lignes: lignes.length, empreinte: await empreinte(lignes), doublons,
+        colonnes: await Promise.all(colonnes.map(async (c, i) => ({ nom: c.name, type: c.type, obligatoire: !!c.notnull, defaut: c.dflt_value, cle: c.pk, empreinte: await empreinte(lignes.map((l) => l[i])) }))),
+        structure: await empreinte(t.sql || ""),
+      };
+      if (complet) {
+        fiche.sql = t.sql;
+        fiche.masque = masque === "*" ? "lignes non exportées" : masque ? `colonnes non exportées : ${masque.join(", ")}` : null;
+        fiche.donnees = masque === "*" ? [] : masque ? lignes.map((l) => l.map((v, i) => (masque.includes(colonnes[i].name) ? null : v))) : lignes;
+      }
+      tables.push(fiche);
+    }
+    const compter = (q) => { try { return this.sql.exec(q).toArray().length; } catch { return null; } };
+    const index = tous.filter((o) => o.type === "index" && o.sql).map((o) => ({ nom: o.name, table: o.tbl_name, ...(complet ? { sql: o.sql } : {}) }));
+    let numerotation = [];
+    try { numerotation = this.sql.exec("SELECT name, seq FROM sqlite_sequence ORDER BY name").toArray().map((o) => ({ table: o.name, dernier: o.seq })); } catch { /* aucune table à numéro automatique */ }
+    return {
+      format: FORMAT, nature: complet ? "export" : "etat", quand: new Date(debut).toISOString(),
+      base: { nom, identifiant: this.ctx.id.toString() },
+      structure: await empreinte(tous.map((o) => `${o.type}:${o.name}:${o.sql || ""}`).join("\n")),
+      tables, index, numerotation,
+      // contrôles de docs/procedures/controles-integrite.md : nombre d'anomalies, jamais leur contenu
+      controles: {
+        factures_sans_fichier: compter("SELECT f.id FROM an_factures f WHERE NOT EXISTS (SELECT 1 FROM an_fichiers m WHERE m.hash = f.hash)"),
+        fichiers_sans_facture: compter("SELECT m.hash FROM an_fichiers m WHERE NOT EXISTS (SELECT 1 FROM an_factures f WHERE f.hash = m.hash) GROUP BY m.hash"),
+        fichiers_incomplets: compter("SELECT hash FROM an_fichiers GROUP BY hash HAVING MIN(n) <> 0 OR COUNT(*) <> MAX(n) + 1"),
+        factures_meme_fichier: compter("SELECT hash FROM an_factures GROUP BY hash HAVING COUNT(*) > 1"),
+        comptes_profil_inconnu: compter("SELECT email FROM comptes WHERE TRIM(profil) = '' OR profil NOT IN ('direction','conducteur','secretaire','chef')"),
+      },
+      duree_ms: Date.now() - debut,
+    };
+  }
+
+  /* Écrit, une seule fois, un compte et une facture fictifs au format de la production. Seulement dans la base de recette. */
+  essaiJeuAncien(nom) {
+    if (!estEssai(this.env) || nom !== "recette-a4") throw new Error("Réservé à la base de recette de SIGMA TEST.");
+    if (this.sql.exec("SELECT 1 FROM an_factures WHERE id = 'essaifac0001'").toArray().length) throw new Error("Déjà chargé.");
+    const t = Date.now();
+    this.sql.exec("INSERT OR IGNORE INTO comptes (email, nom, profil, actif, droits, cree, modifie) VALUES ('conducteur.essai@example.com', '[ESSAI] Conducteur fictif', 'conducteur', 1, '{}', ?, ?)", t, t);
+    this.sql.exec(
+      "INSERT INTO an_factures (id, hash, fichier, taille, fournisseur, cle, numero, date, type, total_ht, total_ttc, etat, auto, motifs, lignes, remarque, cree, maj, par) VALUES ('essaifac0001', 'essaihash0001', '[ESSAI] facture fictive.pdf', 24, '[ESSAI] Fournisseur A', 'essai fournisseur a', 'ESSAI-001', '2026-11-15', 'facture', 1000, 1200, 'a_valider', 0, '[]', ?, '[ESSAI] montants inventés', ?, ?, 'essai')",
+      JSON.stringify([{ libelle: "[ESSAI] Fourniture", ht: 600, chantier: "essaiaaa0001", categorie: "Matériaux" }, { libelle: "[ESSAI] Location", ht: 400, chantier: "essaiaaa0002", categorie: "Location" }]), t, t,
+    );
+    this.sql.exec("INSERT INTO an_fichiers (hash, n, donnee) VALUES ('essaihash0001', 0, 'RklDSElFUiBGSUNUSUYg'), ('essaihash0001', 1, 'REUgUkVDRVRURQ==')");
+    this.sql.exec("INSERT INTO an_historique (facture, quand, qui, action, detail) VALUES ('essaifac0001', ?, 'essai', 'Importée', 'donnée de recette')", t);
+    return { ok: true };
+  }
+}
+
+export const ROUTES_RECETTE = { "/essai/etat": "GET", "/essai/export": "GET", "/essai/jeu-ancien": "POST" };
+
+/* Appelée par le serveur une fois la session et le droit « administration » vérifiés. */
+export async function routeRecette(env, base, chemin) {
+  if (!estEssai(env)) return [{ erreur: "Introuvable." }, 404];
+  const nom = nomBase(env);
+  if (chemin === "/essai/etat") return [await base.essaiLire(false, nom), 200];
+  if (chemin === "/essai/export") { console.log(`SIGMA TEST : export de la base ${nom}`); return [await base.essaiLire(true, nom), 200]; }
+  if (chemin === "/essai/jeu-ancien") {
+    if (nom !== "recette-a4") return [{ erreur: "Seulement dans la base de recette." }, 409];
+    try { return [await base.essaiJeuAncien(nom), 200]; } catch (e) { return [{ erreur: String(e.message || "Impossible.") }, 409]; }
+  }
+  return [{ erreur: "Introuvable." }, 404];
+}

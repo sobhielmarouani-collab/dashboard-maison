@@ -72,6 +72,7 @@ import { briefingDuJour, traitementProgramme, ProactifRefuse } from "./proactif.
 import { lireConsommation, reglerSeuil } from "./conso.js";
 import { aujourdhuiParis } from "./agenda.js";
 import { estEssai, verrouEssai, remplirEssai } from "./essai.js";
+import { nomBase, routeRecette, ROUTES_RECETTE } from "./essai-recette.js";
 import { lireAnalytique, agirAnalytique, lireOriginal, lireHistorique, AnalytiqueRefuse } from "./analytique.js";
 import { lirePartage, ecrirePartage, lirePhotos, ecrirePhoto, PartageRefuse, LISTES } from "./partage.js";
 import { boiteReception } from "./gmail.js";
@@ -79,7 +80,8 @@ import { synthetiser, VoixNonConfiguree, LONGUEUR_MAX_VOIX } from "./voix.js";
 import { resumeProgbat, ProgbatNonConfigure } from "./progbat.js";
 import { relierAgenda, delierAgenda, etatAgenda, lireEvenements, creerEvenement, supprimerEvenement, modifierEvenement, preparerEvenement, chevauchements, AgendaNonRelie, PERIMETRE_AGENDA, PERIMETRES_MAIL } from "./agenda.js";
 
-export { Coffre } from "./coffre.js";
+// la base est celle de coffre.js, inchangée, étendue des seuls outils de recette de SIGMA TEST
+export { Coffre } from "./essai-recette.js";
 
 const TAILLE_MAX_CORPS = 64 * 1024; // octets
 const JOURS_SESSION_PAR_DEFAUT = 30;
@@ -138,7 +140,8 @@ async function empreinte(jeton) {
 }
 
 function coffre(env) {
-  return env.COFFRE.get(env.COFFRE.idFromName("principal"));
+  // « principal » partout ; dans SIGMA TEST seulement, une seconde base de recette peut être désignée
+  return env.COFFRE.get(env.COFFRE.idFromName(nomBase(env)));
 }
 
 /*
@@ -156,6 +159,9 @@ const DROIT_EXIGE = {
   "/journal": "administration",
   "/conso": "administration",
   "/essai": "administration",
+  "/essai/etat": "administration",
+  "/essai/export": "administration",
+  "/essai/jeu-ancien": "administration",
   "/suivi": "administratif",
   "/suivi/historique": "administratif",
 };
@@ -472,6 +478,7 @@ const ROUTES = {
   "/journal": "GET",
   "/conso": ["GET", "POST"],
   "/essai": "POST",
+  ...ROUTES_RECETTE,
 };
 
 export default {
@@ -482,7 +489,8 @@ export default {
     const origine = requete.headers.get("Origin") || (estEssai(env) && requete.headers.get("Sec-Fetch-Site") === "same-origin" ? new URL(requete.url).origin : null);
     const autorisee = origine && liste(env.ORIGINES_AUTORISEES).includes(origine) ? origine : null;
 
-    if (!ROUTES[chemin]) return json({ erreur: "Introuvable." }, 404, autorisee);
+    // les outils de l'essai n'existent pas hors de SIGMA TEST : « Introuvable » avant tout autre contrôle
+    if (!ROUTES[chemin] || (chemin.startsWith("/essai") && !estEssai(env))) return json({ erreur: "Introuvable." }, 404, autorisee);
     if (!autorisee) return json({ erreur: "Origine non autorisée." }, 403, null);
     if (requete.method === "OPTIONS") {
       return new Response(null, { status: 204, headers: entetesCors(autorisee) });
@@ -606,6 +614,15 @@ export default {
     }
     // SIGMA TEST seulement : aucune liaison Google réelle, et chargement de données fictives
     if (estEssai(env) && chemin === "/agenda/relier") return json({ erreur: "Désactivé dans SIGMA TEST : aucun agenda ni mail réel." }, 403, autorisee);
+    if (ROUTES_RECETTE[chemin]) {
+      try {
+        const [corps, statut] = await routeRecette(env, coffre(env), chemin);
+        return json(corps, statut, autorisee);
+      } catch (e) {
+        console.error("Recette :", e);
+        return json({ erreur: "Lecture impossible." }, 500, autorisee);
+      }
+    }
     if (chemin === "/essai") {
       if (!estEssai(env)) return json({ erreur: "Introuvable." }, 404, autorisee);
       try {

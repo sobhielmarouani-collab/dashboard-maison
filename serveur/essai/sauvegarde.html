@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SIGMA TEST — sauvegarde chiffrée</title>
+<style>
+  body{margin:0;font:16px/1.5 system-ui,sans-serif;background:#12151c;color:#e8eaf0}
+  header{background:#b3261e;color:#fff;font-weight:700;text-align:center;padding:8px;letter-spacing:.04em}
+  main{max-width:760px;margin:0 auto;padding:20px}
+  h1{font-size:22px;margin:8px 0 4px} h2{font-size:18px;margin:26px 0 8px}
+  p{margin:6px 0;color:#b9bfcc} label{display:block;margin:10px 0 4px;font-weight:600}
+  input[type=password],input[type=file]{width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1px solid #3a4152;background:#1b202b;color:inherit;font:inherit}
+  button{margin-top:14px;padding:11px 18px;border-radius:10px;border:0;background:#3b6cf6;color:#fff;font:inherit;font-weight:700;cursor:pointer}
+  button:disabled{opacity:.5;cursor:default}
+  section{background:#181c26;border:1px solid #2a3040;border-radius:14px;padding:16px 18px;margin-top:16px}
+  pre{white-space:pre-wrap;word-break:break-all;background:#0e1117;border-radius:10px;padding:12px;font:13px/1.45 ui-monospace,monospace;color:#d7dbe6}
+  .ok{color:#6fdc8c}.ko{color:#ff8a80}
+</style>
+</head>
+<body>
+<header>SIGMA TEST — ENVIRONNEMENT DE DÉVELOPPEMENT</header>
+<main>
+<h1>Sauvegarde chiffrée de la base de test</h1>
+<p>Réservé à la Direction. Le chiffrement se fait dans ce navigateur : la phrase secrète n'est envoyée nulle part et le fichier n'existe sur le disque que chiffré. Le fichier ne contient ni clé de session, ni jeton, ni secret.</p>
+
+<section>
+<h2 style="margin-top:0">1. Créer une sauvegarde</h2>
+<p>Choisissez une phrase secrète d'au moins 12 caractères et gardez-la dans votre coffre de mots de passe. Sans elle, le fichier est illisible, pour tout le monde.</p>
+<label for="p1">Phrase secrète</label><input id="p1" type="password" autocomplete="new-password">
+<label for="p2">La même, une seconde fois</label><input id="p2" type="password" autocomplete="new-password">
+<button id="creer" type="button">Créer et télécharger la sauvegarde chiffrée</button>
+<pre id="recu" hidden></pre>
+<button id="copier" type="button" hidden>Copier le reçu (sans adresse ni contenu)</button>
+</section>
+
+<section>
+<h2 style="margin-top:0">2. Vérifier une sauvegarde</h2>
+<p>Le fichier est ouvert et contrôlé dans ce navigateur. Rien n'est envoyé au serveur et rien n'est modifié dans la base.</p>
+<label for="f">Fichier de sauvegarde</label><input id="f" type="file" accept=".json,application/json">
+<label for="p3">Phrase secrète</label><input id="p3" type="password" autocomplete="off">
+<button id="verifier" type="button">Vérifier</button>
+<pre id="controle" hidden></pre>
+</section>
+</main>
+<script>
+(function(){
+  var FORMAT='sigma-test-export-chiffre-1', TOURS=600000, enc=new TextEncoder(), dec=new TextDecoder();
+  function $(i){ return document.getElementById(i); }
+  function hexa(t){ return Array.prototype.map.call(new Uint8Array(t),function(o){ return ('0'+o.toString(16)).slice(-2); }).join(''); }
+  function sha(octets){ return crypto.subtle.digest('SHA-256',octets).then(hexa); }
+  function b64(o){ var s='',i; o=new Uint8Array(o); for(i=0;i<o.length;i+=32768) s+=String.fromCharCode.apply(null,o.subarray(i,i+32768)); return btoa(s); }
+  function de64(s){ var b=atob(s), o=new Uint8Array(b.length), i; for(i=0;i<b.length;i++) o[i]=b.charCodeAt(i); return o; }
+  function cle(phrase,sel,tours){ return crypto.subtle.importKey('raw',enc.encode(phrase),'PBKDF2',false,['deriveKey']).then(function(k){ return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:sel,iterations:tours},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt']); }); }
+  function dire(id,texte,classe){ var e=$(id); e.hidden=false; e.className=classe||''; e.textContent=texte; }
+  function resume(x){ var n=0; x.tables.forEach(function(t){ n+=t.lignes; }); return x.tables.length+' tables, '+n+' lignes'; }
+
+  $('creer').onclick=function(){
+    var p=$('p1').value, b=this, jeton='';
+    try{ jeton=localStorage.getItem('dashboard-maison-session')||''; }catch(e){}
+    if(p.length<12) return dire('recu','Phrase secrète trop courte : 12 caractères au moins.','ko');
+    if(p!==$('p2').value) return dire('recu','Les deux phrases sont différentes.','ko');
+    if(!jeton) return dire('recu','Connectez-vous d\'abord à SIGMA TEST dans ce navigateur.','ko');
+    b.disabled=true; dire('recu','Lecture de la base de test…');
+    var x, clair, sel=crypto.getRandomValues(new Uint8Array(16)), iv=crypto.getRandomValues(new Uint8Array(12)), eClaire;
+    fetch('/essai/export',{cache:'no-store',headers:{Authorization:'Bearer '+jeton}}).then(function(r){ return r.json().then(function(j){ if(!r.ok) throw new Error(j.erreur||('refus '+r.status)); return j; }); })
+    .then(function(j){ x=j; clair=enc.encode(JSON.stringify(j)); return sha(clair); })
+    .then(function(h){ eClaire=h; return cle(p,sel,TOURS); })
+    .then(function(k){ return crypto.subtle.encrypt({name:'AES-GCM',iv:iv},k,clair); })
+    .then(function(c){
+      var fichier=JSON.stringify({format:FORMAT,algorithme:'AES-256-GCM',derivation:{nom:'PBKDF2',hachage:'SHA-256',iterations:TOURS,sel:b64(sel)},iv:b64(iv),base:x.base.nom,quand:x.quand,donnees:b64(c)});
+      var octets=enc.encode(fichier), nom='sigma-test-'+x.base.nom+'-'+x.quand.replace(/[:.]/g,'-')+'.sauvegarde.json';
+      return sha(octets).then(function(h){
+        var a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([octets],{type:'application/json'})); a.download=nom; document.body.appendChild(a); a.click(); a.remove();
+        dire('recu','Sauvegarde chiffrée créée\nFichier : '+nom+'\nBase : '+x.base.nom+' ('+x.base.identifiant+')\nDate : '+x.quand+'\nContenu : '+resume(x)+'\nStructure : '+x.structure+'\nEmpreinte SHA-256 du fichier chiffré : '+h+'\nEmpreinte SHA-256 du contenu en clair : '+eClaire+'\nChiffrement : AES-256-GCM, clé dérivée par PBKDF2-SHA-256, '+TOURS+' tours','ok');
+        $('copier').hidden=false; $('p1').value=$('p2').value='';
+      });
+    }).catch(function(e){ dire('recu','Sauvegarde impossible : '+(e.message||e),'ko'); }).then(function(){ b.disabled=false; clair=null; x=null; });
+  };
+  $('copier').onclick=function(){ navigator.clipboard.writeText($('recu').textContent); this.textContent='Reçu copié'; };
+
+  $('verifier').onclick=function(){
+    var f=$('f').files[0], p=$('p3').value, b=this, eFichier;
+    if(!f||!p) return dire('controle','Choisissez le fichier et saisissez la phrase secrète.','ko');
+    b.disabled=true; dire('controle','Contrôle en cours…');
+    f.arrayBuffer().then(function(o){ return sha(o).then(function(h){ eFichier=h; return JSON.parse(dec.decode(o)); }); })
+    .then(function(e){ if(e.format!==FORMAT) throw new Error('ce fichier n\'est pas une sauvegarde SIGMA TEST'); return cle(p,de64(e.derivation.sel),e.derivation.iterations).then(function(k){ return crypto.subtle.decrypt({name:'AES-GCM',iv:de64(e.iv)},k,de64(e.donnees)); }); })
+    .then(function(c){ return sha(c).then(function(h){ return {x:JSON.parse(dec.decode(c)),h:h}; }); })
+    .then(function(r){
+      var x=r.x, mauvais=[], masquees=[];
+      return Promise.all(x.tables.map(function(t){ if(t.masque){ masquees.push(t.nom); return null; } return sha(enc.encode(JSON.stringify(t.donnees))).then(function(h){ if(h!==t.empreinte||t.donnees.length!==t.lignes) mauvais.push(t.nom); }); })).then(function(){
+        dire('controle',(mauvais.length?'SAUVEGARDE INCOMPLÈTE OU ALTÉRÉE : '+mauvais.join(', '):'Sauvegarde lisible et complète')+'\nBase : '+x.base.nom+' ('+x.base.identifiant+')\nDate : '+x.quand+'\nContenu : '+resume(x)+'\nTables contrôlées ligne à ligne : '+(x.tables.length-masquees.length)+'\nTables volontairement non exportées en entier : '+masquees.join(', ')+'\nEmpreinte SHA-256 du fichier chiffré : '+eFichier+'\nEmpreinte SHA-256 du contenu en clair : '+r.h,mauvais.length?'ko':'ok');
+      });
+    }).catch(function(e){ dire('controle',/OperationError/.test(e&&e.name)?'Phrase secrète incorrecte, ou fichier altéré.':'Contrôle impossible : '+(e.message||e),'ko'); }).then(function(){ b.disabled=false; $('p3').value=''; });
+  };
+})();
+</script>
+</body>
+</html>
