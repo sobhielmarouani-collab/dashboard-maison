@@ -12,7 +12,9 @@
   "observability": { "enabled": true },
   // l'interface est servie par ce même serveur (copie préparée par essai/preparer.mjs) : une seule adresse, distincte de la production
   "build": { "command": "node essai/preparer.mjs" },
-  "assets": { "directory": "./essai/public" },
+  // html_handling « none » : une page n'est servie qu'à son adresse exacte (suivi.html). Sinon Cloudflare sert aussi suivi.html
+  // à l'adresse /suivi, qui est celle des données du suivi : la fenêtre recevait une page au lieu de ses données.
+  "assets": { "directory": "./essai/public", "html_handling": "none" },
   "vars": {
     "MODE_TEST": "1",
     "ORIGINES_AUTORISEES": "https://sigma-test.sobhi-elmarouani.workers.dev",

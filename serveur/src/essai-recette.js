@@ -20,11 +20,19 @@ export const FORMAT = "sigma-test-export-1";
 const hexa = (tampon) => [...new Uint8Array(tampon)].map((o) => o.toString(16).padStart(2, "0")).join("");
 export const empreinte = async (valeur) => hexa(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(typeof valeur === "string" ? valeur : JSON.stringify(valeur))));
 /*
- * Dans l'état, les empreintes sont salées par une clé que seul ce serveur connaît (dérivée d'un de ses secrets, jamais affichée) :
- * une empreinte simple d'une colonne à une seule valeur permettrait de confirmer une adresse que l'on devine.
- * La clé ne change pas d'une version à l'autre : deux états de la même base restent comparables.
+ * Dans l'état, les empreintes sont des HMAC-SHA-256 calculés avec une clé propre à SIGMA TEST : le secret CLE_ETAT_ESSAI,
+ * saisi sur le seul Worker de test, qui ne sert à rien d'autre et n'existe pas en production.
+ * Une empreinte simple d'une colonne à une seule valeur permettrait de confirmer une adresse que l'on devine.
+ * La clé n'est jamais écrite, journalisée, exportée ni envoyée au navigateur. Sans elle, aucun état n'est rendu.
+ * Elle ne change pas d'une version à l'autre : deux états de la même base restent comparables.
  */
-const cleEtat = async (env) => crypto.subtle.importKey("raw", await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`sigma-test-etat|${env.ANTHROPIC_API_KEY || ""}`)), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+export const CLE_ETAT_MIN = 32;
+export class CleEtatAbsente extends Error {}
+const cleEtat = async (env) => {
+  const secret = typeof env.CLE_ETAT_ESSAI === "string" ? env.CLE_ETAT_ESSAI.trim() : "";
+  if (secret.length < CLE_ETAT_MIN) throw new CleEtatAbsente("Clé des empreintes absente ou trop courte.");
+  return crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+};
 const empreinteSalee = async (cle, valeur) => hexa(await crypto.subtle.sign("HMAC", cle, new TextEncoder().encode(JSON.stringify(valeur))));
 const lisible = (v) => (v instanceof ArrayBuffer || ArrayBuffer.isView(v) ? { binaire: btoa(String.fromCharCode(...new Uint8Array(v.buffer || v))) } : v);
 
@@ -64,7 +72,7 @@ export class Coffre extends CoffreDeBase {
     let numerotation = [];
     try { numerotation = this.sql.exec("SELECT name, seq FROM sqlite_sequence ORDER BY name").toArray().map((o) => ({ table: o.name, dernier: o.seq })); } catch { /* aucune table à numéro automatique */ }
     return {
-      format: FORMAT, nature: complet ? "export" : "etat", empreintes: complet ? "simples" : "salées", quand: new Date(debut).toISOString(),
+      format: FORMAT, nature: complet ? "export" : "etat", empreintes: complet ? "simples" : "HMAC-SHA-256, clé propre à SIGMA TEST", quand: new Date(debut).toISOString(),
       base: { nom, identifiant: this.ctx.id.toString() },
       structure: await empreinte(tous.map((o) => `${o.type}:${o.name}:${o.sql || ""}`).join("\n")),
       tables, index, numerotation,
@@ -104,7 +112,11 @@ export const ROUTES_RECETTE = { "/essai/etat": "GET", "/essai/export": "GET", "/
 export async function routeRecette(env, base, chemin) {
   if (!estEssai(env)) return [{ erreur: "Introuvable." }, 404];
   const nom = nomBase(env);
-  if (chemin === "/essai/etat") return [await base.essaiLire(false, nom), 200];
+  if (chemin === "/essai/etat") {
+    // la clé est contrôlée ici aussi : message clair, sans jamais dire la clé
+    if (typeof env.CLE_ETAT_ESSAI !== "string" || env.CLE_ETAT_ESSAI.trim().length < CLE_ETAT_MIN) return [{ erreur: `État indisponible : le secret CLE_ETAT_ESSAI (au moins ${CLE_ETAT_MIN} caractères) n'est pas saisi sur le Worker sigma-test.` }, 409];
+    return [await base.essaiLire(false, nom), 200];
+  }
   if (chemin === "/essai/export") { console.log(`SIGMA TEST : export de la base ${nom}`); return [await base.essaiLire(true, nom), 200]; }
   if (chemin === "/essai/jeu-ancien") {
     if (nom !== "recette-a4") return [{ erreur: "Seulement dans la base de recette." }, 409];

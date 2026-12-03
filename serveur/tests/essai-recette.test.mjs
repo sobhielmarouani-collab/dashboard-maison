@@ -2,13 +2,14 @@
 // Outils de recette de SIGMA TEST : seconde base, état, export, et migration d'une base au format de la production.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { createHash } from "node:crypto";
+import { createHash, createHmac } from "node:crypto";
 import { baseMemoire } from "./base-memoire.mjs";
 const R = new URL("../src/", import.meta.url).href;
-const { Coffre, nomBase, routeRecette, MASQUES } = await import(R + "essai-recette.js");
+const { Coffre, nomBase, routeRecette, MASQUES, CleEtatAbsente } = await import(R + "essai-recette.js");
 const { Coffre: CoffreProduction } = await import(new URL("./ancien/coffre-production.js", import.meta.url).href);
 const serveur = (await import(R + "index.js")).default;
-const ESSAI = { MODE_TEST: "1" };
+const CLE = "k".repeat(40); // clé fictive des empreintes
+const ESSAI = { MODE_TEST: "1", CLE_ETAT_ESSAI: CLE };
 
 // --- choix de la base : « principal » partout, sauf la seule base de recette, et seulement dans l'essai
 assert.equal(nomBase({}), "principal"); assert.equal(nomBase({ BASE_ESSAI: "recette-a4" }), "principal", "ignoré en production");
@@ -84,16 +85,26 @@ assert.equal(tx.agenda_google.donnees.length, 1); assert.ok(tx.agenda_google.don
 assert.deepEqual(Object.keys(MASQUES).sort(), ["agenda_google", "demandes", "propositions", "sessions"]);
 assert.equal(tx.taches.donnees.length, 2); assert.ok(texteX.includes("Commander le béton")); assert.ok(tx.taches.sql.startsWith("CREATE TABLE"));
 // l'export porte des empreintes simples, recalculables à partir de son contenu ; l'état porte des empreintes salées
-assert.deepEqual([X.empreintes, E2.empreintes], ["simples", "salées"]);
+assert.deepEqual([X.empreintes, E2.empreintes], ["simples", "HMAC-SHA-256, clé propre à SIGMA TEST"]);
 const simple = (v) => createHash("sha256").update(JSON.stringify(v)).digest("hex");
 for (const t of X.tables) if (!t.masque) assert.equal(t.empreinte, simple(t.donnees), `export vérifiable : ${t.nom}`);
 // une empreinte simple d'une colonne à une seule valeur confirmerait une adresse devinée : l'état n'en contient aucune
 const devinables = [["patron@x.fr"], [["EMPREINTE-DE-SESSION-A-NE-JAMAIS-EXPORTER", "patron@x.fr"]], [], "[]"].map(simple).concat(X.tables.map((t) => t.empreinte), X.tables.flatMap((t) => t.colonnes.map((c) => c.empreinte)));
 const duEtat = new Set(E2.tables.flatMap((t) => [t.empreinte, ...t.colonnes.map((c) => c.empreinte)]));
 assert.ok(devinables.every((h) => !duEtat.has(h)), "aucune empreinte de l'état n'est une empreinte simple");
-// la clé vient d'un secret du serveur : autre secret, autres empreintes ; même secret, mêmes empreintes d'une version à l'autre
-const avecCle = async (k) => (await Coffre.prototype.essaiLire.call({ sql: m.sql, ctx: m.ctx, env: { ...ESSAI, ANTHROPIC_API_KEY: k } }, false, "recette-a4")).tables.find((t) => t.nom === "comptes").empreinte;
-assert.notEqual(await avecCle("a"), await avecCle("b")); assert.equal(await avecCle("a"), await avecCle("a")); assert.notEqual(await avecCle("a"), t2.comptes.empreinte);
+// la clé est un secret propre à SIGMA TEST : autre clé, autres empreintes ; même clé, mêmes empreintes d'une version à l'autre
+const avecCle = async (plus) => (await Coffre.prototype.essaiLire.call({ sql: m.sql, ctx: m.ctx, env: { MODE_TEST: "1", ...plus } }, false, "recette-a4")).tables.find((t) => t.nom === "comptes").empreinte;
+const A = { CLE_ETAT_ESSAI: "a".repeat(40) }, B = { CLE_ETAT_ESSAI: "b".repeat(40) };
+assert.notEqual(await avecCle(A), await avecCle(B)); assert.equal(await avecCle(A), await avecCle(A)); assert.equal(await avecCle({ CLE_ETAT_ESSAI: CLE }), t2.comptes.empreinte);
+// … indépendante des autres secrets : les changer ne change rien
+assert.equal(await avecCle({ ...A, ANTHROPIC_API_KEY: "x", GOOGLE_CLIENT_ID: "y", ADRESSES_AUTORISEES: "z" }), await avecCle(A));
+// c'est bien un HMAC-SHA-256 de la liste des lignes, avec cette clé
+assert.equal(await avecCle(A), createHmac("sha256", "a".repeat(40)).update(JSON.stringify(X.tables.find((t) => t.nom === "comptes").donnees)).digest("hex"));
+// sans clé, ou avec une clé trop courte : aucun état (jamais d'empreinte simple par défaut) ; l'export, lui, n'en dépend pas
+for (const plus of [{}, { CLE_ETAT_ESSAI: "" }, { CLE_ETAT_ESSAI: "courte" }, { CLE_ETAT_ESSAI: "c".repeat(31) }, { ANTHROPIC_API_KEY: "a".repeat(60) }]) await assert.rejects(avecCle(plus), CleEtatAbsente);
+assert.equal((await Coffre.prototype.essaiLire.call({ sql: m.sql, ctx: m.ctx, env: { MODE_TEST: "1" } }, true, "recette-a4")).nature, "export");
+// la clé n'apparaît ni dans l'état ni dans l'export
+assert.ok(!JSON.stringify(E2).includes(CLE) && !texteX.includes(CLE) && !texteE1.includes(CLE));
 
 // --- par la vraie porte d'entrée du serveur
 const noms = [];
@@ -115,11 +126,18 @@ let [s, j] = await appel("/essai/etat", env("direction", ESSAI)); assert.deepEqu
 [s, j] = await appel("/essai/export", env("direction", { ...ESSAI, BASE_ESSAI: "recette-a4" })); assert.deepEqual([s, j.nature, j.base.nom], [200, "export", "recette-a4"]);
 assert.deepEqual([...new Set(noms)], ["principal", "recette-a4"]);
 assert.equal((await appel("/essai/jeu-ancien", env("direction", ESSAI), "POST"))[0], 409, "jamais dans la base de test d'origine");
+[s, j] = await appel("/essai/etat", env("direction", { MODE_TEST: "1" })); assert.equal(s, 409); assert.match(j.erreur, /CLE_ETAT_ESSAI/, "clé absente : message clair");
+[s, j] = await appel("/essai/export", env("direction", { MODE_TEST: "1" })); assert.equal(s, 200, "l'export ne dépend pas de la clé");
+// --- routage des pages : dans SIGMA TEST la racine mène à la page d'accueil, et les adresses de données ne sont jamais des pages
+const racine = async (e) => { const r = await serveur.fetch(new Request("https://sigma-test.example/", { headers: { "Sec-Fetch-Site": "none" } }), e, { waitUntil() {} }); return [r.status, r.headers.get("Location")]; };
+assert.deepEqual(await racine(env(null, ESSAI)), [302, "/index.html"]); assert.deepEqual(await racine(env(null)), [404, null], "en production, rien ne change");
 assert.deepEqual((await routeRecette({}, {}, "/essai/export")), [{ erreur: "Introuvable." }, 404]);
 
 // --- configuration : même Worker, même déclaration de base dans toutes les versions ; rien de l'essai dans le fichier de production
 const lireConf = (f) => JSON.parse(readFileSync(new URL("../" + f, import.meta.url), "utf8").replace(/^\s*\/\/.*$/gm, ""));
 const t = lireConf("wrangler.test.jsonc"), p = lireConf("wrangler.jsonc");
+assert.equal(t.assets.html_handling, "none", "une page ne répond qu'à son adresse exacte : sinon suivi.html prend l'adresse /suivi, celle des données");
+assert.equal(p.assets, undefined, "la production ne sert aucune page");
 assert.equal(t.name, "sigma-test"); assert.deepEqual(t.migrations, [{ tag: "v1", new_sqlite_classes: ["Coffre"] }], "déclaration de la base : ne jamais la changer");
 assert.deepEqual(t.durable_objects.bindings, [{ name: "COFFRE", class_name: "Coffre" }]);
 assert.ok([undefined, "recette-a4"].includes(t.vars.BASE_ESSAI)); assert.equal(p.vars.BASE_ESSAI, undefined); assert.equal(p.vars.MODE_TEST, undefined);

@@ -489,6 +489,8 @@ export default {
     const origine = requete.headers.get("Origin") || (estEssai(env) && requete.headers.get("Sec-Fetch-Site") === "same-origin" ? new URL(requete.url).origin : null);
     const autorisee = origine && liste(env.ORIGINES_AUTORISEES).includes(origine) ? origine : null;
 
+    // SIGMA TEST sert lui-même son interface : la racine mène à la page d'accueil (les pages ne répondent qu'à leur adresse exacte)
+    if (estEssai(env) && chemin === "/" && requete.method === "GET") return new Response(null, { status: 302, headers: { Location: "/index.html", "Cache-Control": "no-store" } });
     // les outils de l'essai n'existent pas hors de SIGMA TEST : « Introuvable » avant tout autre contrôle
     if (!ROUTES[chemin] || (chemin.startsWith("/essai") && !estEssai(env))) return json({ erreur: "Introuvable." }, 404, autorisee);
     if (!autorisee) return json({ erreur: "Origine non autorisée." }, 403, null);

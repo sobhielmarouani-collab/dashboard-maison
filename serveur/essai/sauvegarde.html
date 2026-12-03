@@ -44,7 +44,7 @@
 </section>
 <section>
 <h2 style="margin-top:0">3. État de la base (preuve pour la recette)</h2>
-<p>Nom et identifiant de la base, tables, nombres de lignes, empreintes et contrôles d'intégrité. Aucun contenu. Les empreintes sont salées par une clé connue du seul serveur de test : elles ne permettent pas de retrouver une valeur, même devinée. Lecture seule.</p>
+<p>Nom et identifiant de la base, tables, nombres de lignes, empreintes et contrôles d'intégrité. Aucun contenu. Les empreintes sont calculées avec une clé secrète propre au serveur de test (HMAC-SHA-256) : elles ne permettent pas de retrouver une valeur, même devinée. Lecture seule.</p>
 <button id="etat" type="button">Lire l'état de la base</button>
 <pre id="etat-texte" hidden></pre>
 <button id="etat-copier" type="button" hidden>Copier l'état</button>
