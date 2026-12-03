@@ -54,11 +54,14 @@ for (const [j, jalon, niveau] of suite) {
   if (j === "2026-12-24") { b = await evaluerAlertes(env, coffre, jour("2026-12-22")); assert.deepEqual([b.remontees, de("dir@x.test").length], [0, 0], "important depuis six jours : pas encore de remontée"); }
   b = await evaluerAlertes(env, coffre, jour(j)); assert.equal(b.rappels, 1, j); assert.deepEqual([de("sec@x.test")[0].jalon, de("sec@x.test")[0].niveau], [jalon, niveau], j);
   // important, sans traitement depuis sept jours : remontée à la direction, une seule fois ; sa copie suit ensuite le niveau
-  assert.equal(b.remontees, j === "2026-12-24" ? 1 : 0, `remontée ${j}`);
-  if (j >= "2026-12-24") assert.deepEqual(de("dir@x.test").map((a) => [a.niveau, a.etat, a.remontee]), [[niveau, "nouvelle", 1]], `copie de la direction ${j}`);
+  // … et une seconde fois, tout de suite, le jour où l'alerte devient critique
+  assert.equal(b.remontees, j === "2026-12-24" || j === "2027-01-01" ? 1 : 0, `remontée ${j}`);
+  if (j === "2026-12-30") await agirAlerte(env, coffre, dir, { action: "traitee", cle: de("dir@x.test")[0].cle }, jour(j)); // la direction classe sa copie
+  if (j >= "2026-12-24") assert.deepEqual(de("dir@x.test").map((a) => [a.niveau, a.etat, a.remontee]), [[niveau, j === "2026-12-30" || j === "2026-12-31" ? "traitee" : "nouvelle", 1]], `copie de la direction ${j}`);
   await evaluerAlertes(env, coffre, jour(j) + 3600000);
 }
-assert.equal(avisDe("sec@x.test"), 6, "une notification par jalon, pas davantage"); assert.equal(avisDe("dir@x.test"), 1, "la direction n'est prévenue qu'une fois");
+assert.equal(avisDe("sec@x.test"), 6, "une notification par jalon, pas davantage"); assert.equal(avisDe("dir@x.test"), 2, "la direction est prévenue à la remontée, puis quand l'alerte devient critique : rien d'autre");
+assert.match(AVIS.filter((x) => x.pour === "dir@x.test").at(-1).texte, /^Alerte devenue critique/);
 assert.match(AVIS.filter((x) => x.pour === "sec@x.test").at(-1).texte, /^Rappel J\+1 \(critique\)/); assert.match(de("dir@x.test")[0].titre, /^Non traitée : /);
 
 // --- lecture : chacun ne voit que les siennes

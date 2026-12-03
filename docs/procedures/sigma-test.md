@@ -4,6 +4,26 @@ SIGMA TEST est un second serveur Cloudflare, nommé `sigma-test`, avec sa propre
 
 Jamais essayé : cette procédure est écrite d'après la documentation Cloudflare et la configuration du dépôt (`serveur/wrangler.test.jsonc`). Le premier passage dira ce qui doit être corrigé.
 
+## Indépendance vis-à-vis de la production (vérifiée le 3 décembre 2026, avant tout déploiement)
+
+| Ressource | Production | SIGMA TEST | Partagé ? |
+|---|---|---|---|
+| Serveur (Worker) | `assistant-dashboard-travail` | `sigma-test` | Non |
+| Base de données | Durable Object `Coffre` du Worker de production | Durable Object `Coffre` du Worker de test, créé à sa première publication | Non : une base appartient au Worker qui la déclare ; aucun des deux fichiers ne désigne l'autre |
+| Autres stockages Cloudflare (KV, R2, D1, files d'attente) | Aucun | Aucun | Sans objet : les photos et les PDF sont dans la base |
+| Secrets | Saisis sur le Worker de production | Saisis sur le Worker de test | Non : un secret n'existe que sur son Worker |
+| Interface | GitHub Pages, branche `main` | Servie par le Worker de test lui-même, branche `sigma-test` | Non |
+| Origines autorisées | L'adresse GitHub Pages seulement | L'adresse de test seulement | Non : chaque serveur refuse l'interface de l'autre |
+| Traitement programmé | Le sien | Le sien | Non |
+
+Partagé par nature : le compte Cloudflare (quota quotidien commun), le dépôt GitHub (branches distinctes), le client de connexion Google (même organisation, une adresse autorisée en plus), le compte Anthropic (clé distincte conseillée).
+
+Verrou supplémentaire dans le code : en mode test, `GOOGLE_CLIENT_SECRET` et le jeton ProGBat sont ignorés même s'ils étaient saisis par erreur. Agenda, mails et ProGBat sont donc injoignables depuis l'essai. Le test automatique `essai` le vérifie par la vraie porte d'entrée du serveur, et vérifie que les deux fichiers de configuration ne partagent aucune ressource.
+
+Communication externe : SIGMA TEST n'envoie rien à personne. Ses seuls appels sortants sont la connexion Google, les questions à l'IA, la météo et les actualités (lecture publique).
+
+À constater après le déploiement (recette, partie A) : dans Cloudflare, le Worker de production ne montre aucune nouvelle publication ; les données chargées dans l'essai n'apparaissent pas en production.
+
 ## Ce qu'il ne faut jamais y mettre
 
 - `GOOGLE_CLIENT_SECRET` et le jeton ProGBat de la production : sans eux, aucun mail, aucun agenda, aucune donnée de gestion réelle n'est accessible depuis l'essai.
