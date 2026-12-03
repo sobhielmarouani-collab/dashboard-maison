@@ -57,6 +57,8 @@ Tableau permanent, mis à jour à chaque avancée. Dernière mise à jour : 3 d�
 | 4.6 | Gestion du personnel | À faire | 4.3 ; 3.4 | Absences, congés, visites ; éléments variables issus des pointages, sans salaires | Aucun salaire stocké ; données visibles des seuls profils autorisés |
 | 4.7 | Compte prorata | Bloqué | Modèles à transmettre par le propriétaire | Développement d'après les modèles ; aucun taux non confirmé appliqué | Calcul conforme au modèle sur un chantier d'essai |
 | 4.8 | Documents administratifs des chantiers | À faire | 4.3 ; liste par chantier réglable | Liste, pièces manquantes, relances en brouillon | Liste par chantier, état de chaque pièce, aucun envoi sans validation |
+| 4.9 | Installation sur le poste de la secrétaire (Windows, version actuelle) | En cours | Aucune : compte existant, adresse de l'organisation | Installation par le propriétaire selon la procédure ; liaison Google des mails et de l'agenda | Icône sur le bureau, fenêtre indépendante, profil « Secrétaire de direction », mails, agenda, tâches et briefing visibles |
+| 4.10 | Messages de la secrétaire vers la Direction, le conducteur et les chefs | À faire | — | Aujourd'hui elle reçoit des tâches mais ne peut en donner qu'à elle-même | Elle envoie un message ou une demande ; le destinataire le reçoit ; contrôle par le serveur |
 
 ## Priorité 5 — Validation générale
 
