@@ -3,12 +3,14 @@
 import assert from "node:assert/strict";
 const R = new URL("../src/", import.meta.url).href;
 const { lireAnalytique, agirAnalytique, lireOriginal, lireHistorique, analytiquePourSigma, AnalytiqueRefuse } = await import(R + "analytique.js");
-const { droitsDe } = await import(R + "comptes.js");
+const { droitsDe, validerCompte, porteeAnalytique } = await import(R + "comptes.js");
 
-const P = { chantiers: [{ id: "c1aaaaaa", nom: "Opération A", lieu: "Ville A" }, { id: "c2aaaaaa", nom: "Opération B", lieu: "" }] };
-const F = {}, FI = {}, RG = {}, H = [], REG = {};
+const P = { chantiers: [{ id: "c1aaaaaa", nom: "Opération A", lieu: "Ville A" }, { id: "c2aaaaaa", nom: "Opération B", lieu: "" }], livraisons: [{ chantier: "Opération A", materiaux: "Béton C25", fournisseur: "Béton Essai", date: "2026-11-23", statut: "recue" }, { chantier: "opération b", materiaux: "Nacelle", date: "2026-11-25", statut: "prevue" }, { chantier: "Autre opération", materiaux: "Hors périmètre" }] };
+const F = {}, FI = {}, RG = {}, H = [], REG = {}, AV = [];
 const FICHES = { c1aaaaaa: { id: "c1aaaaaa", adresse: "", reference: "", alias: "[]", marche: 500000, budgets: '{"Béton":90000}', archive: 0 } };
 const coffre = {
+  listerComptes: () => [{ email: "sec@x.test", nom: "Sec", profil: "secretaire", actif: 1, droits: "{}" }, { email: "cond@x.test", nom: "Cond", profil: "conducteur", actif: 1, droits: "{}" }, { email: "chef@x.test", nom: "Chef", profil: "chef", actif: 1, droits: "{}" }],
+  creerAvis: (pour, texte) => { AV.push({ pour, texte }); },
   lirePartage: (c) => (P[c] ? { valeur: JSON.stringify(P[c]), modifie: 1 } : null), ecrirePartage: (c, v) => { P[c] = JSON.parse(v); },
   lireReglage: (c) => REG[c] ?? null, ecrireReglage: (c, v) => { REG[c] = v; }, noter: () => {}, noterConso: async () => {},
   anLireFiches: () => Object.values(FICHES), anEcrireFiche: (id, adresse, reference, alias, marche, budgets, archive) => { FICHES[id] = { id, adresse, reference, alias, marche, budgets, archive }; },
@@ -20,7 +22,7 @@ const coffre = {
 };
 let reponseIA = {};
 globalThis.fetch = async () => new Response(JSON.stringify({ id: "m", type: "message", role: "assistant", model: "x", content: [{ type: "tool_use", id: "t", name: "enregistrer_facture", input: reponseIA }], stop_reason: "tool_use", usage: { input_tokens: 1, output_tokens: 1 } }), { status: 200, headers: { "content-type": "application/json" } });
-const env = { ANTHROPIC_API_KEY: "test" };
+const env = { ANTHROPIC_API_KEY: "test", ADRESSES_AUTORISEES: "dir@x.test" };
 const compte = (email, profil, exceptions = {}) => ({ email, profil, droits: droitsDe(profil, exceptions), chantiers: null });
 const dir = compte("dir@x.test", "direction"), sec = compte("sec@x.test", "secretaire"), cond = compte("cond@x.test", "conducteur"), chef = compte("chef@x.test", "chef", { an_saisie: true, an_avis: true, an_validation: true });
 const secDeleguee = compte("sec2@x.test", "secretaire", { an_validation: true });
@@ -33,6 +35,12 @@ const suivi = (id) => JSON.parse(F[id].suivi || "{}");
 assert.deepEqual([sec.droits.an_saisie, sec.droits.an_validation, sec.droits.an_comptable, sec.droits.an_paiement, sec.droits.an_suppression, sec.droits.finances], [true, false, false, false, false, false]);
 assert.deepEqual([cond.droits.an_avis, cond.droits.an_saisie, cond.droits.an_validation, cond.droits.finances], [true, false, false, false]);
 assert.ok(Object.entries(chef.droits).filter(([k]) => k.startsWith("an_")).every(([, v]) => v === false), "aucun droit analytique pour un chef, même accordé par exception");
+
+// --- chantiers autorisés : réglés par la direction pour un conducteur ou une secrétaire ; aucun = tous ; jamais pour un chef
+assert.deepEqual(validerCompte({}, { email: "c@x.test", profil: "conducteur", chantiers_an: ["c1aaaaaa", "c1aaaaaa", "<script>", 12] }).exceptions._chantiers_an, ["c1aaaaaa"]);
+assert.equal(validerCompte({}, { email: "c@x.test", profil: "conducteur", chantiers_an: [] }).exceptions._chantiers_an, undefined);
+assert.equal(validerCompte({}, { email: "c@x.test", profil: "chef", chantiers_an: ["c1aaaaaa"] }).exceptions._chantiers_an, undefined);
+assert.equal(porteeAnalytique("conducteur", {}), null); assert.deepEqual(porteeAnalytique("secretaire", { _chantiers_an: ["c2aaaaaa"] }), ["c2aaaaaa"]);
 
 // --- le chef de chantier n'entre pas
 await assert.rejects(lireAnalytique(coffre, chef), refuse(403));
@@ -134,6 +142,48 @@ assert.equal((await lireAnalytique(coffre, secDeleguee)).chantiers[0].marche, 0)
 const hist = (await lireHistorique(coffre, dir, f1.id)).historique.map((h) => h.action);
 for (const etape of ["Importée", "Soumise à validation", "Avis technique", "Retournée pour correction", "Validée", "Validation comptable", "Paiement autorisé", "Remise à valider"]) assert.ok(hist.includes(etape), `historique : ${etape}`);
 assert.ok(H.every((h) => h.qui), "chaque ligne d'historique a un auteur");
+
+// --- conducteur : chantiers autorisés, livraisons, contestation, proposition d'affectation
+const condA = { ...cond, email: "cond@x.test", chantiers_an: ["c1aaaaaa"] };
+const vueA = await lireAnalytique(coffre, condA);
+assert.deepEqual(vueA.chantiers.map((c) => c.id), ["c1aaaaaa"], "seulement ses chantiers autorisés");
+assert.ok(vueA.factures.every((f) => f.lignes.every((l) => l.chantier === "c1aaaaaa")) && !vueA.factures.some((f) => f.id === f2.id), "aucune ligne d'un autre chantier");
+assert.deepEqual(vueA.livraisons.map((l) => l.materiaux), ["Béton C25"], "livraisons de ses chantiers seulement");
+assert.deepEqual((await lireAnalytique(coffre, cond)).livraisons.map((l) => l.chantier), ["c1aaaaaa", "c2aaaaaa"]);
+assert.equal((await lireAnalytique(coffre, sec)).livraisons, undefined);
+await assert.rejects(lireOriginal(coffre, condA, f2.id), refuse(403), "PDF d'une facture hors de ses chantiers");
+await assert.rejects(agir(condA, { action: "avis", id: f2.id, sens: "favorable" }), refuse(403));
+// contestation : motif obligatoire, la secrétaire et la direction sont prévenues, pas le chef
+AV.length = 0;
+await assert.rejects(agir(cond, { action: "avis", id: f2.id, sens: "contestation" }), refuse(400));
+await agir(cond, { action: "avis", id: f2.id, sens: "contestation", texte: "Nacelle facturée deux jours de trop" });
+assert.deepEqual(AV.map((x) => x.pour).sort(), ["dir@x.test", "sec@x.test"]);
+assert.match(AV[0].texte, /erreur ou contestation signalée — Nacelle facturée deux jours de trop/);
+assert.equal(F[f2.id].etat, "a_valider", "une contestation ne change pas l'état de la facture");
+// proposition : jamais appliquée d'office ; hors de ses chantiers ou sans changement, refusée
+const lignesAvant = F[f2.id].lignes;
+await assert.rejects(agir(condA, { action: "proposer", id: f2.id, lignes: [{ n: 0, chantier: "c1aaaaaa" }] }), refuse(403), "facture hors de ses chantiers");
+await assert.rejects(agir(cond, { action: "proposer", id: f2.id, lignes: [{ n: 1, chantier: "c1aaaaaa" }] }), refuse(400), "la ligne de frais généraux ne lui est pas visible");
+await assert.rejects(agir(cond, { action: "proposer", id: f2.id, lignes: [{ n: 0, chantier: "c2aaaaaa" }] }), refuse(400), "aucun changement");
+await assert.rejects(agir(cond, { action: "proposer", id: f2.id, lignes: [{ n: 0, chantier: "inconnu" }] }), refuse(400));
+await assert.rejects(agir(sec, { action: "proposer", id: f2.id, lignes: [{ n: 0, chantier: "c1aaaaaa" }] }), refuse(403));
+await agir(cond, { action: "proposer", id: f2.id, lignes: [{ n: 0, chantier: "c1aaaaaa", categorie: "Location" }, { n: 1, chantier: "c1aaaaaa" }], texte: "La nacelle a servi sur l'opération A" });
+assert.equal(F[f2.id].lignes, lignesAvant, "la proposition ne modifie pas la facture");
+assert.deepEqual(suivi(f2.id).proposition.lignes, [{ n: 0, chantier: "c1aaaaaa", categorie: "Location" }], "seule la ligne visible et réellement changée est retenue");
+await assert.rejects(agir(cond, { action: "appliquer", id: f2.id }), refuse(403), "le conducteur n'applique pas sa propre proposition");
+await assert.rejects(agir(chef, { action: "appliquer", id: f2.id }), refuse(403));
+await agir(sec, { action: "appliquer", id: f2.id });
+assert.deepEqual(JSON.parse(F[f2.id].lignes).map((l) => l.chantier), ["c1aaaaaa", "fg"], "la secrétaire applique : la ligne change, la ligne de frais généraux reste");
+assert.equal(suivi(f2.id).proposition, null); assert.equal(F[f2.id].etat, "a_valider", "appliquer une proposition ne valide rien");
+await assert.rejects(agir(sec, { action: "appliquer", id: f2.id }), refuse(409));
+await agir(cond, { action: "proposer", id: f2.id, lignes: [{ n: 0, chantier: "c2aaaaaa" }] }); await agir(sec, { action: "ecarter", id: f2.id, motif: "Vérifié avec le bon de livraison" });
+assert.deepEqual(JSON.parse(F[f2.id].lignes)[0].chantier, "c1aaaaaa");
+await assert.rejects(agir(cond, { action: "proposer", id: f1.id, lignes: [{ n: 0, chantier: "c2aaaaaa" }] }), refuse(409), "facture validée : contestation, pas proposition");
+const h2 = (await lireHistorique(coffre, dir, f2.id)).historique.map((h) => h.action);
+for (const etape of ["Erreur ou contestation signalée", "Affectation proposée", "Proposition appliquée", "Proposition écartée"]) assert.ok(h2.includes(etape), `historique : ${etape}`);
+// aucun accès aux marges, à la trésorerie ni aux paiements
+for (const action of ["comptable", "paiement"]) await assert.rejects(agir(cond, { action, id: f1.id }), refuse(403));
+assert.ok(vueA.chantiers.every((c) => c.marche === 0) && !JSON.stringify(vueA).includes("500000"));
 
 // --- seule la suppression accordée supprime
 await agir(dir, { action: "supprimer", id: fFG.id });

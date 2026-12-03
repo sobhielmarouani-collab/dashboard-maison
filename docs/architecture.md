@@ -26,6 +26,7 @@ Il n'y a **ni D1, ni R2, ni KV** aujourd'hui. Les PDF des factures sont dans la 
 |---|---|
 | `index.html` | Toute l'application : scène fixe de 1600 de large mise à l'échelle, profils par `html[data-profil]` et attributs `data-pour`, écran dédié du chef de chantier (`#chef`) |
 | `analytique.html` | Fenêtre indépendante de la gestion analytique (même connexion, mêmes droits, même base) |
+| `suivi.html` | Branche `administratif-suivi-chantiers` : fenêtre indépendante du suivi administratif des chantiers, sur le même principe |
 | `index.html`, bloc `#adm` | Sur la branche `administratif-interface` : écran d'accueil dédié de la secrétaire de direction, posé par-dessus la scène comme `#chef` |
 | `sw.js`, `manifest.webmanifest`, `icones/` | Installation sur l'écran d'accueil ; la page est toujours demandée au réseau d'abord |
 | Fichiers `apercu-*.html`, `version-avant-*.html`, `ancienne-version.html` | Anciennes maquettes et versions conservées ; non utilisées par l'application |
@@ -49,6 +50,8 @@ Il n'y a **ni D1, ni R2, ni KV** aujourd'hui. Les PDF des factures sont dans la 
 
 `/config` `/connexion` `/session` `/deconnexion` `/preferences` · `/assistant` (l'assistant Sigma) · `/agenda/…` (etat, relier, delier, evenements, creer, modifier, annuler, supprimer, confirmer) · `/mails` · `/progbat` · `/actualites` `/actualites/sources` · `/voix` · `/briefing` · `/taches` `/partage` `/photos` `/idees` · `/analytique/…` (dont `/analytique/pdf`, `/analytique/historique`) · `/comptes` `/journal` `/conso`.
 
+Sur la branche `administratif-suivi-chantiers` : `/suivi` et `/suivi/historique`, réservées au droit `administratif` (module `suivi.js`).
+
 Routes réservées par un droit, vérifié à la porte d'entrée (`DROIT_EXIGE` dans `index.js`) : `/comptes`, `/journal`, `/conso` → `administration` ; `/progbat` → `finances` ; `/actualites`, `/actualites/sources` → `actualites`. Toute route hors connexion exige une session valide et un compte actif. Couvert par `serveur/tests/routes-droits.test.mjs`.
 
 ### Tables de la base
@@ -71,6 +74,7 @@ Routes réservées par un droit, vérifié à la porte d'entrée (`DROIT_EXIGE` 
 | `taches` | Tâches et instructions entre personnes |
 | `avis` | Messages d'information affichés à une personne (dont l'alerte d'échec d'un briefing à la Direction) |
 | `journal` | Journal des actions d'administration |
+| `adm_pieces`, `adm_historique` | Branche `administratif-suivi-chantiers` : pièces administratives suivies par chantier (état, dates, lien et identifiant Drive) et leur historique |
 
 Les tables sont créées par `CREATE TABLE IF NOT EXISTS` au démarrage de la base (`coffre.js`).
 

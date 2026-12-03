@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 const racine = join(dirname(fileURLToPath(import.meta.url)), "..");
 const dossier = mkdtempSync(join(tmpdir(), "sigma-interface-"));
 let erreurs = 0;
-for (const page of ["index.html", "analytique.html"]) {
+for (const page of ["index.html", "analytique.html", "suivi.html"]) {
   const html = readFileSync(join(racine, page), "utf8");
   const blocs = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)].map((m) => m[1]).filter((b) => b.trim());
   blocs.forEach((bloc, i) => {
