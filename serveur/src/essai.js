@@ -6,6 +6,13 @@ import { aujourdhuiParis } from "./agenda.js";
 
 export const estEssai = (env) => env.MODE_TEST === "1";
 
+/*
+ * Verrou de l'essai : même si un secret de production était saisi par erreur sur le serveur de test, il est ignoré.
+ * Sans ces deux valeurs, ni agenda, ni mail, ni donnée de gestion réelle ne peuvent être lus ou écrits.
+ */
+const INTERDITS_EN_ESSAI = ["GOOGLE_CLIENT_SECRET", "PROGBAT_JETON"];
+export const verrouEssai = (env) => (estEssai(env) ? Object.create(env, Object.fromEntries(INTERDITS_EN_ESSAI.map((k) => [k, { value: undefined, enumerable: true }]))) : env);
+
 const decaler = (jour, n) => { const d = new Date(`${jour}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 
 /* Remplit les listes partagées avec des chantiers, alertes, planning, livraisons et équipes inventés. */

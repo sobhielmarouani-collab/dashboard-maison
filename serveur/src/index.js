@@ -71,7 +71,7 @@ import { lireAlertes, agirAlerte, lireHistoriqueAlerte, AlerteRefusee } from "./
 import { briefingDuJour, traitementProgramme, ProactifRefuse } from "./proactif.js";
 import { lireConsommation, reglerSeuil } from "./conso.js";
 import { aujourdhuiParis } from "./agenda.js";
-import { estEssai, remplirEssai } from "./essai.js";
+import { estEssai, verrouEssai, remplirEssai } from "./essai.js";
 import { lireAnalytique, agirAnalytique, lireOriginal, lireHistorique, AnalytiqueRefuse } from "./analytique.js";
 import { lirePartage, ecrirePartage, lirePhotos, ecrirePhoto, PartageRefuse, LISTES } from "./partage.js";
 import { boiteReception } from "./gmail.js";
@@ -475,7 +475,8 @@ const ROUTES = {
 };
 
 export default {
-  async fetch(requete, env) {
+  async fetch(requete, envRecu) {
+    const env = verrouEssai(envRecu);
     const chemin = new URL(requete.url).pathname;
     // (SIGMA TEST sert lui-même son interface : une lecture venant de sa propre page n'annonce pas d'origine)
     const origine = requete.headers.get("Origin") || (estEssai(env) && requete.headers.get("Sec-Fetch-Site") === "same-origin" ? new URL(requete.url).origin : null);
@@ -773,7 +774,8 @@ export default {
   },
 
   /* Traitement programmé (Cron Trigger) : prépare le briefing d'une personne par passage, postes éteints. */
-  async scheduled(evenement, env, ctx) {
+  async scheduled(evenement, envRecu, ctx) {
+    const env = verrouEssai(envRecu);
     ctx.waitUntil(
       traitementProgramme(env, coffre(env)).then(
         (l) => l && console.log("Programmé :", l.pour, l.etat, l.ms ?? ""),
