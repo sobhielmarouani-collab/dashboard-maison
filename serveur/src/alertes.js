@@ -199,12 +199,21 @@ export async function evaluerAlertes(env, coffre, maintenant = Date.now()) {
         bilan.rappels++;
       }
       if (avant.remontee) {
+        let devenueCritique = false;
         // déjà remontée et toujours sans traitement : la copie de la direction reste ouverte et suit le niveau
         for (const d of directions) {
           const idD = `${e.cle}|${d}`, copie = par.get(idD);
           vus.add(idD);
-          if (copie && OUVERTS.includes(copie.etat) && copie.niveau !== suite.niveau) await coffre.alerteEcrire({ ...copie, niveau: suite.niveau, modifie: maintenant });
+          if (!copie || copie.niveau === suite.niveau) continue;
+          // l'alerte vient de devenir critique : la direction est prévenue tout de suite, même si elle l'avait déjà reçue ou classée
+          if (suite.niveau === "critique" && regle.remontee.critique !== null) {
+            await coffre.alerteEcrire({ ...copie, niveau: "critique", etat: "nouvelle", reporte: "", jalon: String(jalon), depuis: maintenant, modifie: maintenant });
+            await coffre.alerteNoter(e.cle, d, "sigma", "Devenue critique", `alerte de ${pour}, toujours sans traitement`);
+            await coffre.creerAvis(d, `Alerte devenue critique : ${base.titre}`);
+            devenueCritique = true;
+          } else if (OUVERTS.includes(copie.etat)) await coffre.alerteEcrire({ ...copie, niveau: suite.niveau, modifie: maintenant });
         }
+        if (devenueCritique) bilan.remontees++;
       } else if (await remonter(suite)) { suite = { ...suite, remontee: 1 }; change = true; }
       if (change) await coffre.alerteEcrire({ ...suite, modifie: maintenant });
     }
