@@ -2,7 +2,7 @@
 // Alertes et rappels : niveaux, jalons, destinataires, états, absence de doublon, remontée, clôture automatique.
 import assert from "node:assert/strict";
 const R = new URL("../src/", import.meta.url).href;
-const { evaluerAlertes, lireAlertes, agirAlerte, lireHistoriqueAlerte, jalonAtteint, nomJalon, reglesAlertes, JALONS, NIVEAUX, AlerteRefusee } = await import(R + "alertes.js");
+const { evaluerAlertes, lireAlertes, agirAlerte, lireHistoriqueAlerte, jalonAtteint, nomJalon, reglesAlertes, JALONS, NIVEAUX, REMONTEES, AlerteRefusee } = await import(R + "alertes.js");
 const { compteDe } = await import(R + "comptes.js");
 
 const env = { ADRESSES_AUTORISEES: "dir@x.test" };
@@ -20,7 +20,7 @@ const coffre = {
   lirePartage: (c) => (P[c] ? { valeur: JSON.stringify(P[c]) } : null), lireReglage: (c) => REG[c] ?? null, ecrireReglage: (c, v) => { REG[c] = v; },
   suiviLister: () => PIECES, anListerFactures: () => FACTURES, listerTaches: () => TACHES,
   alertesLister: (pour) => [...A.values()].filter((a) => !pour || a.pour === pour).map((a) => ({ ...a })), alerteLire: (cle, pour) => (A.has(`${cle}|${pour}`) ? { ...A.get(`${cle}|${pour}`) } : null),
-  alerteEcrire: (a) => { A.set(`${a.cle}|${a.pour}`, { ...a, remontee: a.remontee ? 1 : 0 }); }, alerteNoter: (cle, pour, qui, action, detail) => { H.push({ cle, pour, qui, action, detail }); }, alertesHistorique: (cle, pour) => H.filter((h) => h.cle === cle && h.pour === pour),
+  alerteEcrire: (a) => { A.set(`${a.cle}|${a.pour}`, { ...a, remontee: a.remontee ? 1 : 0, depuis: a.depuis || a.cree || 0 }); }, alerteNoter: (cle, pour, qui, action, detail) => { H.push({ cle, pour, qui, action, detail }); }, alertesHistorique: (cle, pour) => H.filter((h) => h.cle === cle && h.pour === pour),
   creerAvis: (pour, texte) => { AVIS.push({ pour, texte }); }, noter: (qui, action, detail) => { J.push({ qui, action, detail }); },
 };
 const jour = (j) => Date.parse(`${j}T09:00:00Z`);
@@ -48,10 +48,18 @@ assert.deepEqual(AVIS.map((x) => x.pour), ["sec@x.test"]);
 for (let i = 0; i < 10; i++) b = await evaluerAlertes(env, coffre, jour("2026-12-01") + i * 60000);
 assert.deepEqual([b.creees, b.rappels, A.size, AVIS.length], [0, 0, 1, 1], "jamais deux fois la même notification");
 // chaque nouveau jalon : un rappel, un seul, avec son niveau
+const avisDe = (pour) => AVIS.filter((x) => x.pour === pour).length;
 const suite = [["2026-12-16", "-15", "important"], ["2026-12-24", "-7", "important"], ["2026-12-30", "-1", "urgent"], ["2026-12-31", "0", "urgent"], ["2027-01-01", "1", "critique"]];
-for (const [j, jalon, niveau] of suite) { b = await evaluerAlertes(env, coffre, jour(j)); assert.equal(b.rappels, 1, j); assert.deepEqual([de("sec@x.test")[0].jalon, de("sec@x.test")[0].niveau], [jalon, niveau], j); await evaluerAlertes(env, coffre, jour(j) + 3600000); }
-assert.equal(AVIS.length, 6, "une notification par jalon, pas davantage");
-assert.match(AVIS.at(-1).texte, /^Rappel J\+1 \(critique\)/);
+for (const [j, jalon, niveau] of suite) {
+  if (j === "2026-12-24") { b = await evaluerAlertes(env, coffre, jour("2026-12-22")); assert.deepEqual([b.remontees, de("dir@x.test").length], [0, 0], "important depuis six jours : pas encore de remontée"); }
+  b = await evaluerAlertes(env, coffre, jour(j)); assert.equal(b.rappels, 1, j); assert.deepEqual([de("sec@x.test")[0].jalon, de("sec@x.test")[0].niveau], [jalon, niveau], j);
+  // important, sans traitement depuis sept jours : remontée à la direction, une seule fois ; sa copie suit ensuite le niveau
+  assert.equal(b.remontees, j === "2026-12-24" ? 1 : 0, `remontée ${j}`);
+  if (j >= "2026-12-24") assert.deepEqual(de("dir@x.test").map((a) => [a.niveau, a.etat, a.remontee]), [[niveau, "nouvelle", 1]], `copie de la direction ${j}`);
+  await evaluerAlertes(env, coffre, jour(j) + 3600000);
+}
+assert.equal(avisDe("sec@x.test"), 6, "une notification par jalon, pas davantage"); assert.equal(avisDe("dir@x.test"), 1, "la direction n'est prévenue qu'une fois");
+assert.match(AVIS.filter((x) => x.pour === "sec@x.test").at(-1).texte, /^Rappel J\+1 \(critique\)/); assert.match(de("dir@x.test")[0].titre, /^Non traitée : /);
 
 // --- lecture : chacun ne voit que les siennes
 const cle = de("sec@x.test")[0].cle;
@@ -69,22 +77,20 @@ await assert.rejects(agirAlerte(env, coffre, sec, { action: "reporter", cle, jus
 await agirAlerte(env, coffre, sec, { action: "reporter", cle, jusqu: "2027-01-03", note: "Relance faite par téléphone" }, jour("2027-01-01"));
 const avant = AVIS.length;
 b = await evaluerAlertes(env, coffre, jour("2027-01-02"));
-assert.deepEqual([b.rappels, b.rouvertes, AVIS.length], [0, 0, avant], "reportée : silence");
-// --- le 4 janvier : report terminé, jalon J+3 atteint, toujours critique et non traitée → remontée à la direction, une fois
+assert.deepEqual([b.rappels, b.rouvertes, b.cloturees, AVIS.length], [0, 0, 0, avant], "reportée : silence, et la copie de la direction reste ouverte");
 b = await evaluerAlertes(env, coffre, jour("2027-01-04"));
-assert.deepEqual([b.rouvertes, b.rappels, b.remontees], [1, 1, 1]);
-assert.deepEqual(de("dir@x.test").map((a) => [a.niveau, a.etat, a.remontee]), [["critique", "nouvelle", 1]]); assert.match(de("dir@x.test")[0].titre, /^Non traitée : /);
+assert.deepEqual([b.rouvertes, b.rappels, b.remontees], [1, 1, 0], "report terminé : rappel, pas de seconde remontée");
 b = await evaluerAlertes(env, coffre, jour("2027-01-08"));
-assert.equal(b.remontees, 0, "une seule remontée"); assert.equal(de("dir@x.test").length, 1); assert.equal(de("dir@x.test")[0].etat, "nouvelle", "la copie de la direction reste ouverte tant que rien n'est traité");
+assert.equal(b.remontees, 0); assert.equal(de("dir@x.test").length, 1); assert.equal(de("dir@x.test")[0].etat, "nouvelle", "la copie de la direction reste ouverte tant que rien n'est traité");
 // --- traitée : plus aucun rappel, même si l'échéance reste dépassée
 await agirAlerte(env, coffre, sec, { action: "traitee", cle, note: "Nouvelle attestation demandée" }, jour("2027-01-08"));
-const n2 = AVIS.filter((x) => x.pour === "sec@x.test").length;
+const n2 = avisDe("sec@x.test");
 b = await evaluerAlertes(env, coffre, jour("2027-01-20"));
-assert.equal(AVIS.filter((x) => x.pour === "sec@x.test").length, n2); assert.equal(de("sec@x.test")[0].etat, "traitee");
+assert.equal(avisDe("sec@x.test"), n2); assert.equal(de("sec@x.test")[0].etat, "traitee");
 assert.equal(b.cloturees, 1, "traitée par la secrétaire : la copie de la direction se clôt"); assert.equal(de("dir@x.test")[0].etat, "cloturee");
 await assert.rejects(agirAlerte(env, coffre, sec, { action: "reporter", cle, jusqu: "2027-01-25" }, jour("2027-01-20")), refuse(409));
 const h = (await lireHistoriqueAlerte(coffre, sec, cle)).historique.map((x) => x.action);
-for (const etape of ["Créée", "Rappel J-15", "Rappel Jour J", "Lue", "Reportée", "Report terminé", "Rappel J+3", "Remontée à la direction", "Traitée"]) assert.ok(h.includes(etape), `historique : ${etape}`);
+for (const etape of ["Créée", "Rappel J-15", "Remontée à la direction", "Rappel Jour J", "Lue", "Reportée", "Report terminé", "Rappel J+3", "Traitée"]) assert.ok(h.includes(etape), `historique : ${etape}`);
 // --- nouvelle attestation reçue, nouvelle échéance : une nouvelle alerte naîtra à son heure
 PIECES = [piece("p1", "c1aaaaaa", { echeance: "2027-12-31" })];
 b = await evaluerAlertes(env, coffre, jour("2027-01-21"));
@@ -113,6 +119,33 @@ assert.equal(b.cloturees, 2); assert.equal(de("chef@x.test")[0].etat, "cloturee"
 COMPTES[1].droits = JSON.stringify({ administratif: false });
 b = await evaluerAlertes(env, coffre, jour("2027-03-03") + 1000);
 assert.ok(de("cond@x.test").every((a) => a.etat === "cloturee"));
+
+// --- remontée selon le niveau : critique tout de suite, urgent à J+1, information jamais ; réglable par catégorie
+assert.deepEqual(REMONTEES, { information: null, important: 7, urgent: 1, critique: 0 });
+const seul = async (p, quand) => { A.clear(); AVIS.length = 0; PIECES = [p]; FACTURES = []; TACHES = []; return evaluerAlertes(env, coffre, jour(quand)); };
+COMPTES[1].droits = JSON.stringify({ administratif: true, _tous_chantiers: false, _chantiers_an: ["c2aaaaaa"] });
+b = await seul(piece("p7", "c1aaaaaa", { echeance: "2027-04-28" }), "2027-05-02"); // découverte déjà dépassée de quatre jours : critique
+assert.deepEqual([b.creees, b.remontees, de("dir@x.test").map((a) => a.niveau).join()], [1, 1, "critique"], "critique : remontée immédiate");
+assert.match(AVIS.find((x) => x.pour === "dir@x.test").texte, /^Alerte critique à connaître/);
+b = await seul(piece("p8", "c1aaaaaa", { echeance: "2027-05-03" }), "2027-05-02"); // J-1 : urgent
+assert.deepEqual([b.remontees, de("dir@x.test").length], [0, 0], "urgent : pas le jour même");
+PIECES = [piece("p8", "c1aaaaaa", { echeance: "2027-05-03" })]; b = await evaluerAlertes(env, coffre, jour("2027-05-03"));
+assert.deepEqual([b.remontees, de("dir@x.test").map((a) => a.niveau).join()], [1, "urgent"], "urgent : remontée le lendemain si rien n'est fait");
+b = await seul(piece("p9", "c1aaaaaa", { echeance: "2027-06-01" }), "2027-05-02"); // J-30 : information
+for (const j of ["2027-05-05", "2027-05-10", "2027-05-16"]) await evaluerAlertes(env, coffre, jour(j));
+assert.equal(de("dir@x.test").length, 0, "information : aucune remontée d'office");
+// une alerte lue reste « non traitée » : elle remonte quand même ; une alerte traitée ne remonte pas
+b = await seul(piece("p10", "c1aaaaaa", { echeance: "2027-05-03" }), "2027-05-02");
+await agirAlerte(env, coffre, sec, { action: "traitee", cle: de("sec@x.test")[0].cle }, jour("2027-05-02"));
+b = await evaluerAlertes(env, coffre, jour("2027-05-04")); assert.deepEqual([b.remontees, de("dir@x.test").length], [0, 0], "traitée à temps : pas de remontée");
+// la direction change les délais d'une catégorie
+await agirAlerte(env, coffre, dir, { action: "regles", regles: { piece_validite: { remontee: { information: 0, urgent: null, critique: 99 } } } });
+let rr = (await reglesAlertes(coffre)).piece_validite.remontee;
+assert.deepEqual(rr, { information: 0, important: 7, urgent: null, critique: 0 }, "délais réglables ; une valeur hors limites revient au délai d'office");
+b = await seul(piece("p11", "c1aaaaaa", { echeance: "2027-06-01" }), "2027-05-02"); assert.equal(b.remontees, 1, "information remontée tout de suite si la direction le règle ainsi");
+b = await seul(piece("p12", "c1aaaaaa", { echeance: "2027-05-03" }), "2027-05-02"); await evaluerAlertes(env, coffre, jour("2027-05-03") - 3600000 * 2);
+assert.equal(de("dir@x.test").length, 0, "urgent coupé par la direction : pas de remontée");
+REG["alertes:regles"] = "{}"; COMPTES[1].droits = JSON.stringify({ administratif: false });
 
 // --- règles : la direction seule ; jalons parmi les huit permis ; une catégorie coupée ne crée plus rien
 await assert.rejects(agirAlerte(env, coffre, sec, { action: "regles", regles: {} }), refuse(403));

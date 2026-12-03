@@ -211,6 +211,7 @@ export class Coffre extends DurableObject {
         jalon     TEXT NOT NULL DEFAULT '',
         reporte   TEXT NOT NULL DEFAULT '',
         remontee  INTEGER NOT NULL DEFAULT 0,
+        depuis    INTEGER NOT NULL DEFAULT 0,
         cree      INTEGER NOT NULL DEFAULT 0,
         modifie   INTEGER NOT NULL DEFAULT 0,
         PRIMARY KEY (cle, pour)
@@ -362,11 +363,11 @@ export class Coffre extends DurableObject {
 
   alerteEcrire(a) {
     this.sql.exec(
-      `INSERT INTO alertes (cle, pour, categorie, source, objet, chantier, niveau, titre, detail, echeance, etat, jalon, reporte, remontee, cree, modifie)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `INSERT INTO alertes (cle, pour, categorie, source, objet, chantier, niveau, titre, detail, echeance, etat, jalon, reporte, remontee, depuis, cree, modifie)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT(cle, pour) DO UPDATE SET niveau = excluded.niveau, titre = excluded.titre, detail = excluded.detail, echeance = excluded.echeance,
-         etat = excluded.etat, jalon = excluded.jalon, reporte = excluded.reporte, remontee = excluded.remontee, modifie = excluded.modifie`,
-      a.cle, a.pour, a.categorie, a.source, a.objet, a.chantier, a.niveau, a.titre, a.detail, a.echeance, a.etat, a.jalon, a.reporte, a.remontee ? 1 : 0, a.cree, a.modifie,
+         etat = excluded.etat, jalon = excluded.jalon, reporte = excluded.reporte, remontee = excluded.remontee, depuis = excluded.depuis, modifie = excluded.modifie`,
+      a.cle, a.pour, a.categorie, a.source, a.objet, a.chantier, a.niveau, a.titre, a.detail, a.echeance, a.etat, a.jalon, a.reporte, a.remontee ? 1 : 0, a.depuis || a.cree || 0, a.cree, a.modifie,
     );
   }
 

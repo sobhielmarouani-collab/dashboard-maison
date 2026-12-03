@@ -24,7 +24,7 @@ Le détail tâche par tâche est dans `suivi-des-taches.md`. Consignes : pas de 
 | Branche | Contenu | État |
 |---|---|---|
 | `main` | Production | En ligne |
-| `sigma-test` | Support de l'environnement SIGMA TEST | Non fusionnée ; environnement à créer dans Cloudflare par le propriétaire |
+| `sigma-test` | Support de l'environnement SIGMA TEST, réuni avec les Pull Requests n° 1 à 5 pour la recette | Jamais fusionnée dans `main` ; environnement à créer dans Cloudflare par le propriétaire (`procedures/sigma-test.md`) |
 | `maintenance-phases-0-2` | Mémoire technique, agents, Skills, tests automatiques | Pull Request n° 1, en réception ; **non fusionnée**. Tant qu'elle ne l'est pas, ces documents et les contrôles GitHub n'existent que sur cette branche |
 | `administratif-analytique` | Droits de la gestion analytique, circuit de validation, communication interne de la secrétaire | En test, non fusionnée ; part de `maintenance-phases-0-2` |
 | `administratif-interface` | Nouvel écran d'accueil de la secrétaire (maquette validée), filtres de la fenêtre analytique | En test, non fusionnée ; part de `administratif-analytique` |
@@ -38,10 +38,10 @@ Le détail tâche par tâche est dans `suivi-des-taches.md`. Consignes : pas de 
 - Fusion de la Pull Request n° 1, puis activation de la protection de la branche `main` (principe validé).
 - Séparation entre « fusionner » et « mettre en production » (proposition dans `procedures/protection-github.md`).
 - Les constats de `points-a-traiter.md`.
-- Alertes : branchement du calcul sur le traitement programmé (après le bilan d'observation du 9 décembre) ; délai de remontée à la Direction (J+3 proposé).
-- Facture PDF sur plusieurs chantiers : refus simple (en place) ou version expurgée à développer.
+- **Mise en service de SIGMA TEST (huit étapes), puis recette des cinq Pull Requests : prioritaire.**
+- Validation réglementaire des durées de conservation (trois ans, provisoire).
+- Questions ouvertes du module Personnel (`module-personnel.md`).
 - À la mise en ligne : confirmer les chantiers autorisés de chaque conducteur.
-- Politique de conservation des données personnelles des pointages (à soumettre avant le module Personnel).
 - Google Drive : accès personne par personne validé ; aucune autorisation Google nouvelle sans accord.
 - Modèles de compte prorata à transmettre.
 

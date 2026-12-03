@@ -1,8 +1,8 @@
 # Conservation des données personnelles — pointages et personnel
 
-**Proposition soumise au propriétaire le 3 décembre 2026. Rien n'est appliqué tant qu'elle n'est pas validée.** Le module Personnel ne sera pas développé au-delà de sa structure avant cette validation. Ce document n'est pas un avis juridique : à faire relire par l'expert-comptable ou le conseil de l'entreprise.
+**Décision provisoire du propriétaire (3 décembre 2026) : trois ans, sous réserve de validation réglementaire par l'expert-comptable ou le conseil juridique.** Ce document n'est pas un avis juridique. Tant que cette validation n'est pas donnée, les durées restent des réglages modifiables et **aucune suppression n'est lancée**.
 
-## Repères retenus
+## Repères
 
 | Repère | Durée | Source |
 |---|---|---|
@@ -11,47 +11,50 @@
 | Plafond pour les données de suivi du temps de travail, motifs d'absence compris | 5 ans après le départ du salarié | CNIL (contrôle des horaires ; référentiel des durées de conservation, gestion des ressources humaines, 2 avril 2026) |
 | Bulletins de paie | 5 ans | Hors de SIGMA : SIGMA ne calcule ni ne garde aucun salaire |
 
-## Ce que SIGMA garderait
+## Règles retenues
 
-| Donnée | Durée proposée | Ensuite |
-|---|---|---|
-| Pointage du jour : personne, chantier, heures, heures supplémentaires, samedi, panier, trajet, zone | 3 ans après la fin du mois concerné | Suppression |
-| Absence : seulement la catégorie (congé, absence, intempérie, arrêt) | 3 ans, comme le pointage | Suppression |
-| Corrections et validations (qui, quand, quoi) | Même durée que le pointage corrigé | Suppression avec lui |
-| Export des variables de paie | Le fichier n'est pas gardé ; seule reste la trace « exporté le…, par…, pour telle période » | Trace supprimée après 3 ans |
-| Fiche d'un salarié ou d'un intérimaire parti | Désactivée au départ ; ses pointages suivent la règle des 3 ans | Tout est supprimé au plus tard 5 ans après le départ |
-| Habilitations et documents du personnel | SIGMA ne garde que le lien Drive et la date de fin de validité | Supprimés au départ de la personne ; le document reste dans Google Drive, sous ses propres règles |
+1. **Durée réglable par catégorie de données**, par la Direction. Valeur de départ : 3 ans partout.
+2. **Aucune suppression automatique.** SIGMA prépare la liste de ce qui a dépassé sa durée ; rien n'est supprimé sans validation de la Direction, ligne par ligne ou en bloc.
+3. **Archivage et export avant toute suppression** : la Direction peut exporter (tableur) ce qui va être supprimé. Une donnée archivée n'apparaît plus dans les écrans courants ; elle reste consultable par la Direction.
+4. **Suspension en cas de litige** : la Direction peut geler une personne, un chantier ou une période. Une donnée gelée ne figure dans aucune liste de suppression tant que le gel n'est pas levé. Le gel et sa levée sont tracés.
+5. **Historique des modifications** : toute correction d'un pointage garde l'ancienne valeur, l'auteur, la date et le motif. L'historique suit la durée du pointage.
+6. **Aucune géolocalisation. Aucune donnée médicale. Aucun calcul de salaire.**
 
-## Ce que SIGMA ne garderait jamais
+## Catégories et durées de départ
 
-- Aucune donnée de santé : ni motif médical, ni arrêt de travail, ni justificatif. Seulement la catégorie « arrêt ».
-- Aucun salaire, taux horaire ou montant de paie.
-- Aucune géolocalisation, aucune photo de la personne, aucune empreinte ni reconnaissance du visage.
-- Aucun numéro de sécurité sociale, aucune coordonnée bancaire, aucune adresse personnelle.
+| Catégorie | Contenu | Durée de départ | Compte à partir de |
+|---|---|---|---|
+| Pointages | Personne, chantier, heures normales et supplémentaires, samedi, intempérie | 3 ans | Fin du mois concerné |
+| Absences | Catégorie seulement : congé, absence, intempérie, arrêt | 3 ans | Fin du mois concerné |
+| Indemnités | Paniers, trajets, transport, zone | 3 ans | Fin du mois concerné |
+| Observations | Texte libre saisi sur un pointage | 3 ans | Fin du mois concerné |
+| Corrections et validations | Qui, quand, quoi, ancienne valeur | Comme le pointage corrigé | — |
+| Exports de paie | Trace « exporté le…, par…, pour telle période » ; le fichier n'est pas gardé | 3 ans | Date de l'export |
+| Fiche d'un salarié ou d'un intérimaire parti | Nom, statut, équipe | 3 ans | Date du départ ; jamais au-delà de 5 ans |
+| Habilitations et documents | Lien Drive et date de fin de validité seulement | Jusqu'au départ | — |
+
+## Ce que SIGMA ne garde jamais
+
+- Motif médical, arrêt de travail, justificatif de santé : seulement la catégorie « arrêt ».
+- Salaire, taux horaire, montant de paie.
+- Géolocalisation, photo de la personne, empreinte, reconnaissance du visage.
+- Numéro de sécurité sociale, coordonnées bancaires, adresse personnelle.
+
+Le champ « Observations » est libre : un rappel à l'écran demandera de ne rien y écrire de médical.
 
 ## Qui voit quoi
 
 - Chef de chantier : les pointages de ses équipes, sur ses chantiers, pour les saisir. Jamais de salaire.
-- Secrétaire de direction : tous les pointages, pour contrôler, corriger et préparer l'export.
-- Direction : tout, plus la validation et les suppressions.
-- Conducteur de travaux : aucun accès par défaut ; accordé par la Direction, sur ses chantiers autorisés.
+- Conducteur de travaux : contrôle des pointages de ses chantiers autorisés.
+- Secrétaire de direction : tous les pointages, pour centraliser, corriger et préparer l'export.
+- Direction : tout, plus la validation, les durées, le gel et les suppressions.
 - Sigma (l'assistant) : exactement les droits de la personne connectée.
 
-Contrôle fait par le serveur, comme pour les autres modules.
-
-## Suppression
-
-SIGMA ne supprime rien tout seul. Une fois par an, il prépare la liste de ce qui a dépassé sa durée ; la Direction la valide ; la suppression est alors faite et inscrite au journal. (Règle du projet : aucune suppression de données sans accord.)
+Contrôle fait par le serveur.
 
 ## Avant la mise en service
 
+- Faire valider les durées par l'expert-comptable ou le conseil juridique.
 - Informer chaque salarié : à quoi sert le pointage, qui y accède, combien de temps il est gardé, comment demander à voir ou faire corriger ses données.
 - Informer ou consulter les représentants du personnel s'il y en a.
 - Inscrire ce traitement au registre des traitements de l'entreprise.
-
-## Points à trancher par le propriétaire
-
-1. Durée des pointages : 3 ans (proposé), ou 5 ans (plafond).
-2. Suppression annuelle validée par la Direction (proposé), ou automatique.
-3. Le conducteur de travaux voit-il les pointages de ses chantiers ?
-4. Les intérimaires : même règle que les salariés (proposé) ?
