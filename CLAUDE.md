@@ -47,7 +47,9 @@ cd .. && node outils/verifier-interface.mjs && node outils/verifier-secrets.mjs
 | Ce qui a déjà mal tourné | `docs/incidents.md` |
 | Niveaux d'autonomie et actions soumises à accord | `docs/niveaux-autonomie.md` |
 | Défauts connus du code en production, non corrigés | `docs/points-a-traiter.md` |
-| Publication, retour arrière, sauvegarde, restauration, maintenance | `docs/procedures/` |
+| Publication, retour arrière, sauvegarde, restauration, maintenance, mise en service de SIGMA TEST | `docs/procedures/` |
+| Plan de recette dans SIGMA TEST | `docs/recette-sigma-test.md` |
+| Module Personnel (préparation) et conservation des données personnelles | `docs/module-personnel.md`, `docs/conservation-donnees-personnelles.md` |
 | Les huit responsabilités de maintenance | `.claude/agents/` |
 | Les douze savoir-faire techniques | `.claude/skills/` |
 | Tests automatiques | `serveur/tests/`, `outils/`, `.github/workflows/controles.yml` |

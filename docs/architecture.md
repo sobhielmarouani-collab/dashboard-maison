@@ -77,7 +77,7 @@ Routes réservées par un droit, vérifié à la porte d'entrée (`DROIT_EXIGE` 
 | `avis` | Messages d'information affichés à une personne (dont l'alerte d'échec d'un briefing à la Direction) |
 | `journal` | Journal des actions d'administration |
 | `adm_pieces`, `adm_historique` | Branche `administratif-suivi-chantiers` : pièces administratives suivies par chantier (état, dates, lien et identifiant Drive) et leur historique. Colonne `retenue` (branche `securite-chantiers-alertes`) : montants, restitutions, caution, relances et justificatifs d'une retenue de garantie |
-| `alertes`, `alertes_historique` | Branche `securite-chantiers-alertes` : une ligne par alerte et par destinataire (niveau, état, dernier jalon notifié, report, remontée) et son historique. Réglage `alertes:regles` : jalons choisis par la Direction |
+| `alertes`, `alertes_historique` | Branche `securite-chantiers-alertes` : une ligne par alerte et par destinataire (niveau et date de passage à ce niveau, état, dernier jalon notifié, report, remontée) et son historique. Réglage `alertes:regles` : jalons et délais de remontée choisis par la Direction, par catégorie |
 
 Les tables sont créées par `CREATE TABLE IF NOT EXISTS` au démarrage de la base (`coffre.js`).
 
