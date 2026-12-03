@@ -100,6 +100,7 @@ Cloudflare compte les demandes et le temps de calcul par Worker : la consommatio
 | 3 déc., 15 h 04 | Déploiement n° 1 bis : `d134da6` (correction de la page de sauvegarde, incident 12) | Construction réussie, 19 tests sur 19, page corrigée en ligne | Inchangée |
 | 3 déc., 15 h 25 | Sauvegarde chiffrée créée et vérifiée par le propriétaire | « Lisible et complète ». Base `principal`, identifiant `79e543bc…5ab758`, 24 tables, 34 lignes, structure `a22e3d62…65fe80` (identique à celle que le code actuel crée sur une base neuve), fichier chiffré `df86b8af…2f50fc`, contenu `fb528fda…e245e8` | — |
 | 3 déc., 15 h 31 | Déploiement n° 1 ter : `8743fc4` (bouton « Lire l'état de la base » sur la page de sauvegarde : le navigateur de l'agent n'a pas de session, c'est le propriétaire qui transmet l'état) | Construction réussie, 19 tests sur 19 | Inchangée |
+| 3 déc., 15 h 58 | État E0 de la base `principal`, lu par le propriétaire (A2, A3) | 24 tables, 34 lignes, même structure et même identifiant que la sauvegarde. Lignes : 5 listes partagées, 2 tâches, 9 pièces administratives et 9 lignes d'historique, 1 briefing, 1 ligne de journal, 1 réglage, 1 session, 2 lignes de consommation, 3 demandes ; 14 tables vides, dont factures, fichiers, photos, comptes, liaison Google. Cinq contrôles d'intégrité à 0, aucun doublon, numérotation égale au nombre de lignes | — |
 
 ## Comparer deux états
 
