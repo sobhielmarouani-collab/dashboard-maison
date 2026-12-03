@@ -37,6 +37,7 @@ Constats relevés pendant la réception des phases 0 à 2 (2 décembre 2026), en
 | P4 | Un seul briefing par passage : dix personnes à la même heure s'étalent sur 45 minutes | `proactif.js` | lu |
 | P5 | Le seuil d'alerte est en dollars et ne compte que l'IA et la voix | `conso.js` | lu |
 | P6 | L'outil de construction embarque une bibliothèque avec une alerte de sécurité ; le serveur publié n'est pas concerné | `npm audit` | vérifié |
+| P7 | À la première ouverture, le dashboard affiche quatre tâches personnelles d'exemple (« Finaliser un devis », « Relancer un client »…), un agenda et des chantiers d'exemple. Ce sont des valeurs écrites dans l'interface, gardées dans le navigateur ; elles contredisent la règle « rien d'inventé ». Vu par le propriétaire pendant la recette dans SIGMA TEST | `index.html` (valeurs par défaut `DEFAUT`) | lu ; présent aussi en production |
 
 ## Tests
 
