@@ -122,4 +122,13 @@ for (const [nom, texte] of [["index.html", lirePage("index.html")], ["analytique
   assert.match(texte, /'Bearer '\+s\.jeton/, `${nom} : seul le jeton est envoyé`);
 }
 assert.ok(!/Bearer '\+jeton\b/.test(page) && !/Authorization:'Bearer '\+localStorage/.test(page), "jamais la valeur brute du rangement");
+// --- toute page servie par SIGMA TEST porte le bandeau rouge, fenêtres secondaires comprises
+const preparer = readFileSync(new URL("../essai/preparer.mjs", import.meta.url), "utf8");
+const pagesServies = [...new Set([...preparer.matchAll(/"([a-z-]+\.html)"/g)].map((x) => x[1]))];
+assert.deepEqual(pagesServies.sort(), ["analytique.html", "index.html", "sauvegarde.html", "suivi.html"]);
+for (const f of pagesServies) {
+  const texte = f === "sauvegarde.html" ? page : lirePage(f);
+  assert.ok(texte.includes("SIGMA TEST — ENVIRONNEMENT DE DÉVELOPPEMENT"), `${f} : bandeau de l'environnement de test`);
+  if (f !== "sauvegarde.html") assert.match(texte, /\/\^sigma-test\[\.-\]\/\.test\(location\.hostname\)/, `${f} : bandeau seulement à l'adresse de test`);
+}
 console.log("outils de recette de SIGMA TEST : conformes");
