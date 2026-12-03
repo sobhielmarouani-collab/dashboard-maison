@@ -113,4 +113,13 @@ assert.equal(t.name, "sigma-test"); assert.deepEqual(t.migrations, [{ tag: "v1",
 assert.deepEqual(t.durable_objects.bindings, [{ name: "COFFRE", class_name: "Coffre" }]);
 assert.ok([undefined, "recette-a4"].includes(t.vars.BASE_ESSAI)); assert.equal(p.vars.BASE_ESSAI, undefined); assert.equal(p.vars.MODE_TEST, undefined);
 assert.equal(readFileSync(new URL("../src/coffre.js", import.meta.url), "utf8").includes("essai"), false, "coffre.js ne contient rien de l'essai");
+// --- la page de sauvegarde lit la session comme le dashboard : {jeton, email, expire}, et n'envoie que le jeton
+const lirePage = (f) => readFileSync(new URL("../../" + f, import.meta.url), "utf8");
+const page = readFileSync(new URL("../essai/sauvegarde.html", import.meta.url), "utf8");
+for (const [nom, texte] of [["index.html", lirePage("index.html")], ["analytique.html", lirePage("analytique.html")], ["sauvegarde.html", page]]) {
+  assert.match(texte, /'dashboard-maison-session'/, `${nom} : même emplacement de session`);
+  assert.match(texte, /s\.jeton&&s\.expire>Date\.now\(\)|s\.jeton==='string'&&s\.jeton&&s\.expire>Date\.now\(\)/, `${nom} : session lue comme un objet, expiration contrôlée`);
+  assert.match(texte, /'Bearer '\+s\.jeton/, `${nom} : seul le jeton est envoyé`);
+}
+assert.ok(!/Bearer '\+jeton\b/.test(page) && !/Authorization:'Bearer '\+localStorage/.test(page), "jamais la valeur brute du rangement");
 console.log("outils de recette de SIGMA TEST : conformes");

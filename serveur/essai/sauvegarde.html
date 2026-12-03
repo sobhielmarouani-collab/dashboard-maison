@@ -53,17 +53,19 @@
   function de64(s){ var b=atob(s), o=new Uint8Array(b.length), i; for(i=0;i<b.length;i++) o[i]=b.charCodeAt(i); return o; }
   function cle(phrase,sel,tours){ return crypto.subtle.importKey('raw',enc.encode(phrase),'PBKDF2',false,['deriveKey']).then(function(k){ return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:sel,iterations:tours},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt']); }); }
   function dire(id,texte,classe){ var e=$(id); e.hidden=false; e.className=classe||''; e.textContent=texte; }
+  /* Même lecture que le dashboard (index.html, analytique.html) : la session est rangée sous la forme {jeton, email, expire}. Seul le jeton part vers le serveur. */
+  function session(){ try{ var s=JSON.parse(localStorage.getItem('dashboard-maison-session')||'null'); if(s&&typeof s.jeton==='string'&&s.jeton&&s.expire>Date.now()) return s; }catch(e){} return null; }
+  function refus(statut,j){ return statut===401?'session expirée ou inconnue : reconnectez-vous à SIGMA TEST dans ce navigateur, puis revenez sur cette page':statut===403?'réservé à la Direction':statut===404?'cette page ne fonctionne que dans SIGMA TEST':(j&&j.erreur)||('refus '+statut); }
   function resume(x){ var n=0; x.tables.forEach(function(t){ n+=t.lignes; }); return x.tables.length+' tables, '+n+' lignes'; }
 
   $('creer').onclick=function(){
-    var p=$('p1').value, b=this, jeton='';
-    try{ jeton=localStorage.getItem('dashboard-maison-session')||''; }catch(e){}
+    var p=$('p1').value, b=this, s=session();
     if(p.length<12) return dire('recu','Phrase secrète trop courte : 12 caractères au moins.','ko');
     if(p!==$('p2').value) return dire('recu','Les deux phrases sont différentes.','ko');
-    if(!jeton) return dire('recu','Connectez-vous d\'abord à SIGMA TEST dans ce navigateur.','ko');
+    if(!s) return dire('recu','Aucune session valide : connectez-vous d\'abord à SIGMA TEST dans ce navigateur, puis revenez sur cette page.','ko');
     b.disabled=true; dire('recu','Lecture de la base de test…');
     var x, clair, sel=crypto.getRandomValues(new Uint8Array(16)), iv=crypto.getRandomValues(new Uint8Array(12)), eClaire;
-    fetch('/essai/export',{cache:'no-store',headers:{Authorization:'Bearer '+jeton}}).then(function(r){ return r.json().then(function(j){ if(!r.ok) throw new Error(j.erreur||('refus '+r.status)); return j; }); })
+    fetch('/essai/export',{cache:'no-store',headers:{Authorization:'Bearer '+s.jeton}}).then(function(r){ return r.json().catch(function(){ return null; }).then(function(j){ if(!r.ok) throw new Error(refus(r.status,j)); return j; }); })
     .then(function(j){ x=j; clair=enc.encode(JSON.stringify(j)); return sha(clair); })
     .then(function(h){ eClaire=h; return cle(p,sel,TOURS); })
     .then(function(k){ return crypto.subtle.encrypt({name:'AES-GCM',iv:iv},k,clair); })
