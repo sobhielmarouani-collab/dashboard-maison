@@ -19,7 +19,7 @@
  */
 import Anthropic from "@anthropic-ai/sdk";
 import { aujourdhuiParis } from "./agenda.js";
-import { listerComptes } from "./comptes.js";
+import { listerComptes, chantiersPermis } from "./comptes.js";
 
 export const DROIT = "finances";
 /* Les droits qui ouvrent le module, et ce que chacun permet. « finances » garde la lecture d'ensemble. */
@@ -63,14 +63,27 @@ const droitsPage = (compte) => ({ saisie: a(compte, "an_saisie"), avis: a(compte
 
 /*
  * Avis technique seul (conducteur de travaux) : seulement les lignes rattachées à un chantier, jamais les frais
- * généraux ni les factures qui ne concernent aucun chantier. Si la direction lui a désigné des chantiers
- * (« chantiers autorisés »), seulement ceux-là. Chaque ligne garde son rang d'origine (n) pour une proposition.
+ * généraux ni les factures qui ne concernent aucun chantier, et seulement ses chantiers autorisés (aucun chantier
+ * autorisé = aucune facture). Chaque ligne garde son rang d'origine (n) pour une proposition.
+ * Ce qui pourrait révéler le reste de la facture est retiré : montant total, remarque, motif d'un retour.
  */
-const porteeAvis = (compte) => (Array.isArray(compte.chantiers_an) && compte.chantiers_an.length ? new Set(compte.chantiers_an) : null);
+const porteeAvis = (compte) => chantiersPermis(compte);
 function limiterAvis(compte, factures) {
   const portee = porteeAvis(compte);
   const visible = (l) => l.chantier && l.chantier !== FG && (!portee || portee.has(l.chantier));
-  return factures.map((f) => ({ ...f, lignes: f.lignes.map((l, n) => ({ ...l, n })).filter(visible), motifs: [] })).filter((f) => f.lignes.length).map((f) => ({ ...f, total_ht: Math.round(f.lignes.reduce((t, l) => t + l.ht, 0) * 100) / 100, total_ttc: 0, partielle: true, suivi: { ...f.suivi, proposition: f.suivi?.proposition ? { ...f.suivi.proposition, lignes: (f.suivi.proposition.lignes || []).filter((x) => f.lignes.some((l) => l.n === x.n)) } : null } }));
+  return factures
+    .map((f) => ({ f, lignes: f.lignes.map((l, n) => ({ ...l, n })).filter(visible) }))
+    .filter((x) => x.lignes.length)
+    .map(({ f, lignes }) => {
+      // entière : toutes les lignes de la facture sont sur ses chantiers ; alors seulement le PDF d'origine lui est ouvert
+      const entiere = lignes.length === f.lignes.length;
+      const s = f.suivi || {};
+      return {
+        ...f, lignes, motifs: [], remarque: "", partielle: !entiere, pdf: entiere,
+        total_ht: Math.round(lignes.reduce((t, l) => t + l.ht, 0) * 100) / 100, total_ttc: entiere ? f.total_ttc : 0,
+        suivi: { soumise: s.soumise ? { quand: s.soumise.quand } : null, validee: s.validee ? { quand: s.validee.quand } : null, avis: (s.avis || []).filter((x) => x.qui === compte.email), proposition: s.proposition && s.proposition.qui === compte.email ? { ...s.proposition, lignes: (s.proposition.lignes || []).filter((x) => lignes.some((l) => l.n === x.n)) } : null },
+      };
+    });
 }
 const lireSuivi = (l) => { try { const o = JSON.parse(l?.suivi || "{}"); return o && typeof o === "object" && !Array.isArray(o) ? o : {}; } catch { return {}; } };
 
@@ -241,8 +254,15 @@ async function factureVisible(coffre, compte, id) {
   return f;
 }
 
+/*
+ * Le PDF d'origine montre toute la facture : les autres chantiers, les frais généraux, les totaux.
+ * Une personne limitée à certains chantiers ne l'obtient donc que si la facture entière est sur ses chantiers.
+ * Sinon elle consulte les lignes autorisées, extraites par le serveur, et rien d'autre.
+ */
+const REFUS_PDF = "Cette facture concerne aussi d'autres chantiers ou des frais généraux : son PDF d'origine ne vous est pas ouvert. Les lignes de vos chantiers sont affichées dans la fiche.";
 export async function lireOriginal(coffre, compte, id) {
   const f = await factureVisible(coffre, compte, id);
+  if (!voitTout(compte) && !limiterAvis(compte, [presenter(f)])[0]?.pdf) throw new AnalytiqueRefuse(REFUS_PDF, 403);
   const pdf = await coffre.anLireFichier(f.hash);
   if (!pdf) throw new AnalytiqueRefuse("Le PDF d'origine n'est plus disponible.", 404);
   return { nom: f.fichier, pdf };
@@ -250,7 +270,9 @@ export async function lireOriginal(coffre, compte, id) {
 
 export async function lireHistorique(coffre, compte, id) {
   const f = await factureVisible(coffre, compte, id);
-  return { historique: await coffre.anLireHistorique(f.id) };
+  const h = await coffre.anLireHistorique(f.id);
+  // personne limitée à certains chantiers : le détail des autres peut citer ce qu'elle ne doit pas voir
+  return { historique: voitTout(compte) ? h : h.map((x) => (x.qui === compte.email ? x : { quand: x.quand, qui: "", action: x.action, detail: "" })) };
 }
 
 /* ---------- actions ---------- */

@@ -216,6 +216,9 @@ export class Coffre extends DurableObject {
     // circuit de validation d'une facture : soumission, retour, avis technique, validation comptable, autorisation de paiement
     const colF = this.sql.exec("PRAGMA table_info(an_factures)").toArray().map((c) => c.name);
     if (!colF.includes("suivi")) this.sql.exec("ALTER TABLE an_factures ADD COLUMN suivi TEXT NOT NULL DEFAULT '{}'");
+    // retenue de garantie : montant, réception, restitutions partielles, caution, relances, justificatifs
+    const colP = this.sql.exec("PRAGMA table_info(adm_pieces)").toArray().map((c) => c.name);
+    if (!colP.includes("retenue")) this.sql.exec("ALTER TABLE adm_pieces ADD COLUMN retenue TEXT NOT NULL DEFAULT '{}'");
   }
 
   creerSession(empreinte, email, expire) {
@@ -332,6 +335,11 @@ export class Coffre extends DurableObject {
          note = excluded.note, modifie = excluded.modifie, par = excluded.par`,
       p.id, p.chantier, p.type, p.libelle, p.tiers, p.etat, p.date, p.echeance, p.prevue, p.effective, p.lien, p.drive_id, p.note, p.cree, p.modifie, p.par,
     );
+  }
+
+  /* Le détail d'une retenue de garantie est écrit à part : une modification de la pièce ne l'efface jamais. */
+  suiviRetenue(id, retenue) {
+    this.sql.exec("UPDATE adm_pieces SET retenue = ?, modifie = ? WHERE id = ?", retenue, Date.now(), id);
   }
 
   /* Seule la pièce est retirée : son historique reste. */
