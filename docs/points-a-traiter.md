@@ -37,7 +37,8 @@ Constats relevés pendant la réception des phases 0 à 2 (2 décembre 2026), en
 | P4 | Un seul briefing par passage : dix personnes à la même heure s'étalent sur 45 minutes | `proactif.js` | lu |
 | P5 | Le seuil d'alerte est en dollars et ne compte que l'IA et la voix | `conso.js` | lu |
 | P6 | L'outil de construction embarque une bibliothèque avec une alerte de sécurité ; le serveur publié n'est pas concerné | `npm audit` | vérifié |
-| P7 | À la première ouverture, le dashboard affiche quatre tâches personnelles d'exemple (« Finaliser un devis », « Relancer un client »…), un agenda et des chantiers d'exemple. Ce sont des valeurs écrites dans l'interface, gardées dans le navigateur ; elles contredisent la règle « rien d'inventé ». Vu par le propriétaire pendant la recette dans SIGMA TEST | `index.html` (valeurs par défaut `DEFAUT`) | lu ; présent aussi en production |
+| P7 | À la première ouverture, le dashboard affiche quatre tâches personnelles d'exemple (« Finaliser un devis », « Relancer un client »…), un agenda et des chantiers d'exemple. Ce sont des valeurs écrites dans l'interface, gardées dans le navigateur ; elles contredisent la règle « rien d'inventé ». Elles sont de plus envoyées à l'IA à chaque question posée à Sigma, qui peut donc les présenter comme de vraies tâches. « Tout remettre à zéro » les recrée. Vu par le propriétaire pendant la recette dans SIGMA TEST | `index.html` (valeurs par défaut `DEFAUT`) | lu ; présent aussi en production |
+| P8 | Briefing : dans SIGMA TEST, le 3 décembre, un appel à l'IA a été compté (sortie au plafond de 700 unités) alors que le briefing a finalement été rédigé « par règles ». La réponse de l'IA aurait donc été payée puis écartée. Le code est le même en production ; non observé en production | `proactif.js` (rédaction du briefing) | constaté dans l'état de la base de test ; cause à confirmer dans le journal Cloudflare, à regarder au bilan du 9 décembre |
 
 ## Tests
 

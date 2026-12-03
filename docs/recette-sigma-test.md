@@ -107,7 +107,7 @@ Le calcul se fait à l'ouverture de SIGMA tant qu'il n'est pas raccordé au mote
 
 | N° | Essai | Résultat attendu |
 |---|---|---|
-| I1 | Tests automatiques sur la branche `sigma-test` | 17 sur 17 |
+| I1 | Tests automatiques sur la branche `sigma-test` | Tous réussis (19 au 3 décembre) |
 | I2 | Briefings programmés du matin dans SIGMA TEST, trois jours | À l'heure, sans doublon |
 | I3 | Agenda et mails | Désactivés dans SIGMA TEST (voulu) ; à revérifier en production après fusion |
 | I4 | Écrans Direction et Conducteur comparés à la production | Identiques, hors entrée « Analytique » du conducteur |
