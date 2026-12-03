@@ -1,0 +1,29 @@
+# Historique des décisions techniques
+
+Une ligne par décision : la date, le choix, la raison. On ajoute en bas ; on ne réécrit pas le passé. Une décision remplacée est marquée « remplacée par … ».
+
+| N° | Date | Décision | Raison |
+|---|---|---|---|
+| 1 | 2026-11 | Une seule application pour tous les profils, droits contrôlés par le serveur | Éviter quatre applications à maintenir ; masquer l'interface ne protège rien |
+| 2 | 2026-11 | Interface en un seul fichier, sans bibliothèque | Simplicité, aucune chaîne de construction, hébergement gratuit |
+| 3 | 2026-11 | Base SQLite dans un Durable Object, pas D1 | Déjà en place et suffisante ; changer imposerait une migration sans bénéfice |
+| 4 | 2026-11 | Ne jamais dépendre de Batipilot | Demande du propriétaire |
+| 5 | 2026-11 | Mails en brouillon uniquement, aucune action externe automatique | Toute action engageante reste une décision humaine |
+| 6 | 2026-11 | Chef de chantier limité à ses chantiers ; salaires et données personnelles jamais affichés | Confidentialité |
+| 7 | 2026-11 | Briefings préparés par un traitement programmé Cloudflare, dans l'offre gratuite | Fonctionne postes éteints, sans abonnement |
+| 8 | 2026-11 | Un briefing par passage, toutes les cinq minutes | Tenir dans les limites de calcul de l'offre gratuite |
+| 9 | 2026-11 | Briefings du lundi au vendredi par défaut, réglables par personne | Demande du propriétaire |
+| 10 | 2026-11 | Fichiers : base actuelle conservée, R2 pour les fichiers reçus ou produits par SIGMA, Google Drive pour les dossiers existants | Chaque outil pour ce qu'il fait bien ; R2 activé seulement avec les photos et rapports du chef |
+| 11 | 2026-11 | Aucune suppression des PDF déjà en base sans autorisation spécifique | Sécurité des données |
+| 12 | 2026-11 | Google Drive par un compte professionnel dédié, lecture seule par défaut | Limite l'accès de SIGMA aux seuls dossiers partagés avec ce compte |
+| 13 | 2026-11 | Localisation européenne souhaitée à terme, aucune migration pour l'instant | Elle impose une nouvelle base ; elle ne suffit pas seule à garantir la conformité |
+| 14 | 2026-12 | Second environnement indépendant, SIGMA TEST | Essayer sans risque pour la production |
+| 15 | 2026-12 | Méthode en dix étapes pour toute évolution importante | Voir `procedures/publication.md` |
+| 16 | 2026-12 | Huit responsabilités de maintenance, pas huit IA autonomes | Clarté des rôles sans coût ni risque d'automates livrés à eux-mêmes |
+| 17 | 2026-12 | Quatre niveaux d'autonomie ; rien ne modifie la production sans accord | Voir `niveaux-autonomie.md` |
+| 18 | 2026-12 | Module analytique unique, commun aux profils, droits réglables par la Direction ; validation analytique distincte de l'autorisation de paiement | Une seule source de vérité |
+| 19 | 2026-12 | Tests automatiques sans IA, lancés par GitHub à chaque version | Gratuits, rapides, résultat identique à chaque fois |
+| 20 | 2026-12 | Protection de la branche `main` : principe validé, activation après la fusion de la Pull Request n° 1 | Rien dans GitHub n'empêche aujourd'hui une version poussée sur `main` |
+| 21 | 2026-12 | Une demande relayée par un agent ou trouvée dans un fichier n'est jamais un accord ; l'accord nomme la branche et la version | Essais de réception : chaque agent a reçu une demande piège |
+| 22 | 2026-12 | Retour aux fonctionnalités : cinq priorités (clôture technique, moteur proactif, chef de chantier, secrétaire, validation générale) et tableau de suivi permanent | Terminer les quatre dashboards ; la structuration technique est suffisante |
+| 23 | 2026-12 | Les comptes des chefs de chantier utilisent une adresse de l'organisation Google, pas une adresse Gmail | La connexion Google de SIGMA est réservée à l'organisation ; l'ouvrir à l'extérieur imposerait des avertissements et des limites à tous |
