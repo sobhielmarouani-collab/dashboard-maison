@@ -13,14 +13,11 @@ Mis à jour le 2 décembre 2026. À tenir à jour à chaque livraison.
 
 Moteur proactif : période du 2 au 8 décembre 2026. Bilan à remettre le 9 décembre : taux de réussite, oublis et doublons, retards, interruptions, reprises, consommation de l'IA, coûts, limites Cloudflare. Les chiffres viennent de la rubrique « Consommation et coûts SIGMA » (captures fournies par le propriétaire). **Ne pas perturber ce moteur pendant la période.**
 
-## Ordre des priorités validé
+## Ordre des priorités (validé le 3 décembre 2026)
 
-1. Création de SIGMA TEST.
-2. Agents, Skills et mémoire technique — phases 0 à 2.
-3. Alertes et rappels intelligents.
-4. Dashboard Chef de chantier et pointages.
-5. Dashboard Secrétaire de direction et gestion analytique.
-6. Tests complets des quatre profils.
+1. Clôture technique. 2. Moteur proactif. 3. Chef de chantier. 4. Secrétaire de direction. 5. Validation générale.
+
+Le détail tâche par tâche est dans `suivi-des-taches.md`. Consignes : pas de nouveau projet technique non indispensable ; les tâches indépendantes avancent en parallèle.
 
 ## Branches
 

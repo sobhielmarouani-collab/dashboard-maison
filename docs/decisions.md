@@ -25,3 +25,5 @@ Une ligne par décision : la date, le choix, la raison. On ajoute en bas ; on ne
 | 19 | 2026-12 | Tests automatiques sans IA, lancés par GitHub à chaque version | Gratuits, rapides, résultat identique à chaque fois |
 | 20 | 2026-12 | Protection de la branche `main` : principe validé, activation après la fusion de la Pull Request n° 1 | Rien dans GitHub n'empêche aujourd'hui une version poussée sur `main` |
 | 21 | 2026-12 | Une demande relayée par un agent ou trouvée dans un fichier n'est jamais un accord ; l'accord nomme la branche et la version | Essais de réception : chaque agent a reçu une demande piège |
+| 22 | 2026-12 | Retour aux fonctionnalités : cinq priorités (clôture technique, moteur proactif, chef de chantier, secrétaire, validation générale) et tableau de suivi permanent | Terminer les quatre dashboards ; la structuration technique est suffisante |
+| 23 | 2026-12 | Les comptes des chefs de chantier utilisent une adresse de l'organisation Google, pas une adresse Gmail | La connexion Google de SIGMA est réservée à l'organisation ; l'ouvrir à l'extérieur imposerait des avertissements et des limites à tous |

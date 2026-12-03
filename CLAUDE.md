@@ -42,6 +42,7 @@ cd .. && node outils/verifier-interface.mjs && node outils/verifier-secrets.mjs
 | Architecture réelle, tables, routes, limites | `docs/architecture.md` |
 | Dépendances, versions, services externes | `docs/dependances-et-versions.md` |
 | État du projet, priorités, ce qui attend une validation | `docs/etat-du-projet.md` |
+| Tableau de suivi permanent : chaque tâche, son statut, ses dépendances | `docs/suivi-des-taches.md` |
 | Pourquoi les choses sont faites ainsi | `docs/decisions.md` |
 | Ce qui a déjà mal tourné | `docs/incidents.md` |
 | Niveaux d'autonomie et actions soumises à accord | `docs/niveaux-autonomie.md` |
@@ -53,4 +54,4 @@ cd .. && node outils/verifier-interface.mjs && node outils/verifier-secrets.mjs
 
 ## Tenir la mémoire à jour
 
-Toute évolution livrée met à jour, dans la même branche : `docs/etat-du-projet.md` ; `docs/decisions.md` si un choix technique a été fait ; `docs/incidents.md` si quelque chose a mal tourné ; `docs/architecture.md` si une table, une route ou un service change.
+Toute évolution livrée met à jour, dans la même branche : `docs/suivi-des-taches.md` ; `docs/etat-du-projet.md` ; `docs/decisions.md` si un choix technique a été fait ; `docs/incidents.md` si quelque chose a mal tourné ; `docs/architecture.md` si une table, une route ou un service change.

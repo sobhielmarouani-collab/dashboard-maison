@@ -5,6 +5,7 @@ Tout ce qu'il faut pour maintenir SIGMA, versionné avec le code.
 - [Architecture réelle](architecture.md)
 - [Dépendances et versions](dependances-et-versions.md)
 - [État du projet](etat-du-projet.md)
+- [Tableau de suivi des tâches](suivi-des-taches.md)
 - [Historique des décisions techniques](decisions.md)
 - [Registre des incidents](incidents.md)
 - [Points à traiter : défauts connus du code en production](points-a-traiter.md)
