@@ -97,7 +97,7 @@
     .then(function(x){
       var n=0, l=['ÉTAT SIGMA TEST','Base : '+x.base.nom+' ('+x.base.identifiant+')','Date : '+x.quand,'Structure : '+x.structure];
       x.tables.forEach(function(t){ n+=t.lignes; });
-      l.push('Contenu : '+x.tables.length+' tables, '+n+' lignes','Contrôles : '+Object.keys(x.controles).map(function(k){ return k+'='+x.controles[k]; }).join(' '),'Numérotation : '+(x.numerotation.map(function(q){ return q.table+'='+q.dernier; }).join(' ')||'aucune'),'Index : '+x.index.length,'Durée : '+x.duree_ms+' ms','table | lignes | empreinte | doublons | colonnes');
+      l.push('Contenu : '+x.tables.length+' tables, '+n+' lignes','Contrôles : '+Object.keys(x.controles).map(function(k){ return k+'='+x.controles[k]; }).join(' '),'Repères : '+Object.keys(x.reperes||{}).map(function(k){ return k+'='+x.reperes[k]; }).join(' '),'Numérotation : '+(x.numerotation.map(function(q){ return q.table+'='+q.dernier; }).join(' ')||'aucune'),'Index : '+x.index.length,'Durée : '+x.duree_ms+' ms','table | lignes | empreinte | doublons | colonnes');
       x.tables.forEach(function(t){ l.push(t.nom+' | '+t.lignes+' | '+t.empreinte+' | '+(t.doublons==null?'-':t.doublons)+' | '+t.colonnes.map(function(c){ return c.nom+'='+c.empreinte.slice(0,10); }).join(' ')); });
       dire('etat-texte',l.join('\n'),'ok'); $('etat-copier').hidden=false; $('etat-copier').textContent='Copier l\'état';
     }).catch(function(e){ dire('etat-texte','État impossible : '+(e.message||e),'ko'); }).then(function(){ b.disabled=false; });

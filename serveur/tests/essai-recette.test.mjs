@@ -113,6 +113,47 @@ assert.equal(t.name, "sigma-test"); assert.deepEqual(t.migrations, [{ tag: "v1",
 assert.deepEqual(t.durable_objects.bindings, [{ name: "COFFRE", class_name: "Coffre" }]);
 assert.ok([undefined, "recette-a4"].includes(t.vars.BASE_ESSAI)); assert.equal(p.vars.BASE_ESSAI, undefined); assert.equal(p.vars.MODE_TEST, undefined);
 assert.equal(readFileSync(new URL("../src/coffre.js", import.meta.url), "utf8").includes("essai"), false, "coffre.js ne contient rien de l'essai");
+// --- les détecteurs détectent : chaque contrôle d'intégrité, le compteur de doublons, l'ordre des lignes
+const { remplirEssai } = await import(R + "essai.js");
+const neuve = () => { const b = baseMemoire(); return [b, new Coffre(b.ctx, ESSAI)]; };
+{
+  const [b, c] = neuve(); const zero = await c.essaiLire(false, "principal");
+  assert.deepEqual(zero.controles, { factures_sans_fichier: 0, fichiers_sans_facture: 0, fichiers_incomplets: 0, factures_meme_fichier: 0, comptes_profil_inconnu: 0 }); assert.deepEqual(zero.reperes, { historique_de_pieces_absentes: 0 });
+  const facture = (id, hash) => b.sql.exec("INSERT INTO an_factures (id, hash, fichier, cree, maj) VALUES (?, ?, 'x.pdf', 1, 1)", id, hash);
+  facture("f1", "h-sans-fichier");                                                        // une facture sans fichier
+  b.sql.exec("INSERT INTO an_fichiers (hash, n, donnee) VALUES ('h-orphelin', 0, 'x')");   // un fichier sans facture
+  facture("f2", "h-troue"); b.sql.exec("INSERT INTO an_fichiers (hash, n, donnee) VALUES ('h-troue', 1, 'x')"); // un fichier dont le premier morceau manque
+  facture("f3", "h-double"); facture("f4", "h-double"); b.sql.exec("INSERT INTO an_fichiers (hash, n, donnee) VALUES ('h-double', 0, 'x')"); // deux factures pour un fichier
+  c.ecrireCompte("x@example.com", "X", "stagiaire", 1, "{}");                             // un profil qui n'existe pas
+  c.suiviNoter("piece-absente", "essaiaaa0001", "x", "Créée", "");                        // l'historique d'une pièce qui n'existe plus
+  const e = await c.essaiLire(false, "principal");
+  assert.deepEqual(e.controles, { factures_sans_fichier: 1, fichiers_sans_facture: 1, fichiers_incomplets: 1, factures_meme_fichier: 1, comptes_profil_inconnu: 1 }, "chaque contrôle voit son anomalie");
+  assert.deepEqual(e.reperes, { historique_de_pieces_absentes: 1 });
+  for (let i = 0; i < 3; i++) b.sql.exec("INSERT INTO avis (pour, quand, texte, lu) VALUES ('x@example.com', 5, 'même texte', 0)");
+  assert.equal((await c.essaiLire(false, "principal")).tables.find((t) => t.nom === "avis").doublons, 2, "trois fois le même contenu : deux doublons");
+}
+{
+  // la même colonne dans un autre ordre n'a pas la même empreinte : c'est ce qui permet de relier deux tables ligne à ligne
+  const col = async (ordre) => { const [b, c] = neuve(); for (const t of ordre) b.sql.exec("INSERT INTO avis (pour, quand, texte, lu) VALUES ('x@example.com', 5, ?, 0)", t); return (await c.essaiLire(false, "principal")).tables.find((t) => t.nom === "avis").colonnes.find((x) => x.nom === "texte").empreinte; };
+  assert.notEqual(await col(["a", "b"]), await col(["b", "a"])); assert.equal(await col(["a", "b"]), await col(["a", "b"]));
+}
+{
+  // ce que le chargement fictif écrit, en un appel ; un second appel se voit
+  const [b, c] = neuve(); await remplirEssai(ESSAI, c, { email: "patron@x.fr" });
+  let e = await c.essaiLire(true, "principal"); const de = (n) => e.tables.find((t) => t.nom === n);
+  assert.deepEqual(["partage", "taches", "adm_pieces", "adm_historique", "journal"].map((n) => de(n).lignes), [5, 2, 9, 9, 1]);
+  assert.equal(e.tables.reduce((n, t) => n + t.lignes, 0), 26, "rien d'autre n'est écrit");
+  assert.deepEqual(e.numerotation, [{ table: "adm_historique", dernier: 9 }, { table: "journal", dernier: 1 }, { table: "taches", dernier: 2 }]);
+  const col = (n, nom) => { const t = de(n), i = t.colonnes.findIndex((x) => x.nom === nom); return t.donnees.map((l) => l[i]); };
+  for (const [n, nom] of [["taches", "texte"], ["adm_pieces", "libelle"]]) assert.ok(col(n, nom).every((v) => v.startsWith("[ESSAI] ")), `${n} : tout est marqué [ESSAI]`);
+  assert.ok(JSON.parse(col("partage", "valeur")[col("partage", "cle").indexOf("chantiers")]).every((x) => x.nom.startsWith("[ESSAI] ")), "chantiers marqués [ESSAI]");
+  assert.deepEqual(col("adm_historique", "piece"), col("adm_pieces", "id"), "une ligne d'historique par pièce, dans le même ordre");
+  assert.equal(de("adm_historique").colonnes.find((x) => x.nom === "piece").empreinte, de("adm_pieces").colonnes.find((x) => x.nom === "id").empreinte, "… ce que montre l'égalité des empreintes de colonnes");
+  assert.deepEqual(e.reperes, { historique_de_pieces_absentes: 0 });
+  await remplirEssai(ESSAI, c, { email: "patron@x.fr" }); e = await c.essaiLire(false, "principal");
+  assert.deepEqual(["taches", "adm_historique", "journal"].map((n) => e.tables.find((t) => t.nom === n).lignes), [4, 18, 2], "un second chargement se voit dans les nombres");
+}
+
 // --- la page de sauvegarde lit la session comme le dashboard : {jeton, email, expire}, et n'envoie que le jeton
 const lirePage = (f) => readFileSync(new URL("../../" + f, import.meta.url), "utf8");
 const page = readFileSync(new URL("../essai/sauvegarde.html", import.meta.url), "utf8");

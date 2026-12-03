@@ -66,6 +66,8 @@ export class Coffre extends CoffreDeBase {
         factures_meme_fichier: compter("SELECT hash FROM an_factures GROUP BY hash HAVING COUNT(*) > 1"),
         comptes_profil_inconnu: compter("SELECT email FROM comptes WHERE TRIM(profil) = '' OR profil NOT IN ('direction','conducteur','secretaire','chef')"),
       },
+      // repère, pas une anomalie : l'historique d'une pièce supprimée est gardé volontairement comme trace
+      reperes: { historique_de_pieces_absentes: compter("SELECT h.id FROM adm_historique h WHERE NOT EXISTS (SELECT 1 FROM adm_pieces p WHERE p.id = h.piece)") },
       duree_ms: Date.now() - debut,
     };
   }
