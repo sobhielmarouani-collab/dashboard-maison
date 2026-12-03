@@ -14,7 +14,9 @@ Document de préparation, rédigé le 3 décembre 2026. **Rien de ce qui suit n'
 
 **SIGMA lit Drive avec l'autorisation de la personne connectée, jamais avec un compte commun.** Google applique alors lui-même les permissions : une recherche ne renvoie que ce que cette personne a le droit de voir, et SIGMA n'a aucun moyen d'en montrer davantage.
 
-Conséquence à trancher : la décision n° 12 (un compte professionnel dédié à SIGMA, en lecture seule) ne tient plus telle quelle. Un compte commun verrait tous les dossiers qu'on lui partage, et SIGMA devrait alors refaire lui-même le tri des permissions, avec le risque de se tromper. Elle est à remplacer par l'accès personne par personne. À valider par le propriétaire.
+**Décision définitive du propriétaire (3 décembre 2026)** : l'accès se fait personne par personne, avec le compte Google professionnel de chaque collaborateur. Le compte dédié à SIGMA (ancienne décision n° 12) est abandonné pour la consultation commune des documents. Un compte commun aurait vu tous les dossiers partagés, et SIGMA aurait dû refaire lui-même le tri des permissions, avec le risque de se tromper.
+
+Cette règle vaut pour tout ce qui touche un document : recherches documentaires, demandes vocales à Sigma, aperçus, analyses de documents par IA. Aucune de ces fonctions ne doit passer par un autre compte que celui de la personne connectée, ni garder en réserve un contenu lu pour quelqu'un d'autre.
 
 ## Ce que SIGMA garde
 

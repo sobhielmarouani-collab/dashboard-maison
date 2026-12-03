@@ -88,14 +88,33 @@ export function porteeDe(profil, exceptions = {}) {
 }
 
 /*
- * Chantiers sur lesquels une personne peut contrôler les dépenses en gestion analytique (droit « an_avis »).
- * Liste vide ou absente : tous les chantiers. La direction la règle personne par personne.
+ * Chantiers autorisés d'un conducteur de travaux, pour tout ce qui est limité par chantier (gestion analytique,
+ * factures et PDF, livraisons rapprochées, suivi administratif). Règle :
+ *   - aucun chantier coché            → aucun accès ;
+ *   - des chantiers cochés            → ces chantiers seulement ;
+ *   - « tous les chantiers »          → permission explicite de la direction (_tous_chantiers: true).
+ * Migration contrôlée : un compte créé avant cette règle n'a pas encore de réglage (_tous_chantiers absent).
+ * Il garde provisoirement l'accès à tous les chantiers, marqué « hérité », jusqu'à ce que la direction
+ * enregistre son choix : personne n'est bloqué par surprise, et la direction voit ce qui reste à confirmer.
+ * Renvoie null pour un profil que cette règle ne concerne pas.
  */
 export function porteeAnalytique(profil, exceptions = {}) {
-  if (profil === "direction" || profil === "chef") return null;
+  if (profil !== "conducteur") return null;
   const l = Array.isArray(exceptions?._chantiers_an) ? exceptions._chantiers_an : [];
-  const propre = [...new Set(l.map(String).filter((i) => ID_CHANTIER.test(i)))].slice(0, CHANTIERS_MAX);
-  return propre.length ? propre : null;
+  const chantiers = [...new Set(l.map(String).filter((i) => ID_CHANTIER.test(i)))].slice(0, CHANTIERS_MAX);
+  if (typeof exceptions?._tous_chantiers !== "boolean") return { tous: true, herite: true, chantiers: [] };
+  return exceptions._tous_chantiers ? { tous: true, herite: false, chantiers: [] } : { tous: false, herite: false, chantiers };
+}
+
+/*
+ * Les chantiers qu'un compte peut voir dans les fonctions limitées par chantier :
+ * null = tous ; sinon l'ensemble (éventuellement vide) des identifiants permis. Toujours calculé par le serveur.
+ */
+export function chantiersPermis(compte) {
+  if (Array.isArray(compte?.chantiers)) return new Set(compte.chantiers); // chef de chantier
+  const p = compte?.portee;
+  if (!p) return null; // direction, secrétaire : pas de limite par chantier
+  return p.tous ? null : new Set(p.chantiers);
 }
 
 /*
@@ -110,7 +129,7 @@ export async function compteDe(env, coffre, email) {
   const ligne = await coffre.lireCompte(email);
   if (!ligne || !ligne.actif || !PROFILS[ligne.profil]) return null;
   const exceptions = lireExceptions(ligne.droits);
-  return { email, nom: ligne.nom || "", profil: ligne.profil, droits: droitsDe(ligne.profil, exceptions), chantiers: porteeDe(ligne.profil, exceptions), chantiers_an: porteeAnalytique(ligne.profil, exceptions), proprietaire: false };
+  return { email, nom: ligne.nom || "", profil: ligne.profil, droits: droitsDe(ligne.profil, exceptions), chantiers: porteeDe(ligne.profil, exceptions), portee: porteeAnalytique(ligne.profil, exceptions), proprietaire: false };
 }
 
 function lireExceptions(texte) {
@@ -141,8 +160,11 @@ export function validerCompte(env, corps) {
   }
   // chantiers affectés à un chef de chantier : gardés avec ses exceptions, sous une clé à part
   if (profil === "chef") exceptions._chantiers = porteeDe("chef", { _chantiers: Array.isArray(corps?.chantiers) ? corps.chantiers : [] });
-  // chantiers autorisés en gestion analytique (conducteur de travaux, secrétaire) : aucun coché = tous
-  if (profil === "conducteur" || profil === "secretaire") { const l = porteeAnalytique(profil, { _chantiers_an: Array.isArray(corps?.chantiers_an) ? corps.chantiers_an : [] }); if (l) exceptions._chantiers_an = l; }
+  // chantiers autorisés d'un conducteur de travaux : le choix de la direction est toujours écrit en clair
+  if (profil === "conducteur") {
+    exceptions._tous_chantiers = corps?.tous_chantiers === true;
+    if (!exceptions._tous_chantiers) exceptions._chantiers_an = porteeAnalytique("conducteur", { _tous_chantiers: false, _chantiers_an: Array.isArray(corps?.chantiers_an) ? corps.chantiers_an : [] }).chantiers;
+  }
   return { email, nom, profil, actif: corps?.actif !== false, exceptions };
 }
 
@@ -155,7 +177,7 @@ export async function listerComptes(env, coffre) {
     .filter((l) => !estProprietaire(env, l.email))
     .map((l) => ({
       email: l.email, nom: l.nom || "", profil: l.profil, actif: !!l.actif, proprietaire: false,
-      droits: droitsDe(l.profil, lireExceptions(l.droits)), chantiers: porteeDe(l.profil, lireExceptions(l.droits)), chantiers_an: porteeAnalytique(l.profil, lireExceptions(l.droits)), modifie: l.modifie,
+      droits: droitsDe(l.profil, lireExceptions(l.droits)), chantiers: porteeDe(l.profil, lireExceptions(l.droits)), portee: porteeAnalytique(l.profil, lireExceptions(l.droits)), modifie: l.modifie,
     }));
   return [...proprietaires, ...autres];
 }

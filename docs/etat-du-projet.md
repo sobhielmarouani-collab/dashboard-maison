@@ -24,11 +24,12 @@ Le détail tâche par tâche est dans `suivi-des-taches.md`. Consignes : pas de 
 | Branche | Contenu | État |
 |---|---|---|
 | `main` | Production | En ligne |
-| `sigma-test` | Support de l'environnement SIGMA TEST | Non fusionnée ; environnement à créer dans Cloudflare par le propriétaire |
+| `sigma-test` | Support de l'environnement SIGMA TEST, réuni avec les Pull Requests n° 1 à 5 pour la recette | Jamais fusionnée dans `main` ; environnement à créer dans Cloudflare par le propriétaire (`procedures/sigma-test.md`) |
 | `maintenance-phases-0-2` | Mémoire technique, agents, Skills, tests automatiques | Pull Request n° 1, en réception ; **non fusionnée**. Tant qu'elle ne l'est pas, ces documents et les contrôles GitHub n'existent que sur cette branche |
 | `administratif-analytique` | Droits de la gestion analytique, circuit de validation, communication interne de la secrétaire | En test, non fusionnée ; part de `maintenance-phases-0-2` |
 | `administratif-interface` | Nouvel écran d'accueil de la secrétaire (maquette validée), filtres de la fenêtre analytique | En test, non fusionnée ; part de `administratif-analytique` |
 | `administratif-suivi-chantiers` | Suivi administratif des chantiers (fenêtre indépendante), rôle étendu du conducteur en gestion analytique | En test, non fusionnée ; part de `administratif-interface` |
+| `securite-chantiers-alertes` | Chantiers autorisés stricts du conducteur, PDF protégé, retenues de garantie, alertes et rappels | En test, non fusionnée ; part de `administratif-suivi-chantiers` |
 | `sauvegarde-avant-*` | Points de retour avant chaque grande publication | À conserver |
 
 ## En attente d'une décision du propriétaire
@@ -37,7 +38,11 @@ Le détail tâche par tâche est dans `suivi-des-taches.md`. Consignes : pas de 
 - Fusion de la Pull Request n° 1, puis activation de la protection de la branche `main` (principe validé).
 - Séparation entre « fusionner » et « mettre en production » (proposition dans `procedures/protection-github.md`).
 - Les constats de `points-a-traiter.md`.
-- Google Drive : accès personne par personne à la place du compte dédié (voir `architecture-google-drive.md`) ; aucune autorisation Google nouvelle sans validation.
+- **Mise en service de SIGMA TEST (huit étapes), puis recette des cinq Pull Requests : prioritaire.**
+- Validation réglementaire des durées de conservation (trois ans, provisoire).
+- Questions ouvertes du module Personnel (`module-personnel.md`).
+- À la mise en ligne : confirmer les chantiers autorisés de chaque conducteur.
+- Google Drive : accès personne par personne validé ; aucune autorisation Google nouvelle sans accord.
 - Modèles de compte prorata à transmettre.
 
 ## Hors de l'ordre des priorités, non planifié
@@ -58,7 +63,7 @@ Durée réelle de retour dans le temps de la base Cloudflare · publication de S
 
 ## À venir, déjà décidé
 
-- Alertes à quatre niveaux, rappels J-1, J, J+1, J+3, J+7, remontée à la Direction des alertes critiques non traitées — sur une branche séparée.
+- Personnel et pointages : 1 pointage individuel côté chef, 2 saisie groupée, 3 transmission au dashboard Administratif, 4 contrôle et corrections par la secrétaire, 5 validation et historique, 6 export des variables de paie.
 - Chef de chantier : 3 pointage et rapport journalier, 4 photos, signalements et demandes de commande, 5 livraisons et plans, 6 terrain.
 - Fichiers : R2 activé avec les photos et rapports du chef ; migration des factures en huit étapes, plus tard, avec accord.
 - Centre de maintenance dans le dashboard Direction, d'abord en lecture seule, données réelles uniquement, avec trois états distincts : opérationnel, non configuré, contrôle non exécuté.

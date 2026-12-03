@@ -46,6 +46,7 @@ Constats relevés pendant la réception des phases 0 à 2 (2 décembre 2026), en
 | T2 | Aucun test d'affichage : ni rendu, ni tailles d'écran, ni profils dans un navigateur | — |
 | T3 | Modules sans test : `coffre.js` (la base), `actualites.js`, `dashboard.js`, `gmail.js`, `google.js`, `progbat.js`, `voix.js` | — |
 | T4 | Le contrôle des secrets ne reconnaît que des formes connues de clés ; il ne voit ni l'historique, ni les images, ni les noms ou chiffres réels | — |
+| T5 | Le 3 décembre 2026 vers 13 h, la suite de tests a échoué une fois sur un test (non relevé), puis a réussi vingt fois de suite sans changement. Cause non trouvée ; un test dépend peut-être encore de l'heure réelle | À surveiller : garder la sortie complète au prochain échec |
 
 ## Divers
 

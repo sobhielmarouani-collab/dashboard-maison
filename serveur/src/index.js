@@ -38,6 +38,9 @@
  *   GET  /analytique/historique (session, un droit analytique) ?id= → modifications et validations d'une facture
  *   GET  /briefing           (session) ?ville= → briefing du jour de la personne, préparé à la première demande de la journée
  *   POST /briefing           (session) { action: lu | refaire } → même réponse
+ *   GET  /alertes            (session) → les alertes et rappels de la personne connectée (jamais celles des autres)
+ *   POST /alertes            (session) { action: lue|traitee|reporter|cloturer|rouvrir, cle } ; { action: regles } (droit administration)
+ *   GET  /alertes/historique (session) ?cle= → historique d'une de ses alertes
  *   GET  /suivi              (session, droit administratif) → suivi administratif des chantiers : pièces, états, échéances
  *   POST /suivi              (session, droit administratif) { action: initialiser|creer|modifier|supprimer|modele, … } → même réponse
  *   GET  /suivi/historique   (session, droit administratif) ?id= → historique d'une pièce
@@ -64,6 +67,7 @@ import { compteDe, validerCompte, listerComptes, PROFILS, DROITS } from "./compt
 import { lireTaches, agirTache, TacheRefusee } from "./taches.js";
 import { listerIdees, agirIdee, IdeeRefusee } from "./idees.js";
 import { lireSuivi, agirSuivi, lireHistoriqueSuivi, SuiviRefuse } from "./suivi.js";
+import { lireAlertes, agirAlerte, lireHistoriqueAlerte, AlerteRefusee } from "./alertes.js";
 import { briefingDuJour, traitementProgramme, ProactifRefuse } from "./proactif.js";
 import { lireConsommation, reglerSeuil } from "./conso.js";
 import { aujourdhuiParis } from "./agenda.js";
@@ -455,6 +459,8 @@ const ROUTES = {
   "/photos": ["GET", "POST"],
   "/idees": ["GET", "POST"],
   "/suivi": ["GET", "POST"],
+  "/alertes": ["GET", "POST"],
+  "/alertes/historique": ["GET"],
   "/suivi/historique": ["GET"],
   "/briefing": ["GET", "POST"],
   "/analytique": ["GET", "POST"],
@@ -603,6 +609,26 @@ export default {
       } catch (e) {
         console.error("Consommation :", e);
         return json({ erreur: "Consommation indisponible pour le moment." }, 500, autorisee);
+      }
+    }
+    if (chemin === "/alertes" || chemin === "/alertes/historique") {
+      const c = coffre(env);
+      try {
+        if (chemin === "/alertes/historique") return json(await lireHistoriqueAlerte(c, compte, new URL(requete.url).searchParams.get("cle")), 200, autorisee);
+        if (requete.method === "POST") {
+          let corps;
+          try {
+            corps = await lireCorps(requete);
+          } catch {
+            return json({ erreur: "Corps JSON invalide." }, 400, autorisee);
+          }
+          await agirAlerte(env, c, compte, corps);
+        }
+        return json(await lireAlertes(env, c, compte), 200, autorisee);
+      } catch (e) {
+        if (e instanceof AlerteRefusee) return json({ erreur: e.message }, e.statut, autorisee);
+        console.error("Alertes :", e?.message || e);
+        return json({ erreur: "Alertes indisponibles." }, 500, autorisee);
       }
     }
     if (chemin === "/suivi" || chemin === "/suivi/historique") {

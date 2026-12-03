@@ -9,19 +9,19 @@ const P = { chantiers: [{ id: "c1aaaaaa", nom: "Opération A", lieu: "Ville A", 
 const PI = {}, H = [], REG = {}, J = [];
 const coffre = {
   lirePartage: (c) => (P[c] ? { valeur: JSON.stringify(P[c]) } : null), lireReglage: (c) => REG[c] ?? null, ecrireReglage: (c, v) => { REG[c] = v; },
-  suiviLister: () => Object.values(PI), suiviLire: (id) => PI[id] || null, suiviEcrire: (p) => { PI[p.id] = { ...p }; }, suiviSupprimer: (id) => { delete PI[id]; },
+  suiviLister: () => Object.values(PI), suiviLire: (id) => PI[id] || null, suiviEcrire: (p) => { PI[p.id] = { ...p }; }, suiviSupprimer: (id) => { delete PI[id]; }, suiviRetenue: (id, v) => { PI[id].retenue = v; }, anLireFiches: () => [{ id: "c1aaaaaa", marche: 400000 }],
   suiviNoter: (piece, chantier, qui, action, detail) => { H.push({ piece, chantier, qui, action, detail, quand: Date.now() }); }, suiviHistorique: (id) => H.filter((h) => h.piece === id),
   noter: (qui, action, detail) => { J.push({ qui, action, detail }); },
 };
 const compte = (email, profil, ex = {}) => ({ email, profil, droits: droitsDe(profil, ex) });
-const dir = compte("dir@x.test", "direction"), sec = compte("sec@x.test", "secretaire"), cond = compte("cond@x.test", "conducteur"), condOuvert = compte("cond2@x.test", "conducteur", { administratif: true }), chef = compte("chef@x.test", "chef", { administratif: true, documents: true });
+const dir = compte("dir@x.test", "direction"), sec = compte("sec@x.test", "secretaire"), cond = compte("cond@x.test", "conducteur"), condOuvert = { ...compte("cond2@x.test", "conducteur", { administratif: true }), portee: { tous: true, chantiers: [] } }, chef = compte("chef@x.test", "chef", { administratif: true, documents: true });
 const refuse = (statut) => (e) => e instanceof SuiviRefuse && e.statut === statut;
 const JOUR = Date.parse("2026-12-03T10:00:00Z"); // « aujourd'hui » fixe pour les calculs d'échéance
 
 // --- qui entre : la secrétaire et la direction ; le conducteur seulement si la direction le lui accorde ; jamais le chef
 await assert.rejects(lireSuivi(coffre, chef), refuse(403)); await assert.rejects(lireSuivi(coffre, cond), refuse(403));
 for (const action of ["initialiser", "creer", "modifier", "supprimer", "modele"]) { await assert.rejects(agirSuivi(coffre, chef, { action, chantier: "c1aaaaaa" }), refuse(403), `chef : ${action}`); await assert.rejects(agirSuivi(coffre, cond, { action, chantier: "c1aaaaaa" }), refuse(403), `conducteur : ${action}`); }
-assert.equal((await lireSuivi(coffre, condOuvert)).chantiers.length, 2);
+assert.equal((await lireSuivi(coffre, condOuvert)).chantiers.length, 2, "conducteur à qui la direction a ouvert le suivi et tous les chantiers");
 assert.equal(Object.keys(PI).length, 0, "rien n'a été écrit par un profil refusé");
 
 // --- la secrétaire pose la liste de départ d'un chantier : rien n'est posé deux fois
@@ -33,7 +33,7 @@ assert.equal(v.pieces.length, 10); assert.ok(v.pieces.every((p) => p.etat === "m
 assert.deepEqual([v.chantiers[0].attendues, v.chantiers[0].recues, v.chantiers[0].completude], [10, 0, 0]);
 assert.equal(v.chantiers[1].completude, null, "un chantier sans liste n'a pas de taux inventé");
 assert.equal(v.chantiers[0].dossier, "https://drive.google.com/drive/folders/1AbCdEfGhIjKlMnOpQrStUv");
-assert.deepEqual(v.droits, { ecrire: true, modele: false, supprimer: false });
+assert.deepEqual(v.droits, { ecrire: true, modele: false, supprimer: false, montants: false }); assert.equal(v.retenues, null, "pas de totaux sans le droit montants");
 
 // --- liste personnalisée par chantier : ajout, et « sans objet » qui sort la pièce du calcul
 const id = (await agirSuivi(coffre, sec, { action: "creer", chantier: "c1aaaaaa", type: "attestation", libelle: "Attestation URSSAF", tiers: "Sous-traitant A", etat: "recu", date: "2026-06-01", echeance: "2026-11-30", lien: "https://drive.google.com/file/d/1ZyXwVuTsRqPoNmLkJiHg/view" })).id;
@@ -73,7 +73,51 @@ await assert.rejects(agirSuivi(coffre, sec, { action: "creer", chantier: "c1aaaa
 await assert.rejects(agirSuivi(coffre, sec, { action: "modifier", id, etat: "valide_par_magie" }), refuse(400));
 await assert.rejects(agirSuivi(coffre, sec, { action: "modifier", id, echeance: "31/12/2026" }), refuse(400));
 await assert.rejects(agirSuivi(coffre, sec, { action: "modifier", id: "inconnu", etat: "recu" }), refuse(404));
-assert.ok(!("montant" in PI[id]), "aucun montant n'est enregistré");
+
+
+// --- retenue de garantie : dates et étapes pour la secrétaire ; les sommes seulement avec le droit « montants »
+const secM = compte("sec3@x.test", "secretaire", { montants: true });
+const rg = retenue.id; PI[rg].effective = ""; PI[rg].prevue = "2026-11-15";
+await agirSuivi(coffre, sec, { action: "retenue", id: rg, reception: "2025-11-15", caution: { reference: "CB-TEST-1", date: "2025-12-01" } });
+await assert.rejects(agirSuivi(coffre, sec, { action: "retenue", id: rg, montant: 20000 }), refuse(403), "sans le droit montants, pas de somme");
+await assert.rejects(agirSuivi(coffre, sec, { action: "restitution", id: rg, montant: 100 }), refuse(403));
+await assert.rejects(agirSuivi(coffre, secM, { action: "restitution", id: rg, montant: 100 }), refuse(400), "pas de restitution sans montant initial");
+await agirSuivi(coffre, secM, { action: "retenue", id: rg, montant: 20000 });
+for (const mauvais of [-5, "abc", 0, 999999999999]) await assert.rejects(agirSuivi(coffre, secM, { action: "restitution", id: rg, montant: mauvais }), refuse(400), String(mauvais));
+await agirSuivi(coffre, secM, { action: "restitution", id: rg, montant: 5000, date: "2026-11-20", note: "Premier versement" });
+await assert.rejects(agirSuivi(coffre, secM, { action: "restitution", id: rg, montant: 15000.01 }), refuse(400), "jamais plus que le reste");
+await assert.rejects(agirSuivi(coffre, secM, { action: "retenue", id: rg, montant: 4000 }), refuse(400), "le montant initial ne descend pas sous le déjà restitué");
+await assert.rejects(agirSuivi(coffre, sec, { action: "retenue", id: marche.id, reception: "2026-01-01" }), refuse(404), "action réservée aux retenues");
+let vm = await lireSuivi(coffre, secM, JOUR), pr = vm.pieces.find((p) => p.id === rg);
+assert.deepEqual([pr.retenue.montant, pr.retenue.restitue, pr.retenue.restant, pr.retenue.soldee], [20000, 5000, 15000, false]);
+assert.deepEqual([pr.retenue.reception, pr.retenue.caution.reference, pr.retenue.restitutions.length], ["2025-11-15", "CB-TEST-1", 1]);
+assert.equal(pr.situation.cle, "expire", "restitution prévue dépassée, reste dû : échue");
+assert.deepEqual(vm.retenues.total, { initial: 20000, restitue: 5000, restant: 15000, echu: 15000, prochain: 0 }); assert.deepEqual(vm.retenues.par_chantier.map((x) => [x.chantier, x.restant]), [["c1aaaaaa", 15000]]);
+assert.equal(vm.retenues.marches, undefined, "le marché du chantier n'est donné qu'avec le droit finances"); assert.equal((await lireSuivi(coffre, dir, JOUR)).retenues.marches.c1aaaaaa, 400000);
+// la même retenue vue sans le droit montants : aucune somme nulle part
+const vs = await lireSuivi(coffre, sec, JOUR), ps = vs.pieces.find((p) => p.id === rg);
+assert.ok(!("montant" in ps.retenue) && !("restant" in ps.retenue) && ps.retenue.restitutions.every((x) => !("montant" in x)) && vs.retenues === null);
+assert.ok(!/20000|15000|5000/.test(JSON.stringify(vs)), "aucun montant ne sort du serveur sans le droit");
+assert.ok(H.filter((h) => h.piece === rg).every((h) => !/\d{4,}(?!-)/.test(h.detail.replace(/\d{4}-\d{2}-\d{2}/g, ""))), "aucune somme dans l'historique");
+// échéance proche, suggestion contrôlable, relances, justificatifs
+PI[rg].prevue = "2026-12-20"; vm = await lireSuivi(coffre, secM, JOUR);
+assert.deepEqual([vm.retenues.total.echu, vm.retenues.total.prochain], [0, 15000], "à réclamer dans les 30 jours");
+PI[rg].prevue = ""; assert.equal((await lireSuivi(coffre, sec, JOUR)).pieces.find((p) => p.id === rg).retenue.prevue_suggeree, "2026-11-15", "suggestion : réception + un an, jamais imposée");
+assert.equal(PI[rg].prevue, "", "la suggestion n'est pas enregistrée d'office");
+await agirSuivi(coffre, sec, { action: "relance", id: rg, note: "Courrier au maître d'ouvrage" });
+await agirSuivi(coffre, sec, { action: "justificatif", id: rg, libelle: "PV de réception", lien: "https://drive.google.com/file/d/1QwErTyUiOpAsDfGh/view" });
+await assert.rejects(agirSuivi(coffre, sec, { action: "justificatif", id: rg, lien: "https://exemple.test/x" }), refuse(400));
+const pj = (await lireSuivi(coffre, sec, JOUR)).pieces.find((p) => p.id === rg).retenue;
+assert.deepEqual([pj.relances.length, pj.relances[0].qui, pj.justificatifs[0].drive_id], [1, "sec@x.test", "1QwErTyUiOpAsDfGh"]);
+// solde : la restitution du reste fixe la date effective et clôt la retenue
+await agirSuivi(coffre, secM, { action: "restitution", id: rg, montant: 15000, date: "2026-12-02" });
+vm = await lireSuivi(coffre, secM, JOUR); pr = vm.pieces.find((p) => p.id === rg);
+assert.deepEqual([pr.retenue.restant, pr.retenue.soldee, pr.effective, pr.situation.cle], [0, true, "2026-12-02", "recu"]); assert.equal(vm.retenues.total.restant, 0);
+await assert.rejects(agirSuivi(coffre, secM, { action: "restitution_retirer", id: rg, rang: 0 }), refuse(403), "retirer une restitution : direction seulement");
+await agirSuivi(coffre, dir, { action: "restitution_retirer", id: rg, rang: 1 });
+assert.equal((await lireSuivi(coffre, dir, JOUR)).pieces.find((p) => p.id === rg).retenue.restant, 15000);
+for (const etape of ["Retenue de garantie modifiée", "Restitution partielle", "Relance notée", "Justificatif ajouté", "Restitution : retenue soldée", "Restitution retirée"]) assert.ok(H.some((h) => h.piece === rg && h.action === etape), `historique : ${etape}`);
+await assert.rejects(agirSuivi(coffre, chef, { action: "restitution", id: rg, montant: 1 }), refuse(403));
 
 // --- suppression et modèle : réservés à la direction ; l'historique survit à la suppression
 await assert.rejects(agirSuivi(coffre, sec, { action: "supprimer", id }), refuse(403));
@@ -88,6 +132,18 @@ assert.deepEqual(hist, ["Pièce ajoutée", "Pièce supprimée"]);
 assert.ok(H.every((h) => h.qui && h.action) && H.some((h) => /état : Manquant → Reçu/.test(h.detail)), "chaque changement d'état est tracé avec son auteur");
 assert.ok(J.some((j) => /supprimée/.test(j.action)) && J.some((j) => /Modèle/.test(j.action)), "suppression et modèle inscrits au journal de la direction");
 await assert.rejects(lireHistoriqueSuivi(coffre, chef, id), refuse(403));
+
+// --- conducteur limité à certains chantiers : il ne voit et ne modifie que ceux-là ; aucun chantier = rien
+const condB = { ...condOuvert, portee: { tous: false, chantiers: ["c2aaaaaa"] } }, condRien = { ...condOuvert, portee: { tous: false, chantiers: [] } };
+const vB = await lireSuivi(coffre, condB, JOUR);
+assert.deepEqual(vB.chantiers.map((c) => c.id), ["c2aaaaaa"]); assert.ok(vB.pieces.length && vB.pieces.every((p) => p.chantier === "c2aaaaaa") && vB.a_traiter.every((x) => x.chantier === "c2aaaaaa"));
+await assert.rejects(agirSuivi(coffre, condB, { action: "modifier", id: marche.id, etat: "manquant" }), refuse(404), "pièce d'un chantier non autorisé");
+await assert.rejects(agirSuivi(coffre, condB, { action: "creer", chantier: "c1aaaaaa", type: "os" }), refuse(404));
+await assert.rejects(agirSuivi(coffre, condB, { action: "initialiser", chantier: "c1aaaaaa" }), refuse(404));
+await assert.rejects(lireHistoriqueSuivi(coffre, condB, marche.id), refuse(403));
+assert.equal(PI[marche.id].etat, "recu");
+const vR = await lireSuivi(coffre, condRien, JOUR);
+assert.deepEqual([vR.chantiers.length, vR.pieces.length, vR.a_traiter.length], [0, 0, 0], "aucun chantier coché : aucun accès");
 
 // --- un chantier retiré de la liste ne remonte plus ses pièces
 P.chantiers = [P.chantiers[0]];
