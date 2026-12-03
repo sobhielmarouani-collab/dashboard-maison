@@ -110,7 +110,7 @@ label{display:grid;gap:4px;font-size:13px;color:var(--discret)}
   function nombre(t){ var n=Number(String(t).replace(/\s/g,'').replace(',','.')); return isFinite(n)?Math.round(n*100)/100:0; }
 
   /* ---------- état ---------- */
-  var FG='fg', D={chantiers:[],categories:[],auto:true,factures:[],regles:[],droits:null}, vue='synthese', filtre='toutes', choisie='', brouillon=null, chantierVu='', voirArchives=false, file=[], enCours=false, bilan={faites:0,total:0,erreurs:[]};
+  var FG='fg', D={chantiers:[],categories:[],auto:true,factures:[],regles:[],droits:null}, vue='synthese', filtre='toutes', choisie='', brouillon=null, chantierVu='', voirArchives=false, FI={chantier:'',fournisseur:'',du:'',au:'',numero:''}, file=[], enCours=false, bilan={faites:0,total:0,erreurs:[]};
   var RUBRIQUES=[['synthese','Synthèse générale','M4 13h6V4H4zM14 20h6v-9h-6zM4 20h6v-3H4zM14 7h6V4h-6z'],['factures','Factures','M7 3h8l4 4v14H7zM15 3v4h4M10 12h6M10 16h6'],['chantiers','Par chantier','M3 20h18M6 20V9l6-4 6 4v11M10 20v-5h4v5'],['fournisseurs','Fournisseurs','M3 7h11v9H3zM14 10h4l3 3v3h-7M7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM17 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z'],['analyses','Analyses','M4 20V10M10 20V4M16 20v-7M22 20H2'],['parametres','Paramètres','M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M16 4v4M10 10v4M18 16v4']];
   var ETATS={validee:['Validée','var(--vert)'],a_valider:['À valider','var(--orange)'],doublon:['Doublon ?','var(--rouge)'],rejetee:['Écartée','var(--discret)']};
   /* Droits de la personne, donnés par le serveur. Ils ne servent ici qu'à l'affichage : le serveur revérifie chaque action. */
@@ -168,7 +168,20 @@ label{display:grid;gap:4px;font-size:13px;color:var(--discret)}
   }
 
   /* ---------- 2. factures ---------- */
-  function listeFiltree(){ return D.factures.filter(function(f){ return filtre==='toutes'||(filtre==='soumise'?soumise(f):filtre==='retour'?retournee(f):filtre==='compta'?(f.etat==='validee'&&!su(f).comptable):filtre==='payer'?(f.etat==='validee'&&!!su(f).comptable&&!su(f).paiement):false)||(filtre==='avoirs'?f.type==='avoir':filtre==='sans'?(f.etat==='a_valider'&&f.lignes.some(function(l){ return !l.chantier; })):f.etat===filtre); }); }
+  /* filtres complémentaires : chantier, fournisseur, période, numéro de facture ; ils s'ajoutent au filtre de statut */
+  function simple(t){ return String(t||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,''); }
+  function passe(f){ if(FI.chantier&&!(f.lignes||[]).some(function(l){ return l.chantier===FI.chantier; })) return false;
+    if(FI.fournisseur&&simple(f.fournisseur)!==FI.fournisseur) return false;
+    if(FI.du&&(!f.date||f.date<FI.du)) return false; if(FI.au&&(!f.date||f.date>FI.au)) return false;
+    if(FI.numero&&simple(f.numero).indexOf(simple(FI.numero))<0) return false; return true; }
+  function filtresActifs(){ return !!(FI.chantier||FI.fournisseur||FI.du||FI.au||FI.numero); }
+  function barreFiltres(){ var fo={}; D.factures.forEach(function(f){ var k=simple(f.fournisseur); if(k&&!fo[k]) fo[k]=f.fournisseur; });
+    return '<div class="rang" style="align-items:flex-end;gap:10px;margin:8px 0" id="filtres-plus"><label style="flex:1 1 170px">Chantier<select data-fi="chantier"><option value="">Tous</option>'+D.chantiers.map(function(c){ return '<option value="'+esc(c.id)+'"'+(FI.chantier===c.id?' selected':'')+'>'+esc(c.nom)+'</option>'; }).join('')+(peut('saisie')||peut('finances')||peut('validation')?'<option value="fg"'+(FI.chantier===FG?' selected':'')+'>Frais généraux</option>':'')+'</select></label>'
+      +'<label style="flex:1 1 170px">Fournisseur<select data-fi="fournisseur"><option value="">Tous</option>'+Object.keys(fo).sort(function(a,b){ return fo[a].localeCompare(fo[b]); }).map(function(k){ return '<option value="'+esc(k)+'"'+(FI.fournisseur===k?' selected':'')+'>'+esc(fo[k])+'</option>'; }).join('')+'</select></label>'
+      +'<label style="flex:0 1 150px">Du<input type="date" data-fi="du" value="'+esc(FI.du)+'"></label><label style="flex:0 1 150px">Au<input type="date" data-fi="au" value="'+esc(FI.au)+'"></label>'
+      +'<label style="flex:1 1 160px">N° de facture<input type="search" data-fi="numero" value="'+esc(FI.numero)+'" placeholder="Rechercher un numéro" maxlength="40"></label>'
+      +(filtresActifs()?'<button class="b" type="button" id="filtres-effacer">Effacer</button>':'')+'</div>'; }
+  function listeFiltree(){ return D.factures.filter(passe).filter(function(f){ return filtre==='toutes'||(filtre==='soumise'?soumise(f):filtre==='retour'?retournee(f):filtre==='compta'?(f.etat==='validee'&&!su(f).comptable):filtre==='payer'?(f.etat==='validee'&&!!su(f).comptable&&!su(f).paiement):false)||(filtre==='avoirs'?f.type==='avoir':filtre==='sans'?(f.etat==='a_valider'&&f.lignes.some(function(l){ return !l.chantier; })):f.etat===filtre); }); }
   function factures(){
     var F=[['toutes','Toutes',D.factures.length],['a_valider','À valider',D.factures.filter(function(f){ return f.etat==='a_valider'; }).length],['validee','Validées',valides().length],['sans','Sans chantier',D.factures.filter(function(f){ return f.etat==='a_valider'&&f.lignes.some(function(l){ return !l.chantier; }); }).length],['doublon','Doublons',D.factures.filter(function(f){ return f.etat==='doublon'; }).length],['avoirs','Avoirs',D.factures.filter(function(f){ return f.type==='avoir'; }).length],['rejetee','Écartées',D.factures.filter(function(f){ return f.etat==='rejetee'; }).length]];
     /* circuit de validation : en attente de validation, retournées pour correction, puis ce qui attend la comptabilité et le paiement */
@@ -180,6 +193,7 @@ label{display:grid;gap:4px;font-size:13px;color:var(--discret)}
       +(!peut('saisie')?'':'<div class="rang" style="align-items:stretch"><div id="depot"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 3h8l4 4v14H7zM15 3v4h4M12 17v-6M9.500 13.500L12 11l2.500 2.500"/></svg><div style="flex:1;min-width:0"><b style="font-size:16px">Déposez ici vos factures PDF</b><div class="info">Plusieurs dizaines à la fois, 4 Mo au plus par fichier. Les originaux sont conservés.</div></div><button class="b p" type="button" id="choisir">Choisir des fichiers</button></div>'
       +'<div class="carte" style="flex:1 1 280px" id="avancement">'+avancement()+'</div></div>')
       +'<div class="filtres">'+F.map(function(x){ return '<button type="button" data-filtre="'+x[0]+'" aria-pressed="'+(filtre===x[0])+'">'+x[1]+' · '+x[2]+'</button>'; }).join('')+'<button class="b" type="button" data-export="lignes" style="margin-left:auto">Exporter en Excel</button></div>'
+      +barreFiltres()+(filtresActifs()?'<p class="info" style="margin:0 0 6px">'+l.length+' facture(s) correspondent aux filtres, sur '+D.factures.length+'.</p>':'')
       +'<div class="rang"><section class="carte" style="flex:3 1 460px;min-width:0;padding:6px 8px"><div class="defile" style="max-height:62vh"><table><thead><tr><th>Fournisseur</th><th>N°</th><th>Date</th><th class="n">Total HT</th><th>Affectation</th><th>État</th></tr></thead><tbody>'
       +(l.length?l.map(function(f){ var cibles=[]; f.lignes.forEach(function(x){ var n=x.chantier?nomChantier(x.chantier):'non affecté'; if(cibles.indexOf(n)<0) cibles.push(n); });
           return '<tr class="choix'+(f.id===choisie?' actif':'')+'" data-facture="'+esc(f.id)+'"><td><b>'+esc(f.fournisseur||'(fournisseur non lu)')+'</b>'+(f.type==='avoir'?' <span class="etq" style="--k:var(--violet)">Avoir</span>':'')+'</td><td>'+esc(f.numero||'—')+'</td><td>'+jour(f.date)+'</td><td class="n">'+euros(f.total_ht)+'</td><td>'+esc(cibles.length>2?cibles.length+' affectations':cibles.join(' + ')||'—')+'</td><td>'+etqF(f)+(f.auto?' <span class="info" title="Validée automatiquement : toutes les lignes étaient sûres">auto</span>':'')+'</td></tr>'; }).join(''):'<tr><td colspan="6" class="vide">'+(D.factures.length?'Aucune facture dans ce filtre.':'Aucune facture importée pour le moment.')+'</td></tr>')
@@ -337,6 +351,7 @@ label{display:grid;gap:4px;font-size:13px;color:var(--discret)}
     if(e.target.closest('#choisir')){ $('fichiers').click(); return; }
     if((t=e.target.closest('[data-oter]'))&&brouillon){ brouillon.lignes.splice(+t.getAttribute('data-oter'),1); dessiner(); return; }
     if(e.target.closest('#ajouter-ligne')&&brouillon){ brouillon.lignes.push({libelle:'',ht:0,chantier:'',categorie:D.categories[0],confiance:'incertain',indice:''}); dessiner(); return; }
+    if(e.target.closest('#filtres-effacer')){ FI={chantier:'',fournisseur:'',du:'',au:'',numero:''}; dessiner(); return; }
     if(e.target.closest('#valider')){ envoyerFiche(true); return; }
     if(e.target.closest('#garder')){ envoyerFiche(false); return; }
     /* soumettre : les corrections sont d'abord enregistrées, puis la facture part en validation */
@@ -356,6 +371,7 @@ label{display:grid;gap:4px;font-size:13px;color:var(--discret)}
     if(c.hasAttribute('data-champ')){ var k=c.getAttribute('data-champ'); brouillon[k]=k==='total_ht'?nombre(c.value):c.value; if(k==='total_ht'&&$('controle')) $('controle').innerHTML=controle(); }
     else if(c.hasAttribute('data-ligne')&&c.tagName==='INPUT'){ var l=brouillon.lignes[+c.getAttribute('data-ligne')], kk=c.getAttribute('data-k'); if(l){ l[kk]=kk==='ht'?nombre(c.value):c.value; if(kk==='ht'&&$('controle')) $('controle').innerHTML=controle(); } } });
   document.addEventListener('change',function(e){ var c=e.target;
+    if(c.hasAttribute&&c.hasAttribute('data-fi')){ FI[c.getAttribute('data-fi')]=c.value.trim(); dessiner(); return; }
     if(c.id==='fichiers'){ ajouter(c.files); c.value=''; return; }
     if(!brouillon) return;
     if(c.id==='tout-a'&&c.value){ brouillon.lignes.forEach(function(l){ l.chantier=c.value; l.confiance='manuel'; if(c.value===FG&&D.categories.indexOf('Frais généraux')>=0) l.categorie='Frais généraux'; }); dessiner(); return; }

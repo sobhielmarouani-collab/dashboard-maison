@@ -26,6 +26,7 @@ Il n'y a **ni D1, ni R2, ni KV** aujourd'hui. Les PDF des factures sont dans la 
 |---|---|
 | `index.html` | Toute l'application : scène fixe de 1600 de large mise à l'échelle, profils par `html[data-profil]` et attributs `data-pour`, écran dédié du chef de chantier (`#chef`) |
 | `analytique.html` | Fenêtre indépendante de la gestion analytique (même connexion, mêmes droits, même base) |
+| `index.html`, bloc `#adm` | Sur la branche `administratif-interface` : écran d'accueil dédié de la secrétaire de direction, posé par-dessus la scène comme `#chef` |
 | `sw.js`, `manifest.webmanifest`, `icones/` | Installation sur l'écran d'accueil ; la page est toujours demandée au réseau d'abord |
 | Fichiers `apercu-*.html`, `version-avant-*.html`, `ancienne-version.html` | Anciennes maquettes et versions conservées ; non utilisées par l'application |
 
