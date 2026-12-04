@@ -89,6 +89,7 @@ assert.deepEqual([X.empreintes, E2.empreintes], ["simples", "HMAC-SHA-256, clé 
 const simple = (v) => createHash("sha256").update(JSON.stringify(v)).digest("hex");
 for (const t of X.tables) assert.equal(t.empreinte, simple(t.donnees), `export vérifiable, et rien de ce qui est masqué n'y laisse d'empreinte : ${t.nom}`);
 assert.equal(tx.sessions.empreinte, simple([]), "sessions : aucune empreinte de leur contenu dans l'export");
+assert.ok(tx.sessions.colonnes.every((c) => c.empreinte === simple([])), "… ni de leurs colonnes"); assert.equal(tx.agenda_google.colonnes.find((c) => c.nom === "chiffre").empreinte, simple([null]), "colonne masquée : aucune empreinte de son contenu");
 // une empreinte simple d'une colonne à une seule valeur confirmerait une adresse devinée : l'état n'en contient aucune
 const devinables = [["patron@x.fr"], [["EMPREINTE-DE-SESSION-A-NE-JAMAIS-EXPORTER", "patron@x.fr"]], [], "[]"].map(simple).concat(X.tables.map((t) => t.empreinte), X.tables.flatMap((t) => t.colonnes.map((c) => c.empreinte)));
 const duEtat = new Set(E2.tables.flatMap((t) => [t.empreinte, ...t.colonnes.map((c) => c.empreinte)]));
@@ -104,7 +105,9 @@ assert.equal(await avecCle(A), createHmac("sha256", "a".repeat(40)).update(JSON.
 // sans clé, ou avec une clé trop courte : aucun état (jamais d'empreinte simple par défaut) ; l'export, lui, n'en dépend pas
 const autres = { ANTHROPIC_API_KEY: "a".repeat(60), GOOGLE_CLIENT_ID: "g".repeat(60), GOOGLE_CLIENT_SECRET: "s".repeat(60), ADRESSES_AUTORISEES: "d".repeat(60), PROGBAT_JETON: "p".repeat(60), GOOGLE_TTS_CLE: "t".repeat(60), ORIGINES_AUTORISEES: "o".repeat(60), BASE_ESSAI: "recette-a4" };
 for (const plus of [{}, { CLE_ETAT_ESSAI: "" }, { CLE_ETAT_ESSAI: "courte" }, { CLE_ETAT_ESSAI: "c".repeat(31) }, autres, ...Object.entries(autres).map(([k, v]) => ({ [k]: v }))]) await assert.rejects(avecCle(plus), CleEtatAbsente, "aucun autre secret ne remplace la clé");
-assert.match(E2.outils, /^\d+$/, "l'état dit la version des outils qui a répondu");
+assert.match(E2.outils, /^\d+$/, "l'état dit la version des outils qui a répondu"); assert.equal(X.outils, E2.outils, "… l'export aussi");
+// une clé trop courte n'est jamais complétée par un autre secret
+await assert.rejects(avecCle({ ...autres, CLE_ETAT_ESSAI: "c".repeat(20) }), CleEtatAbsente);
 assert.equal((await Coffre.prototype.essaiLire.call({ sql: m.sql, ctx: m.ctx, env: { MODE_TEST: "1" } }, true, "recette-a4")).nature, "export");
 // une clé faite d'espaces est refusée
 await assert.rejects(avecCle({ CLE_ETAT_ESSAI: " ".repeat(40) }), CleEtatAbsente);
@@ -134,12 +137,13 @@ assert.equal((await appel("/essai/jeu-ancien", env("direction", ESSAI), "POST"))
 [s, j] = await appel("/essai/etat", env("direction", { MODE_TEST: "1" })); assert.equal(s, 409); assert.match(j.erreur, /CLE_ETAT_ESSAI/, "clé absente : message clair");
 [s, j] = await appel("/essai/export", env("direction", { MODE_TEST: "1" })); assert.equal(s, 200, "l'export ne dépend pas de la clé");
 // une clé trop courte n'est jamais recopiée dans la réponse ; rien de la clé ne part dans les journaux
-const ecrits = [], vraiLog = console.log, vraiErr = console.error; console.log = (...a) => ecrits.push(a.join(" ")); console.error = (...a) => ecrits.push(a.map((x) => String(x?.stack || x)).join(" "));
+const ecrits = [], voies = ["log", "error", "warn", "info", "debug"], vraies = Object.fromEntries(voies.map((v) => [v, console[v]]));
+for (const v of voies) console[v] = (...a) => ecrits.push(a.map((x) => String(x?.stack || x)).join(" "));
 const COURTE = "cle-courte-QZ7";
 [s, j] = await appel("/essai/etat", env("direction", { MODE_TEST: "1", CLE_ETAT_ESSAI: COURTE })); assert.equal(s, 409); assert.ok(!JSON.stringify(j).includes(COURTE), "la réponse ne répète pas la clé");
 await appel("/essai/etat", env("direction", ESSAI)); await appel("/essai/export", env("direction", ESSAI));
 await Coffre.prototype.essaiLire.call({ sql: m.sql, ctx: m.ctx, env: ESSAI }, false, "recette-a4"); await Coffre.prototype.essaiLire.call({ sql: m.sql, ctx: m.ctx, env: { MODE_TEST: "1", CLE_ETAT_ESSAI: COURTE } }, false, "recette-a4").catch((e) => console.error("Recette :", e));
-console.log = vraiLog; console.error = vraiErr;
+for (const v of voies) console[v] = vraies[v];
 assert.ok(ecrits.length >= 2 && ecrits.every((l) => !l.includes(CLE) && !l.includes(COURTE)), "aucune clé dans les journaux");
 // --- routage des pages : dans SIGMA TEST la racine mène à la page d'accueil, et les adresses de données ne sont jamais des pages
 const racine = async (e) => { const r = await serveur.fetch(new Request("https://sigma-test.example/", { headers: { "Sec-Fetch-Site": "none" } }), e, { waitUntil() {} }); return [r.status, r.headers.get("Location")]; };
@@ -159,6 +163,9 @@ assert.equal(p.assets, undefined, "la production ne sert aucune page");
 const routesServeur = [...readFileSync(new URL("../src/index.js", import.meta.url), "utf8").split("const ROUTES = {")[1].split("};")[0].matchAll(/"(\/[a-z\/-]*)":/g)].map((x) => x[1]);
 assert.ok(routesServeur.includes("/suivi") && routesServeur.includes("/assistant") && routesServeur.length > 30);
 assert.deepEqual(pagesServies.map((f) => "/" + f.replace(/\.html$/, "")).filter((a) => routesServeur.includes(a)).sort(), ["/analytique", "/suivi"], "toute nouvelle page homonyme d'une adresse de données doit être examinée");
+assert.equal(t.keep_vars, true, "un déploiement ne retire rien de ce qui est saisi dans Cloudflare");
+assert.deepEqual(t.secrets, { required: ["ANTHROPIC_API_KEY", "GOOGLE_CLIENT_ID", "ADRESSES_AUTORISEES", "CLE_ETAT_ESSAI"] }, "un secret manquant fait échouer le déploiement au lieu de passer inaperçu");
+assert.ok(!JSON.stringify(t.secrets).includes("PROGBAT") && !JSON.stringify(t.secrets).includes("CLIENT_SECRET"), "jamais les secrets de production");
 assert.equal(t.name, "sigma-test"); assert.deepEqual(t.migrations, [{ tag: "v1", new_sqlite_classes: ["Coffre"] }], "déclaration de la base : ne jamais la changer");
 assert.deepEqual(t.durable_objects.bindings, [{ name: "COFFRE", class_name: "Coffre" }]);
 assert.ok([undefined, "recette-a4"].includes(t.vars.BASE_ESSAI)); assert.equal(p.vars.BASE_ESSAI, undefined); assert.equal(p.vars.MODE_TEST, undefined);
