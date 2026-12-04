@@ -9,7 +9,8 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "sigma-test",
-  // Ce que le propriétaire saisit dans Cloudflare (variables et secrets du Worker de test) n'est jamais retiré par un déploiement.
+  // Une variable de type Texte saisie dans Cloudflare n'est pas retirée par un déploiement. (Les secrets, eux, sont conservés
+  // par défaut ; c'est la ligne « secrets » ci-dessous qui garantit leur présence.)
   "keep_vars": true,
   // Les quatre secrets que ce serveur exige. S'il en manque un sur le Worker, le déploiement échoue et la version en service reste en place.
   "secrets": { "required": ["ANTHROPIC_API_KEY", "GOOGLE_CLIENT_ID", "ADRESSES_AUTORISEES", "CLE_ETAT_ESSAI"] },
