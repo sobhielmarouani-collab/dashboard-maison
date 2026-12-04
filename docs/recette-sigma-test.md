@@ -6,6 +6,8 @@ Comptes nécessaires : le propriétaire (Direction) et au moins un second compte
 
 ## A. Mise en service et migration de la base
 
+Résultats au 4 décembre 2026 — A1 : réussi. A2 : **réussi, clos** (constaté à l'écran par le propriétaire : neuf pièces fictives réparties 4, 3 et 2, retenue fictive, trois chantiers ; dénombrement confirmé par l'état du 3 décembre : 9 pièces, 2 tâches, 5 listes partagées ; livraisons non vérifiées nommément). A3 : conforme au 3 décembre 17 h 51 UTC sur fichier (24 tables dont les quatre attendues, cinq contrôles à 0, aucun historique orphelin, aucun doublon) ; état du 4 décembre rapporté conforme par le propriétaire et cohérent avec le code, **clôture en attente du fichier**. A4 à A6 : non faits.
+
 | N° | Essai | Résultat attendu |
 |---|---|---|
 | A1 | Première publication sur une base vide | Construction réussie ; connexion ; bandeau rouge |
@@ -107,7 +109,7 @@ Le calcul se fait à l'ouverture de SIGMA tant qu'il n'est pas raccordé au mote
 
 | N° | Essai | Résultat attendu |
 |---|---|---|
-| I1 | Tests automatiques sur la branche `sigma-test` | Tous réussis (19 au 3 décembre) |
+| I1 | Tests automatiques sur la branche `sigma-test` | Tous réussis (20 au 4 décembre) |
 | I2 | Briefings programmés du matin dans SIGMA TEST, trois jours | À l'heure, sans doublon |
 | I3 | Agenda et mails | Désactivés dans SIGMA TEST (voulu) ; à revérifier en production après fusion |
 | I4 | Écrans Direction et Conducteur comparés à la production | Identiques, hors entrée « Analytique » du conducteur |
