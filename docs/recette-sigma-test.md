@@ -6,7 +6,7 @@ Comptes nécessaires : le propriétaire (Direction) et au moins un second compte
 
 ## A. Mise en service et migration de la base
 
-Résultats au 4 décembre 2026 — A1 : réussi. A2 : **réussi, clos** (constaté à l'écran par le propriétaire : neuf pièces fictives réparties 4, 3 et 2, retenue fictive, trois chantiers ; dénombrement confirmé par l'état du 3 décembre : 9 pièces, 2 tâches, 5 listes partagées ; livraisons non vérifiées nommément). A3 : conforme au 3 décembre 17 h 51 UTC sur fichier (24 tables dont les quatre attendues, cinq contrôles à 0, aucun historique orphelin, aucun doublon) ; état du 4 décembre rapporté conforme par le propriétaire et cohérent avec le code, **clôture en attente du fichier**. A4 à A6 : non faits.
+Résultats au 4 décembre 2026 — A1 : réussi. A2 : **réussi, clos** (constaté à l'écran par le propriétaire : neuf pièces fictives réparties 4, 3 et 2, retenue fictive, trois chantiers ; dénombrement confirmé par l'état du 3 décembre : 9 pièces, 2 tâches, 5 listes partagées ; livraisons non vérifiées nommément). A3 : **réussi, clos** (états du 3 décembre 17 h 51 et du 4 décembre 19 h 29 UTC contrôlés sur fichier et comparés empreinte par empreinte : même base, même structure, 24 tables dont les quatre attendues, cinq contrôles à 0, aucun historique orphelin, aucun doublon ; après une écriture réelle, seules les colonnes « note » et « modifié le » de la pièce modifiée ont changé et l'historique a gagné une ligne ; limite : les contrôles sur les factures restent sans objet tant que la base n'en contient pas, ils seront rejoués en A4). A4 à A6 : non faits.
 
 | N° | Essai | Résultat attendu |
 |---|---|---|
