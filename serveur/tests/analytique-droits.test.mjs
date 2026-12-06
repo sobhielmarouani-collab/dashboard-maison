@@ -24,7 +24,7 @@ let reponseIA = {};
 globalThis.fetch = async () => new Response(JSON.stringify({ id: "m", type: "message", role: "assistant", model: "x", content: [{ type: "tool_use", id: "t", name: "enregistrer_facture", input: reponseIA }], stop_reason: "tool_use", usage: { input_tokens: 1, output_tokens: 1 } }), { status: 200, headers: { "content-type": "application/json" } });
 const env = { ANTHROPIC_API_KEY: "test", ADRESSES_AUTORISEES: "dir@x.test" };
 const compte = (email, profil, exceptions = {}) => ({ email, profil, droits: droitsDe(profil, exceptions), chantiers: null });
-const dir = compte("dir@x.test", "direction"), sec = compte("sec@x.test", "secretaire"), cond = { ...compte("cond@x.test", "conducteur"), portee: { tous: true, herite: false, chantiers: [] } }, chef = compte("chef@x.test", "chef", { an_saisie: true, an_avis: true, an_validation: true });
+const dir = compte("dir@x.test", "direction"), sec = compte("sec@x.test", "secretaire"), cond = { ...compte("cond@x.test", "conducteur"), portee: { tous: true, a_confirmer: false, chantiers: [] } }, chef = compte("chef@x.test", "chef", { an_saisie: true, an_avis: true, an_validation: true });
 const secDeleguee = compte("sec2@x.test", "secretaire", { an_validation: true });
 const pdf = (n) => "JVBERi0xLjQK" + "A".repeat(200) + n;
 const refuse = (statut) => (e) => e instanceof AnalytiqueRefuse && e.statut === statut;
@@ -36,15 +36,22 @@ assert.deepEqual([sec.droits.an_saisie, sec.droits.an_validation, sec.droits.an_
 assert.deepEqual([cond.droits.an_avis, cond.droits.an_saisie, cond.droits.an_validation, cond.droits.finances], [true, false, false, false]);
 assert.ok(Object.entries(chef.droits).filter(([k]) => k.startsWith("an_")).every(([, v]) => v === false), "aucun droit analytique pour un chef, même accordé par exception");
 
-// --- chantiers autorisés d'un conducteur : aucun coché = aucun accès ; tous = permission explicite ; l'ancien réglage est « hérité »
+// --- chantiers autorisés d'un conducteur : aucun coché = aucun accès ; tous = permission explicite ; un compte d'avant la règle n'a aucun chantier
 assert.deepEqual(validerCompte({}, { email: "c@x.test", profil: "conducteur", chantiers_an: ["c1aaaaaa", "c1aaaaaa", "<script>", 12] }).exceptions, { _tous_chantiers: false, _chantiers_an: ["c1aaaaaa"] });
 assert.deepEqual(validerCompte({}, { email: "c@x.test", profil: "conducteur" }).exceptions, { _tous_chantiers: false, _chantiers_an: [] }, "rien de coché : aucun chantier");
 assert.deepEqual(validerCompte({}, { email: "c@x.test", profil: "conducteur", tous_chantiers: true, chantiers_an: ["c1aaaaaa"] }).exceptions, { _tous_chantiers: true });
 assert.deepEqual(validerCompte({}, { email: "c@x.test", profil: "conducteur", tous_chantiers: "oui" }).exceptions._tous_chantiers, false, "« tous » doit être un vrai choix, pas une valeur approximative");
 for (const profil of ["chef", "secretaire"]) { const e = validerCompte({}, { email: "c@x.test", profil, tous_chantiers: true, chantiers_an: ["c1aaaaaa"] }).exceptions; assert.ok(!("_tous_chantiers" in e) && !("_chantiers_an" in e), profil); }
-assert.deepEqual(porteeAnalytique("conducteur", {}), { tous: true, herite: true, chantiers: [] }, "compte d'avant la règle : accès conservé, marqué à confirmer");
-assert.deepEqual(porteeAnalytique("conducteur", { _tous_chantiers: false }), { tous: false, herite: false, chantiers: [] });
-assert.deepEqual(porteeAnalytique("conducteur", { _tous_chantiers: false, _chantiers_an: ["c2aaaaaa"] }), { tous: false, herite: false, chantiers: ["c2aaaaaa"] });
+assert.deepEqual(porteeAnalytique("conducteur", {}), { tous: false, a_confirmer: true, chantiers: [] }, "compte d'avant la règle : aucun chantier tant que la direction n'a pas choisi (décision 50)");
+assert.deepEqual(porteeAnalytique("conducteur", { _chantiers_an: ["c2aaaaaa"] }), { tous: false, a_confirmer: true, chantiers: [] }, "une liste sans décision enregistrée n'ouvre rien");
+for (const faux of ["oui", 1, "true", null, {}]) assert.equal(porteeAnalytique("conducteur", { _tous_chantiers: faux }).tous, false, "« tous » n'est accordé que par un vrai oui enregistré");
+assert.deepEqual(porteeAnalytique("conducteur", { _tous_chantiers: true }), { tous: true, a_confirmer: false, chantiers: [] });
+assert.deepEqual(porteeAnalytique("conducteur", { _tous_chantiers: false }), { tous: false, a_confirmer: false, chantiers: [] });
+assert.deepEqual(porteeAnalytique("conducteur", { _tous_chantiers: false, _chantiers_an: ["c2aaaaaa"] }), { tous: false, a_confirmer: false, chantiers: ["c2aaaaaa"] });
+assert.equal(chantiersPermis({ portee: porteeAnalytique("conducteur", {}) }).size, 0, "compte d'avant la règle : ensemble vide, jamais « tous »");
+assert.equal(chantiersPermis({ portee: { tous: true, a_confirmer: true, chantiers: [] } }).size, 0, "un réglage à confirmer n'ouvre jamais tous les chantiers, même mal formé");
+assert.equal(chantiersPermis({ portee: { tous: "oui", chantiers: ["c1aaaaaa"] } }).size, 1, "« tous » approximatif : seulement la liste");
+assert.equal(chantiersPermis({ portee: {} }).size, 0, "périmètre vide ou mal formé : aucun chantier");
 assert.equal(porteeAnalytique("secretaire", { _chantiers_an: ["c2aaaaaa"] }), null);
 assert.equal(chantiersPermis({ portee: { tous: false, chantiers: [] } }).size, 0); assert.equal(chantiersPermis({ portee: { tous: true, chantiers: [] } }), null); assert.equal(chantiersPermis({ chantiers: ["c1aaaaaa"] }).size, 1);
 
@@ -156,9 +163,9 @@ for (const etape of ["Importée", "Soumise à validation", "Avis technique", "Re
 assert.ok(H.every((h) => h.qui), "chaque ligne d'historique a un auteur");
 
 // --- conducteur : chantiers autorisés, livraisons, contestation, proposition d'affectation
-const condA = { ...cond, portee: { tous: false, herite: false, chantiers: ["c1aaaaaa"] } };
+const condA = { ...cond, portee: { tous: false, a_confirmer: false, chantiers: ["c1aaaaaa"] } };
 // aucun chantier autorisé : rien, ni facture, ni chantier, ni livraison, ni PDF, ni avis
-const condRien = { ...cond, portee: { tous: false, herite: false, chantiers: [] } };
+const condRien = { ...cond, portee: { tous: false, a_confirmer: false, chantiers: [] } };
 const vueRien = await lireAnalytique(coffre, condRien);
 assert.deepEqual([vueRien.factures.length, vueRien.chantiers.length, vueRien.livraisons.length], [0, 0, 0], "aucun chantier coché : aucun accès");
 for (const id of [f1.id, f2.id]) { await assert.rejects(lireOriginal(coffre, condRien, id), refuse(403)); await assert.rejects(lireHistorique(coffre, condRien, id), refuse(403)); await assert.rejects(agir(condRien, { action: "avis", id, sens: "favorable" }), refuse(403)); await assert.rejects(agir(condRien, { action: "proposer", id, lignes: [{ n: 0, chantier: "c1aaaaaa" }] }), refuse(403)); }
