@@ -29,3 +29,11 @@ Versions contrôlées : `ae9ce4a` (états et rapport), `c1bad0b` (état, compara
 - Non vérifié directement : exécution des tests locaux, état Cloudflare en temps réel, conservation de principal pendant toute la migration, restauration effective. Le retour A6 et la restauration restent nécessaires.
 
 
+
+## Chargement fictif avant migration — 6 décembre 2026, 18:36 UTC
+
+Version déclarée : c1bad0b, outils 6. Avis favorable sur les constats de l'état, avec réserves.
+
+État complet transmis par le propriétaire dans ChatGPT, non publié ici. Comparaison avec 18:03 : même base recette-a4, structure 16f3797b, 20 tables, 2 index, empreinte vide 2b7163f3. Total 19 lignes, conforme au scénario avec briefing : partage 5, tâches 2, journal 1, comptes 1, factures 1, fragments 2, historique facture 1, sessions 1, demandes 1, conso 2, briefing 1, réglages 1. Empreintes sessions et demandes inchangées. Cinq contrôles à zéro, aucun doublon signalé. Numérotation historique facture 1, journal 1, tâches 2. Repère administratif null attendu.
+
+Référence avant migration exploitable pour comparaison ultérieure. Les valeurs métier, droits effectifs du conducteur, contenu du fichier et protections du chargeur ne sont pas prouvés par ces seules empreintes. Maintenir la réserve précédente sur le repli silencieux de sélection de base et confirmer les protections avant poursuite. Demander au développeur de vérifier la conservation des colonnes existantes, des fragments et des droits lors du n° 3. Aucun accord de déploiement donné par cet avis ; autorisation distincte du propriétaire nécessaire. Production et exécution des tests non vérifiées en direct lors de ce contrôle.
