@@ -170,3 +170,16 @@ Deux appels à l'IA (une question à l'assistant, un briefing), six déploiement
 2. Réserve 1 de l'étape 3 (repli silencieux sur `principal`) : faut-il la corriger avant de poursuivre, ou la parade suffit-elle pour cette soirée ?
 3. Réserve S-A5 ci-dessus : l'analyse est-elle exacte (comparer `serveur/src/analytique.js` sur `main` et `serveur/src/comptes.js`, `serveur/src/analytique.js` sur `sigma-test`) ? Quelle option recommandez-vous ?
 4. Écart entre la production et la version ancienne : `git diff main sigma-test` au moment de l'étape 3 doit se limiter au support d'essai (14 fichiers) et laisser `serveur/src/coffre.js` identique.
+
+## Suites (6 décembre, 21 h 26)
+
+- **Rapport validé par le propriétaire, avec les réserves identifiées ; cette validation ne vaut pas autorisation de mise en production.**
+- Secrets confirmés à l'écran par le propriétaire après le n° 6 : quatre secrets présents et chiffrés, `BASE_ESSAI` absent, `MODE_TEST` à 1.
+- Montant toutes taxes : l'affichage hors taxes est conservé pour le moment (P12 sans suite).
+- Base `recette-a4` : conservation intégrale confirmée.
+- **Règle pour les prochaines recettes** : les contrôles des agents sont faits **avant** chaque déploiement, pas après ; les secrets sont relus à l'écran et consignés après chaque déploiement ; aucun appel à l'IA pendant une migration (la page de sauvegarde est ouverte directement).
+- Tâche 1.11 ouverte : branche `droits-analytiques-conducteurs`, version `e000c26` (suite de la Pull Request n° 5). Contrôles Qualité, Sécurité et Maintenance en cours ; aucun déploiement demandé.
+
+### Demande de contrôle au contrôleur indépendant — tâche 1.11
+
+Version à contrôler : branche `droits-analytiques-conducteurs`, `e000c26` (comparer à `securite-chantiers-alertes`, `f09cd93`). Fichiers : `serveur/src/comptes.js` (`porteeAnalytique`, `chantiersPermis`), `serveur/src/analytique.js` (`ACTIONS_ENSEMBLE`, `factureVisible`), `index.html` (fiche d'un compte), `serveur/tests/comptes-anciens.test.mjs`. Questions : un compte Conducteur créé par la version de production (`main`) peut-il encore lire, après migration et sans geste de la Direction, une facture, un fichier, un historique, une pièce de chantier ou une alerte ? Un chemin a-t-il été oublié (assistant, briefing, listes partagées) ? Les tests couvrent-ils les accès directs ?
