@@ -53,7 +53,29 @@ Production pendant toute la procédure : `main` = `4d3aba7`, dernier déploiemen
 - **Version** : `50725eb` (contenu de `ae9ce4a` + réglage `BASE_ESSAI: "recette-a4"`, deux lignes dans un seul fichier), suite directe de `c1bad0b`. Base : `recette-a4`.
 - **Déploiement** : terminé à 18 h 50 min 26 s ; tests automatiques réussis à 18 h 50 min 02 s.
 - **Production** : `main` `4d3aba7` à 18 h 49 et à 18 h 50, dernier déploiement de production du 1er décembre, aucune Pull Request fusionnée.
-- **État E2** : en attente de la lecture par le propriétaire (page de sauvegarde ouverte directement, avant toute autre action).
+- **État E2** (18 h 52 min 21 s, page de sauvegarde ouverte directement, lu après la fin de la construction), comparé à E1 :
+  - même base `a977bbaa` ; structure `a22e3d62`, identique à celle de la base `principal` ; 24 tables, 6 index, **19 lignes** ;
+  - quatre tables nouvelles, vides, à `2b7163f3` (pièces administratives 17 colonnes, leur historique 7, alertes 17, leur historique 7) ;
+  - deux colonnes ajoutées en dernière position : `taches.genre` (même empreinte que dans `principal`) et `an_factures.suivi` (même empreinte que `comptes.droits`, soit la valeur par défaut) ;
+  - **113 colonnes anciennes sur 113 identiques** (nom, position, empreinte) ; 18 tables anciennes sur 20 identiques en lignes et en empreinte ; seules `taches` et `an_factures` changent d'empreinte de table, du fait de la colonne ajoutée ;
+  - sessions, demandes, consommation, briefings, réglages, journal : identiques (aucune reconnexion, aucune question à l'IA, accueil non ouvert) ;
+  - cinq contrôles à 0 ; repère de `null` à 0 ; numérotation inchangée ; aucun doublon ;
+  - mêmes noms et même ordre de tables et de colonnes que `principal` (163 colonnes).
+- **A4, partie base : conforme** pour les trois agents (Qualité : E2 réel égal à E2 rejoué ; Maintenance : prévision tenue en tout point ; Sécurité : clé et adresses autorisées conservées).
+- **Réserves** : la troisième colonne annoncée par la procédure (`adm_pieces.retenue`) est dans une table neuve et vide, sa valeur par défaut n'est pas observable — deux colonnes sur trois sont prouvées ; jeu de données petit ; l'état prouve la conservation, pas l'affichage ; l'état ne dit pas s'il y a eu une tentative de démarrage échouée puis relancée (journaux Cloudflare non lisibles par l'agent).
+- **Reste à faire pour A4 et A5** : constats du propriétaire à l'écran (tâches et facture anciennes ouvertes ; fiche du conducteur marquée « tous les chantiers, à confirmer »), en lecture seule.
+
+### Réserve de sécurité sur A5, à trancher avant toute mise en production (S-A5)
+
+Relevée par l'agent Sécurité, vérifiée dans le code par l'agent de développement.
+
+- En production (`4d3aba7`), la gestion analytique exige le droit « finances » : un conducteur n'y a aucun accès.
+- Dans la version à publier (`ae9ce4a`), le profil Conducteur reçoit d'office le droit d'avis analytique, et un compte ancien sans périmètre enregistré est traité comme « tous les chantiers, hérité, à confirmer ».
+- Conséquence : le jour de la mise en production, **un conducteur déjà en place obtiendrait, sans aucun geste de la Direction, la lecture des lignes de factures et de leurs montants hors taxes sur tous les chantiers**, et l'ouverture du fichier d'origine des factures entièrement affectées à des chantiers. C'est un accès nouveau, au périmètre le plus large, alors que la décision 36 dit « les comptes existants gardent leur accès actuel » et « tous les chantiers = permission explicite de la Direction ».
+- Ce qui ne s'élargit pas : suivi administratif (refusé, testé), alertes administratives et analytiques, marchés, budgets, frais généraux.
+- Signalement actuel à la Direction : une mention orange dans la liste des comptes et un message dans la fiche ; ni alerte, ni bandeau, ni ligne de journal.
+- Aucun test ne compare les droits d'un compte ancien avant et après migration ; un test fige même le comportement élargi comme attendu.
+- **Sans effet sur la recette de ce soir** (compte fictif, adresse que personne ne peut ouvrir, données fictives). **Bloquant pour la mise en production tant que le propriétaire n'a pas tranché.** Options : (1) compte ancien sans périmètre enregistré = aucun chantier en analytique jusqu'à confirmation — personne n'est bloqué, puisque l'accès n'existait pas ; (2) garder le comportement avec un accord écrit et une alerte Direction tant qu'un compte reste « à confirmer » ; (3) enregistrer les fiches des conducteurs juste après la publication, sans changement de code.
 
 ## Réponses à l'avis du contrôleur indépendant (déposé le 6 décembre, 18 h 37 et 18 h 38)
 
@@ -67,4 +89,5 @@ Production pendant toute la procédure : `main` = `4d3aba7`, dernier déploiemen
 
 1. Étape préalable et étape 3 ci-dessus : les conclusions sont-elles justifiées par les preuves citées ? Une réserve manque-t-elle ?
 2. Réserve 1 de l'étape 3 (repli silencieux sur `principal`) : faut-il la corriger avant de poursuivre, ou la parade suffit-elle pour cette soirée ?
-3. Écart entre la production et la version ancienne : `git diff main sigma-test` au moment de l'étape 3 doit se limiter au support d'essai (14 fichiers) et laisser `serveur/src/coffre.js` identique.
+3. Réserve S-A5 ci-dessus : l'analyse est-elle exacte (comparer `serveur/src/analytique.js` sur `main` et `serveur/src/comptes.js`, `serveur/src/analytique.js` sur `sigma-test`) ? Quelle option recommandez-vous ?
+4. Écart entre la production et la version ancienne : `git diff main sigma-test` au moment de l'étape 3 doit se limiter au support d'essai (14 fichiers) et laisser `serveur/src/coffre.js` identique.
