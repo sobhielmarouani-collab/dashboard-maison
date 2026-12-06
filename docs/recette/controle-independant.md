@@ -63,3 +63,7 @@ Avis favorable au principe d'une autorisation groupée des n° 4 et 5, uniquemen
 ## Redéploiement n° 5 — 6 décembre 2026, 19:35 UTC
 
 **Avis conforme sur A6, idempotence observée.** États 19:22, 19:31 et 19:35 identiques hors date : même base recette-a4, structure, 24 tables, 19 lignes, 6 index, empreintes intégrales de tables et empreintes affichées de colonnes, contrôles et numérotations. Comparaisons GitHub : 8f37c7e...8feeaa0: [] ; ae9ce4a...b19ce34: comparaison indisponible (404). Avis favorable au retour n° 6 sous autorisation distincte du propriétaire et vérification de la version de retour, sans suppression de recette-a4. Vérifier principal de SIGMA TEST, comparer à 17:39, seule nouvelle session attendue, 43 lignes. Cloudflare et production non vérifiés directement ; réserves P11, droits analytiques, TTC et restauration maintenues. Aucun déploiement effectué par le contrôleur.
+
+## Retour n° 6 — 6 décembre 2026, 20:01 UTC
+
+Retour à principal confirmé par identifiant et structure attendus, 24 tables, 43 lignes, 6 index, 2 sessions, 9 pièces, 10 historiques, 2 tâches, 5 listes, contrôles à zéro. Capture Cloudflare : quatre secrets chiffrés, BASE_ESSAI absente, MODE_TEST=1, origine test. Comparaison GitHub ae9ce4a...b19ce34 : []. Avis favorable sur retour et comptages, validation intégrale en attente de comparaison des empreintes avec état complet 17:39 non disponible au contrôleur. Conservation physique recette-a4 et production non vérifiées directement. Réserves P11, droits analytiques, TTC et restauration maintenues. Aucun déploiement effectué.
