@@ -87,7 +87,14 @@ Relevée par l'agent Sécurité, vérifiée dans le code par l'agent de dévelop
 - **Déploiement n° 4** (A6, premier passage) : `8f37c7e`, même contenu que `50725eb` (écart vide), autorisé par le propriétaire. Construction réussie à 19 h 28 min 16 s ; tests automatiques réussis à 19 h 28 min 14 s. Cloudflare reconstruit bien sur une version sans changement de contenu. Production : `main` `4d3aba7` à 19 h 27 et à 19 h 28, inchangée.
 - **État après le n° 4** (19 h 31 min 29 s, lu après la fin de la construction) : **identique à R0 ligne pour ligne, hors la date** — même base, même structure, 24 tables, 19 lignes, toutes les empreintes de tables et de colonnes, contrôles à 0, numérotation inchangée.
 - **Déploiement n° 5** (A6, second passage) : `8feeaa0`, même contenu que `50725eb` (écart vide), lancé selon l'autorisation conditionnelle du propriétaire, la condition étant remplie. Construction réussie à 19 h 33 min 06 s ; tests automatiques réussis à 19 h 33 min 04 s. Production : `main` `4d3aba7` à 19 h 32 et à 19 h 33, inchangée.
-- **État après le n° 5** : en attente de la lecture par le propriétaire.
+- **État après le n° 5** (19 h 35 min 00 s, lu après la fin de la construction) : **identique à R0 ligne pour ligne, hors la date**. **A6 côté base : la migration rejouée deux fois ne change rien** (ni structure, ni contenu, ni doublon).
+
+## Étape 8 — déploiement n° 6 : retour à la base d'origine (6 décembre)
+
+- **Autorisation du propriétaire (19 h 35)**, sous réserve de la conformité stricte de l'état après le n° 5 (remplie) ; conservation intégrale de la base `recette-a4` demandée.
+- **Version** : `b19ce34`, contenu identique à `ae9ce4a` (écart vide), sans le réglage `BASE_ESSAI` ; suite directe de `8feeaa0`. Aucune suppression ni renommage de classe dans la configuration : la base `recette-a4` reste stockée, elle n'est simplement plus ouverte.
+- **Déploiement** : construction réussie à 19 h 36 min 31 s ; tests automatiques réussis à 19 h 36 min 30 s. Production : `main` `4d3aba7` à 19 h 35 et à 19 h 36, inchangée.
+- **État de la base `principal` après retour** : en attente de la lecture par le propriétaire (après reconnexion). Attendu : identique à l'état de 17 h 39 min 41 s, avec une session de plus (43 lignes au lieu de 42).
 
 ## Réponses à l'avis du contrôleur indépendant (déposé le 6 décembre, 18 h 37 et 18 h 38)
 
