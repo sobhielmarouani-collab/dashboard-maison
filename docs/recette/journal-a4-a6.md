@@ -79,6 +79,14 @@ Relevée par l'agent Sécurité, vérifiée dans le code par l'agent de dévelop
 - Aucun test ne compare les droits d'un compte ancien avant et après migration ; un test fige même le comportement élargi comme attendu.
 - **Sans effet sur la recette de ce soir** (compte fictif, adresse que personne ne peut ouvrir, données fictives). **Bloquant pour la mise en production tant que le propriétaire n'a pas tranché.** Options : (1) compte ancien sans périmètre enregistré = aucun chantier en analytique jusqu'à confirmation — personne n'est bloqué, puisque l'accès n'existait pas ; (2) garder le comportement avec un accord écrit et une alerte Direction tant qu'un compte reste « à confirmer » ; (3) enregistrer les fiches des conducteurs juste après la publication, sans changement de code.
 
+## Fin de A4 et A5 à l'écran, état de référence, déploiement n° 4 (6 décembre)
+
+- **Constats du propriétaire à l'écran** (version `50725eb`, lecture seule) : conformes. Les deux tâches fictives présentes et non cochées ; la facture ESSAI-001 s'ouvre, 1 000 € hors taxes, deux lignes de 600 € et 400 €, historique « Importée » ; le conducteur fictif porte la mention orange « tous les chantiers, à confirmer » (A5 : comportement constaté ; il sera corrigé avant la mise en production, décision 50).
+- **Réserve du propriétaire** : le montant toutes taxes de la facture n'est pas affiché à l'écran. À examiner (affichage voulu ou défaut) ; sans effet sur la conservation des données (empreinte de `total_ttc` identique avant et après migration).
+- **État de référence R0** (19 h 22 min 22 s) : identique à E2 ligne pour ligne, hors la date. Les consultations à l'écran n'ont rien écrit dans la base.
+- **Déploiement n° 4** (A6, premier passage) : `8f37c7e`, même contenu que `50725eb` (écart vide), autorisé par le propriétaire. Construction réussie à 19 h 28 min 16 s ; tests automatiques réussis à 19 h 28 min 14 s. Cloudflare reconstruit bien sur une version sans changement de contenu. Production : `main` `4d3aba7` à 19 h 27 et à 19 h 28, inchangée.
+- **État après le n° 4** : en attente de la lecture par le propriétaire.
+
 ## Réponses à l'avis du contrôleur indépendant (déposé le 6 décembre, 18 h 37 et 18 h 38)
 
 1. **Repli silencieux de la sélection de base** : réserve retenue et inscrite comme défaut **P11** (`../points-a-traiter.md`). Proposition faite au propriétaire : ne pas corriger ce soir. Motifs : la correction changerait la version à éprouver (le n° 3 doit être la version actuelle, à la seule différence du réglage de base) ; la valeur du fichier préparé a été vérifiée caractère par caractère par l'agent Sécurité ; un test refuse toute autre valeur ; le n° 2, de même montage, a bien ouvert `recette-a4`. Parade : après chaque déploiement, la page de sauvegarde est ouverte directement et la ligne « Base : » est lue avant toute écriture. La décision appartient au propriétaire.
