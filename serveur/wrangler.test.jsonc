@@ -23,8 +23,6 @@
   "assets": { "directory": "./essai/public", "html_handling": "none" },
   "vars": {
     "MODE_TEST": "1",
-    // recette A4 : seconde base de test, à côté de la première (qui n'est pas touchée) ; le code actuel y ouvre la base créée par le code ancien
-    "BASE_ESSAI": "recette-a4",
     "ORIGINES_AUTORISEES": "https://sigma-test.sobhi-elmarouani.workers.dev",
     "MODELE": "claude-haiku-5-5",
     "LIMITE_PAR_HEURE": "60",
