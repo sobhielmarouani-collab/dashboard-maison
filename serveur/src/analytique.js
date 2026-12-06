@@ -48,16 +48,20 @@ const nouvelId = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), (b)
 
 const REFUS = "Accès non autorisé pour ce profil.";
 const a = (compte, droit) => !!compte?.droits?.[droit];
-/* Entrée dans le module : au moins un des droits analytiques. */
+/* Qui voit toutes les factures : celles et ceux qui les saisissent, les valident, les comptabilisent ou les règlent. */
+const voitTout = (compte) => ["an_saisie", "an_validation", "an_comptable", "an_paiement", "an_suppression", "finances"].some((d) => a(compte, d));
+/*
+ * Entrée dans le module : au moins un des droits analytiques. Un avis technique seul n'entre que s'il a au moins
+ * un chantier autorisé par la direction : sans chantier, la porte reste fermée, comme avant l'existence de ce droit.
+ */
 function exigerAcces(compte) {
   if (!DROITS_ANALYTIQUE.some((d) => a(compte, d))) throw new AnalytiqueRefuse(REFUS, 403);
+  if (!voitTout(compte)) { const permis = chantiersPermis(compte); if (permis && !permis.size) throw new AnalytiqueRefuse(REFUS, 403); }
 }
 /* Une action précise : le droit nommé, et lui seul. */
 function exiger(compte, droit = DROIT) {
   if (!a(compte, droit)) throw new AnalytiqueRefuse(REFUS, 403);
 }
-/* Qui voit toutes les factures : celles et ceux qui les saisissent, les valident, les comptabilisent ou les règlent. */
-const voitTout = (compte) => ["an_saisie", "an_validation", "an_comptable", "an_paiement", "an_suppression", "finances"].some((d) => a(compte, d));
 /* Ce que la page peut proposer ; le serveur revérifie chaque action. */
 const droitsPage = (compte) => ({ saisie: a(compte, "an_saisie"), avis: a(compte, "an_avis"), validation: a(compte, "an_validation"), comptable: a(compte, "an_comptable"), paiement: a(compte, "an_paiement"), suppression: a(compte, "an_suppression"), finances: a(compte, "finances") });
 

@@ -114,7 +114,7 @@ export function porteeAnalytique(profil, exceptions = {}) {
 export function chantiersPermis(compte) {
   if (Array.isArray(compte?.chantiers)) return new Set(compte.chantiers); // chef de chantier
   const p = compte?.portee;
-  if (!p) return null; // direction, secrétaire : pas de limite par chantier
+  if (!p) return compte?.profil === "conducteur" ? new Set() : null; // direction, secrétaire : pas de limite ; un conducteur sans réglage lisible : rien
   // « tous » doit être un vrai oui, et jamais pour un compte dont le réglage reste à confirmer
   return p.tous === true && !p.a_confirmer ? null : new Set(Array.isArray(p.chantiers) ? p.chantiers : []);
 }
@@ -131,7 +131,10 @@ export async function compteDe(env, coffre, email) {
   const ligne = await coffre.lireCompte(email);
   if (!ligne || !ligne.actif || !PROFILS[ligne.profil]) return null;
   const exceptions = lireExceptions(ligne.droits);
-  return { email, nom: ligne.nom || "", profil: ligne.profil, droits: droitsDe(ligne.profil, exceptions), chantiers: porteeDe(ligne.profil, exceptions), portee: porteeAnalytique(ligne.profil, exceptions), proprietaire: false };
+  const droits = droitsDe(ligne.profil, exceptions), portee = porteeAnalytique(ligne.profil, exceptions);
+  // un avis technique porte sur des chantiers : sans aucun chantier autorisé, le droit d'avis n'a pas d'objet et n'est pas accordé
+  if (portee && !(portee.tous === true && !portee.a_confirmer) && !portee.chantiers.length) droits.an_avis = false;
+  return { email, nom: ligne.nom || "", profil: ligne.profil, droits, chantiers: porteeDe(ligne.profil, exceptions), portee, proprietaire: false };
 }
 
 function lireExceptions(texte) {
@@ -143,8 +146,12 @@ function lireExceptions(texte) {
   }
 }
 
-/* Vérifie un compte envoyé par la page d'administration. Lève une erreur lisible si quelque chose ne va pas. */
-export function validerCompte(env, corps) {
+/*
+ * Vérifie un compte envoyé par la page d'administration. Lève une erreur lisible si quelque chose ne va pas.
+ * « avant » est la fiche déjà enregistrée, s'il y en a une : elle sert à conserver le choix des chantiers d'un
+ * conducteur quand la demande ne le porte pas (désactivation, changement de nom, page restée ouverte).
+ */
+export function validerCompte(env, corps, avant = null) {
   const email = String(corps?.email || "").trim().toLowerCase();
   if (!/^[a-z0-9._%+-]{1,64}@[a-z0-9.-]{1,180}\.[a-z]{2,24}$/.test(email)) throw new Error("Adresse invalide.");
   if (estProprietaire(env, email)) throw new Error("Ce compte est celui du propriétaire : il ne se modifie pas ici.");
@@ -154,7 +161,7 @@ export function validerCompte(env, corps) {
   const exceptions = {};
   if (profil !== "direction" && corps?.droits && typeof corps.droits === "object") {
     for (const [cle, v] of Object.entries(corps.droits)) {
-      if (!DROITS[cle] || DROITS[cle].reserve || typeof v !== "boolean") continue;
+      if (!Object.hasOwn(DROITS, cle) || DROITS[cle].reserve || typeof v !== "boolean") continue;
       if (profil === "chef" && INTERDITS_CHEF.includes(cle)) continue;
       // on ne garde que ce qui diffère du réglage d'office du profil
       if (v !== DROITS[cle].par_defaut.includes(profil)) exceptions[cle] = v;
@@ -162,10 +169,22 @@ export function validerCompte(env, corps) {
   }
   // chantiers affectés à un chef de chantier : gardés avec ses exceptions, sous une clé à part
   if (profil === "chef") exceptions._chantiers = porteeDe("chef", { _chantiers: Array.isArray(corps?.chantiers) ? corps.chantiers : [] });
-  // chantiers autorisés d'un conducteur de travaux : le choix de la direction est toujours écrit en clair
+  // Chantiers autorisés d'un conducteur de travaux. Le choix n'est écrit que si la demande le porte en toutes lettres
+  // (portee.decision = "tous" ou "liste") : une demande qui ne le porte pas ne décide rien, elle conserve le réglage
+  // enregistré, ou son absence. Les anciens champs (tous_chantiers, chantiers_an) ne sont plus lus : une page restée
+  // ouverte ne peut ni accorder « tous les chantiers » ni effacer un choix.
   if (profil === "conducteur") {
-    exceptions._tous_chantiers = corps?.tous_chantiers === true;
-    if (!exceptions._tous_chantiers) exceptions._chantiers_an = porteeAnalytique("conducteur", { _tous_chantiers: false, _chantiers_an: Array.isArray(corps?.chantiers_an) ? corps.chantiers_an : [] }).chantiers;
+    const p = corps?.portee;
+    if (p && typeof p === "object" && !Array.isArray(p) && (p.decision === "tous" || p.decision === "liste")) {
+      exceptions._tous_chantiers = p.decision === "tous";
+      if (!exceptions._tous_chantiers) exceptions._chantiers_an = porteeAnalytique("conducteur", { _tous_chantiers: false, _chantiers_an: Array.isArray(p.chantiers) ? p.chantiers : [] }).chantiers;
+    } else if (avant?.profil === "conducteur") {
+      const e = lireExceptions(avant.droits);
+      if (typeof e._tous_chantiers === "boolean") {
+        exceptions._tous_chantiers = e._tous_chantiers;
+        if (!e._tous_chantiers) exceptions._chantiers_an = porteeAnalytique("conducteur", e).chantiers;
+      }
+    }
   }
   return { email, nom, profil, actif: corps?.actif !== false, exceptions };
 }

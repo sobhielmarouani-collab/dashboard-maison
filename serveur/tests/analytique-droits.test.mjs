@@ -37,11 +37,13 @@ assert.deepEqual([cond.droits.an_avis, cond.droits.an_saisie, cond.droits.an_val
 assert.ok(Object.entries(chef.droits).filter(([k]) => k.startsWith("an_")).every(([, v]) => v === false), "aucun droit analytique pour un chef, même accordé par exception");
 
 // --- chantiers autorisés d'un conducteur : aucun coché = aucun accès ; tous = permission explicite ; un compte d'avant la règle n'a aucun chantier
-assert.deepEqual(validerCompte({}, { email: "c@x.test", profil: "conducteur", chantiers_an: ["c1aaaaaa", "c1aaaaaa", "<script>", 12] }).exceptions, { _tous_chantiers: false, _chantiers_an: ["c1aaaaaa"] });
-assert.deepEqual(validerCompte({}, { email: "c@x.test", profil: "conducteur" }).exceptions, { _tous_chantiers: false, _chantiers_an: [] }, "rien de coché : aucun chantier");
-assert.deepEqual(validerCompte({}, { email: "c@x.test", profil: "conducteur", tous_chantiers: true, chantiers_an: ["c1aaaaaa"] }).exceptions, { _tous_chantiers: true });
-assert.deepEqual(validerCompte({}, { email: "c@x.test", profil: "conducteur", tous_chantiers: "oui" }).exceptions._tous_chantiers, false, "« tous » doit être un vrai choix, pas une valeur approximative");
-for (const profil of ["chef", "secretaire"]) { const e = validerCompte({}, { email: "c@x.test", profil, tous_chantiers: true, chantiers_an: ["c1aaaaaa"] }).exceptions; assert.ok(!("_tous_chantiers" in e) && !("_chantiers_an" in e), profil); }
+assert.deepEqual(validerCompte({}, { email: "c@x.test", profil: "conducteur", portee: { decision: "liste", chantiers: ["c1aaaaaa", "c1aaaaaa", "<script>", 12] } }).exceptions, { _tous_chantiers: false, _chantiers_an: ["c1aaaaaa"] });
+assert.deepEqual(validerCompte({}, { email: "c@x.test", profil: "conducteur", portee: { decision: "liste", chantiers: [] } }).exceptions, { _tous_chantiers: false, _chantiers_an: [] }, "rien de coché : aucun chantier");
+assert.deepEqual(validerCompte({}, { email: "c@x.test", profil: "conducteur" }).exceptions, {}, "demande sans choix de chantiers : rien n'est décidé");
+assert.deepEqual(validerCompte({}, { email: "c@x.test", profil: "conducteur", portee: { decision: "tous", chantiers: ["c1aaaaaa"] } }).exceptions, { _tous_chantiers: true });
+assert.deepEqual(validerCompte({}, { email: "c@x.test", profil: "conducteur", tous_chantiers: true, chantiers_an: ["c1aaaaaa"] }).exceptions, {}, "les anciens champs ne sont plus lus : une page restée ouverte n'accorde rien");
+for (const decision of ["oui", true, "TOUS", "", null, 1]) assert.deepEqual(validerCompte({}, { email: "c@x.test", profil: "conducteur", portee: { decision } }).exceptions, {}, "« tous » doit être un vrai choix, pas une valeur approximative");
+for (const profil of ["chef", "secretaire"]) { const e = validerCompte({}, { email: "c@x.test", profil, portee: { decision: "tous", chantiers: ["c1aaaaaa"] } }).exceptions; assert.ok(!("_tous_chantiers" in e) && !("_chantiers_an" in e), profil); }
 assert.deepEqual(porteeAnalytique("conducteur", {}), { tous: false, a_confirmer: true, chantiers: [] }, "compte d'avant la règle : aucun chantier tant que la direction n'a pas choisi (décision 50)");
 assert.deepEqual(porteeAnalytique("conducteur", { _chantiers_an: ["c2aaaaaa"] }), { tous: false, a_confirmer: true, chantiers: [] }, "une liste sans décision enregistrée n'ouvre rien");
 for (const faux of ["oui", 1, "true", null, {}]) assert.equal(porteeAnalytique("conducteur", { _tous_chantiers: faux }).tous, false, "« tous » n'est accordé que par un vrai oui enregistré");
@@ -52,6 +54,8 @@ assert.equal(chantiersPermis({ portee: porteeAnalytique("conducteur", {}) }).siz
 assert.equal(chantiersPermis({ portee: { tous: true, a_confirmer: true, chantiers: [] } }).size, 0, "un réglage à confirmer n'ouvre jamais tous les chantiers, même mal formé");
 assert.equal(chantiersPermis({ portee: { tous: "oui", chantiers: ["c1aaaaaa"] } }).size, 1, "« tous » approximatif : seulement la liste");
 assert.equal(chantiersPermis({ portee: {} }).size, 0, "périmètre vide ou mal formé : aucun chantier");
+assert.equal(chantiersPermis({ profil: "conducteur" }).size, 0, "conducteur sans réglage lisible : aucun chantier, jamais tous");
+assert.equal(chantiersPermis({ profil: "secretaire" }), null); assert.equal(chantiersPermis({ profil: "direction" }), null);
 assert.equal(porteeAnalytique("secretaire", { _chantiers_an: ["c2aaaaaa"] }), null);
 assert.equal(chantiersPermis({ portee: { tous: false, chantiers: [] } }).size, 0); assert.equal(chantiersPermis({ portee: { tous: true, chantiers: [] } }), null); assert.equal(chantiersPermis({ chantiers: ["c1aaaaaa"] }).size, 1);
 
@@ -166,8 +170,8 @@ assert.ok(H.every((h) => h.qui), "chaque ligne d'historique a un auteur");
 const condA = { ...cond, portee: { tous: false, a_confirmer: false, chantiers: ["c1aaaaaa"] } };
 // aucun chantier autorisé : rien, ni facture, ni chantier, ni livraison, ni PDF, ni avis
 const condRien = { ...cond, portee: { tous: false, a_confirmer: false, chantiers: [] } };
-const vueRien = await lireAnalytique(coffre, condRien);
-assert.deepEqual([vueRien.factures.length, vueRien.chantiers.length, vueRien.livraisons.length], [0, 0, 0], "aucun chantier coché : aucun accès");
+await assert.rejects(lireAnalytique(coffre, condRien), refuse(403), "aucun chantier coché : le module lui-même reste fermé");
+await assert.rejects(lireAnalytique(coffre, { ...cond, portee: undefined }), refuse(403), "conducteur sans réglage lisible : fermé");
 for (const id of [f1.id, f2.id]) { await assert.rejects(lireOriginal(coffre, condRien, id), refuse(403)); await assert.rejects(lireHistorique(coffre, condRien, id), refuse(403)); await assert.rejects(agir(condRien, { action: "avis", id, sens: "favorable" }), refuse(403)); await assert.rejects(agir(condRien, { action: "proposer", id, lignes: [{ n: 0, chantier: "c1aaaaaa" }] }), refuse(403)); }
 const vueA = await lireAnalytique(coffre, condA);
 assert.deepEqual(vueA.chantiers.map((c) => c.id), ["c1aaaaaa"], "seulement ses chantiers autorisés");
