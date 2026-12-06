@@ -299,7 +299,7 @@ Si toutes les sources d'une rubrique sont en échec, Sigma le dit au lieu d'inve
 
 - **Cloudflare Workers, offre gratuite** : largement suffisante pour un usage familial. Le stockage des sessions (Durable Object SQLite) est inclus dans l'offre gratuite.
 - **Google** : la connexion « Se connecter avec Google » et la lecture de l'agenda (API Google Calendar) sont gratuites pour cet usage.
-- **API Anthropic**, facturée à l'usage. Le modèle est réglé par `MODELE` dans `wrangler.jsonc` (aujourd'hui `claude-haiku-5-5`). Les tarifs servant aux estimations sont écrits dans `src/conso.js` et affichés dans la rubrique « Consommation et coûts SIGMA ». Attention : sans le réglage `MODELE`, le code se replie sur un modèle beaucoup plus cher.
+- **API Anthropic**, facturée à l'usage. Le serveur utilise **Claude Opus 5.5** (`claude-opus-5-5`), à 4 $ par million de jetons en entrée et 20 $ en sortie. Une question courte coûte de l'ordre d'un centime. Pour dépenser moins, changez `MODELE` dans `wrangler.jsonc` : `claude-sonnet-5-5` ou `claude-haiku-5-5`.
 
 ## Pour un développeur
 

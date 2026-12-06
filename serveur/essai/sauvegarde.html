@@ -49,6 +49,12 @@
 <pre id="etat-texte" hidden></pre>
 <button id="etat-copier" type="button" hidden>Copier l'état</button>
 </section>
+<section>
+<h2 style="margin-top:0">4. Recette de migration : jeu de données à l'ancien format</h2>
+<p>Seulement dans la base de recette, une seule fois : ajoute un conducteur fictif (adresse en example.com) et une facture fictive avec son fichier. Refusé dans la base de test d'origine.</p>
+<button id="jeu" type="button">Ajouter le conducteur et la facture fictifs</button>
+<pre id="jeu-texte" hidden></pre>
+</section>
 </main>
 <script>
 (function(){
@@ -103,6 +109,14 @@
     }).catch(function(e){ dire('etat-texte','État impossible : '+(e.message||e),'ko'); }).then(function(){ b.disabled=false; });
   };
   $('etat-copier').onclick=function(){ navigator.clipboard.writeText($('etat-texte').textContent); this.textContent='État copié'; };
+
+  $('jeu').onclick=function(){
+    var b=this, s=session();
+    if(!s) return dire('jeu-texte','Aucune session valide : connectez-vous d\'abord à SIGMA TEST dans ce navigateur, puis revenez sur cette page.','ko');
+    b.disabled=true;
+    fetch('/essai/jeu-ancien',{method:'POST',cache:'no-store',headers:{Authorization:'Bearer '+s.jeton,'Content-Type':'application/json'},body:'{}'}).then(function(r){ return r.json().catch(function(){ return null; }).then(function(j){ if(!r.ok) throw new Error(refus(r.status,j)); dire('jeu-texte','Conducteur et facture fictifs ajoutés à la base de recette.','ok'); }); })
+    .catch(function(e){ dire('jeu-texte','Ajout impossible : '+(e.message||e),'ko'); b.disabled=false; });
+  };
 
   $('verifier').onclick=function(){
     var f=$('f').files[0], p=$('p3').value, b=this, eFichier;

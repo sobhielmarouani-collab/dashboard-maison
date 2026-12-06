@@ -167,66 +167,6 @@ export class Coffre extends DurableObject {
         texte TEXT NOT NULL,
         lu    INTEGER NOT NULL DEFAULT 0
       );
-      CREATE TABLE IF NOT EXISTS adm_pieces (
-        id        TEXT PRIMARY KEY,
-        chantier  TEXT NOT NULL,
-        type      TEXT NOT NULL,
-        libelle   TEXT NOT NULL DEFAULT '',
-        tiers     TEXT NOT NULL DEFAULT '',
-        etat      TEXT NOT NULL DEFAULT 'manquant',
-        date      TEXT NOT NULL DEFAULT '',
-        echeance  TEXT NOT NULL DEFAULT '',
-        prevue    TEXT NOT NULL DEFAULT '',
-        effective TEXT NOT NULL DEFAULT '',
-        lien      TEXT NOT NULL DEFAULT '',
-        drive_id  TEXT NOT NULL DEFAULT '',
-        note      TEXT NOT NULL DEFAULT '',
-        cree      INTEGER NOT NULL DEFAULT 0,
-        modifie   INTEGER NOT NULL DEFAULT 0,
-        par       TEXT NOT NULL DEFAULT ''
-      );
-      CREATE INDEX IF NOT EXISTS adm_pieces_chantier ON adm_pieces (chantier);
-      CREATE TABLE IF NOT EXISTS adm_historique (
-        id       INTEGER PRIMARY KEY AUTOINCREMENT,
-        piece    TEXT NOT NULL,
-        chantier TEXT NOT NULL DEFAULT '',
-        quand    INTEGER NOT NULL,
-        qui      TEXT NOT NULL,
-        action   TEXT NOT NULL,
-        detail   TEXT NOT NULL DEFAULT ''
-      );
-      CREATE INDEX IF NOT EXISTS adm_historique_piece ON adm_historique (piece);
-      CREATE TABLE IF NOT EXISTS alertes (
-        cle       TEXT NOT NULL,
-        pour      TEXT NOT NULL,
-        categorie TEXT NOT NULL,
-        source    TEXT NOT NULL DEFAULT '',
-        objet     TEXT NOT NULL DEFAULT '',
-        chantier  TEXT NOT NULL DEFAULT '',
-        niveau    TEXT NOT NULL DEFAULT 'information',
-        titre     TEXT NOT NULL DEFAULT '',
-        detail    TEXT NOT NULL DEFAULT '',
-        echeance  TEXT NOT NULL DEFAULT '',
-        etat      TEXT NOT NULL DEFAULT 'nouvelle',
-        jalon     TEXT NOT NULL DEFAULT '',
-        reporte   TEXT NOT NULL DEFAULT '',
-        remontee  INTEGER NOT NULL DEFAULT 0,
-        depuis    INTEGER NOT NULL DEFAULT 0,
-        cree      INTEGER NOT NULL DEFAULT 0,
-        modifie   INTEGER NOT NULL DEFAULT 0,
-        PRIMARY KEY (cle, pour)
-      );
-      CREATE INDEX IF NOT EXISTS alertes_pour ON alertes (pour, etat);
-      CREATE TABLE IF NOT EXISTS alertes_historique (
-        id     INTEGER PRIMARY KEY AUTOINCREMENT,
-        cle    TEXT NOT NULL,
-        pour   TEXT NOT NULL,
-        quand  INTEGER NOT NULL,
-        qui    TEXT NOT NULL,
-        action TEXT NOT NULL,
-        detail TEXT NOT NULL DEFAULT ''
-      );
-      CREATE INDEX IF NOT EXISTS alertes_historique_cle ON alertes_historique (cle, pour);
       CREATE TABLE IF NOT EXISTS journal (
         id     INTEGER PRIMARY KEY AUTOINCREMENT,
         quand  INTEGER NOT NULL,
@@ -242,14 +182,6 @@ export class Coffre extends DurableObject {
     const colT = this.sql.exec("PRAGMA table_info(taches)").toArray().map((c) => c.name);
     if (!colT.includes("pris")) this.sql.exec("ALTER TABLE taches ADD COLUMN pris INTEGER NOT NULL DEFAULT 0");
     if (!colT.includes("note")) this.sql.exec("ALTER TABLE taches ADD COLUMN note TEXT NOT NULL DEFAULT ''");
-    // nature de l'envoi : tâche, message ou demande de document (les lignes d'avant sont des tâches)
-    if (!colT.includes("genre")) this.sql.exec("ALTER TABLE taches ADD COLUMN genre TEXT NOT NULL DEFAULT 'tache'");
-    // circuit de validation d'une facture : soumission, retour, avis technique, validation comptable, autorisation de paiement
-    const colF = this.sql.exec("PRAGMA table_info(an_factures)").toArray().map((c) => c.name);
-    if (!colF.includes("suivi")) this.sql.exec("ALTER TABLE an_factures ADD COLUMN suivi TEXT NOT NULL DEFAULT '{}'");
-    // retenue de garantie : montant, réception, restitutions partielles, caution, relances, justificatifs
-    const colP = this.sql.exec("PRAGMA table_info(adm_pieces)").toArray().map((c) => c.name);
-    if (!colP.includes("retenue")) this.sql.exec("ALTER TABLE adm_pieces ADD COLUMN retenue TEXT NOT NULL DEFAULT '{}'");
   }
 
   creerSession(empreinte, email, expire) {
@@ -346,80 +278,6 @@ export class Coffre extends DurableObject {
 
   anEtat(id, etat) {
     this.sql.exec("UPDATE an_factures SET etat = ?, auto = 0, maj = ? WHERE id = ?", etat, Date.now(), id);
-  }
-
-  /* ---------- alertes et rappels ---------- */
-  alertesLister(pour) {
-    // les alertes closes depuis plus de 90 jours ne sont plus relues (elles restent dans l'historique)
-    const depuis = Date.now() - 90 * 24 * 60 * 60 * 1000;
-    return pour
-      ? this.sql.exec("SELECT * FROM alertes WHERE pour = ? AND (etat IN ('nouvelle','lue','reportee') OR modifie > ?)", pour, depuis).toArray()
-      : this.sql.exec("SELECT * FROM alertes WHERE etat IN ('nouvelle','lue','reportee') OR modifie > ?", depuis).toArray();
-  }
-
-  alerteLire(cle, pour) {
-    return this.sql.exec("SELECT * FROM alertes WHERE cle = ? AND pour = ?", cle, pour).toArray()[0] || null;
-  }
-
-  alerteEcrire(a) {
-    this.sql.exec(
-      `INSERT INTO alertes (cle, pour, categorie, source, objet, chantier, niveau, titre, detail, echeance, etat, jalon, reporte, remontee, depuis, cree, modifie)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-       ON CONFLICT(cle, pour) DO UPDATE SET niveau = excluded.niveau, titre = excluded.titre, detail = excluded.detail, echeance = excluded.echeance,
-         etat = excluded.etat, jalon = excluded.jalon, reporte = excluded.reporte, remontee = excluded.remontee, depuis = excluded.depuis, modifie = excluded.modifie`,
-      a.cle, a.pour, a.categorie, a.source, a.objet, a.chantier, a.niveau, a.titre, a.detail, a.echeance, a.etat, a.jalon, a.reporte, a.remontee ? 1 : 0, a.depuis || a.cree || 0, a.cree, a.modifie,
-    );
-  }
-
-  alerteNoter(cle, pour, qui, action, detail = "") {
-    this.sql.exec("INSERT INTO alertes_historique (cle, pour, quand, qui, action, detail) VALUES (?, ?, ?, ?, ?, ?)", cle, pour, Date.now(), qui, action, String(detail).slice(0, 300));
-  }
-
-  alertesHistorique(cle, pour) {
-    return this.sql.exec("SELECT quand, qui, action, detail FROM alertes_historique WHERE cle = ? AND pour = ? ORDER BY id DESC LIMIT 60", cle, pour).toArray();
-  }
-
-  /* ---------- suivi administratif des chantiers ---------- */
-  suiviLister() {
-    return this.sql.exec("SELECT * FROM adm_pieces ORDER BY chantier, cree, id").toArray();
-  }
-
-  suiviLire(id) {
-    return this.sql.exec("SELECT * FROM adm_pieces WHERE id = ?", id).toArray()[0] || null;
-  }
-
-  suiviEcrire(p) {
-    this.sql.exec(
-      `INSERT INTO adm_pieces (id, chantier, type, libelle, tiers, etat, date, echeance, prevue, effective, lien, drive_id, note, cree, modifie, par)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-       ON CONFLICT(id) DO UPDATE SET type = excluded.type, libelle = excluded.libelle, tiers = excluded.tiers, etat = excluded.etat, date = excluded.date,
-         echeance = excluded.echeance, prevue = excluded.prevue, effective = excluded.effective, lien = excluded.lien, drive_id = excluded.drive_id,
-         note = excluded.note, modifie = excluded.modifie, par = excluded.par`,
-      p.id, p.chantier, p.type, p.libelle, p.tiers, p.etat, p.date, p.echeance, p.prevue, p.effective, p.lien, p.drive_id, p.note, p.cree, p.modifie, p.par,
-    );
-  }
-
-  /* Le détail d'une retenue de garantie est écrit à part : une modification de la pièce ne l'efface jamais. */
-  suiviRetenue(id, retenue) {
-    this.sql.exec("UPDATE adm_pieces SET retenue = ?, modifie = ? WHERE id = ?", retenue, Date.now(), id);
-  }
-
-  /* Seule la pièce est retirée : son historique reste. */
-  suiviSupprimer(id) {
-    this.sql.exec("DELETE FROM adm_pieces WHERE id = ?", id);
-  }
-
-  suiviNoter(piece, chantier, qui, action, detail = "") {
-    this.sql.exec("INSERT INTO adm_historique (piece, chantier, quand, qui, action, detail) VALUES (?, ?, ?, ?, ?, ?)", piece, chantier, Date.now(), qui, action, String(detail).slice(0, 400));
-  }
-
-  suiviHistorique(piece) {
-    return this.sql.exec("SELECT quand, qui, action, detail FROM adm_historique WHERE piece = ? ORDER BY id DESC LIMIT 100", piece).toArray();
-  }
-
-  /* Le suivi du circuit est écrit à part : une modification de la facture ne l'efface jamais par mégarde. */
-  anSuivi(id, suivi) {
-    this.sql.exec("UPDATE an_factures SET suivi = ?, maj = ? WHERE id = ?", suivi, Date.now(), id);
   }
 
   anSupprimerFacture(id, hash) {
@@ -564,9 +422,9 @@ export class Coffre extends DurableObject {
     return this.sql.exec("SELECT * FROM taches WHERE id = ?", id).toArray()[0] || null;
   }
 
-  creerTache(texte, auteur, pour, priorite, limite, fait = 0, genre = "tache") {
+  creerTache(texte, auteur, pour, priorite, limite, fait = 0) {
     const m = Date.now();
-    return this.sql.exec("INSERT INTO taches (texte, auteur, pour, priorite, limite, fait, cree, modifie, genre) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id", texte, auteur, pour, priorite, limite, fait, m, m, genre).toArray()[0].id;
+    return this.sql.exec("INSERT INTO taches (texte, auteur, pour, priorite, limite, fait, cree, modifie) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id", texte, auteur, pour, priorite, limite, fait, m, m).toArray()[0].id;
   }
 
   modifierTache(id, texte, pour, priorite, limite) {
