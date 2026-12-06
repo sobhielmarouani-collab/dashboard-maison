@@ -47,6 +47,14 @@ Production pendant toute la procédure : `main` = `4d3aba7`, dernier déploiemen
 - **Retour sécurisé préparé** : `3e0f0fd` (contenu de `ae9ce4a`, sans `BASE_ESSAI`).
 - **État E2 attendu** (rejoué en mémoire par les agents Qualité et Maintenance) : même base ; structure `a22e3d62` (celle de la base `principal`) ; 24 tables, 6 index, 19 lignes ; quatre tables nouvelles vides ; deux colonnes nouvelles en dernière position (`taches.genre`, `an_factures.suivi`) ; seules les empreintes de table de `taches` et `an_factures` changent ; les 113 empreintes de colonnes existantes restent identiques ; repère de `null` à 0 ; numérotation inchangée.
 
+## Étape 5 — déploiement n° 3 : la migration (6 décembre)
+
+- **Décision du propriétaire (18 h 49)** : report exceptionnel de la correction P11 pour terminer A4 à A6 ; elle devra être réalisée et testée avant toute nouvelle recette sur une seconde base. Autorisation du seul déploiement n° 3.
+- **Version** : `50725eb` (contenu de `ae9ce4a` + réglage `BASE_ESSAI: "recette-a4"`, deux lignes dans un seul fichier), suite directe de `c1bad0b`. Base : `recette-a4`.
+- **Déploiement** : terminé à 18 h 50 min 26 s ; tests automatiques réussis à 18 h 50 min 02 s.
+- **Production** : `main` `4d3aba7` à 18 h 49 et à 18 h 50, dernier déploiement de production du 1er décembre, aucune Pull Request fusionnée.
+- **État E2** : en attente de la lecture par le propriétaire (page de sauvegarde ouverte directement, avant toute autre action).
+
 ## Réponses à l'avis du contrôleur indépendant (déposé le 6 décembre, 18 h 37 et 18 h 38)
 
 1. **Repli silencieux de la sélection de base** : réserve retenue et inscrite comme défaut **P11** (`../points-a-traiter.md`). Proposition faite au propriétaire : ne pas corriger ce soir. Motifs : la correction changerait la version à éprouver (le n° 3 doit être la version actuelle, à la seule différence du réglage de base) ; la valeur du fichier préparé a été vérifiée caractère par caractère par l'agent Sécurité ; un test refuse toute autre valeur ; le n° 2, de même montage, a bien ouvert `recette-a4`. Parade : après chaque déploiement, la page de sauvegarde est ouverte directement et la ligne « Base : » est lue avant toute écriture. La décision appartient au propriétaire.
