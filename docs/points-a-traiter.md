@@ -26,6 +26,7 @@ Constats relevés pendant la réception des phases 0 à 2 (2 décembre 2026), en
 | S9 | Dépôt public : un prénom d'apparence réelle figure dans des exemples de `modele.js` ; les adresses d'essai utilisent un domaine existant | `modele.js`, `serveur/tests/` | lu |
 
 | S10 | Enregistrer un compte depuis « Gérer les comptes » n'envoyait aucun droit individuel : toute exception posée auparavant aurait été effacée | `index.html` | corrigé sur la branche `administratif-analytique` |
+| P11 | **Outil de recette (SIGMA TEST seulement, absent de la production)** : si le réglage `BASE_ESSAI` porte une valeur non reconnue, le serveur de test retombe en silence sur la base `principal` au lieu de refuser. Relevé par l'agent Sécurité et par le contrôleur indépendant le 6 décembre. Parades en place : un test refuse toute autre valeur que `recette-a4` dans le fichier ; la ligne « Base : » de chaque état est lue avant toute écriture. À corriger sur une branche dédiée avant toute nouvelle recette utilisant une seconde base : refuser explicitement (erreur) toute valeur non vide et non reconnue, lecture et écriture comprises |  | À faire |
 
 ## Performance et coûts
 

@@ -30,6 +30,31 @@ Production pendant toute la procédure : `main` = `4d3aba7`, dernier déploiemen
   4. La preuve que la base `principal` n'a pas bougé sera apportée au retour (étape 8).
 - **Retour sécurisé** : prêt, non publié (contenu de `ae9ce4a`, sans `BASE_ESSAI`) ; la base `recette-a4` resterait stockée.
 
+## Étape 4 — données fictives dans la base ancienne (6 décembre) : état E1, référence avant migration
+
+- **Version en service** : `c1bad0b`. Base : `recette-a4` (`a977bbaa`).
+- **Fait par le propriétaire** : données fictives d'essai chargées depuis l'accueil, puis conducteur et facture fictifs depuis la page de sauvegarde ; état lu à 18 h 36 min 42 s.
+- **État E1** : même base, même structure `16f3797b`, 20 tables, 2 index, **19 lignes** : listes partagées 5, tâches 2, journal 1, comptes 1, factures 1, fichiers 2, historique des factures 1, briefings 1, réglages 1, consommation 2, sessions 1, demandes 1. Sessions et demandes : empreintes inchangées depuis 18 h 03 (aucune nouvelle question à l'assistant). 8 tables vides à `2b7163f3`. Cinq contrôles à 0. Numérotation : historique des factures 1, journal 1, tâches 2. Aucun doublon.
+- **Rejeu indépendant** (agent Qualité, code ancien exécuté en mémoire) : mêmes 19 lignes table par table, même structure ; aucune table ni ligne en trop.
+- **Deuxième appel à l'IA de la soirée** : le briefing préparé à l'ouverture de l'accueil (annoncé au propriétaire avant le chargement). Données envoyées : faits de la base fictive et météo ; ni mail, ni agenda, ni ProGBat (verrou d'essai). Écart à la règle « aucune question à l'IA », noté ; coût : un appel sur la clé de test.
+- **Données** : toutes fictives (libellés `[ESSAI]`, adresse en `example.com` que personne ne peut ouvrir, montants inventés). La base de test contient l'adresse de connexion du propriétaire (auteur des écritures) : aucun export de cette base ne doit être déposé ici.
+- **Avis des agents** : Qualité conforme avec réserves mineures ; Sécurité conforme avec réserves ; Maintenance : prêt.
+- **Limites de E1 comme base « comme en production »** : 8 tables restent vides (agenda, fiches et règles analytiques, avis, idées, photos, préférences, propositions) ; deux tâches et une facture seulement, peu variées ; la structure de la vraie production n'est pas lue (elle est déduite de son code, identique octet pour octet). E2 prouvera la conservation des données, pas le bon affichage (essais à l'écran à part).
+
+## Préparé pour l'étape 5 — déploiement n° 3 (NON lancé, en attente de l'autorisation du propriétaire)
+
+- **Version préparée** : `50725eb` = contenu de `ae9ce4a` + deux lignes dans le fichier de configuration de test (`BASE_ESSAI: "recette-a4"` et son commentaire) ; suite directe de `c1bad0b`. Tests 20 sur 20, contrôles de l'interface et des secrets conformes, construction à blanc conforme (trois agents).
+- **Retour sécurisé préparé** : `3e0f0fd` (contenu de `ae9ce4a`, sans `BASE_ESSAI`).
+- **État E2 attendu** (rejoué en mémoire par les agents Qualité et Maintenance) : même base ; structure `a22e3d62` (celle de la base `principal`) ; 24 tables, 6 index, 19 lignes ; quatre tables nouvelles vides ; deux colonnes nouvelles en dernière position (`taches.genre`, `an_factures.suivi`) ; seules les empreintes de table de `taches` et `an_factures` changent ; les 113 empreintes de colonnes existantes restent identiques ; repère de `null` à 0 ; numérotation inchangée.
+
+## Réponses à l'avis du contrôleur indépendant (déposé le 6 décembre, 18 h 37 et 18 h 38)
+
+1. **Repli silencieux de la sélection de base** : réserve retenue et inscrite comme défaut **P11** (`../points-a-traiter.md`). Proposition faite au propriétaire : ne pas corriger ce soir. Motifs : la correction changerait la version à éprouver (le n° 3 doit être la version actuelle, à la seule différence du réglage de base) ; la valeur du fichier préparé a été vérifiée caractère par caractère par l'agent Sécurité ; un test refuse toute autre valeur ; le n° 2, de même montage, a bien ouvert `recette-a4`. Parade : après chaque déploiement, la page de sauvegarde est ouverte directement et la ligne « Base : » est lue avant toute écriture. La décision appartient au propriétaire.
+2. **Chargeur général de données fictives** : il n'est pas limité à `recette-a4` (il écrit dans la base en service). L'état de 18 h 03, lu avant le chargement, disait `recette-a4` ; l'état E1 montre les lignes dans `recette-a4`. La preuve complète que `principal` n'a rien reçu viendra au retour (étape 8).
+3. **Origine de la première ligne de consommation** : d'accord, c'est une déduction (code + empreintes), non une preuve ; aucune action précise n'est attribuée au propriétaire.
+4. **Limite horaire** : 2 h UTC = 3 h à Paris ; le traitement programmé commence à 3 h UTC. Marge d'une heure. Si le propriétaire doit s'arrêter, le retour à la base d'origine est publié avant, même si A6 n'est pas terminé.
+5. **Demandes pour le n° 3** (colonnes existantes, fragments de fichier, droits du conducteur) : la comparaison E1 → E2 portera sur les 113 empreintes de colonnes et sur la table des fichiers ; les droits du conducteur sont l'objet de A5 (lecture de sa fiche à l'écran).
+
 ## Demandes de contrôle au contrôleur indépendant
 
 1. Étape préalable et étape 3 ci-dessus : les conclusions sont-elles justifiées par les preuves citées ? Une réserve manque-t-elle ?
