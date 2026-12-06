@@ -422,21 +422,23 @@ async function comptes(chemin, requete, env, origine, session) {
   if (requete.method === "GET") {
     return json({ comptes: await listerComptes(env, c), profils: PROFILS, droits: Object.fromEntries(Object.entries(DROITS).map(([k, d]) => [k, { nom: d.nom, reserve: !!d.reserve, par_defaut: d.par_defaut }])) }, 200, origine);
   }
-  let corps, v;
+  let corps, v, avant;
   try {
     corps = await lireCorps(requete);
   } catch {
     return json({ erreur: "Corps JSON invalide." }, 400, origine);
   }
   try {
-    v = validerCompte(env, corps);
+    avant = await c.lireCompte(String(corps?.email || "").trim().toLowerCase());
+    v = validerCompte(env, corps, avant);
   } catch (e) {
     return json({ erreur: e.message }, 400, origine);
   }
-  const avant = await c.lireCompte(v.email);
   await c.ecrireCompte(v.email, v.nom, v.profil, v.actif, JSON.stringify(v.exceptions));
   const quoi = !avant ? "Compte créé" : avant.actif && !v.actif ? "Compte désactivé" : !avant.actif && v.actif ? "Compte réactivé" : "Compte modifié";
-  const exceptions = (Object.entries(v.exceptions).filter(([k]) => k !== "_chantiers").map(([k, b]) => `${b ? "+" : "−"}${k}`).join(" ") + (v.exceptions._chantiers ? ` ${v.exceptions._chantiers.length} chantier(s) affecté(s)` : "")).trim();
+  // chantiers d'un conducteur : dits en clair dans le journal, c'est une décision de la direction
+  const portee = v.profil !== "conducteur" ? "" : v.exceptions._tous_chantiers === true ? " accès à tous les chantiers" : typeof v.exceptions._tous_chantiers === "boolean" ? ` ${(v.exceptions._chantiers_an || []).length} chantier(s) autorisé(s)` : " chantiers à choisir";
+  const exceptions = (Object.entries(v.exceptions).filter(([k]) => !k.startsWith("_")).map(([k, b]) => `${b ? "+" : "−"}${k}`).join(" ") + (v.exceptions._chantiers ? ` ${v.exceptions._chantiers.length} chantier(s) affecté(s)` : "") + portee).trim();
   await c.noter(session.email, quoi, `${v.email} · ${PROFILS[v.profil]}${exceptions ? ` · ${exceptions}` : ""}`);
   return json({ ok: true, comptes: await listerComptes(env, c) }, 200, origine);
 }
