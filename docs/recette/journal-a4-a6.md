@@ -63,7 +63,7 @@ Production pendant toute la procédure : `main` = `4d3aba7`, dernier déploiemen
   - mêmes noms et même ordre de tables et de colonnes que `principal` (163 colonnes).
 - **A4, partie base : conforme** pour les trois agents (Qualité : E2 réel égal à E2 rejoué ; Maintenance : prévision tenue en tout point ; Sécurité : clé et adresses autorisées conservées).
 - **Réserves** : la troisième colonne annoncée par la procédure (`adm_pieces.retenue`) est dans une table neuve et vide, sa valeur par défaut n'est pas observable — deux colonnes sur trois sont prouvées ; jeu de données petit ; l'état prouve la conservation, pas l'affichage ; l'état ne dit pas s'il y a eu une tentative de démarrage échouée puis relancée (journaux Cloudflare non lisibles par l'agent).
-- **Reste à faire pour A4 et A5** : constats du propriétaire à l'écran (tâches et facture anciennes ouvertes ; fiche du conducteur marquée « tous les chantiers, à confirmer »), en lecture seule.
+- **Suite pour A4 et A5** (faite, voir plus bas) : constats du propriétaire à l'écran (tâches et facture anciennes ouvertes ; fiche du conducteur marquée « tous les chantiers, à confirmer »), en lecture seule.
 
 **Décision du propriétaire (19 h 06) sur la réserve ci-dessous : option n° 1** — aucun accès automatique aux chantiers sans autorisation explicite de la Direction ; correction obligatoire avant la mise en production (décision 50, tâche 1.11). **Autorisations données (19 h 06)**, sous réserve de la conformité des constats à l'écran et de l'état de référence : n° 4 `8f37c7e`, puis n° 5 `8feeaa0` seulement si l'état après le n° 4 est strictement conforme ; le n° 6 reste soumis à une autorisation distincte.
 
@@ -94,7 +94,67 @@ Relevée par l'agent Sécurité, vérifiée dans le code par l'agent de dévelop
 - **Autorisation du propriétaire (19 h 35)**, sous réserve de la conformité stricte de l'état après le n° 5 (remplie) ; conservation intégrale de la base `recette-a4` demandée.
 - **Version** : `b19ce34`, contenu identique à `ae9ce4a` (écart vide), sans le réglage `BASE_ESSAI` ; suite directe de `8feeaa0`. Aucune suppression ni renommage de classe dans la configuration : la base `recette-a4` reste stockée, elle n'est simplement plus ouverte.
 - **Déploiement** : construction réussie à 19 h 36 min 31 s ; tests automatiques réussis à 19 h 36 min 30 s. Production : `main` `4d3aba7` à 19 h 35 et à 19 h 36, inchangée.
-- **État de la base `principal` après retour** : en attente de la lecture par le propriétaire (après reconnexion). Attendu : identique à l'état de 17 h 39 min 41 s, avec une session de plus (43 lignes au lieu de 42).
+- **État de la base `principal` après retour** (20 h 01 min 17 s, après reconnexion du propriétaire), comparé à celui de 17 h 39 min 41 s : même base `79e543bc`, même structure `a22e3d62`, 24 tables, 6 index ; **une seule table diffère : `sessions`, 1 → 2 lignes** (la reconnexion ; les deux sessions portent la même adresse) ; total 42 → 43 ; les 23 autres tables ont la même empreinte, pièces administratives, historique, tâches, listes partagées, briefings, consommation, demandes et réglages compris. **La base d'origine n'a rien reçu de la soirée.**
+- **Secrets après le retour** : capture Cloudflare transmise par le propriétaire au contrôleur externe (quatre secrets chiffrés, `BASE_ESSAI` absent, `MODE_TEST` à 1), citée dans `controle-independant.md` ; non vue par l'agent de développement.
+- **État final de SIGMA TEST** : contenu de `ae9ce4a`, base `principal`, comme avant la soirée. La base `recette-a4` reste stockée (aucune suppression ni renommage dans la configuration), inaccessible tant que `BASE_ESSAI` n'est pas réglé ; elle contient l'adresse de connexion du propriétaire et une session valable 30 jours : jamais d'export dans ce dépôt, réouverture seulement sur accord du propriétaire et après correction de P11.
+
+## Rapport final A2 à A6 (6 décembre, 20 h 30)
+
+### Verdicts
+
+| Essai | Verdict | Preuve |
+|---|---|---|
+| A2 | Réussi, clos (4 décembre) | Données fictives constatées à l'écran ; dénombrement confirmé par les états |
+| A3 | Réussi, clos (4 décembre) | Structure, cinq contrôles et repère à 0 ; une écriture réelle ne change que deux colonnes et ajoute une ligne d'historique. Les contrôles sur les factures, sans objet le 4, sont à 0 sur une base qui contient une facture et ses deux fragments (états E1 à R2) |
+| A4 | Réussi avec réserves | E1 → E2 : 19 lignes conservées, 113 colonnes anciennes sur 113 identiques, quatre tables nouvelles vides, deux colonnes ajoutées à leur valeur par défaut, structure égale à celle de `principal` ; tâches et facture anciennes ouvertes à l'écran par le propriétaire |
+| A5 | **Constaté, non validé — à rejouer après la tâche 1.11** | Mention « tous les chantiers, à confirmer » vue à l'écran, mais ce comportement est un élargissement de droits (réserve S-A5) que la décision 50 interdit ; les droits réels du conducteur n'ont pas pu être essayés (compte fictif sans connexion possible) |
+| A6 | Réussi avec réserves | R0 = R1 = R2 hors la date ; même contenu publié trois fois (`50725eb`, `8f37c7e`, `8feeaa0`) ; le démarrage de la base ne contient aucune écriture de ligne |
+| Retour | Réussi | `principal` identique à 17 h 39, une session de plus |
+
+Production : `main` `4d3aba7` avant et après chacun des six déploiements ; dernier déploiement de production le 1er décembre à 18 h 27 ; aucune Pull Request fusionnée ; aucune construction du Worker de production sur les versions de `sigma-test` ; historique de `sigma-test` linéaire, aucune poussée forcée.
+
+### Avis
+
+- Agents Qualité, Sécurité, Maintenance sur la fin de la procédure (n° 4, 5, 6 et retour) : conforme avec réserves.
+- Contrôleur indépendant interne (agent n'ayant participé à aucune étape) : **favorable avec réserves** ; il recommande de ne pas déclarer la recette close avant correction des écarts documentaires ci-dessous (faite dans cette version) et rappelle que A5 n'est pas validé.
+- Contrôleur externe : avis favorables étape par étape, avec réserves, dans `controle-independant.md`. Sa dernière demande (comparaison des empreintes de `principal` avec l'état complet de 17 h 39) est satisfaite ci-dessus : une seule table diffère.
+
+### Écarts à la procédure ou aux conditions du propriétaire
+
+1. **Deux appels à l'IA pendant la migration** (règle : aucun) : une question à l'assistant avant 18 h 03 (origine exacte déduite, non prouvée) et le briefing de l'accueil avant 18 h 36 (annoncé au propriétaire avant le chargement). Tous deux dans `recette-a4`, sur la clé de test. Incident 19.
+2. **Contrôle par les trois agents** : les déploiements n° 5 et n° 6 ont été lancés sur la seule comparaison ligne à ligne faite par l'agent de développement (condition « strictement conforme » posée par le propriétaire), avant l'avis des trois agents sur les n° 4 et 5 ; leurs avis ont été rendus ensuite, en une fois, et sont conformes.
+3. **Secrets à l'écran après chaque déploiement** : consignés après les n° 1 sexies et 2 ; non consignés après les n° 3, 4 et 5 (preuve indirecte seulement : l'état s'affiche et l'empreinte des tables vides reste `2b7163f3`, donc la clé d'état et la liste d'adresses fonctionnent) ; après le n° 6, par la capture citée plus haut.
+4. **État de 18 h 03** : la procédure attendait une base « toutes tables vides » ; elle portait trois lignes (session, demande, consommation). L'écart a été expliqué et la procédure poursuivie avec le feu vert donné au propriétaire, sans décision écrite de sa part sur cet écart précis.
+5. **Documentation en retard pendant la soirée** : tableau de suivi et journal de la procédure arrêtés au n° 3 jusqu'à cette mise à jour.
+6. **Adresse personnelle dans les métadonnées du dépôt public** : les dépôts faits par le contrôleur externe via le compte du propriétaire portent son adresse personnelle comme auteur. À décider par le propriétaire (adresse « noreply » de GitHub pour la suite ; réécrire l'historique serait une autre décision).
+
+### Réserves ouvertes
+
+| Réserve | Niveau | Où |
+|---|---|---|
+| S-A5 : accès analytique nouveau pour un conducteur déjà en place (lignes, montants hors taxes **et toutes taxes** des factures entièrement sur ses chantiers, fichier d'origine) | **Bloquant pour la production** | Décision 50, tâche 1.11 ; A5 à réécrire et à rejouer |
+| P11 : repli silencieux sur la base `principal` ; le chargeur général de données fictives écrit dans la base en service quelle qu'elle soit | Avant toute nouvelle recette sur une seconde base | Décision 51, tâche 1.12 |
+| P7 : exemples intégrés envoyés à l'IA | Prioritaire | Tâche 1.10 |
+| Branche `main` non protégée sur GitHub | Avant la mise en production | Tâche 1.4 |
+| Montant toutes taxes non affiché dans la gestion analytique : conforme au code et identique en production (tout y est en hors taxes) ; la valeur est conservée. Évolution à décider par le propriétaire | Mineur | P12 |
+| Cause de l'incident 18 non établie ; type des secrets vérifiable seulement à l'écran ; échec d'un déploiement quand un secret manque jamais essayé | À surveiller | Incident 18 |
+| Journaux Cloudflare non lus (« aucune erreur au démarrage » est déduit de ce que l'état s'affiche) ; l'état ne porte pas l'identifiant de la version déployée | Limite de preuve | — |
+| `adm_pieces.retenue` : présence prouvée, valeur par défaut non observable (table neuve et vide, comme elle le sera en production) | Mineur | — |
+| Fichier d'origine de la facture non ouvert après migration ; aucun essai d'affichage aux trois tailles | À faire dans la suite de la recette | Parties C à H |
+| Nom de personne dans l'adresse de SIGMA TEST écrite dans le dépôt ; un prénom cité en exemple dans le code de l'assistant en production, à vérifier | Mineur, à trancher | P13 |
+
+### Ce que cette recette ne prouve pas
+
+- Rien sur la vraie base de production : sa structure est déduite de son code, ses données réelles et son volume n'ont pas été éprouvés.
+- La migration n'a porté que sur 19 lignes : deux tâches, une facture, un compte ; 8 tables vides.
+- La sauvegarde chiffrée est une copie vérifiée, pas une restauration prouvée (partie B).
+- Les parties B à I (55 essais) restent à faire.
+- La version éprouvée (`ae9ce4a`) est la tête de la Pull Request n° 5 plus les outils d'essai : le dossier de mise en production devra nommer la version exacte proposée.
+- Deux lectures sont deux photographies.
+
+### Consommation dans SIGMA TEST ce soir (pour le bilan du 9 décembre)
+
+Deux appels à l'IA (une question à l'assistant, un briefing), six déploiements ce soir, douze au total sur `sigma-test` depuis sa création. Nombre d'unités de texte et coût non mesurables depuis les états.
 
 ## Réponses à l'avis du contrôleur indépendant (déposé le 6 décembre, 18 h 37 et 18 h 38)
 
