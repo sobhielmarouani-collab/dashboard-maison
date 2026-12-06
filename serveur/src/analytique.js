@@ -249,8 +249,9 @@ export async function lireAnalytique(coffre, compte) {
 async function factureVisible(coffre, compte, id) {
   exigerAcces(compte);
   const f = await coffre.anLireFacture(String(id || ""));
+  // avis technique seul : même refus que la facture existe ou non, pour ne rien révéler de ce qui est hors de ses chantiers
+  if (!voitTout(compte) && (!f || !limiterAvis(compte, [presenter(f)]).length)) throw new AnalytiqueRefuse(REFUS, 403);
   if (!f) throw new AnalytiqueRefuse("Facture introuvable.", 404);
-  if (!voitTout(compte) && !limiterAvis(compte, [presenter(f)]).length) throw new AnalytiqueRefuse(REFUS, 403);
   return f;
 }
 
@@ -501,9 +502,12 @@ async function circuit(env, coffre, compte, action, corps) {
   return {};
 }
 
+const ACTIONS_ENSEMBLE = ["facture", "soumettre", "reprendre", "retourner", "appliquer", "ecarter", "comptable", "paiement", "etat"];
 export async function agirAnalytique(env, coffre, compte, corps) {
   exigerAcces(compte);
   const action = String(corps?.action || "");
+  // le droit d'abord, la facture ensuite : ces actions portent sur l'ensemble des factures, un avis technique seul n'y entre pas
+  if (ACTIONS_ENSEMBLE.includes(action) && !voitTout(compte)) throw new AnalytiqueRefuse(REFUS, 403);
   if (action === "importer") { exiger(compte, "an_saisie"); return importer(env, coffre, compte, corps); }
   if (action === "facture") { await modifierFacture(coffre, compte, corps); return {}; }
   if (["soumettre", "reprendre", "retourner", "avis", "proposer", "appliquer", "ecarter", "comptable", "paiement"].includes(action)) return circuit(env, coffre, compte, action, corps || {});

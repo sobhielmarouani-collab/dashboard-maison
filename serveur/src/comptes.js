@@ -93,17 +93,18 @@ export function porteeDe(profil, exceptions = {}) {
  *   - aucun chantier coché            → aucun accès ;
  *   - des chantiers cochés            → ces chantiers seulement ;
  *   - « tous les chantiers »          → permission explicite de la direction (_tous_chantiers: true).
- * Migration contrôlée : un compte créé avant cette règle n'a pas encore de réglage (_tous_chantiers absent).
- * Il garde provisoirement l'accès à tous les chantiers, marqué « hérité », jusqu'à ce que la direction
- * enregistre son choix : personne n'est bloqué par surprise, et la direction voit ce qui reste à confirmer.
+ * Compte créé avant cette règle (_tous_chantiers absent) : la direction n'a encore rien décidé, donc AUCUN chantier.
+ * Avant cette règle, un conducteur n'avait aucun accès à la gestion analytique (réservée au droit « finances »),
+ * ni au suivi administratif, ni aux alertes : ne rien lui ouvrir ne lui retire donc rien. Le compte est marqué
+ * « à confirmer » pour que la direction voie qu'il lui reste à choisir. Un accès n'apparaît jamais tout seul.
  * Renvoie null pour un profil que cette règle ne concerne pas.
  */
 export function porteeAnalytique(profil, exceptions = {}) {
   if (profil !== "conducteur") return null;
   const l = Array.isArray(exceptions?._chantiers_an) ? exceptions._chantiers_an : [];
   const chantiers = [...new Set(l.map(String).filter((i) => ID_CHANTIER.test(i)))].slice(0, CHANTIERS_MAX);
-  if (typeof exceptions?._tous_chantiers !== "boolean") return { tous: true, herite: true, chantiers: [] };
-  return exceptions._tous_chantiers ? { tous: true, herite: false, chantiers: [] } : { tous: false, herite: false, chantiers };
+  if (typeof exceptions?._tous_chantiers !== "boolean") return { tous: false, a_confirmer: true, chantiers: [] };
+  return exceptions._tous_chantiers ? { tous: true, a_confirmer: false, chantiers: [] } : { tous: false, a_confirmer: false, chantiers };
 }
 
 /*
@@ -114,7 +115,8 @@ export function chantiersPermis(compte) {
   if (Array.isArray(compte?.chantiers)) return new Set(compte.chantiers); // chef de chantier
   const p = compte?.portee;
   if (!p) return null; // direction, secrétaire : pas de limite par chantier
-  return p.tous ? null : new Set(p.chantiers);
+  // « tous » doit être un vrai oui, et jamais pour un compte dont le réglage reste à confirmer
+  return p.tous === true && !p.a_confirmer ? null : new Set(Array.isArray(p.chantiers) ? p.chantiers : []);
 }
 
 /*
