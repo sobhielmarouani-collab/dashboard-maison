@@ -45,3 +45,9 @@ Version déclarée 50725eb, outils 6. **Avis favorable sur la migration observé
 Comparaison GitHub ae9ce4a...50725eb : [{"fichier":"serveur/wrangler.test.jsonc","ajouts":2,"suppressions":0}].
 
 Limites : empreintes de colonnes tronquées dans les états ; pas de lecture directe des valeurs métier ni de test fonctionnel de téléchargement ou de droits ; état Cloudflare et production non vérifiés en direct lors de ce contrôle. P11 reste ouvert selon décision du propriétaire. Idempotence et retour à principal restent à prouver. Avis documentaire uniquement, aucune autorisation de déploiement suivant.
+
+## Avis complémentaire — 6 décembre 2026, après migration n° 3 (état 18:52 UTC)
+
+Le défaut de droits analytiques des anciens comptes conducteurs signalé par le développeur est à considérer comme bloquant pour la production. Recommandation au propriétaire : option 1, aucun chantier analytique par défaut tant que la Direction n'a pas explicitement attribué le périmètre ; accès global uniquement sur permission explicite. Tester côté serveur listes, détails, montants, PDF, accès directs et comptes migrés avant production. Ce constat de défaut repose à ce stade sur le rapport du développeur, non sur une nouvelle inspection indépendante du code.
+
+Avis favorable au principe d'une autorisation groupée des n° 4 et 5, uniquement après constats visuels conformes et état de référence inchangé ; n° 5 conditionné à une comparaison stricte après n° 4 et absence d'anomalie. Arrêt en cas d'écart. N° 6 soumis à autorisation distincte. Versions annoncées 8f37c7e et 8feeaa0 non encore vérifiées indépendamment. Cet avis ne vaut aucune autorisation du propriétaire.
