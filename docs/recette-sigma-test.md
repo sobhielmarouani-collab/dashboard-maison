@@ -14,7 +14,7 @@ Résultats au 4 décembre 2026 — A1 : réussi. A2 : **réussi, clos** (constat
 | A2 | Charger les données fictives | Chantiers, tâches, livraisons `[ESSAI]` présents |
 | A3 | Contrôles de `procedures/controles-integrite.md` | Toutes les tables attendues existent, y compris `adm_pieces`, `adm_historique`, `alertes`, `alertes_historique` ; aucune ligne orpheline |
 | A4 | Migration réelle : publier d'abord la version de production (`main`) dans SIGMA TEST, y créer des comptes, tâches et une facture, puis publier la branche `sigma-test` | Aucune donnée perdue ; nouvelles colonnes présentes (`taches.genre`, `an_factures.suivi`, `adm_pieces.retenue`) ; les tâches et factures anciennes s'ouvrent |
-| A5 | Après A4, un conducteur déjà existant | Il garde son accès, marqué « tous les chantiers, à confirmer » dans sa fiche |
+| A5 | Après A4, un conducteur déjà existant (décision 50 ; à rejouer avec la version de la tâche 1.11) | Liste des comptes : « aucun chantier autorisé, à choisir » en orange. Il n'a pas l'entrée Analytique et ne voit aucune facture, aucun fichier, aucune pièce de suivi, aucune alerte de chantier. Fiche enregistrée sans rien cocher : toujours rien. Un chantier coché : seulement les lignes de ce chantier, fichier d'origine seulement pour une facture entièrement sur ce chantier. « Accès à tous les chantiers » coché : toutes les factures de chantier, sans marché ni budget. Limite : les droits réels ne peuvent pas être essayés par connexion avec une adresse fictive ; la preuve est le test automatique « comptes déjà en place » |
 | A6 | Republier deux fois la même version | Rien ne change, aucune erreur au démarrage |
 
 ## B. Sauvegarde et restauration
