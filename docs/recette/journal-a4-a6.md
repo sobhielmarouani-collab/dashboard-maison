@@ -65,6 +65,8 @@ Production pendant toute la procédure : `main` = `4d3aba7`, dernier déploiemen
 - **Réserves** : la troisième colonne annoncée par la procédure (`adm_pieces.retenue`) est dans une table neuve et vide, sa valeur par défaut n'est pas observable — deux colonnes sur trois sont prouvées ; jeu de données petit ; l'état prouve la conservation, pas l'affichage ; l'état ne dit pas s'il y a eu une tentative de démarrage échouée puis relancée (journaux Cloudflare non lisibles par l'agent).
 - **Reste à faire pour A4 et A5** : constats du propriétaire à l'écran (tâches et facture anciennes ouvertes ; fiche du conducteur marquée « tous les chantiers, à confirmer »), en lecture seule.
 
+**Décision du propriétaire (19 h 06) sur la réserve ci-dessous : option n° 1** — aucun accès automatique aux chantiers sans autorisation explicite de la Direction ; correction obligatoire avant la mise en production (décision 50, tâche 1.11). **Autorisations données (19 h 06)**, sous réserve de la conformité des constats à l'écran et de l'état de référence : n° 4 `8f37c7e`, puis n° 5 `8feeaa0` seulement si l'état après le n° 4 est strictement conforme ; le n° 6 reste soumis à une autorisation distincte.
+
 ### Réserve de sécurité sur A5, à trancher avant toute mise en production (S-A5)
 
 Relevée par l'agent Sécurité, vérifiée dans le code par l'agent de développement.
