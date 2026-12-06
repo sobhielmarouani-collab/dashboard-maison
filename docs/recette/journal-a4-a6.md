@@ -85,7 +85,9 @@ Relevée par l'agent Sécurité, vérifiée dans le code par l'agent de dévelop
 - **Réserve du propriétaire** : le montant toutes taxes de la facture n'est pas affiché à l'écran. À examiner (affichage voulu ou défaut) ; sans effet sur la conservation des données (empreinte de `total_ttc` identique avant et après migration).
 - **État de référence R0** (19 h 22 min 22 s) : identique à E2 ligne pour ligne, hors la date. Les consultations à l'écran n'ont rien écrit dans la base.
 - **Déploiement n° 4** (A6, premier passage) : `8f37c7e`, même contenu que `50725eb` (écart vide), autorisé par le propriétaire. Construction réussie à 19 h 28 min 16 s ; tests automatiques réussis à 19 h 28 min 14 s. Cloudflare reconstruit bien sur une version sans changement de contenu. Production : `main` `4d3aba7` à 19 h 27 et à 19 h 28, inchangée.
-- **État après le n° 4** : en attente de la lecture par le propriétaire.
+- **État après le n° 4** (19 h 31 min 29 s, lu après la fin de la construction) : **identique à R0 ligne pour ligne, hors la date** — même base, même structure, 24 tables, 19 lignes, toutes les empreintes de tables et de colonnes, contrôles à 0, numérotation inchangée.
+- **Déploiement n° 5** (A6, second passage) : `8feeaa0`, même contenu que `50725eb` (écart vide), lancé selon l'autorisation conditionnelle du propriétaire, la condition étant remplie. Construction réussie à 19 h 33 min 06 s ; tests automatiques réussis à 19 h 33 min 04 s. Production : `main` `4d3aba7` à 19 h 32 et à 19 h 33, inchangée.
+- **État après le n° 5** : en attente de la lecture par le propriétaire.
 
 ## Réponses à l'avis du contrôleur indépendant (déposé le 6 décembre, 18 h 37 et 18 h 38)
 
