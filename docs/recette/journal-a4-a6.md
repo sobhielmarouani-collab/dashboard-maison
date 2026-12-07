@@ -655,3 +655,45 @@ Avant : sauvegarde (état et export de la base concernée, transmis) ; empreinte
 1. `recette-a5` : l'ajout d'une base à la liste de P11 et le chargement de données fictives dans cette base vous paraissent-ils sans risque pour `principal` et `recette-a4` ?
 2. Les deux commandes de l'option B : voyez-vous un risque que nous n'aurions pas dit ?
 3. Restriction « seul le propriétaire désactive une Direction » : doit-elle valoir aussi dans la gestion des comptes ordinaire ?
+
+## 7 décembre, 20 h 22 — Corrections après le contrôle Sécurité défavorable (V1, V2, V3) et règle « recette-a5 seulement »
+
+Autorisation du propriétaire (7 décembre, 20 h 22) : corrections V1, V2, protection des bases des n° 8 et n° 9, commande de recette ; contrôles des trois agents ensuite. Aucun déploiement, aucune fusion, aucune suppression de données, aucune modification de SIGMA PRODUCTION. `main` = `4d3aba7` et `sigma-test` = `b19ce34`, inchangés (relus après chaque envoi de branche).
+
+### Versions (toutes sur des branches de travail)
+
+| N° | Version | Branche | Contenu |
+|---|---|---|---|
+| — | `03d8600` | `droits-analytiques-conducteurs` | Lot de permissions : V1, V2, essais de simultanéité |
+| — | `6f2f534` | `essai-candidat` | Version finale générale (aucune base exigée ; SIGMA TEST doit nommer sa base, `principal` comprise) |
+| 9 | `b6ca048` | `essai-candidat-a5` | `6f2f534` + deux valeurs : `BASE_EXIGEE = "recette-a5"` dans le code, `BASE_ESSAI: "recette-a5"` dans la configuration |
+| 8 | `4dcd225` | `essai-ancienne-p11` | Code de production (`coffre.js`, `comptes.js` identiques à `4d3aba7`) + outils SIGMA TEST + `recette-a5` seulement, inscrite dans le code |
+| 7 et 10 | `e6e97c2` | `essai-base-stricte` | Inchangée : sans ligne `BASE_ESSAI`, elle ouvre `principal` ; `"principal"` écrit en toutes lettres y est refusé |
+
+### Ce qui a été corrigé
+
+- **V1 (bloquante)** : le profil doit être une chaîne exacte parmi les profils connus (un tableau, un objet, une autre casse, des espaces : refus 400) ; la protection des comptes Direction est appliquée avant et après la validation, sur le profil réellement retenu ; création, modification, promotion, rétrogradation, désactivation et réactivation d'une Direction réservées au propriétaire, en gestion ordinaire et sur la page d'urgence. Tests de contournement par demandes directes.
+- **V2** : la vérification du profil et la désactivation d'urgence sont un seul geste de la base (méthode synchrone du Durable Object : rien ne peut s'intercaler). Essais de simultanéité ajoutés, avec de vraies sessions, dans trois ordres (promotion d'abord, désactivation d'abord, demandes lancées ensemble) : les deux issues se produisent réellement, et l'invariant tient toujours — une Direction non propriétaire ne désactive jamais une Direction ; une promotion préparée avant une désactivation est refusée comme fiche périmée et ne réactive pas le compte.
+- **V3 et règle du 20 h 22** : les n° 8 et n° 9 portent dans leur code la seule base admise, `recette-a5`. Réglage absent, vide, `principal`, `recette-a4`, mal orthographié, ou absence du mode SIGMA TEST : service arrêté (503) sur toutes les routes, traitement programmé arrêté avant toute ouverture de base, message explicite nommant la base exigée (dans la réponse et au journal Cloudflare), aucune base ouverte. L'outil « jeu ancien » (propre à `recette-a4`) est inerte.
+- **Commande de l'option B** (`docs/recette/commande-comptes-finances-a5.js`, SHA-256 `c2b22722fae83b274ef662e5edc483e39ec5b1bfbb0109552770dd44b6d92146`) : compare d'abord l'adresse exacte de SIGMA TEST, avant de lire la session ; puis vérifie la version ancienne (`/urgence` introuvable, pas de champ `formulaire`), la base `recette-a5`, les outils « 8 », l'absence des deux comptes ; s'arrête au premier écart.
+
+### Tests
+
+| Version | Résultat | Configuration construite (`BASE_ESSAI`) |
+|---|---|---|
+| `03d8600` | 20 sur 20 | — |
+| `6f2f534` | 24 sur 24 ; interface conforme ; 0 secret | `"principal"` |
+| `b6ca048` | 24 sur 24 : `base-exigee` tel quel ; les 23 autres sur le même code, la seule constante `BASE_EXIGEE` neutralisée par le lanceur (cette version refuse volontairement le chemin de production que ces tests exercent ; sans neutralisation, 6 échouent, ce qui est le signal attendu) | `"recette-a5"`, et la constante est présente dans le code construit |
+| `4dcd225` | 1 sur 1 (vérifications réécrites pour « recette-a5 seulement ») | `"recette-a5"` |
+
+### Contrôles
+
+- Maintenance (sur `f9fb0ea`, `15c3678`/`a2c05a0`, `815d0ab`, `e6e97c2`) : **favorable pour les quatre, aucune anomalie bloquante**. Il a constaté que les versions précédentes, mal réglées, ouvraient réellement `recette-a4` (n° 8) ou `principal`/`recette-a4` (n° 9) : la règle « recette-a5 seulement » ferme ces deux ouvertures. Points R1 à R4 : la version générale `6f2f534` reste utilisable sur `principal` (R1 traité par la constante, nulle dans la version générale) ; tests réécrits (R2) ; oubli de la ligne = arrêt (R3) ; `suivi.html` absent de la version ancienne, connu et sans effet (R4).
+- Qualité : rapport attendu. Sécurité : interrompu par la limite d'utilisation, à relancer.
+- Les trois agents contrôleront ensuite les versions exactes ci-dessus.
+
+### Pour le contrôle indépendant
+
+1. La neutralisation d'une constante par le lanceur des tests, pour la seule variante n° 9, vous paraît-elle une preuve suffisante, sachant que la variante ne diffère de `6f2f534` que par deux valeurs ?
+2. Voyez-vous une forme de demande qui contournerait encore la protection des comptes Direction ?
+3. L'arrêt par 503 de toutes les routes (page d'urgence comprise) si le réglage est faux vous paraît-il le bon comportement ?
