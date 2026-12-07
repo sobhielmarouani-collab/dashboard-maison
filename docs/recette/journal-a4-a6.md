@@ -520,3 +520,79 @@ Quatre déploiements, chacun soumis à son accord écrit : n° 7, P11 seul (`e6e
 3. Propositions 1 à 3 : la désactivation du bouton côté page suffit-elle, ou faut-il la route de désactivation urgente ?
 4. Voie A : l'ordre des quatre déploiements et la grille des comptes vous paraissent-ils sûrs ? Voyez-vous un moyen de fausser une fiche que la vérification par export ne verrait pas ?
 5. Les choix restés ouverts : la Direction peut reporter l'alerte « compte à configurer » ; désactiver un compte à configurer le marque décidé (N5).
+
+## Version finale `f1b95b9` — rapport consolidé et dossier de la recette A5 (7 décembre, 17 h ; aucun déploiement demandé)
+
+Autorisation du propriétaire du 7 décembre, 14 h 44 : corrections E1, E2/T1, T2, E3, retouches et tests ; sécurisation de la bascule (compatibilité, confirmation, désactivation d'urgence servie par le serveur) ; construction de la version ancienne pour la voie A. **Aucun des quatre déploiements n'est autorisé** ; aucune fusion, aucune migration de production, aucune suppression de données. Production `4d3aba7` et SIGMA TEST `b19ce34` : inchangés, vérifié après chaque envoi de branche.
+
+### Versions exactes
+
+| Rôle | Version | Branche | Tests |
+|---|---|---|---|
+| Permissions seules (ira un jour en production) | `5217892` | `droits-analytiques-conducteurs` | 20 sur 20 |
+| Version finale pour SIGMA TEST | **`f1b95b9`** | `essai-candidat` | 23 sur 23 |
+| N° 7 — P11 seul | `e6e97c2` | `essai-base-stricte` | 20 sur 20 |
+| N° 8 — version ancienne | `1421e45` | `essai-ancienne-p11` | 1 fichier, réussi |
+| N° 9 — version finale sur `recette-a4` | `52d7342` | `essai-candidat-a4` | 23 sur 23 |
+
+Construction sans publication, contrôle de l'interface et contrôle des secrets : conformes pour chacune.
+
+### Avis des trois agents sur `f1b95b9`
+
+| Agent | Avis | Ce qui a été contrôlé |
+|---|---|---|
+| Qualité | Favorable avec réserves (aucune sur le code) | Chrome réel aux trois tailles : E1, E3, bascule, confirmation, compte non décidé, page d'urgence en mode production sans aide de l'outil ; répétition à blanc de la recette A5 ; 114 comparaisons de droits entre version ancienne et version finale, 0 écart |
+| Sécurité | Favorable, sans réserve bloquante | Les neuf exigences de la désactivation d'urgence, chacune avec preuve ; repli d'origine limité aux cinq routes d'urgence ; T1, T2, U1, U2, U3 fermés ; rien de rouvert sur S1, S2, `finances`, alertes, IA |
+| Maintenance | Favorable | Composition exacte des cinq versions ; structure de base inchangée ; le code ancien ouvre `recette-a4` déjà migrée sans rien modifier ; retour arrière et bascule ; coûts |
+
+### Ce que cette version ajoute à `ec73ed6`
+
+| Sujet | Réalisation | Preuve |
+|---|---|---|
+| E1 | Message d'un refus écrit en tête et en bas de la fiche, fiche ramenée en haut | Chrome, vrai clic, trois tailles |
+| E2 / T1 | Doublon à l'import : la facture est relue entière avant de juger si elle est visible | `analytique-droits` ; rejeu Sécurité |
+| T2 | Décision exigée sur `finances` détenu avant | `comptes-anciens` section 11 |
+| E3 | Cases hors profil indisponibles grisées avec mention | Chrome |
+| Compatibilité page / serveur | La page compare son numéro de formulaire à celui du serveur, à l'ouverture et avant chaque enregistrement ; écart : bouton désactivé, bandeau, rien n'est envoyé | Chrome : 0 demande d'écriture partie |
+| Confirmation | Le serveur confirme ce qu'il a écrit ; « Compte enregistré » seulement sur cette confirmation, sinon « Non confirmé » | Chrome : quatre réponses altérées |
+| Désactivation d'urgence | Page servie par le serveur (`/urgence`), profil direction, confirmation tapée, état actif et sessions seulement, propriétaire et dernier compte de direction protégés, journal, session de vingt minutes | `urgence` (vrai coffre) ; rejeu Sécurité ; Chrome en mode production |
+| Comptes à configurer | Désactiver ou réactiver un compte jamais décidé n'est pas une décision ; le report d'une alerte ne retire ni la mention ni le rappel du briefing | sections 12 et 13 ; Chrome |
+| Procédures | Bascule d'une publication ; retour arrière complété des réserves de l'agent Maintenance | Relues par Maintenance : exactes |
+
+Anomalies trouvées puis corrigées pendant ce tour : **F1 = U1** (la page d'urgence était refusée en production dans un vrai navigateur, qui n'annonce pas d'origine pour une lecture vers sa propre adresse ; elle marchait dans SIGMA TEST, la recette ne l'aurait pas montré), U2 (session de 30 jours), U3 (lien du bandeau), F3 (adresse coupée sur téléphone), O4 (script de la page non contrôlé). Un test appelait la connexion et sortait vers le service de connexion Google (bloqué par l'environnement) : retiré.
+
+### Défauts volontaires non détectés par les tests — niveau de risque
+
+Des cinq du rapport sur `ec73ed6` : deux sont maintenant détectés (réouverture d'une alerte sans notification ; avertissement de changement de profil). Restent, tous côté page, tous vus conformes à l'écran :
+
+| Défaut | Risque |
+|---|---|
+| Message d'un refus pour fiche périmée non affiché | Moyen : la Direction ne saurait pas que rien n'a été enregistré. Couvert en partie par un garde-fou de test ; à revoir à l'écran à chaque version |
+| Message « version ancienne » non affiché en tête | Faible : le bandeau et le message du bas subsistent |
+| Cloche non regroupée | Faible : affichage |
+
+Sur les nouveautés (46 défauts introduits par l'agent Qualité, 34 détectés ; puis 10, 8 détectés) : les trois de risque moyen ont reçu un test (page qui se croirait toujours compatible ; « Compte enregistré » après une simple activation ; refus sans code). Les autres sont d'affichage ou sans effet, le serveur gardant ses contrôles. Aucun ne touche une protection du serveur.
+
+### Constat important pour la recette et pour la suite
+
+**La page de gestion des comptes de la production n'a aucune case de droits** (confirmé dans l'historique de `main`). Elle ne peut écrire que `{}` ou, pour un chef, `{"_chantiers":[…]}`. Donc : aucun compte de production n'a pu recevoir `finances` par la page ; le dispositif « droits détenus avant » est une sécurité qui ne concerne probablement aucun compte réel (non vérifiable sans accès aux données de production) ; les lignes « finances » de la grille ne peuvent pas être créées par la page. Trois possibilités sont décrites dans la procédure ; recommandation : s'en tenir aux tests (a), ou deux demandes directes par le propriétaire (b) s'il veut voir ces écrans.
+
+### Dossier de la recette A5 (voie A)
+
+Tout est dans `docs/procedures/essai-permissions-sigma-test.md` : versions exactes et différences avec les versions de référence ; « Quelle version répond ? » ; grille des comptes fictifs, droits avant et après migration ; contrôles par export et par empreintes ; vérification des accès ; conditions d'arrêt immédiat ; retour arrière ; durée prévisionnelle (2 h 30 à 3 h 30, estimation). Point tranché par l'agent Maintenance, rejoué sur une base en mémoire : le code ancien ouvre la base `recette-a4` déjà migrée sans rien effacer ni écraser ; ses seules écritures au n° 8 sont dans `comptes` et `journal`.
+
+### Limites à connaître
+
+- **Page d'urgence en production** : exige que le propriétaire ajoute une fois l'adresse du serveur aux origines autorisées de l'identifiant Google ; la vraie connexion Google sur cette page n'a pu être essayée par personne. Un serveur ancien ne connaît pas cette page ; si l'interface est déjà nouvelle à ce moment, aucun compte ne peut être désactivé pendant ces minutes.
+- Une Direction peut désactiver tous les autres comptes, autres Directions comprises ; seul le compte du propriétaire est intouchable. La règle du « dernier compte de direction » ne joue que s'il n'existe aucun propriétaire.
+- Non contrôlé par personne : Cloudflare réel, vraie IA, vraie connexion Google, expiration réelle d'une session de vingt minutes.
+- Le test de la version ancienne `1421e45` décrit pour `finances` un geste impossible à l'écran (cases supposées) ; ses autres résultats sont justes. Laissé en l'état pour ne pas changer une version contrôlée.
+- Restent ouverts : réunion de la mémoire dans la future Pull Request (tâche 1.19) ; une ligne d'architecture sur les outils de SIGMA TEST ; S4 après le 9 décembre.
+
+### Demande de contrôle au contrôleur indépendant — version finale `f1b95b9` et recette A5
+
+1. Les avis des trois agents justifient-ils de présenter les quatre déploiements au propriétaire ?
+2. Désactivation d'urgence : le repli d'origine limité aux cinq routes, la session de vingt minutes et les protections vous paraissent-ils suffisants ? Le pouvoir d'une Direction de désactiver les autres Directions doit-il être restreint ?
+3. Comptes « finances » de la recette : (a), (b) ou (c) ?
+4. Version ancienne sur la base déjà migrée : la preuve en mémoire suffit-elle, ou faut-il une précaution de plus (export complet de `recette-a4` avant le n° 8, déjà prévu) ?
+5. Voyez-vous une condition d'arrêt manquante ?
