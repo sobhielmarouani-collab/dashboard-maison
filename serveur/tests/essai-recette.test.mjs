@@ -14,10 +14,14 @@ const ESSAI = { MODE_TEST: "1", CLE_ETAT_ESSAI: CLE };
 // --- choix de la base : « principal » partout, sauf la seule base de recette, et seulement dans l'essai
 assert.equal(nomBase({}), "principal"); assert.equal(nomBase({ BASE_ESSAI: "recette-a4" }), "principal", "ignoré en production");
 assert.equal(nomBase({ MODE_TEST: "1", BASE_ESSAI: "recette-a4" }), "recette-a4");
+// deux bases de recette admises, nommées une à une ; rien d'approchant ne passe, et jamais de repli sur la base d'origine
+assert.deepEqual((await import(R + "essai-recette.js")).BASES_ESSAI, ["recette-a4", "recette-a5"]);
+assert.equal(nomBase({ MODE_TEST: "1", BASE_ESSAI: "recette-a5" }), "recette-a5"); assert.equal(nomBase({ BASE_ESSAI: "recette-a5" }), "principal", "hors de SIGMA TEST : réglage ignoré");
+for (const v of ["recette-a", "recette-a50", "recette-a5 ", "RECETTE-A5", "recette_a5", "recette-a4,recette-a5", ["recette-a5"], { 0: "recette-a5" }]) assert.throws(() => nomBase({ MODE_TEST: "1", BASE_ESSAI: v }), (await import(R + "essai-recette.js")).BaseEssaiInconnue, `valeur ${JSON.stringify(v)}`);
 for (const v of ["", undefined, null]) assert.equal(nomBase({ MODE_TEST: "1", BASE_ESSAI: v }), "principal", "réglage absent ou vide : la base d'origine");
 // toute autre valeur est une erreur : jamais de repli silencieux sur la base d'origine (défaut P11)
-for (const v of ["recette-a5", "Recette-A4", " recette-a4", "recette-a4 ", " ", "principal", "principal2", 0, false, true, 1, ["recette-a4"], {}]) assert.throws(() => nomBase({ MODE_TEST: "1", BASE_ESSAI: v }), BaseEssaiInconnue, `valeur refusée : ${JSON.stringify(v)}`);
-for (const v of ["recette-a5", "principal", 0, ["recette-a4"]]) assert.equal(nomBase({ BASE_ESSAI: v }), "principal", "hors essai, le réglage reste ignoré quelle que soit sa valeur");
+for (const v of ["recette-a6", "Recette-A4", " recette-a4", "recette-a4 ", " ", "principal", "principal2", 0, false, true, 1, ["recette-a4"], {}]) assert.throws(() => nomBase({ MODE_TEST: "1", BASE_ESSAI: v }), BaseEssaiInconnue, `valeur refusée : ${JSON.stringify(v)}`);
+for (const v of ["recette-a6", "principal", 0, ["recette-a4"]]) assert.equal(nomBase({ BASE_ESSAI: v }), "principal", "hors essai, le réglage reste ignoré quelle que soit sa valeur");
 
 // --- une base au format de la production (le fichier coffre.js de la version en ligne), remplie par son propre code
 const m = baseMemoire();
@@ -171,7 +175,7 @@ assert.deepEqual(t.secrets, { required: ["ANTHROPIC_API_KEY", "GOOGLE_CLIENT_ID"
 assert.ok(!JSON.stringify(t.secrets).includes("PROGBAT") && !JSON.stringify(t.secrets).includes("CLIENT_SECRET"), "jamais les secrets de production");
 assert.equal(t.name, "sigma-test"); assert.deepEqual(t.migrations, [{ tag: "v1", new_sqlite_classes: ["Coffre"] }], "déclaration de la base : ne jamais la changer");
 assert.deepEqual(t.durable_objects.bindings, [{ name: "COFFRE", class_name: "Coffre" }]);
-assert.ok([undefined, "recette-a4"].includes(t.vars.BASE_ESSAI)); assert.equal(p.vars.BASE_ESSAI, undefined); assert.equal(p.vars.MODE_TEST, undefined);
+assert.ok([undefined, "recette-a4", "recette-a5"].includes(t.vars.BASE_ESSAI)); assert.equal(p.vars.BASE_ESSAI, undefined); assert.equal(p.vars.MODE_TEST, undefined);
 assert.equal(readFileSync(new URL("../src/coffre.js", import.meta.url), "utf8").includes("essai"), false, "coffre.js ne contient rien de l'essai");
 // --- les détecteurs détectent : chaque contrôle d'intégrité, le compteur de doublons, l'ordre des lignes
 const { remplirEssai } = await import(R + "essai.js");
@@ -240,7 +244,7 @@ for (const f of ["analytique.html", "suivi.html"]) {
 }
 // --- défaut P11 : un réglage de base non reconnu arrête SIGMA TEST, sans ouvrir aucune base, pour toute demande
 {
-  for (const mauvaise of ["recette-a5", "Recette-A4", " recette-a4", "principal", "principal2", 0]) {
+  for (const mauvaise of ["recette-a6", "Recette-A4", " recette-a4", "principal", "principal2", 0]) {
     const e = env("direction", { MODE_TEST: "1", CLE_ETAT_ESSAI: "c".repeat(40), BASE_ESSAI: mauvaise });
     noms.length = 0;
     for (const chemin of ["/config", "/session", "/connexion", "/comptes", "/partage", "/taches", "/briefing", "/assistant", "/essai", "/essai/etat", "/essai/export", "/essai/jeu-ancien", "/alertes", "/adresse-inconnue"]) for (const methode of ["GET", "POST"]) {
@@ -258,7 +262,7 @@ for (const f of ["analytique.html", "suivi.html"]) {
   }
   // hors de SIGMA TEST, le même réglage est ignoré : la production n'est pas concernée
   noms.length = 0;
-  const [st] = await appel("/config", env("direction", { BASE_ESSAI: "recette-a5" }));
+  const [st] = await appel("/config", env("direction", { BASE_ESSAI: "recette-a6" }));
   assert.notEqual(st, 503);
   // réglage reconnu ou absent : le service répond, et c'est bien la base nommée qui est ouverte
   for (const [reglage, attendue] of [[undefined, "principal"], ["", "principal"], ["recette-a4", "recette-a4"]]) {
@@ -276,8 +280,8 @@ for (const f of ["analytique.html", "suivi.html"]) {
   const charger = async (corps, plus) => { appels.length = 0; ouvertes.length = 0; const r = await serveur.fetch(new Request("https://sigma-test.example/essai", { method: "POST", headers: { Origin: "https://sigma-test.example", Authorization: "Bearer " + "a".repeat(40), "Content-Type": "application/json" }, body: typeof corps === "string" ? corps : JSON.stringify(corps) }), e(plus), { waitUntil() {} }); return [r.status, await r.json().catch(() => null)]; };
   const ecritures = () => appels.filter((k) => !/^lire|^lister/.test(k));
   // sans nom de base, avec un autre nom, ou avec un nom mal formé : refus, aucune écriture, sur les deux bases
-  for (const plus of [{}, { BASE_ESSAI: "recette-a4" }]) {
-    const service = plus.BASE_ESSAI || "principal", autre = service === "principal" ? "recette-a4" : "principal";
+  for (const plus of [{}, { BASE_ESSAI: "recette-a4" }, { BASE_ESSAI: "recette-a5" }]) {
+    const service = plus.BASE_ESSAI || "principal", autre = service === "principal" ? "recette-a5" : service === "recette-a5" ? "recette-a4" : "principal";
     for (const corps of [{}, { base: autre }, { base: "" }, { base: null }, { base: [service] }, { base: service.toUpperCase() }, { base: " " + service }, { base: 1 }, "pas du json", "[]"]) {
       const [st, j] = await charger(corps, plus);
       assert.equal(st, 409, `base ${service}, demande ${JSON.stringify(corps)} : refusée`);
@@ -292,7 +296,7 @@ for (const f of ["analytique.html", "suivi.html"]) {
   // hors de SIGMA TEST : introuvable, même en nommant une base ; réglage de base non reconnu : service arrêté, rien n'est ouvert
   let [st] = await charger({ base: "principal" }, { MODE_TEST: undefined });
   assert.equal(st, 404); assert.deepEqual(ecritures(), []);
-  [st] = await charger({ base: "recette-a5" }, { BASE_ESSAI: "recette-a5" });
+  [st] = await charger({ base: "recette-a6" }, { BASE_ESSAI: "recette-a6" });
   assert.equal(st, 503); assert.deepEqual([appels, ouvertes], [[], []], "base non reconnue : aucune base ouverte, même nommée par la page");
   // les deux pages nomment la base : la page d'état celle que l'état vient de donner, l'accueil la base d'origine seulement
   const { readFileSync } = await import("node:fs");
