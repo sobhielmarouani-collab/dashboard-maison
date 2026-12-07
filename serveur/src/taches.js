@@ -3,8 +3,8 @@
  * Règles, appliquées ici côté serveur :
  *   - chacun voit les tâches qu'il a reçues et celles qu'il a données ; la direction voit tout ;
  *   - chacun peut se créer une tâche ; la direction peut en donner une à n'importe qui, le conducteur de travaux
- *     à un chef de chantier ; une personne qui a le droit « communication »
- *     (la secrétaire de direction par défaut) à toute autre personne ; personne d'autre ne peut en donner ;
+ *     à un chef de chantier ; une personne qui a la permission « communication » (accordée personne par personne
+ *     par la direction, jamais d'office) à toute autre personne ; personne d'autre ne peut en donner ;
  *   - un envoi est une tâche, un message ou une demande de document : même circuit, même suivi, même réponse ;
  *   - le destinataire confirme la prise en charge, peut donner un point d'avancement, puis coche la tâche ;
  *     à chaque étape, celui qui l'a donnée reçoit un avis (cloche, et Sigma le lui annonce) ;

@@ -32,6 +32,7 @@ const decaler = (jour, n) => { const d = new Date(`${jour}T12:00:00Z`); d.setUTC
 const jourDe = (ms) => new Intl.DateTimeFormat("en-CA", { timeZone: FUSEAU }).format(new Date(ms));
 const enClair = (jour) => new Intl.DateTimeFormat("fr-FR", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" }).format(new Date(`${jour}T12:00:00Z`));
 const euros = (v) => `${Math.round(v).toLocaleString("fr-FR")} €`;
+export const LONGUEUR_BRIEFING = 1750;
 const pluriel = (n, mot, mots) => `${n} ${n > 1 ? mots || `${mot}s` : mot}`;
 const propre = (t, n = 120) => String(t ?? "").replace(/[\u0000-\u001f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, n);
 
@@ -188,21 +189,24 @@ export async function collecter(env, coffre, compte, { ville } = {}) {
   if (communes.length && !lignesMeteo.length) indisponibles.push("météo (prévision indisponible ce matin)");
   ajouter("Météo et travaux", lignesMeteo);
 
-  // Direction : comptes actifs dont les permissions restent à configurer. Un seul rappel par briefing, des nombres
-  // par profil, sans nom ni adresse ; il disparaît dès que les fiches sont enregistrées.
+  // Direction : comptes actifs dont les permissions restent à configurer. Un seul rappel par briefing : des nombres
+  // par profil, sans nom ni adresse. Il n'est PAS mêlé aux faits donnés à l'IA : la phrase, fixe, est ajoutée telle
+  // quelle à la fin du briefing (voir briefingDuJour), qu'il soit long ou court, rédigé par l'IA ou par règles.
+  // Aucune consommation d'IA en plus, et rien de ces comptes ne part vers le modèle.
+  let rappel = "";
   if (d.administration) {
     try {
       const reste = (await listerComptes(env, coffre)).filter((c) => c.actif && c.a_configurer);
       if (reste.length) {
-        const par = Object.entries(PROFILS).map(([p, nom]) => [reste.filter((c) => c.profil === p).length, nom.toLowerCase()]).filter(([n]) => n).map(([n, nom]) => `${n} ${nom}`).join(", ");
-        ajouter("Comptes à configurer", [`${pluriel(reste.length, "compte actif n'a", "comptes actifs n'ont")} encore aucune des nouvelles permissions (${par}) : à décider dans Réglages, Gérer les comptes`]);
+        const par = Object.entries(PROFILS).map(([p, nom]) => [reste.filter((c) => c.profil === p).length, nom.toLowerCase()]).filter(([n]) => n).map(([n, nom]) => `${n} ${n > 1 ? nom.replace(/^(\S+)/, "$1s") : nom}`).join(", ");
+        rappel = `Rappel pour la direction : ${reste.length > 1 ? `${reste.length} comptes actifs restent` : "un compte actif reste"} à configurer (${par}). Leurs permissions se décident dans Réglages, Gérer les comptes.`;
       }
     } catch {}
   }
 
   if (d.administratif) indisponibles.push("documents administratifs à échéance (aucune liste saisie)");
   indisponibles.push("nouveaux documents et plans (Google Drive non relié)");
-  return { faits, mails, indisponibles, instantane, jour: auj };
+  return { faits, mails, indisponibles, instantane, jour: auj, rappel };
 }
 
 /* ---------- changements depuis le dernier briefing ---------- */
@@ -323,7 +327,10 @@ export async function briefingDuJour(env, coffre, compte, { ville, refaire = fal
     texte = redigerSansIA(nomLisible, c, depuis);
     auteur = "regles";
   }
-  if (texte.length > 1750) texte = texte.slice(0, 1750).replace(/[^.!?]*$/, ""); // lisible d'une traite par la voix de synthèse
+  // lisible d'une traite par la voix de synthèse ; la place du rappel « comptes à configurer » est réservée avant de couper
+  const place = LONGUEUR_BRIEFING - (c.rappel ? c.rappel.length + 2 : 0);
+  if (texte.length > place) texte = texte.slice(0, place).replace(/[^.!?]*$/, "");
+  if (c.rappel) texte = `${texte.trim()}\n\n${c.rappel}`;
   await coffre.ecrireBriefing(compte.email, jour, texte, auteur, JSON.stringify(c.indisponibles), JSON.stringify(depuis));
   if (!refaire || !existant) await coffre.ecrireReglage(cleInstantane, JSON.stringify(c.instantane));
   return presenter(await coffre.lireBriefing(compte.email, jour));

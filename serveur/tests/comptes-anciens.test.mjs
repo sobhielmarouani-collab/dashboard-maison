@@ -2,12 +2,14 @@
 // Comptes déjà en place le jour d'une mise en ligne (décisions 50 et 52), pour TOUS les profils :
 //   - un compte créé par la version précédente garde exactement ses droits d'avant ;
 //   - il ne reçoit aucune permission nouvelle tant que la direction n'a pas enregistré sa fiche avec la page actuelle ;
+//   - il ne perd rien non plus : qui avait le droit « finances » garde exactement les gestes qu'il permettait (consulter,
+//     importer, corriger, valider, supprimer), sans la validation comptable ni l'autorisation de paiement, qui n'existaient pas ;
 //   - chaque permission nouvelle s'accorde une par une, et n'ouvre que ce qu'elle nomme ;
 //   - une page plus ancienne restée ouverte ne peut rien accorder, ni rien effacer.
 // Tout passe par la vraie porte d'entrée du serveur : listes, détail, fichier d'origine, historique, actions.
 import assert from "node:assert/strict";
 const serveur = (await import(new URL("../src/index.js", import.meta.url).href)).default;
-const { droitsDe, DROITS, NOUVEAUX, aConfigurer } = await import(new URL("../src/comptes.js", import.meta.url).href);
+const { droitsDe, DROITS, NOUVEAUX, aConfigurer, ACCORDABLES, HERITES_FINANCES } = await import(new URL("../src/comptes.js", import.meta.url).href);
 const { evaluerAlertes } = await import(new URL("../src/alertes.js", import.meta.url).href);
 
 /*
@@ -50,18 +52,24 @@ const FACTURES = {
   fa3autre00: facture("fa3autre00", [ligne("c2aaaaaa", 500)], 500, 600),
 };
 const PIECES = [{ id: "p1aaaaaaaa", chantier: "c1aaaaaa", type: "marche", libelle: "[ESSAI] Marché", tiers: "", etat: "signe", date: "2026-11-01", echeance: "", prevue: "", effective: "", lien: "", drive_id: "", note: "", cree: 1, modifie: 1, par: "essai", retenue: "{}" }];
-const journal = [], ALERTES = [];
-const T0 = Date.parse("2026-12-01T10:00:00Z"); let horloge = T0; // date de dernière modification des fiches
-let courant = null;
+const journal = [], ALERTES = [], AVIS = [], REG = {};
+const T0 = Date.parse("2026-11-01T10:00:00Z"); let horloge = T0; // date de dernière modification des fiches
+let courant = null, entreDeux = null, lectures = 0;
 const base = {
   lireSession: async () => courant,
-  lireCompte: async (e) => (COMPTES[e] ? { email: e, nom: "Essai", actif: 1, modifie: T0, ...COMPTES[e] } : null),
+  // « entreDeux » simule un autre enregistrement qui arrive juste après la lecture de la fiche et avant son écriture
+  lireCompte: async (e) => { const l = COMPTES[e] ? { email: e, nom: "Essai", actif: 1, modifie: T0, ...COMPTES[e] } : null; if (entreDeux) { const f = entreDeux; entreDeux = null; f(); } return l; },
   listerComptes: async () => Object.entries(COMPTES).map(([email, c]) => ({ email, nom: "Essai", actif: 1, cree: 1, modifie: T0, ...c })),
-  ecrireCompte: async (email, nom, profil, actif, droits) => { COMPTES[email] = { profil, droits, actif: actif ? 1 : 0, nom, modifie: ++horloge }; },
+  // comme le vrai coffre : avec « attendu », vérification et écriture d'un seul geste ; refus sans rien écrire si la fiche a changé
+  ecrireCompte: async (email, nom, profil, actif, droits, attendu) => { if (attendu !== undefined && (COMPTES[email] ? COMPTES[email].modifie ?? T0 : null) !== attendu) return false; COMPTES[email] = { profil, droits, actif: actif ? 1 : 0, nom, modifie: ++horloge }; return true; },
   noter: async (qui, action, detail) => { journal.push(`${action} · ${detail}`); },
   lirePartage: async (c) => (PARTAGE[c] ? { valeur: JSON.stringify(PARTAGE[c]), modifie: 1 } : null),
-  anLireFiches: async () => [], anListerRegles: async () => [], lireReglage: async () => null, ecrireReglage: async () => {},
-  anListerFactures: async () => Object.values(FACTURES), anLireFacture: async (id) => FACTURES[id] || null,
+  anLireFiches: async () => [], anListerRegles: async () => [], lireReglage: async (c) => REG[c] ?? null, ecrireReglage: async (c, v) => { REG[c] = v; },
+  // alertes et notifications en mémoire : le même coffre sert aux routes et au calcul, comme en vrai
+  alertesLister: async (pour) => ALERTES.filter((x) => !pour || x.pour === pour).map((x) => ({ ...x })),
+  alerteEcrire: async (x) => { const i = ALERTES.findIndex((y) => y.cle === x.cle && y.pour === x.pour); if (i >= 0) ALERTES[i] = { ...ALERTES[i], ...x }; else ALERTES.push({ ...x }); },
+  creerAvis: async (pour, texte) => { AVIS.push({ pour, texte }); },
+  anListerFactures: async () => Object.values(FACTURES), anLireFacture: async (id) => { lectures++; return FACTURES[id] || null; },
   anLireFichier: async () => ["JVBERi0xLjQK"], anLireHistorique: async () => [{ quand: 1, qui: "essai", action: "Importée", detail: "" }],
   suiviLister: async () => PIECES, suiviLire: async (id) => PIECES.find((p) => p.id === id) || null, suiviHistorique: async () => [],
   listerTaches: async () => [], lireTaches: async () => [],
@@ -90,7 +98,9 @@ for (const email of ["cond@x.fr", "sec@x.fr", "chef@x.fr", "cond-finances@x.fr",
   const profil = COMPTES[email].profil, s = await appel("/session", email);
   assert.equal(s.statut, 200);
   assert.deepEqual(s.json.droits, droitsDe(profil, fiche(email)), `${email} : droits annoncés`);
-  for (const cle of NOUVEAUX) assert.equal(s.json.droits[cle], false, `${email} : aucune permission nouvelle (${cle})`);
+  // aucune permission nouvelle — sauf, pour qui avait « finances », les gestes que ce droit permettait déjà en production
+  const herites = email === "cond-finances@x.fr" ? HERITES_FINANCES : [];
+  for (const cle of NOUVEAUX) assert.equal(s.json.droits[cle], herites.includes(cle), `${email} : ${herites.includes(cle) ? "droit d'avant conservé" : "aucune permission nouvelle"} (${cle})`);
   for (const cle of AVANT[profil]) if (!(cle in fiche(email))) assert.equal(s.json.droits[cle], true, `${email} : garde ${cle}`);
   // les modules nouveaux lui restent fermés, quelle que soit l'adresse essayée
   if (!s.json.droits.finances) {
@@ -109,36 +119,71 @@ for (const email of ["cond@x.fr", "sec@x.fr", "chef@x.fr", "cond-finances@x.fr",
 assert.equal(droitsDe("secretaire", {}).administratif, true); assert.equal(droitsDe("secretaire", {}).suivi_admin, false);
 // ce qui existait déjà est conservé : le droit « finances » accordé avant garde sa lecture d'ensemble de l'analytique
 assert.equal((await appel("/analytique", "cond-finances@x.fr")).json.factures.length, 3, "finances accordé avant : inchangé");
+{
+  // … et tous les gestes que « finances » permettait en production : aucun n'est refusé pour une question de droit ;
+  // la validation comptable et l'autorisation de paiement, nées avec les permissions nouvelles, ne lui sont pas données
+  const e = "cond-finances@x.fr";
+  assert.deepEqual(HERITES_FINANCES, ["an_consultation", "an_import", "an_saisie", "an_validation", "an_suppression"]);
+  for (const action of ["importer", "facture", "soumettre", "retourner", "etat", "chantier", "parametres"]) assert.notEqual((await appel("/analytique", e, { action, id: "fa1entiere", etat: "inconnu", motif: "" })).statut, 403, `finances d'avant : ${action} reste permis`);
+  for (const action of ["comptable", "paiement", "avis", "proposer"]) assert.equal((await appel("/analytique", e, { action, id: "fa1entiere", sens: "favorable" })).statut, 403, `finances d'avant : ${action} n'existait pas, n'est pas donné`);
+  assert.equal((await appel("/analytique/pdf?id=fa3autre00", e)).statut, 200);
+  const f = (await appel("/comptes", "patron@x.fr")).json.comptes.find((c) => c.email === e);
+  assert.deepEqual(f.herites, HERITES_FINANCES, "la fiche dit à la direction quels droits d'avant sont en jeu");
+  assert.deepEqual(f.incompatibles, ["an_import", "an_saisie", "an_validation", "an_suppression"], "et lesquels ne font pas partie du profil conducteur");
+  const sans = (await appel("/comptes", "patron@x.fr")).json.comptes.find((c) => c.email === "sec@x.fr");
+  assert.deepEqual([sans.herites, sans.incompatibles], [[], []]);
+  // une secrétaire qui avait « finances » : mêmes droits d'avant, tous compatibles avec son profil
+  COMPTES["sec-finances@x.fr"] = { profil: "secretaire", droits: JSON.stringify({ finances: true }) };
+  const d = (await appel("/session", "sec-finances@x.fr")).json.droits;
+  assert.deepEqual(NOUVEAUX.filter((k) => d[k]), HERITES_FINANCES);
+  const fs = (await appel("/comptes", "patron@x.fr")).json.comptes.find((c) => c.email === "sec-finances@x.fr");
+  assert.deepEqual([fs.herites, fs.incompatibles], [HERITES_FINANCES, []]);
+  // un droit « finances » retiré avant (exception à false) ne donne évidemment rien ; un chef n'hérite de rien
+  assert.deepEqual(NOUVEAUX.filter((k) => droitsDe("secretaire", { finances: false })[k]), []);
+  assert.deepEqual(NOUVEAUX.filter((k) => droitsDe("chef", { finances: true })[k]), []);
+}
 assert.deepEqual([(await appel("/session", "sec-montants@x.fr")).json.droits.montants, (await appel("/session", "sec-montants@x.fr")).json.droits.documents], [true, false], "exceptions d'avant conservées");
 
-// ===== 2. La direction voit ce qui reste à configurer : liste, alerte unique, rien pour le chef =====
-// Le calcul des alertes est lancé directement, sur un coffre d'alertes en mémoire.
-const alertes = { alertesLister: async () => ALERTES.slice(), alerteEcrire: async (x) => { const i = ALERTES.findIndex((y) => y.cle === x.cle && y.pour === x.pour); if (i >= 0) ALERTES[i] = { ...ALERTES[i], ...x }; else ALERTES.push({ ...x }); } };
-const coffreAlertes = new Proxy({ ...base, ...alertes }, { get: (o, cle) => o[cle] || (async () => null) });
+// ===== 2. La direction voit ce qui reste à configurer : liste, une alerte par compte, rien pour le chef =====
+const coffreAlertes = coffre;
 const aConf = () => ALERTES.filter((x) => x.categorie === "compte_a_configurer");
 const ouvertes = () => aConf().filter((x) => ["nouvelle", "lue", "reportee"].includes(x.etat)).map((x) => x.objet).sort();
+const unique = () => assert.equal(new Set(ouvertes()).size, ouvertes().length, "jamais deux alertes ouvertes pour le même compte : " + ouvertes());
 {
   const liste = (await appel("/comptes", "patron@x.fr")).json;
   const par = Object.fromEntries(liste.comptes.map((c) => [c.email, c]));
   assert.deepEqual([par["cond@x.fr"].a_configurer, par["sec@x.fr"].a_configurer, par["chef@x.fr"].a_configurer, par["patron@x.fr"].a_configurer], [true, true, false, undefined], "conducteur et secrétaire à configurer ; chef et direction non concernés");
   assert.deepEqual(par["cond@x.fr"].portee, { tous: false, a_confirmer: true, chantiers: [] });
   assert.ok(liste.droits.an_import.nouveau && !liste.droits.facturation.nouveau, "la page sait quelles permissions sont nouvelles");
+  assert.deepEqual(liste.accordables, ACCORDABLES, "… et lesquelles s'accordent à chaque profil");
+  assert.deepEqual(ACCORDABLES.conducteur, ["an_consultation", "an_avis", "suivi_admin", "communication"], "conducteur : ni importation, ni affectation, ni validation, ni comptable, ni paiement, ni suppression");
+  assert.ok(!ACCORDABLES.chef && !ACCORDABLES.secretaire.includes("an_avis"));
   assert.equal(aConfigurer("chef", {}), false); assert.equal(aConfigurer("direction", {}), false);
 
-  // alertes : une par compte actif à configurer, pour la direction seulement, et jamais en double
+  // une alerte par compte actif à configurer, pour la direction seulement
   let bilan = await evaluerAlertes(env, coffreAlertes, Date.parse("2026-12-07T08:00:00Z"));
-  assert.deepEqual(ouvertes(), ["cond-finances@x.fr", "cond@x.fr", "sec-montants@x.fr", "sec@x.fr"], "une alerte par compte actif à configurer : " + JSON.stringify(bilan));
+  assert.deepEqual(ouvertes(), ["cond-finances@x.fr", "cond@x.fr", "sec-finances@x.fr", "sec-montants@x.fr", "sec@x.fr"], "une alerte par compte actif à configurer : " + JSON.stringify(bilan));
   assert.ok(aConf().every((x) => x.pour === "patron@x.fr"), "pour la direction seulement");
-  assert.ok(aConf().every((x) => /Permissions à configurer/.test(x.titre)));
+  // ni nom ni adresse dans le texte de l'alerte ; l'écran de la direction retrouve le compte par « objet »
+  for (const x of aConf()) { assert.match(x.titre, /^Permissions à configurer : un compte (conducteur de travaux|secrétaire de direction)$/); assert.ok(!/@|Essai/.test(x.titre + x.detail)); }
+  // rien n'est écrit dans les notifications, seul chemin par lequel une alerte atteint l'assistant
+  assert.deepEqual(AVIS, [], "aucune notification écrite pour cette catégorie");
+  // ancienneté : comptée du jour où le besoin est constaté, pas de la date de la fiche (ici vieille de plus d'un mois)
+  assert.ok(aConf().every((x) => x.niveau === "important" && x.echeance === "2026-12-07" && x.jalon === "0"), "naît « importante », jamais « urgente » d'emblée");
   bilan = await evaluerAlertes(env, coffreAlertes, Date.parse("2026-12-07T09:00:00Z"));
-  assert.deepEqual([bilan.creees, aConf().length], [0, 4], "second calcul : aucune alerte en double");
-  // un compte désactivé ne garde pas d'alerte ouverte
+  assert.deepEqual([bilan.creees, bilan.rappels, aConf().length], [0, 0, 5], "second calcul : rien de neuf, aucune alerte en double");
+  // elle n'atteint personne d'autre : ni par /alertes ni par la session
+  for (const e of ["cond@x.fr", "sec@x.fr", "chef@x.fr", "cond-finances@x.fr"]) assert.ok(!JSON.stringify((await appel("/alertes", e)).json).includes("configurer"), `${e} ne reçoit pas cette alerte`);
+  const vueDir = (await appel("/alertes", "patron@x.fr")).json;
+  assert.equal(vueDir.alertes.filter((x) => x.categorie === "compte_a_configurer").length, 5, "la direction les lit dans ses alertes, sans passer par l'écran d'une secrétaire");
+  // un compte désactivé ne garde pas d'alerte ouverte ; réactivé et toujours à configurer, il en retrouve une, une seule
   COMPTES["sec-montants@x.fr"].actif = 0;
   await evaluerAlertes(env, coffreAlertes, Date.parse("2026-12-07T09:10:00Z"));
   assert.ok(!ouvertes().includes("sec-montants@x.fr"), "compte désactivé : alerte close");
   delete COMPTES["sec-montants@x.fr"].actif;
   await evaluerAlertes(env, coffreAlertes, Date.parse("2026-12-07T09:20:00Z"));
-  assert.equal(aConf().length, 4, "compte réactivé : pas de seconde alerte pour le même compte (jamais de doublon)");
+  assert.ok(ouvertes().includes("sec-montants@x.fr"), "compte réactivé, toujours à configurer : de nouveau signalé");
+  unique();
   assert.ok((await appel("/comptes", "patron@x.fr")).json.comptes.find((c) => c.email === "sec-montants@x.fr").a_configurer, "il reste signalé dans la liste des comptes tant que sa fiche n'est pas enregistrée");
 }
 
@@ -153,11 +198,14 @@ const ouvertes = () => aConf().filter((x) => ["nouvelle", "lue", "reportee"].inc
   // une ancienne page peut toujours faire ce qu'elle faisait : nom, désactivation, droits d'origine
   await ancienne({ email: "sec@x.fr", profil: "secretaire", nom: "Autre", droits: { montants: true } });
   assert.deepEqual(fiche("sec@x.fr"), { montants: true }, "un droit d'origine se règle comme avant");
+  // une demande sans aucun réglage de droits (désactivation, changement de nom) ne remet pas les droits d'office
+  await ancienne({ email: "sec@x.fr", profil: "secretaire", actif: false }); await ancienne({ email: "sec@x.fr", profil: "secretaire", nom: "Encore" });
+  assert.deepEqual(fiche("sec@x.fr"), { montants: true }, "sans réglage de droits dans la demande : exceptions conservées");
   await ancienne({ email: "sec@x.fr", profil: "secretaire", droits: {} });
   assert.deepEqual(fiche("sec@x.fr"), {});
   assert.ok((await appel("/comptes", "patron@x.fr")).json.comptes.find((c) => c.email === "sec@x.fr").a_configurer, "toujours à configurer après une ancienne page");
   // demandes illisibles : refusées avec un message lisible, rien n'est écrit
-  for (const corps of [{ email: ["sec@x.fr"], profil: "secretaire" }, { email: { toString: 1 }, profil: "secretaire" }, { email: "x".repeat(5000) + "@x.fr", profil: "secretaire" }, { profil: "secretaire" }, { formulaire: 2, email: "cond@x.fr", profil: "conducteur" }, { formulaire: 2, email: "cond@x.fr", profil: "conducteur", portee: "tous" }, { email: "cond@x.fr", profil: "conducteur", portee: { decision: "oui" } }]) {
+  for (const corps of [{ email: ["sec@x.fr"], profil: "secretaire" }, { email: { toString: 1 }, profil: "secretaire" }, { email: "x".repeat(5000) + "@x.fr", profil: "secretaire" }, { profil: "secretaire" }, { formulaire: 2, email: "cond@x.fr", profil: "conducteur" }, { formulaire: 2, email: "cond@x.fr", profil: "conducteur", portee: "tous" }, { formulaire: 2, email: "sec@x.fr", profil: "secretaire" }, { formulaire: 2, email: "cond@x.fr", profil: "conducteur", droits: {}, portee: { decision: "liste", chantiers: ["c1aaaaaa", "zz999999"] } }, { email: "cond@x.fr", profil: "conducteur", portee: { decision: "oui" } }]) {
     const r = await appel("/comptes", "patron@x.fr", corps.formulaire === 2 ? { ...corps, vu: vu(corps.email) } : corps);
     assert.equal(r.statut, 400, JSON.stringify(corps).slice(0, 80));
     assert.ok(!/Cannot|undefined|\[object/.test(r.json.erreur), "message lisible : " + r.json.erreur);
@@ -174,6 +222,9 @@ const ouvertes = () => aConf().filter((x) => ["nouvelle", "lue", "reportee"].inc
   assert.deepEqual(Object.keys(d).filter((k) => d[k]), AVANT.secretaire, "rien de coché : exactement ses droits d'avant");
   assert.equal((await appel("/analytique", "sec@x.fr")).statut, 403);
   assert.equal((await appel("/comptes", "patron@x.fr")).json.comptes.find((c) => c.email === "sec@x.fr").a_configurer, false, "décision enregistrée : plus à configurer");
+  // l'alerte de la direction est close par l'enregistrement lui-même, sans attendre un calcul ni l'écran de quelqu'un
+  assert.ok(!ouvertes().includes("sec@x.fr"), "alerte close dès l'enregistrement de la fiche");
+  assert.ok(ouvertes().includes("cond@x.fr"), "les autres restent ouvertes");
 
   // consultation seule : lit tout, ne modifie rien
   d = await sec({ an_consultation: true });
@@ -182,7 +233,9 @@ const ouvertes = () => aConf().filter((x) => ["nouvelle", "lue", "reportee"].inc
   assert.deepEqual([vue.statut, vue.json.factures.length], [200, 3]);
   assert.deepEqual(vue.json.droits, { consultation: true, importer: false, saisie: false, avis: false, validation: false, comptable: false, paiement: false, suppression: false, finances: false });
   assert.equal((await appel("/analytique/pdf?id=fa1entiere", "sec@x.fr")).statut, 200);
+  lectures = 0;
   for (const action of ACTIONS) assert.equal((await appel("/analytique", "sec@x.fr", { action, id: "fa1entiere", sens: "favorable", etat: "rejetee", pdf: "x", nom: "a.pdf" })).statut, 403, `consultation seule : ${action} refusée`);
+  assert.equal(lectures, 0, "action refusée pour une question de droit : aucune facture n'est lue en base");
   assert.equal((await appel("/suivi", "sec@x.fr")).statut, 403, "la consultation analytique n'ouvre pas le suivi administratif");
 
   // importation seule : peut importer, pas affecter ni soumettre, ni valider
@@ -204,6 +257,26 @@ const ouvertes = () => aConf().filter((x) => ["nouvelle", "lue", "reportee"].inc
     for (const action of refusees) assert.equal((await appel("/analytique", "sec@x.fr", { action, id: "fa1entiere" })).statut, 403, `${droit} seul : ${action} refusée`);
     assert.notEqual((await appel("/analytique", "sec@x.fr", { action: permise, id: "fa1entiere", motif: "essai" })).statut, 403, `${droit} : ${permise} n'est pas refusée pour une question de droit`);
   }
+
+  // importer ou affecter ne donne pas la lecture de toutes les factures
+  FACTURES.fa3autre00.etat = "validee"; FACTURES.fa2mixte00.suivi = JSON.stringify({ importee: { qui: "sec@x.fr", quand: 1 } });
+  d = await sec({ an_import: true });
+  vue = await appel("/analytique", "sec@x.fr");
+  assert.deepEqual(vue.json.factures.map((f) => f.id), ["fa2mixte00"], "importation seule : ses propres importations, rien d'autre");
+  for (const id of ["fa1entiere", "fa3autre00", "inexistante"]) for (const chemin of ["/analytique/pdf?id=", "/analytique/historique?id="]) assert.deepEqual(await appel(chemin + id, "sec@x.fr"), await appel(chemin + "inexistante", "sec@x.fr"), `importation seule : ${chemin}${id} fermé, sans rien révéler`);
+  assert.equal((await appel("/analytique/pdf?id=fa2mixte00", "sec@x.fr")).statut, 200);
+  d = await sec({ an_saisie: true });
+  vue = await appel("/analytique", "sec@x.fr");
+  assert.deepEqual(vue.json.factures.map((f) => f.id).sort(), ["fa1entiere", "fa2mixte00"], "affectation seule : les factures à traiter, pas celle déjà validée");
+  assert.equal((await appel("/analytique/pdf?id=fa3autre00", "sec@x.fr")).statut, 403);
+  for (const action of ["facture", "etat", "soumettre", "appliquer"]) assert.equal((await appel("/analytique", "sec@x.fr", { action, id: "fa3autre00", etat: "a_valider" })).statut, 403, `affectation seule : ${action} sur une facture validée`);
+  assert.ok(vue.json.chantiers.every((c) => !c.marche && !Object.keys(c.budgets || {}).length), "ni marché ni budget");
+  d = await sec({ an_import: true, an_saisie: true });
+  assert.equal((await appel("/analytique", "sec@x.fr")).json.factures.length, 2);
+  FACTURES.fa3autre00.etat = "a_valider"; FACTURES.fa2mixte00.suivi = "{}";
+  // l'avis technique est une fonction de conducteur : il ne s'accorde pas à une secrétaire, même coché
+  d = await sec({ an_avis: true });
+  assert.deepEqual([fiche("sec@x.fr"), NOUVEAUX.filter((k) => d[k])], [{ _revu: true }, []], "avis technique : pas pour ce profil");
 
   // suivi administratif des chantiers : permission à part ; les montants restent liés au droit « montants »
   d = await sec({ suivi_admin: true });
@@ -257,6 +330,39 @@ const ouvertes = () => aConf().filter((x) => ["nouvelle", "lue", "reportee"].inc
   for (const chemin of ["/analytique/pdf?id=", "/analytique/historique?id="]) assert.deepEqual(await appel(chemin + "fa3autre00", "cond@x.fr"), await appel(chemin + "inexistante", "cond@x.fr"), chemin);
   for (const action of ["avis", "proposer", "supprimer", "etat", "importer", "soumettre"]) assert.deepEqual(await appel("/analytique", "cond@x.fr", { action, id: "fa3autre00", sens: "favorable" }), await appel("/analytique", "cond@x.fr", { action, id: "inexistante", sens: "favorable" }), action);
 
+  // consultation : les dépenses de ses chantiers, de la même façon bornée ; aucune action, pas même un avis
+  await cond({ droits: { an_consultation: true }, portee: { decision: "liste", chantiers: ["c1aaaaaa"] } });
+  {
+    const v = (await appel("/analytique", "cond@x.fr")).json;
+    assert.deepEqual(v.factures.map((f) => f.id).sort(), ["fa1entiere", "fa2mixte00"]);
+    assert.ok(v.factures.every((f) => f.lignes.every((l) => l.chantier === "c1aaaaaa")) && v.chantiers.every((c) => c.id === "c1aaaaaa" && !c.marche), "consultation d'un conducteur : ses chantiers seulement, ni marché ni budget");
+    assert.equal((await appel("/analytique/pdf?id=fa2mixte00", "cond@x.fr")).statut, 403);
+    for (const action of ACTIONS) assert.equal((await appel("/analytique", "cond@x.fr", { action, id: "fa1entiere", sens: "favorable", etat: "rejetee", pdf: "x" })).statut, 403, `consultation d'un conducteur : ${action} refusée`);
+    // « tous les chantiers » : toujours des lignes de chantier seulement, jamais une lecture d'ensemble
+    await cond({ droits: { an_consultation: true }, portee: { decision: "tous" } });
+    FACTURES.fafg000000 = facture("fafg000000", [ligne("fg", 900)], 900, 1080);
+    const t = (await appel("/analytique", "cond@x.fr")).json;
+    assert.ok(!t.factures.some((f) => f.id === "fafg000000") && t.factures.length === 3, "frais généraux : jamais montrés à un conducteur");
+    assert.equal((await appel("/analytique/pdf?id=fafg000000", "cond@x.fr")).statut, 403);
+    delete FACTURES.fafg000000;
+    // consultation sans aucun chantier : rien
+    await cond({ droits: { an_consultation: true }, portee: { decision: "liste", chantiers: [] } });
+    assert.equal((await appel("/analytique", "cond@x.fr")).statut, 403);
+    assert.equal((await appel("/session", "cond@x.fr")).json.droits.an_consultation, false);
+  }
+  // ce qui ne s'accorde pas à un conducteur ne s'enregistre pas, même coché et envoyé par la page actuelle
+  await cond({ droits: { an_import: true, an_saisie: true, an_validation: true, an_comptable: true, an_paiement: true, an_suppression: true, an_avis: true }, portee: { decision: "tous" } });
+  assert.deepEqual(fiche("cond@x.fr"), { _revu: true, an_avis: true, _tous_chantiers: true });
+  {
+    const d = (await appel("/session", "cond@x.fr")).json.droits;
+    assert.deepEqual(NOUVEAUX.filter((k) => d[k]), ["an_avis"]);
+    // et une fiche qui les porterait quand même (écrite à la main) ne les donne pas
+    COMPTES["cond@x.fr"].droits = JSON.stringify({ _revu: true, an_avis: true, an_paiement: true, an_suppression: true, an_validation: true, _historiques: ["an_validation"], _tous_chantiers: true });
+    const d2 = (await appel("/session", "cond@x.fr")).json.droits;
+    assert.deepEqual(NOUVEAUX.filter((k) => d2[k]), ["an_avis"], "hors profil et sans le droit « finances » d'avant : jamais");
+    for (const action of ["paiement", "supprimer", "retourner", "comptable"]) assert.equal((await appel("/analytique", "cond@x.fr", { action, id: "fa1entiere", motif: "x" })).statut, 403);
+  }
+
   // suivi administratif : seulement les pièces de ses chantiers autorisés
   await cond({ droits: { suivi_admin: true }, portee: { decision: "liste", chantiers: ["c2aaaaaa"] } });
   assert.ok(!JSON.stringify((await appel("/suivi", "cond@x.fr")).json).includes("p1aaaaaaaa"), "pièce d'un chantier non autorisé : invisible");
@@ -280,6 +386,10 @@ const ouvertes = () => aConf().filter((x) => ["nouvelle", "lue", "reportee"].inc
   await ancienne({ email: "cond@x.fr", profil: "conducteur" });
   assert.deepEqual(fiche("cond@x.fr"), {}, "redevenu conducteur par une ancienne page : à configurer de nouveau, rien d'accordé");
   assert.equal((await appel("/analytique", "cond@x.fr")).statut, 403);
+  // le besoin est revenu : l'alerte de la direction réapparaît d'elle-même (une nouvelle, la première reste close)
+  assert.ok(ouvertes().includes("cond@x.fr"), "nouvelle configuration nécessaire : alerte de nouveau ouverte");
+  assert.equal(aConf().filter((x) => x.objet === "cond@x.fr").length, 2, "une alerte close, une ouverte");
+  unique();
 }
 
 // ===== 6. Chef de chantier : jamais de permission nouvelle, même cochée par la page actuelle =====
@@ -292,7 +402,7 @@ const ouvertes = () => aConf().filter((x) => ["nouvelle", "lue", "reportee"].inc
 }
 
 // ===== 7. Fiches abîmées, comptes désactivés, comptes créés aujourd'hui =====
-for (const droits of ['{"_tous_chantiers":"oui","an_avis":"oui"}', '{"an_avis":1,"an_saisie":"true"}', '{"_chantiers_an":["c1aaaaaa"]}', "pas du json", "[]", "", '{"_revu":"oui","an_import":null}']) {
+for (const droits of ['{"an_avis":true,"an_consultation":true,"an_paiement":true,"_tous_chantiers":true}', '{"_tous_chantiers":"oui","an_avis":"oui"}', '{"an_avis":1,"an_saisie":"true"}', '{"_chantiers_an":["c1aaaaaa"]}', "pas du json", "[]", "", '{"_revu":"oui","an_import":null}']) {
   COMPTES["cond@x.fr"] = { profil: "conducteur", droits };
   assert.equal((await appel("/analytique", "cond@x.fr")).statut, 403, `fiche ${droits || "(vide)"} : module fermé`);
   assert.equal((await appel("/analytique/pdf?id=fa1entiere", "cond@x.fr")).statut, 403);
@@ -331,16 +441,103 @@ await page({ email: "nouveau@x.fr", profil: "secretaire", droits: {} });
   delete COMPTES["nouveau@x.fr"];
 }
 
-// ===== 8. L'alerte de la direction disparaît quand la décision est enregistrée =====
+// ===== 8. Droits détenus avant (« finances ») : la direction décide en toutes lettres, rien ne se perd en silence =====
 {
-  await evaluerAlertes(env, coffreAlertes, Date.parse("2026-12-07T10:00:00Z"));
-  assert.ok(!ouvertes().includes("sec@x.fr"), "secrétaire réglée : alerte close");
-  assert.ok(ouvertes().includes("cond-finances@x.fr"), "compte encore à configurer : alerte toujours ouverte");
+  const H = Object.fromEntries(HERITES_FINANCES.map((c) => [c, true]));
+  // une demande de la page actuelle qui ne dit rien de ces droits est refusée : pas de perte silencieuse
+  for (const droits of [{ finances: true }, { finances: true, an_consultation: true }, {}]) {
+    const r = await appel("/comptes", "patron@x.fr", { formulaire: 2, vu: vu("sec-finances@x.fr"), email: "sec-finances@x.fr", profil: "secretaire", droits });
+    assert.equal(r.statut, 400); assert.match(r.json.erreur, /Droits détenus avant : la décision manque/);
+  }
+  assert.deepEqual(fiche("sec-finances@x.fr"), { finances: true }, "rien d'écrit après le refus");
+  // une ancienne page ne décide rien : les droits d'avant restent tels quels
+  await ancienne({ email: "sec-finances@x.fr", profil: "secretaire", nom: "Autre nom", droits: { finances: true } });
+  assert.deepEqual(NOUVEAUX.filter((k) => (droitsDe("secretaire", fiche("sec-finances@x.fr")))[k]), HERITES_FINANCES);
+  // secrétaire : la direction les maintient tous → écrits en clair, exactement les mêmes gestes qu'avant, rien de plus
+  await page({ email: "sec-finances@x.fr", profil: "secretaire", droits: { finances: true, ...H } });
+  assert.deepEqual(fiche("sec-finances@x.fr"), { finances: true, ...H, _revu: true });
+  let d = (await appel("/session", "sec-finances@x.fr")).json.droits;
+  assert.deepEqual(NOUVEAUX.filter((k) => d[k]), HERITES_FINANCES, "maintenus : ni perte ni ajout");
+  // … ou en retire : c'est dit dans le journal
+  journal.length = 0;
+  COMPTES["sec-finances@x.fr"] = { profil: "secretaire", droits: JSON.stringify({ finances: true }) };
+  await page({ email: "sec-finances@x.fr", profil: "secretaire", droits: { finances: true, ...H, an_suppression: false, an_validation: false } });
+  assert.ok(journal.some((l) => /droits détenus avant retirés par cette décision : Analytique : valider définitivement[^;]*, Analytique : supprimer définitivement/.test(l)), journal.join(" | "));
+  d = (await appel("/session", "sec-finances@x.fr")).json.droits;
+  assert.deepEqual(NOUVEAUX.filter((k) => d[k]), ["an_consultation", "an_import", "an_saisie"]);
+
+  // conducteur qui avait « finances » : quatre de ces droits ne font pas partie du profil conducteur (signalé dans la fiche).
+  // La direction peut les maintenir, avec le droit « finances » dont ils viennent…
+  await page({ email: "cond-finances@x.fr", profil: "conducteur", droits: { finances: true, ...H }, portee: { decision: "liste", chantiers: [] } });
+  assert.deepEqual(fiche("cond-finances@x.fr"), { finances: true, ...H, _revu: true, _historiques: ["an_import", "an_saisie", "an_validation", "an_suppression"], _tous_chantiers: false, _chantiers_an: [] });
+  d = (await appel("/session", "cond-finances@x.fr")).json.droits;
+  assert.deepEqual(NOUVEAUX.filter((k) => d[k]), HERITES_FINANCES, "maintenus par décision : exactement comme avant");
+  assert.equal((await appel("/analytique", "cond-finances@x.fr")).json.factures.length, 3);
+  for (const action of ["comptable", "paiement"]) assert.equal((await appel("/analytique", "cond-finances@x.fr", { action, id: "fa1entiere" })).statut, 403, "jamais de validation comptable ni d'autorisation de paiement");
+  let f = (await appel("/comptes", "patron@x.fr")).json.comptes.find((c) => c.email === "cond-finances@x.fr");
+  assert.deepEqual([f.a_configurer, f.herites, f.incompatibles], [false, [], ["an_import", "an_saisie", "an_validation", "an_suppression"]], "la fiche continue de signaler ce qui est hors profil");
+  // une ancienne page (changement de nom) conserve cette décision
+  await ancienne({ email: "cond-finances@x.fr", profil: "conducteur", nom: "Renommé", droits: { finances: true } });
+  d = (await appel("/session", "cond-finances@x.fr")).json.droits;
+  assert.deepEqual(NOUVEAUX.filter((k) => d[k]), HERITES_FINANCES, "ancienne page : décision conservée");
+  // … elle peut en retirer un : il ne pourra plus être accordé à ce conducteur
+  await page({ email: "cond-finances@x.fr", profil: "conducteur", droits: { finances: true, ...H, an_suppression: false }, portee: { decision: "liste", chantiers: [] } });
+  assert.deepEqual(fiche("cond-finances@x.fr")._historiques, ["an_import", "an_saisie", "an_validation"]);
+  await page({ email: "cond-finances@x.fr", profil: "conducteur", droits: { finances: true, ...H }, portee: { decision: "liste", chantiers: [] } });
+  assert.equal((await appel("/session", "cond-finances@x.fr")).json.droits.an_suppression, false, "retiré une fois : ne revient pas");
+  // … et s'ils ne valent qu'avec « finances » : ce droit retiré, les droits hors profil tombent avec lui, la consultation reste bornée aux chantiers
+  await page({ email: "cond-finances@x.fr", profil: "conducteur", droits: { finances: false, ...H }, portee: { decision: "liste", chantiers: ["c1aaaaaa"] } });
+  assert.deepEqual(fiche("cond-finances@x.fr"), { an_consultation: true, _revu: true, _tous_chantiers: false, _chantiers_an: ["c1aaaaaa"] });
+  const v = (await appel("/analytique", "cond-finances@x.fr")).json;
+  assert.deepEqual([v.factures.length, v.factures.every((x) => x.lignes.every((l) => l.chantier === "c1aaaaaa"))], [2, true], "sans « finances » : un conducteur comme les autres");
+  // une fiche trafiquée ne ressuscite pas un droit hors profil sans « finances »
+  assert.equal(droitsDe("conducteur", { _revu: true, an_validation: true, _historiques: ["an_validation"] }).an_validation, false);
+  assert.equal(droitsDe("conducteur", { _revu: true, finances: true, an_paiement: true, _historiques: ["an_paiement"] }).an_paiement, false, "le paiement n'a jamais été un droit d'avant");
+
+  // toutes les fiches enregistrées : plus aucune alerte ouverte, sans qu'aucun écran n'ait relancé de calcul
   await page({ email: "sec-montants@x.fr", profil: "secretaire", droits: { montants: true, documents: false } });
-  await page({ email: "cond-finances@x.fr", profil: "conducteur", droits: { finances: true }, portee: { decision: "liste", chantiers: [] } });
-  await evaluerAlertes(env, coffreAlertes, Date.parse("2026-12-07T10:10:00Z"));
-  assert.deepEqual(ouvertes(), [], "toutes les fiches enregistrées : plus aucune alerte ouverte");
   assert.deepEqual(fiche("sec-montants@x.fr"), { montants: true, documents: false, _revu: true }, "ses exceptions d'avant sont conservées par l'enregistrement");
+  await page({ email: "cond@x.fr", profil: "conducteur", droits: {}, portee: { decision: "liste", chantiers: [] } });
+  assert.deepEqual(ouvertes(), [], "toutes les fiches enregistrées : plus aucune alerte ouverte");
+  assert.ok(!AVIS.some((x) => /configurer/i.test(x.texte)), "aucune notification écrite, à aucun moment");
+}
+
+// ===== 9. Deux enregistrements en même temps : un seul passe (vérification et écriture d'un seul geste) =====
+{
+  await page({ email: "double@x.fr", profil: "secretaire", droits: {} });
+  const v0 = vu("double@x.fr");
+  // l'autre enregistrement arrive après la lecture de la fiche par le serveur et avant son écriture
+  entreDeux = () => { COMPTES["double@x.fr"] = { ...COMPTES["double@x.fr"], droits: JSON.stringify({ _revu: true, an_consultation: true }), modifie: ++horloge }; };
+  const r = await appel("/comptes", "patron@x.fr", { formulaire: 2, vu: v0, email: "double@x.fr", profil: "secretaire", droits: { an_paiement: true } });
+  assert.equal(r.statut, 409, "le second enregistrement est refusé par le coffre lui-même");
+  assert.match(r.json.erreur, /Rechargez la liste des comptes, vérifiez, puis recommencez\.$/);
+  assert.ok(!/\.\./.test(r.json.erreur), "pas de double point");
+  assert.deepEqual(fiche("double@x.fr"), { _revu: true, an_consultation: true }, "la fiche de l'autre enregistrement est intacte");
+  // même chose à la création : deux créations de la même adresse en même temps
+  entreDeux = () => { COMPTES["double2@x.fr"] = { profil: "conducteur", droits: "{}", modifie: ++horloge }; };
+  assert.equal((await appel("/comptes", "patron@x.fr", { formulaire: 2, email: "double2@x.fr", profil: "secretaire", droits: { an_paiement: true } })).statut, 409);
+  assert.equal(COMPTES["double2@x.fr"].profil, "conducteur");
+  // un compte supprimé entre-temps : message dédié
+  const disparu = await appel("/comptes", "patron@x.fr", { formulaire: 2, vu: 12345, email: "disparu@x.fr", profil: "secretaire", droits: {} });
+  assert.deepEqual([disparu.statut, disparu.json.erreur], [409, "Ce compte n'existe plus. Rechargez la liste des comptes."]);
+  delete COMPTES["double@x.fr"]; delete COMPTES["double2@x.fr"];
+}
+
+// ===== 10. Ancienneté de l'alerte : « importante » à la naissance du besoin, « urgente » sept jours après =====
+{
+  ALERTES.length = 0; for (const k of Object.keys(REG)) delete REG[k];
+  COMPTES["tard@x.fr"] = { profil: "secretaire", droits: "{}", modifie: Date.parse("2025-01-01T00:00:00Z") }; // fiche très ancienne
+  const t = Date.parse("2027-03-01T08:00:00Z");
+  await evaluerAlertes(env, coffre, t);
+  let x = aConf().find((y) => y.objet === "tard@x.fr");
+  assert.deepEqual([x.niveau, x.echeance, x.cle], ["important", "2027-03-01", `comptes:tard@x.fr:a-configurer:${t}`]);
+  await evaluerAlertes(env, coffre, t + 6 * 86400000);
+  assert.equal(aConf().find((y) => y.objet === "tard@x.fr").niveau, "important");
+  await evaluerAlertes(env, coffre, t + 7 * 86400000);
+  assert.equal(aConf().find((y) => y.objet === "tard@x.fr").niveau, "urgent", "sept jours après la naissance du besoin");
+  assert.equal(aConf().filter((y) => y.objet === "tard@x.fr").length, 1, "toujours la même alerte");
+  assert.ok(!AVIS.some((y) => /configurer/i.test(y.texte)), "les rappels non plus n'écrivent aucune notification");
+  delete COMPTES["tard@x.fr"];
 }
 
 console.log("comptes déjà en place, tous profils : aucune permission nouvelle sans décision de la direction");

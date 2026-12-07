@@ -59,6 +59,7 @@ const remonteesDe = (x) => Object.fromEntries(NIVEAUX.map((n) => [n, x && typeof
 const jourParis = (t) => new Intl.DateTimeFormat("fr-CA", { timeZone: "Europe/Paris" }).format(new Date(t));
 const estJour = (v) => /^\d{4}-\d{2}-\d{2}$/.test(String(v || ""));
 const ecart = (a, b) => Math.round((Date.parse(`${a}T00:00:00Z`) - Date.parse(`${b}T00:00:00Z`)) / 86400000);
+const CLE_BESOINS = "alertes:comptes-a-configurer"; // adresse → date de naissance du besoin de configuration
 const propre = (v, max) => String(v ?? "").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
 
 /* Réglages de la direction : par catégorie, active ou non, et ses jalons parmi les huit permis. */
@@ -87,7 +88,7 @@ function niveauAu(categorie, jalon) {
 }
 
 /* ---------- les événements des modules ---------- */
-async function evenements(env, coffre, aujourdhui) {
+async function evenements(env, coffre, aujourdhui, maintenant) {
   const l = [];
   const lire = async (f, defaut) => { try { return await f(); } catch { return defaut; } };
   let chantiers = [];
@@ -123,13 +124,28 @@ async function evenements(env, coffre, aujourdhui) {
     if (t.fait || !estJour(t.limite) || t.limite >= aujourdhui) continue;
     l.push({ cle: `taches:${t.id}:retard:${t.limite}`, categorie: "tache_retard", source: "taches", objet: String(t.id), chantier: "", echeance: t.limite, titre: `Tâche en retard : ${propre(t.texte, 120)}`, detail: "", pour: [String(t.pour)] });
   }
-  // Comptes actifs dont les permissions nouvelles restent à configurer : pour la direction seulement. L'alerte porte
-  // l'adresse du compte dans sa clé, elle n'existe donc qu'une fois ; elle se clôt d'elle-même dès que la fiche est enregistrée.
-  const comptes = await lire(() => listerComptes(env, coffre), []);
-  const directions = comptes.filter((c) => c.profil === "direction" && c.actif).map((c) => c.email);
-  for (const c of comptes) {
-    if (!c.actif || !c.a_configurer || !directions.length) continue;
-    l.push({ cle: `comptes:${c.email}:a-configurer`, categorie: "compte_a_configurer", source: "comptes", objet: c.email, chantier: "", echeance: estJour(jourParis(c.modifie || 0)) && c.modifie ? jourParis(c.modifie) : aujourdhui, titre: `Permissions à configurer : ${propre(c.nom || c.email, 80)} (${PROFILS[c.profil] || c.profil})`, detail: "Aucune permission nouvelle tant que sa fiche n'est pas enregistrée dans « Gérer les comptes ».", pour: directions });
+  // Comptes actifs dont les permissions restent à configurer : pour la direction seulement, une alerte par compte.
+  //   - Le besoin « naît » le jour où le calcul le constate pour la première fois (mise en ligne, retour à un profil
+  //     à configurer, réactivation) : cette date est gardée, c'est elle qui donne l'ancienneté de l'alerte, pas la
+  //     date de la fiche. L'alerte commence donc toujours « importante » et ne devient « urgente » qu'après 7 jours.
+  //   - Dès que la fiche est enregistrée (ou le compte désactivé), le besoin est oublié et l'alerte se clôt. S'il
+  //     revient plus tard, c'est un nouveau besoin : une nouvelle alerte, avec sa propre date. Jamais deux ouvertes.
+  //   - Le titre ne porte ni nom ni adresse : la direction identifie le compte dans « Gérer les comptes » (l'écran
+  //     le retrouve par « objet », que seule la direction reçoit). Aucune notification écrite n'est créée pour cette
+  //     catégorie : rien de ces comptes ne peut donc partir vers l'IA.
+  const comptes = await lire(() => listerComptes(env, coffre), null);
+  if (comptes) {
+    const directions = comptes.filter((c) => c.profil === "direction" && c.actif).map((c) => c.email);
+    let nes = {};
+    try { const o = JSON.parse((await coffre.lireReglage(CLE_BESOINS)) || "{}"); if (o && typeof o === "object" && !Array.isArray(o)) nes = o; } catch {}
+    const suite = {};
+    for (const c of comptes) {
+      if (!c.actif || !c.a_configurer || !directions.length) continue;
+      const depuis = Number.isFinite(nes[c.email]) && nes[c.email] > 0 ? nes[c.email] : maintenant;
+      suite[c.email] = depuis;
+      l.push({ cle: `comptes:${c.email}:a-configurer:${depuis}`, categorie: "compte_a_configurer", source: "comptes", objet: c.email, chantier: "", echeance: jourParis(depuis), titre: `Permissions à configurer : un compte ${(PROFILS[c.profil] || "").toLowerCase()}`, detail: "À décider dans « Gérer les comptes » : la fiche signalée en orange.", pour: directions, muet: true });
+    }
+    if (JSON.stringify(suite) !== JSON.stringify(nes)) await coffre.ecrireReglage(CLE_BESOINS, JSON.stringify(suite));
   }
   return l;
 }
@@ -151,12 +167,14 @@ function destinataires(evenement, comptes) {
  */
 export async function evaluerAlertes(env, coffre, maintenant = Date.now()) {
   const aujourdhui = jourParis(maintenant);
-  const [regles, comptes, existantes, evts] = await Promise.all([reglesAlertes(coffre), listerComptes(env, coffre), coffre.alertesLister(), evenements(env, coffre, aujourdhui)]);
+  const [regles, comptes, existantes, evts] = await Promise.all([reglesAlertes(coffre), listerComptes(env, coffre), coffre.alertesLister(), evenements(env, coffre, aujourdhui, maintenant)]);
   const par = new Map(existantes.map((a) => [`${a.cle}|${a.pour}`, a]));
   const vus = new Set();
   const bilan = { creees: 0, rappels: 0, rouvertes: 0, remontees: 0, cloturees: 0 };
   const directions = comptes.filter((c) => c.profil === "direction" && c.actif).map((c) => c.email);
   for (const e of evts) {
+    // une catégorie « muette » n'écrit aucune notification : l'alerte se lit dans la liste des alertes, nulle part ailleurs
+    const avis = e.muet ? async () => {} : (pour, texte) => coffre.creerAvis(pour, texte);
     const regle = regles[e.categorie];
     if (!regle.actif || !regle.jalons.length) continue;
     const jalon = jalonAtteint(regle.jalons, e.echeance, aujourdhui);
@@ -176,7 +194,7 @@ export async function evaluerAlertes(env, coffre, maintenant = Date.now()) {
           if (par.has(idD)) continue;
           await coffre.alerteEcrire({ ...base, pour: d, titre: propre(`Non traitée : ${base.titre}`, 200), niveau: a.niveau, etat: "nouvelle", jalon: String(jalon), reporte: "", remontee: 1, depuis: maintenant, cree: maintenant, modifie: maintenant });
           await coffre.alerteNoter(e.cle, d, "sigma", "Remontée à la direction", `alerte de ${pour}, niveau ${a.niveau}${delai ? `, sans traitement depuis ${delai} jour${delai > 1 ? "s" : ""}` : ""}`);
-          await coffre.creerAvis(d, `Alerte ${a.niveau} ${delai ? "non traitée" : "à connaître"} : ${base.titre}`);
+          await avis(d, `Alerte ${a.niveau} ${delai ? "non traitée" : "à connaître"} : ${base.titre}`);
         }
         await coffre.alerteNoter(e.cle, pour, "sigma", "Remontée à la direction", "");
         bilan.remontees++;
@@ -185,7 +203,7 @@ export async function evaluerAlertes(env, coffre, maintenant = Date.now()) {
       if (!avant) {
         const neuve = { ...base, niveau, etat: "nouvelle", jalon: String(jalon), reporte: "", remontee: 0, depuis: maintenant, cree: maintenant, modifie: maintenant };
         await coffre.alerteNoter(e.cle, pour, "sigma", "Créée", `${nomJalon(jalon)} · ${niveau}`);
-        await coffre.creerAvis(pour, `Alerte ${niveau} : ${base.titre}${base.detail ? ` (${base.detail})` : ""}`);
+        await avis(pour, `Alerte ${niveau} : ${base.titre}${base.detail ? ` (${base.detail})` : ""}`);
         if (await remonter(neuve)) neuve.remontee = 1;
         await coffre.alerteEcrire(neuve);
         bilan.creees++;
@@ -198,13 +216,13 @@ export async function evaluerAlertes(env, coffre, maintenant = Date.now()) {
         if (avant.reporte && avant.reporte > aujourdhui) { if (avant.remontee) for (const d of directions) vus.add(`${e.cle}|${d}`); if (change) await coffre.alerteEcrire({ ...suite, modifie: maintenant }); continue; } // report en cours : silence
         suite = { ...suite, etat: "nouvelle", reporte: "" }; change = true;
         await coffre.alerteNoter(e.cle, pour, "sigma", "Report terminé", "");
-        await coffre.creerAvis(pour, `Rappel après report : ${base.titre}`);
+        await avis(pour, `Rappel après report : ${base.titre}`);
         bilan.rouvertes++;
       }
       if (String(jalon) !== String(avant.jalon)) {
         suite = { ...suite, jalon: String(jalon), niveau, depuis: niveau !== avant.niveau ? maintenant : avant.depuis || avant.cree }; change = true;
         await coffre.alerteNoter(e.cle, pour, "sigma", `Rappel ${nomJalon(jalon)}`, niveau);
-        await coffre.creerAvis(pour, `Rappel ${nomJalon(jalon)} (${niveau}) : ${base.titre}`);
+        await avis(pour, `Rappel ${nomJalon(jalon)} (${niveau}) : ${base.titre}`);
         bilan.rappels++;
       }
       if (avant.remontee) {
@@ -218,7 +236,7 @@ export async function evaluerAlertes(env, coffre, maintenant = Date.now()) {
           if (suite.niveau === "critique" && regle.remontee.critique !== null) {
             await coffre.alerteEcrire({ ...copie, niveau: "critique", etat: "nouvelle", reporte: "", jalon: String(jalon), depuis: maintenant, modifie: maintenant });
             await coffre.alerteNoter(e.cle, d, "sigma", "Devenue critique", `alerte de ${pour}, toujours sans traitement`);
-            await coffre.creerAvis(d, `Alerte devenue critique : ${base.titre}`);
+            await avis(d, `Alerte devenue critique : ${base.titre}`);
             devenueCritique = true;
           } else if (OUVERTS.includes(copie.etat)) await coffre.alerteEcrire({ ...copie, niveau: suite.niveau, modifie: maintenant });
         }

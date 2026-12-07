@@ -63,11 +63,11 @@ import Anthropic from "@anthropic-ai/sdk";
 import { verifierJetonGoogle } from "./google.js";
 import { demanderAuModele, nettoyerHistorique, LONGUEUR_MAX_PHRASE } from "./modele.js";
 import { lireRubriques, enregistrerRubriques, validerRubriques, trouverRubrique, lireRubrique, lireFlux, RUBRIQUES_PAR_DEFAUT } from "./actualites.js";
-import { compteDe, validerCompte, listerComptes, PROFILS, DROITS, FORMULAIRE } from "./comptes.js";
+import { compteDe, validerCompte, listerComptes, PROFILS, DROITS, FORMULAIRE, ACCORDABLES } from "./comptes.js";
 import { lireTaches, agirTache, TacheRefusee } from "./taches.js";
 import { listerIdees, agirIdee, IdeeRefusee } from "./idees.js";
 import { lireSuivi, agirSuivi, lireHistoriqueSuivi, SuiviRefuse } from "./suivi.js";
-import { lireAlertes, agirAlerte, lireHistoriqueAlerte, AlerteRefusee } from "./alertes.js";
+import { lireAlertes, agirAlerte, lireHistoriqueAlerte, evaluerAlertes, AlerteRefusee } from "./alertes.js";
 import { briefingDuJour, traitementProgramme, ProactifRefuse } from "./proactif.js";
 import { lireConsommation, reglerSeuil } from "./conso.js";
 import { aujourdhuiParis } from "./agenda.js";
@@ -416,11 +416,12 @@ async function actualites(chemin, requete, env, origine) {
 
 /* ---------- comptes et droits (direction seulement) ---------- */
 
+const PERIMEE = "Cette fiche a changé depuis son affichage (ou ce compte existe déjà). Rechargez la liste des comptes, vérifiez, puis recommencez.";
 async function comptes(chemin, requete, env, origine, session) {
   const c = coffre(env);
   if (chemin === "/journal") return json({ journal: await c.lireJournal(200) }, 200, origine);
   if (requete.method === "GET") {
-    return json({ comptes: await listerComptes(env, c), profils: PROFILS, droits: Object.fromEntries(Object.entries(DROITS).map(([k, d]) => [k, { nom: d.nom, reserve: !!d.reserve, par_defaut: d.par_defaut, nouveau: !!d.nouveau }])) }, 200, origine);
+    return json({ comptes: await listerComptes(env, c), profils: PROFILS, accordables: ACCORDABLES, droits: Object.fromEntries(Object.entries(DROITS).map(([k, d]) => [k, { nom: d.nom, reserve: !!d.reserve, par_defaut: d.par_defaut, nouveau: !!d.nouveau }])) }, 200, origine);
   }
   let corps, v, avant;
   try {
@@ -434,17 +435,29 @@ async function comptes(chemin, requete, env, origine, session) {
     // La page actuelle dit quelle version de la fiche elle a affichée. Si la fiche a changé depuis (autre onglet, autre
     // personne de la direction), ou si elle existe alors que la page croyait la créer, rien n'est écrit : on ne décide
     // jamais à partir d'un écran périmé.
-    if (corps.formulaire === FORMULAIRE && (avant ? corps.vu !== (avant.modifie ?? null) : corps.vu != null)) return json({ erreur: avant ? "Cette fiche a changé depuis son affichage (ou ce compte existe déjà). Rechargez la liste des comptes, vérifiez, puis recommencez." : "Ce compte n'existe plus. Rechargez la liste des comptes." }, 409, origine);
+    if (corps.formulaire === FORMULAIRE && (avant ? corps.vu !== (avant.modifie ?? null) : corps.vu != null)) return json({ erreur: avant ? PERIMEE : "Ce compte n'existe plus. Rechargez la liste des comptes." }, 409, origine);
     v = validerCompte(env, corps, avant);
+    // chantiers autorisés d'un conducteur : seulement des chantiers qui existent (si la liste des chantiers est lisible)
+    if (corps.formulaire === FORMULAIRE && v.profil === "conducteur" && v.exceptions._chantiers_an?.length) {
+      let connus = null;
+      try { const l = JSON.parse((await c.lirePartage("chantiers"))?.valeur || "null"); if (Array.isArray(l)) connus = new Set(l.map((x) => String(x?.id || ""))); } catch {}
+      if (connus && v.exceptions._chantiers_an.some((id) => !connus.has(id))) return json({ erreur: "Un des chantiers choisis n'existe plus. Rechargez la liste des comptes, puis recommencez." }, 400, origine);
+    }
   } catch (e) {
     return json({ erreur: e.message }, 400, origine);
   }
-  await c.ecrireCompte(v.email, v.nom, v.profil, v.actif, JSON.stringify(v.exceptions));
+  // Vérification de la version affichée et écriture dans le même appel au coffre : deux enregistrements simultanés
+  // de la même fiche ne peuvent pas passer tous les deux (le second est refusé, rien n'est écrit).
+  const ecrit = await c.ecrireCompte(v.email, v.nom, v.profil, v.actif, JSON.stringify(v.exceptions), ...(corps.formulaire === FORMULAIRE ? [avant ? avant.modifie ?? null : null] : []));
+  if (ecrit === false) return json({ erreur: PERIMEE }, 409, origine);
+  // Les alertes « compte à configurer » suivent aussitôt la décision : close dès l'enregistrement, ouverte dès qu'un
+  // compte redevient à configurer, sans attendre le prochain calcul. Aucun appel à l'IA. Un échec ici n'annule rien.
+  try { await evaluerAlertes(env, c); } catch (e) { console.error("Alertes après enregistrement d'un compte :", e?.message || e); }
   const quoi = !avant ? "Compte créé" : avant.actif && !v.actif ? "Compte désactivé" : !avant.actif && v.actif ? "Compte réactivé" : "Compte modifié";
   // chantiers d'un conducteur : dits en clair dans le journal, c'est une décision de la direction
   const portee = v.profil !== "conducteur" ? "" : v.exceptions._tous_chantiers === true ? " accès à tous les chantiers" : typeof v.exceptions._tous_chantiers === "boolean" ? ` ${(v.exceptions._chantiers_an || []).length} chantier(s) autorisé(s)` : " chantiers à choisir";
   // droits accordés ou retirés par rapport au profil : dits avec leur nom, la direction doit pouvoir relire sa décision
-  const exceptions = (Object.entries(v.exceptions).filter(([k]) => !k.startsWith("_") && DROITS[k]).map(([k, b]) => `${b ? "accordé" : "retiré"} : ${DROITS[k].nom}`).join(" ; ") + (v.exceptions._chantiers ? ` ; ${v.exceptions._chantiers.length} chantier(s) affecté(s)` : "") + (portee ? ` ;${portee}` : "")).replace(/^[ ;]+/, "").trim();
+  const exceptions = (Object.entries(v.exceptions).filter(([k]) => !k.startsWith("_") && DROITS[k]).map(([k, b]) => `${b ? "accordé" : "retiré"} : ${DROITS[k].nom}`).join(" ; ") + (v.exceptions._chantiers ? ` ; ${v.exceptions._chantiers.length} chantier(s) affecté(s)` : "") + (portee ? ` ;${portee}` : "") + (v.retires?.length ? ` ; droits détenus avant retirés par cette décision : ${v.retires.map((k) => DROITS[k].nom).join(", ")}` : "")).replace(/^[ ;]+/, "").trim();
   await c.noter(session.email, quoi, `${v.email} · ${PROFILS[v.profil]}${exceptions ? ` · ${exceptions}` : ""}`);
   return json({ ok: true, comptes: await listerComptes(env, c) }, 200, origine);
 }

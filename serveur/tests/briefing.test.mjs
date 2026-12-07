@@ -34,19 +34,42 @@ for(let i=0;i<4;i++){ try{ await briefingDuJour(env,coffre,dir,{refaire:true}); 
 // --- comptes dont les permissions restent à configurer : un rappel pour la direction seulement, sans nom ni adresse
 {
   const assert = (await import("node:assert/strict")).default;
-  const rubrique = async (c) => (await collecter(env, coffre, c)).faits.find((f) => f.rubrique === "Comptes à configurer");
+  const { LONGUEUR_BRIEFING } = await import(new URL("../src/proactif.js", import.meta.url).href);
+  // le rappel est une phrase fixe, à part des faits : rien de ces comptes ne part vers la rédaction par l'IA
+  const rubrique = async (c) => { const x = await collecter(env, coffre, c); assert.ok(!JSON.stringify(x.faits).match(/configurer/i), "jamais dans les faits donnés à l'IA"); return x.rappel ? { lignes: [x.rappel] } : undefined; };
   comptes["s@x"] = { email: "s@x", nom: "SECRETAIRE TEST", profil: "secretaire", actif: 1, droits: "{}" };
   comptes["parti@x"] = { email: "parti@x", nom: "PARTI", profil: "secretaire", actif: 0, droits: "{}" };
   comptes["chef@x"] = { email: "chef@x", nom: "CHEF TEST", profil: "chef", actif: 1, droits: "{}" };
   const r = await rubrique(dir);
   assert.ok(r, "la direction est prévenue");
   assert.equal(r.lignes.length, 1, "une seule ligne, quel que soit le nombre de comptes");
-  assert.match(r.lignes[0], /^2 comptes actifs n'ont encore aucune des nouvelles permissions \(1 conducteur de travaux, 1 secrétaire de direction\)/);
+  assert.match(r.lignes[0], /^Rappel pour la direction : 2 comptes actifs restent à configurer \(1 conducteur de travaux, 1 secrétaire de direction\)\. /);
+  // accord au pluriel
+  comptes["s2@x"] = { email: "s2@x", nom: "SECRETAIRE TEST 2", profil: "secretaire", actif: 1, droits: "{}" };
+  assert.match((await rubrique(dir)).lignes[0], /3 comptes actifs restent à configurer \(1 conducteur de travaux, 2 secrétaires de direction\)/);
+  // le rappel figure dans le briefing enregistré, entier et à la fin, même quand l'IA rend un texte trop long ;
+  // et rien de ces comptes n'est envoyé au modèle : ni nombre, ni nom, ni adresse
+  {
+    const ancienFetch = globalThis.fetch; let envoye = "";
+    const long = Array.from({ length: 60 }, (_, i) => `Phrase d'essai numéro ${i} du briefing rédigé.`).join(" ");
+    globalThis.fetch = async (u, init) => { if (!String(u?.url || u).includes("anthropic")) return ancienFetch(u, init); envoye += typeof init?.body === "string" ? init.body : await u.clone?.().text?.() || ""; return new Response(JSON.stringify({ id: "m", type: "message", role: "assistant", model: "x", content: [{ type: "text", text: long }], stop_reason: "end_turn", usage: { input_tokens: 1, output_tokens: 1 } }), { status: 200, headers: { "content-type": "application/json" } }); };
+    const jour = "2031-01-06", appels = conso.length;
+    const b = await briefingDuJour({ ...env, ANTHROPIC_API_KEY: "cle-d-essai" }, coffre, dir, { jour });
+    globalThis.fetch = ancienFetch;
+    const attendu = (await collecter(env, coffre, dir)).rappel;
+    assert.equal(b.redige_par, "ia"); assert.ok(long.length > LONGUEUR_BRIEFING + 500, "le texte rendu par l'IA dépassait largement la limite");
+    assert.ok(b.texte.endsWith("\n\n" + attendu), "rappel entier, en dernier : " + b.texte.slice(-200));
+    assert.ok(b.texte.length <= LONGUEUR_BRIEFING && b.texte.length > LONGUEUR_BRIEFING - 120, `briefing coupé à la limite de lecture, rappel compris (${b.texte.length})`);
+    assert.match(b.texte.slice(0, -attendu.length).trim(), /[.!?]$/, "le texte de l'IA est coupé à une fin de phrase");
+    assert.ok(envoye.length > 200 && !/configurer|SECRETAIRE TEST|s2?@x/i.test(envoye), "rien des comptes à configurer ne part vers le modèle");
+    assert.equal(conso.length, appels + 1, "un seul appel à l'IA, comme pour tout briefing : le rappel n'en ajoute aucun");
+  }
+  delete comptes["s2@x"];
   assert.ok(!/@|TEST|PARTI/.test(r.lignes[0]), "ni nom ni adresse dans ce qui part vers la rédaction du briefing");
   assert.equal(await rubrique(max), undefined, "un conducteur n'en est pas informé");
   assert.equal(await rubrique(sec), undefined, "une secrétaire non plus");
   comptes["m@x"].droits = JSON.stringify({ _revu: true });
-  assert.match((await rubrique(dir)).lignes[0], /^1 compte actif n'a encore aucune des nouvelles permissions \(1 secrétaire de direction\)/);
+  assert.match((await rubrique(dir)).lignes[0], /^Rappel pour la direction : un compte actif reste à configurer \(1 secrétaire de direction\)\. /);
   comptes["s@x"].droits = JSON.stringify({ _revu: true, an_import: true });
   assert.equal(await rubrique(dir), undefined, "décisions enregistrées : le rappel disparaît");
   console.log("briefing : rappel des comptes à configurer conforme");

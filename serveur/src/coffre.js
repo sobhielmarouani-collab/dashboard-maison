@@ -279,14 +279,28 @@ export class Coffre extends DurableObject {
     return this.sql.exec("SELECT email, nom, profil, actif, droits, modifie FROM comptes ORDER BY profil, email").toArray();
   }
 
-  /* Crée ou met à jour un compte. Un compte désactivé perd aussitôt ses sessions ouvertes. */
-  ecrireCompte(email, nom, profil, actif, droits) {
-    const maintenant = Date.now();
+  /*
+   * Crée ou met à jour un compte. Un compte désactivé perd aussitôt ses sessions ouvertes.
+   * « attendu » (facultatif) : la date de modification de la fiche sur laquelle la décision a été prise (null = la
+   * fiche ne doit pas exister). La vérification et l'écriture se font ici, dans le même appel, sans aucune attente
+   * entre les deux : deux enregistrements simultanés ne peuvent pas passer tous les deux. Renvoie false sans rien
+   * écrire si la fiche a changé entre-temps.
+   */
+  ecrireCompte(email, nom, profil, actif, droits, attendu) {
+    if (attendu !== undefined) {
+      const l = this.sql.exec("SELECT modifie FROM comptes WHERE email = ?", email).toArray()[0];
+      if ((l ? l.modifie : null) !== attendu) return false;
+    }
+    let maintenant = Date.now();
+    // jamais deux fois la même date de modification pour une fiche : c'est elle qui identifie la version affichée
+    const avant = this.sql.exec("SELECT modifie FROM comptes WHERE email = ?", email).toArray()[0];
+    if (avant && maintenant <= avant.modifie) maintenant = avant.modifie + 1;
     this.sql.exec(
       "INSERT INTO comptes (email, nom, profil, actif, droits, cree, modifie) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(email) DO UPDATE SET nom = excluded.nom, profil = excluded.profil, actif = excluded.actif, droits = excluded.droits, modifie = excluded.modifie",
       email, nom, profil, actif ? 1 : 0, droits, maintenant, maintenant,
     );
     if (!actif) this.sql.exec("DELETE FROM sessions WHERE email = ?", email);
+    return true;
   }
 
   /* ---------- préférences d'affichage de chaque personne (avatar…) : aucun lien avec les droits ---------- */
