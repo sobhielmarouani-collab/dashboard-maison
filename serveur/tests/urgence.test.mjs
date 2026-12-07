@@ -162,7 +162,7 @@ const OK = (email) => ({ email, confirmation: `${MOT_URGENCE} ${email}` });
   for (const cible of ["dir3@example.com", "dir2@example.com", " DIR3@Example.com "]) {
     const e = cible.trim().toLowerCase();
     const r = await appel("/urgence/desactiver", "dir2@example.com", { email: cible, confirmation: `${MOT_URGENCE} ${e}` });
-    assert.deepEqual([r.statut, r.json.code], [403, "direction_reservee"], cible); assert.ok(!appels.includes("desactiverCompte"));
+    assert.deepEqual([r.statut, r.json.code], [403, "direction_reservee"], cible);
   }
   let r = await appel("/urgence/desactiver", "dir2@example.com", OK("patron@example.com"));
   assert.equal(r.statut, 409); assert.match(r.json.erreur, /propriétaire/);
@@ -178,8 +178,16 @@ const OK = (email) => ({ email, confirmation: `${MOT_URGENCE} ${email}` });
   r = await appel("/urgence/desactiver", "patron@example.com", OK("dir3@example.com"));
   assert.deepEqual([r.statut, brut("dir3@example.com").actif, sessions("dir3@example.com")], [200, 0, 0]);
   r = await appel("/urgence/desactiver", "patron@example.com", OK("patron@example.com")); assert.equal(r.statut, 409);
+  // le coffre lui-même refuse une direction si la demande ne vient pas d'un propriétaire : profil vérifié et écriture d'un seul geste
+  // (un compte opérationnel promu direction juste avant n'est donc pas désactivé par une non-propriétaire)
+  vrai.ecrireCompte("promu@example.com", "PROMU", "direction", true, "{}"); vrai.creerSession("s8", "promu@example.com", Date.now() + 1e7);
+  for (const par of [false, undefined, "oui", 1]) assert.equal(vrai.desactiverCompte("promu@example.com", 5, par), "reserve");
+  vrai.ecrireCompte("ancienne-dir@example.com", "ANCIENNE", "direction", false, "{}");
+  assert.equal(vrai.desactiverCompte("ancienne-dir@example.com", 5, false), "reserve", "direction inactive : pas touchée non plus");
+  assert.deepEqual([brut("promu@example.com").actif, sessions("promu@example.com")], [1, 1]);
   // ceinture de sécurité du coffre : sans aucun propriétaire déclaré, le dernier compte de direction actif reste protégé
-  assert.equal(vrai.desactiverCompte("dir2@example.com", 0), "dernier");
+  vrai.desactiverCompte("promu@example.com", 1, true);
+  assert.equal(vrai.desactiverCompte("dir2@example.com", 0, true), "dernier");
   assert.deepEqual([brut("dir2@example.com").actif, sessions("dir2@example.com")], [1, 1]);
 }
 console.log("désactivation d'urgence : réservée à la direction, confirmée, limitée à l'état actif et aux sessions");
