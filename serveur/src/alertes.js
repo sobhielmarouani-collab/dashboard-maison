@@ -19,7 +19,7 @@
  * Le calcul (evaluerAlertes) ne dépend d'aucun horaire : il peut être lancé par le moteur proactif ou à
  * l'ouverture de la liste. Il n'est pas branché sur le traitement programmé tant que la direction ne l'a pas décidé.
  */
-import { listerComptes, chantiersPermis } from "./comptes.js";
+import { listerComptes, chantiersPermis, PROFILS } from "./comptes.js";
 
 export class AlerteRefusee extends Error {
   constructor(message, statut = 400) {
@@ -40,12 +40,13 @@ export const nomJalon = (j) => (j === 0 ? "Jour J" : j < 0 ? `J${j}` : `J+${j}`)
  */
 const GRAVE = { [-30]: "information", [-15]: "important", [-7]: "important", [-1]: "urgent", 0: "urgent", 1: "critique", 3: "critique", 7: "critique" };
 export const CATEGORIES = {
-  piece_validite: { nom: "Fin de validité d'une pièce de chantier", jalons: [-30, -15, -7, -1, 0, 1, 3, 7], niveaux: GRAVE, droit: "administratif" },
-  retenue_restitution: { nom: "Restitution d'une retenue de garantie", jalons: [-30, -15, -7, 0, 7], niveaux: { ...GRAVE, 0: "important", 7: "urgent" }, droit: "administratif" },
-  piece_manquante: { nom: "Pièce obligatoire manquante", jalons: [0, 7], niveaux: { 0: "important", 7: "urgent" }, droit: "administratif" },
+  piece_validite: { nom: "Fin de validité d'une pièce de chantier", jalons: [-30, -15, -7, -1, 0, 1, 3, 7], niveaux: GRAVE, droit: "suivi_admin" },
+  retenue_restitution: { nom: "Restitution d'une retenue de garantie", jalons: [-30, -15, -7, 0, 7], niveaux: { ...GRAVE, 0: "important", 7: "urgent" }, droit: "suivi_admin" },
+  piece_manquante: { nom: "Pièce obligatoire manquante", jalons: [0, 7], niveaux: { 0: "important", 7: "urgent" }, droit: "suivi_admin" },
   facture_retournee: { nom: "Facture retournée pour correction", jalons: [0, 1, 3, 7], niveaux: { 0: "important", 1: "important", 3: "urgent", 7: "critique" }, droit: "an_saisie" },
   facture_a_valider: { nom: "Facture en attente de validation", jalons: [0, 3, 7], niveaux: { 0: "information", 3: "important", 7: "urgent" }, droit: "an_validation" },
   tache_retard: { nom: "Tâche en retard", jalons: [1, 3, 7], niveaux: { 1: "important", 3: "urgent", 7: "critique" }, droit: null },
+  compte_a_configurer: { nom: "Compte dont les permissions restent à configurer", jalons: [0, 7], niveaux: { 0: "important", 7: "urgent" }, droit: "administration" },
 };
 /*
  * Remontée à la direction d'une alerte non traitée, en jours depuis que l'alerte a pris son niveau actuel.
@@ -121,6 +122,14 @@ async function evenements(env, coffre, aujourdhui) {
   for (const t of await lire(() => coffre.listerTaches(), [])) {
     if (t.fait || !estJour(t.limite) || t.limite >= aujourdhui) continue;
     l.push({ cle: `taches:${t.id}:retard:${t.limite}`, categorie: "tache_retard", source: "taches", objet: String(t.id), chantier: "", echeance: t.limite, titre: `Tâche en retard : ${propre(t.texte, 120)}`, detail: "", pour: [String(t.pour)] });
+  }
+  // Comptes actifs dont les permissions nouvelles restent à configurer : pour la direction seulement. L'alerte porte
+  // l'adresse du compte dans sa clé, elle n'existe donc qu'une fois ; elle se clôt d'elle-même dès que la fiche est enregistrée.
+  const comptes = await lire(() => listerComptes(env, coffre), []);
+  const directions = comptes.filter((c) => c.profil === "direction" && c.actif).map((c) => c.email);
+  for (const c of comptes) {
+    if (!c.actif || !c.a_configurer || !directions.length) continue;
+    l.push({ cle: `comptes:${c.email}:a-configurer`, categorie: "compte_a_configurer", source: "comptes", objet: c.email, chantier: "", echeance: estJour(jourParis(c.modifie || 0)) && c.modifie ? jourParis(c.modifie) : aujourdhui, titre: `Permissions à configurer : ${propre(c.nom || c.email, 80)} (${PROFILS[c.profil] || c.profil})`, detail: "Aucune permission nouvelle tant que sa fiche n'est pas enregistrée dans « Gérer les comptes ».", pour: directions });
   }
   return l;
 }

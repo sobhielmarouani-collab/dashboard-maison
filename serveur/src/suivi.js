@@ -6,7 +6,7 @@
  * Règles tenues ici, côté serveur :
  *   - une personne limitée à certains chantiers (conducteur de travaux) ne voit et ne modifie que ceux-là :
  *     aucun chantier autorisé = rien ;
- *   - lecture et écriture exigent le droit « administratif » ; le modèle de liste et la suppression d'une pièce
+ *   - lecture et écriture exigent le droit « suivi_admin » (distinct du droit historique « administratif ») ; le modèle de liste et la suppression d'une pièce
  *     exigent le droit « administration » (direction). Un chef de chantier n'a jamais ces droits ;
  *   - SIGMA ne garde aucun document : seulement un lien vers Google Drive et l'identifiant Drive du fichier ou
  *     du dossier, qui ne change pas quand on le renomme ou le déplace. SIGMA n'ouvre, ne déplace ni ne modifie
@@ -21,7 +21,7 @@
  */
 import { chantiersPermis } from "./comptes.js";
 
-const DROIT = "administratif";
+const DROIT = "suivi_admin";
 const FG = "fg";
 
 export class SuiviRefuse extends Error {

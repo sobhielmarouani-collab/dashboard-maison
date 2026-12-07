@@ -3,7 +3,8 @@
  *
  * Principes :
  *   - chaque action a son droit, vérifié ici et pas seulement dans la page :
- *       an_saisie      importer, contrôler, corriger, affecter, ventiler, soumettre à validation ;
+ *       an_consultation lire toutes les factures, sans rien modifier ;   an_import  importer une facture ;
+ *       an_saisie      contrôler, corriger, affecter, ventiler, soumettre à validation ;
  *       an_avis        sur ses chantiers autorisés : consulter les factures, rapprocher les livraisons, donner un avis,
  *                      signaler une erreur ou une contestation, proposer une correction d'affectation (jamais appliquée d'office) ;
  *       an_validation  validation analytique définitive, retour pour correction ;
@@ -23,7 +24,7 @@ import { listerComptes, chantiersPermis } from "./comptes.js";
 
 export const DROIT = "finances";
 /* Les droits qui ouvrent le module, et ce que chacun permet. « finances » garde la lecture d'ensemble. */
-export const DROITS_ANALYTIQUE = ["an_saisie", "an_avis", "an_validation", "an_comptable", "an_paiement", "an_suppression", "finances"];
+export const DROITS_ANALYTIQUE = ["an_consultation", "an_import", "an_saisie", "an_avis", "an_validation", "an_comptable", "an_paiement", "an_suppression", "finances"];
 const AVIS = ["favorable", "reserve", "defavorable", "contestation"];
 const NOM_AVIS = { favorable: "favorable", reserve: "avec réserve", defavorable: "défavorable", contestation: "erreur ou contestation signalée" };
 const MODELE = "claude-haiku-5-5";
@@ -49,7 +50,7 @@ const nouvelId = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), (b)
 const REFUS = "Accès non autorisé pour ce profil.";
 const a = (compte, droit) => !!compte?.droits?.[droit];
 /* Qui voit toutes les factures : celles et ceux qui les saisissent, les valident, les comptabilisent ou les règlent. */
-const voitTout = (compte) => ["an_saisie", "an_validation", "an_comptable", "an_paiement", "an_suppression", "finances"].some((d) => a(compte, d));
+const voitTout = (compte) => ["an_consultation", "an_import", "an_saisie", "an_validation", "an_comptable", "an_paiement", "an_suppression", "finances"].some((d) => a(compte, d));
 /*
  * Entrée dans le module : au moins un des droits analytiques. Un avis technique seul n'entre que s'il a au moins
  * un chantier autorisé par la direction : sans chantier, la porte reste fermée, comme avant l'existence de ce droit.
@@ -63,7 +64,7 @@ function exiger(compte, droit = DROIT) {
   if (!a(compte, droit)) throw new AnalytiqueRefuse(REFUS, 403);
 }
 /* Ce que la page peut proposer ; le serveur revérifie chaque action. */
-const droitsPage = (compte) => ({ saisie: a(compte, "an_saisie"), avis: a(compte, "an_avis"), validation: a(compte, "an_validation"), comptable: a(compte, "an_comptable"), paiement: a(compte, "an_paiement"), suppression: a(compte, "an_suppression"), finances: a(compte, "finances") });
+const droitsPage = (compte) => ({ consultation: a(compte, "an_consultation"), importer: a(compte, "an_import"), saisie: a(compte, "an_saisie"), avis: a(compte, "an_avis"), validation: a(compte, "an_validation"), comptable: a(compte, "an_comptable"), paiement: a(compte, "an_paiement"), suppression: a(compte, "an_suppression"), finances: a(compte, "finances") });
 
 /*
  * Avis technique seul (conducteur de travaux) : seulement les lignes rattachées à un chantier, jamais les frais
@@ -512,7 +513,7 @@ export async function agirAnalytique(env, coffre, compte, corps) {
   const action = String(corps?.action || "");
   // le droit d'abord, la facture ensuite : ces actions portent sur l'ensemble des factures, un avis technique seul n'y entre pas
   if (ACTIONS_ENSEMBLE.includes(action) && !voitTout(compte)) throw new AnalytiqueRefuse(REFUS, 403);
-  if (action === "importer") { exiger(compte, "an_saisie"); return importer(env, coffre, compte, corps); }
+  if (action === "importer") { exiger(compte, "an_import"); return importer(env, coffre, compte, corps); }
   if (action === "facture") { await modifierFacture(coffre, compte, corps); return {}; }
   if (["soumettre", "reprendre", "retourner", "avis", "proposer", "appliquer", "ecarter", "comptable", "paiement"].includes(action)) return circuit(env, coffre, compte, action, corps || {});
   if (action === "etat") {

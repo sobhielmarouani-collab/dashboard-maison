@@ -35,21 +35,36 @@ export const DROITS = {
   affectations: { nom: "Affectation du personnel sur les chantiers", par_defaut: ["conducteur", "chef"] },
   livraisons: { nom: "Livraisons et commandes fournisseurs", par_defaut: ["conducteur", "chef"] },
   /*
-   * Gestion analytique : six droits distincts. Aucun ne donne le chiffre d'affaires, la trésorerie ni les marges
-   * (droit « finances »). La validation analytique, la validation comptable et l'autorisation de paiement sont
-   * trois décisions séparées, réservées à la direction tant qu'elle ne les délègue pas à une personne.
+   * Permissions apparues après la première mise en service (nouveau: true). Aucune n'est donnée d'office à un
+   * profil : un compte déjà en place garde exactement ses droits d'avant, et c'est la direction qui accorde
+   * chacune de ces permissions, personne par personne, depuis la gestion des comptes (décisions 50 et 52).
+   * Gestion analytique : aucune ne donne le chiffre d'affaires, la trésorerie ni les marges (droit « finances »).
+   * Consulter, importer, affecter, valider, comptabiliser et autoriser le paiement sont des décisions séparées.
    */
-  an_saisie: { nom: "Analytique : importer, contrôler, corriger, affecter et soumettre les factures", par_defaut: ["secretaire"] },
-  an_avis: { nom: "Analytique : contrôler les dépenses des chantiers et donner un avis technique", par_defaut: ["conducteur"] },
-  an_validation: { nom: "Analytique : validation analytique définitive", par_defaut: [] },
-  an_comptable: { nom: "Analytique : validation comptable", par_defaut: [] },
-  an_paiement: { nom: "Analytique : autorisation de paiement", par_defaut: [] },
-  an_suppression: { nom: "Analytique : supprimer une facture", par_defaut: [] },
-  communication: { nom: "Envoyer des messages, des tâches et des demandes de documents aux autres profils", par_defaut: ["secretaire"] },
+  an_consultation: { nom: "Analytique : consulter les factures fournisseurs, sans rien modifier", par_defaut: [], nouveau: true },
+  an_import: { nom: "Analytique : importer des factures", par_defaut: [], nouveau: true },
+  an_saisie: { nom: "Analytique : contrôler, corriger, affecter aux chantiers et soumettre les factures", par_defaut: [], nouveau: true },
+  an_avis: { nom: "Analytique : avis technique sur les dépenses de ses chantiers autorisés", par_defaut: [], nouveau: true },
+  an_validation: { nom: "Analytique : validation analytique définitive", par_defaut: [], nouveau: true },
+  an_comptable: { nom: "Analytique : validation comptable", par_defaut: [], nouveau: true },
+  an_paiement: { nom: "Analytique : autorisation de paiement", par_defaut: [], nouveau: true },
+  an_suppression: { nom: "Analytique : supprimer une facture", par_defaut: [], nouveau: true },
+  suivi_admin: { nom: "Suivi administratif des chantiers : pièces, échéances, retenues de garantie", par_defaut: [], nouveau: true },
+  communication: { nom: "Envoyer des messages, des tâches et des demandes de documents aux autres profils", par_defaut: [], nouveau: true },
 };
 
 /* Jamais accordables à un chef de chantier, même par exception. */
-const INTERDITS_CHEF = ["finances", "montants", "facturation", "personnel_admin", "administratif", "documents", "actualites", "an_saisie", "an_avis", "an_validation", "an_comptable", "an_paiement", "an_suppression", "communication"];
+const INTERDITS_CHEF = ["finances", "montants", "facturation", "personnel_admin", "administratif", "documents", "actualites", "an_consultation", "an_import", "an_saisie", "an_avis", "an_validation", "an_comptable", "an_paiement", "an_suppression", "suivi_admin", "communication"];
+/* Les permissions nouvelles, et les profils à qui la direction peut en accorder. */
+export const NOUVEAUX = Object.keys(DROITS).filter((cle) => DROITS[cle].nouveau);
+const PROFILS_A_CONFIGURER = ["conducteur", "secretaire"];
+/* La page de gestion des comptes de cette version se déclare par ce numéro ; une page plus ancienne ne l'envoie pas. */
+export const FORMULAIRE = 2;
+/*
+ * Un compte reste « à configurer » tant que la direction n'a pas enregistré sa fiche avec la page actuelle :
+ * jusque-là il n'a aucune des permissions nouvelles. Le chef de chantier n'en reçoit jamais, la direction les a toutes.
+ */
+export const aConfigurer = (profil, exceptions) => PROFILS_A_CONFIGURER.includes(profil) && exceptions?._revu !== true;
 const ID_CHANTIER = /^[a-z0-9]{6,16}$/;
 const CHANTIERS_MAX = 20;
 
@@ -152,16 +167,28 @@ function lireExceptions(texte) {
  * conducteur quand la demande ne le porte pas (désactivation, changement de nom, page restée ouverte).
  */
 export function validerCompte(env, corps, avant = null) {
-  const email = String(corps?.email || "").trim().toLowerCase();
+  if (typeof corps?.email !== "string") throw new Error("Adresse invalide.");
+  const email = corps.email.trim().toLowerCase();
   if (!/^[a-z0-9._%+-]{1,64}@[a-z0-9.-]{1,180}\.[a-z]{2,24}$/.test(email)) throw new Error("Adresse invalide.");
   if (estProprietaire(env, email)) throw new Error("Ce compte est celui du propriétaire : il ne se modifie pas ici.");
   const profil = String(corps?.profil || "");
   if (!PROFILS[profil]) throw new Error("Profil inconnu.");
   const nom = String(corps?.nom || "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 60);
   const exceptions = {};
+  // Seule la page actuelle de gestion des comptes peut accorder une permission nouvelle ou enregistrer une décision.
+  // Une demande venue d'ailleurs (page plus ancienne restée ouverte, simple désactivation) ne touche qu'aux droits
+  // d'avant ; les permissions nouvelles et la décision déjà enregistrées pour ce profil sont conservées telles quelles.
+  const actuel = corps?.formulaire === FORMULAIRE;
+  const garde = avant?.profil === profil ? lireExceptions(avant.droits) : {};
+  if (profil !== "direction" && !actuel) {
+    for (const cle of NOUVEAUX) if (typeof garde[cle] === "boolean" && !(profil === "chef" && INTERDITS_CHEF.includes(cle))) exceptions[cle] = garde[cle];
+    if (garde._revu === true && PROFILS_A_CONFIGURER.includes(profil)) exceptions._revu = true;
+  }
+  if (actuel && PROFILS_A_CONFIGURER.includes(profil)) exceptions._revu = true;
   if (profil !== "direction" && corps?.droits && typeof corps.droits === "object") {
     for (const [cle, v] of Object.entries(corps.droits)) {
       if (!Object.hasOwn(DROITS, cle) || DROITS[cle].reserve || typeof v !== "boolean") continue;
+      if (DROITS[cle].nouveau && !actuel) continue;
       if (profil === "chef" && INTERDITS_CHEF.includes(cle)) continue;
       // on ne garde que ce qui diffère du réglage d'office du profil
       if (v !== DROITS[cle].par_defaut.includes(profil)) exceptions[cle] = v;
@@ -175,7 +202,11 @@ export function validerCompte(env, corps, avant = null) {
   // ouverte ne peut ni accorder « tous les chantiers » ni effacer un choix.
   if (profil === "conducteur") {
     const p = corps?.portee;
-    if (p && typeof p === "object" && !Array.isArray(p) && (p.decision === "tous" || p.decision === "liste")) {
+    const lisible = p && typeof p === "object" && !Array.isArray(p) && (p.decision === "tous" || p.decision === "liste");
+    // un choix présent mais illisible est refusé : ni deviné, ni ignoré en silence
+    if (p !== undefined && p !== null && !lisible) throw new Error("Choix des chantiers illisible : rien n'a été enregistré.");
+    if (actuel && !lisible) throw new Error("Choix des chantiers manquant : rien n'a été enregistré.");
+    if (lisible && actuel) {
       exceptions._tous_chantiers = p.decision === "tous";
       if (!exceptions._tous_chantiers) exceptions._chantiers_an = porteeAnalytique("conducteur", { _tous_chantiers: false, _chantiers_an: Array.isArray(p.chantiers) ? p.chantiers : [] }).chantiers;
     } else if (avant?.profil === "conducteur") {
@@ -198,7 +229,7 @@ export async function listerComptes(env, coffre) {
     .filter((l) => !estProprietaire(env, l.email))
     .map((l) => ({
       email: l.email, nom: l.nom || "", profil: l.profil, actif: !!l.actif, proprietaire: false,
-      droits: droitsDe(l.profil, lireExceptions(l.droits)), chantiers: porteeDe(l.profil, lireExceptions(l.droits)), portee: porteeAnalytique(l.profil, lireExceptions(l.droits)), modifie: l.modifie,
+      droits: droitsDe(l.profil, lireExceptions(l.droits)), chantiers: porteeDe(l.profil, lireExceptions(l.droits)), portee: porteeAnalytique(l.profil, lireExceptions(l.droits)), a_configurer: aConfigurer(l.profil, lireExceptions(l.droits)), modifie: l.modifie,
     }));
   return [...proprietaires, ...autres];
 }

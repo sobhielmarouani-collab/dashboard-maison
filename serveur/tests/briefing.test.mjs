@@ -30,3 +30,24 @@ T[0].fait=Date.now(); T[1].note="plan reçu, commande passée"; P.chantiers[0].a
 const b3=await briefingDuJour(env,coffre,dir); console.log("\n=== CHANGEMENTS",b3.depuis);
 const b4=await briefingDuJour(env,coffre,dir); console.log("relu sans recalcul:",b4.cree===b3.cree);
 for(let i=0;i<4;i++){ try{ await briefingDuJour(env,coffre,dir,{refaire:true}); console.log("refait",i+1); }catch(e){ console.log("refaire",i+1,"REFUS",e.statut,e.message); } }
+
+// --- comptes dont les permissions restent à configurer : un rappel pour la direction seulement, sans nom ni adresse
+{
+  const assert = (await import("node:assert/strict")).default;
+  const rubrique = async (c) => (await collecter(env, coffre, c)).faits.find((f) => f.rubrique === "Comptes à configurer");
+  comptes["s@x"] = { email: "s@x", nom: "SECRETAIRE TEST", profil: "secretaire", actif: 1, droits: "{}" };
+  comptes["parti@x"] = { email: "parti@x", nom: "PARTI", profil: "secretaire", actif: 0, droits: "{}" };
+  comptes["chef@x"] = { email: "chef@x", nom: "CHEF TEST", profil: "chef", actif: 1, droits: "{}" };
+  const r = await rubrique(dir);
+  assert.ok(r, "la direction est prévenue");
+  assert.equal(r.lignes.length, 1, "une seule ligne, quel que soit le nombre de comptes");
+  assert.match(r.lignes[0], /^2 comptes actifs n'ont encore aucune des nouvelles permissions \(1 conducteur de travaux, 1 secrétaire de direction\)/);
+  assert.ok(!/@|TEST|PARTI/.test(r.lignes[0]), "ni nom ni adresse dans ce qui part vers la rédaction du briefing");
+  assert.equal(await rubrique(max), undefined, "un conducteur n'en est pas informé");
+  assert.equal(await rubrique(sec), undefined, "une secrétaire non plus");
+  comptes["m@x"].droits = JSON.stringify({ _revu: true });
+  assert.match((await rubrique(dir)).lignes[0], /^1 compte actif n'a encore aucune des nouvelles permissions \(1 secrétaire de direction\)/);
+  comptes["s@x"].droits = JSON.stringify({ _revu: true, an_import: true });
+  assert.equal(await rubrique(dir), undefined, "décisions enregistrées : le rappel disparaît");
+  console.log("briefing : rappel des comptes à configurer conforme");
+}

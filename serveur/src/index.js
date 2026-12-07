@@ -41,9 +41,9 @@
  *   GET  /alertes            (session) → les alertes et rappels de la personne connectée (jamais celles des autres)
  *   POST /alertes            (session) { action: lue|traitee|reporter|cloturer|rouvrir, cle } ; { action: regles } (droit administration)
  *   GET  /alertes/historique (session) ?cle= → historique d'une de ses alertes
- *   GET  /suivi              (session, droit administratif) → suivi administratif des chantiers : pièces, états, échéances
- *   POST /suivi              (session, droit administratif) { action: initialiser|creer|modifier|supprimer|modele, … } → même réponse
- *   GET  /suivi/historique   (session, droit administratif) ?id= → historique d'une pièce
+ *   GET  /suivi              (session, droit suivi_admin) → suivi administratif des chantiers : pièces, états, échéances
+ *   POST /suivi              (session, droit suivi_admin) { action: initialiser|creer|modifier|supprimer|modele, … } → même réponse
+ *   GET  /suivi/historique   (session, droit suivi_admin) ?id= → historique d'une pièce
  *   GET  /idees              (session) → { idees, gestion, nouvelles }   boîte à idées : les siennes, ou toutes pour la direction
  *   POST /idees              (session) { action: creer|etat|supprimer, … } → même réponse
  *   GET  /photos             (session) ?ids=a,b → { photos: { id: image } }   images des chantiers (droit « chantiers »)
@@ -154,8 +154,8 @@ const DROIT_EXIGE = {
   "/comptes": "administration",
   "/journal": "administration",
   "/conso": "administration",
-  "/suivi": "administratif",
-  "/suivi/historique": "administratif",
+  "/suivi": "suivi_admin",
+  "/suivi/historique": "suivi_admin",
 };
 
 /* Renvoie { email, empreinte, compte } si la session est valide et le compte toujours actif, sinon null. */
@@ -412,7 +412,7 @@ async function comptes(chemin, requete, env, origine, session) {
   const c = coffre(env);
   if (chemin === "/journal") return json({ journal: await c.lireJournal(200) }, 200, origine);
   if (requete.method === "GET") {
-    return json({ comptes: await listerComptes(env, c), profils: PROFILS, droits: Object.fromEntries(Object.entries(DROITS).map(([k, d]) => [k, { nom: d.nom, reserve: !!d.reserve, par_defaut: d.par_defaut }])) }, 200, origine);
+    return json({ comptes: await listerComptes(env, c), profils: PROFILS, droits: Object.fromEntries(Object.entries(DROITS).map(([k, d]) => [k, { nom: d.nom, reserve: !!d.reserve, par_defaut: d.par_defaut, nouveau: !!d.nouveau }])) }, 200, origine);
   }
   let corps, v, avant;
   try {
@@ -421,7 +421,8 @@ async function comptes(chemin, requete, env, origine, session) {
     return json({ erreur: "Corps JSON invalide." }, 400, origine);
   }
   try {
-    avant = await c.lireCompte(String(corps?.email || "").trim().toLowerCase());
+    if (typeof corps?.email !== "string" || corps.email.length > 260) return json({ erreur: "Adresse invalide." }, 400, origine);
+    avant = await c.lireCompte(corps.email.trim().toLowerCase());
     v = validerCompte(env, corps, avant);
   } catch (e) {
     return json({ erreur: e.message }, 400, origine);
@@ -430,7 +431,8 @@ async function comptes(chemin, requete, env, origine, session) {
   const quoi = !avant ? "Compte créé" : avant.actif && !v.actif ? "Compte désactivé" : !avant.actif && v.actif ? "Compte réactivé" : "Compte modifié";
   // chantiers d'un conducteur : dits en clair dans le journal, c'est une décision de la direction
   const portee = v.profil !== "conducteur" ? "" : v.exceptions._tous_chantiers === true ? " accès à tous les chantiers" : typeof v.exceptions._tous_chantiers === "boolean" ? ` ${(v.exceptions._chantiers_an || []).length} chantier(s) autorisé(s)` : " chantiers à choisir";
-  const exceptions = (Object.entries(v.exceptions).filter(([k]) => !k.startsWith("_")).map(([k, b]) => `${b ? "+" : "−"}${k}`).join(" ") + (v.exceptions._chantiers ? ` ${v.exceptions._chantiers.length} chantier(s) affecté(s)` : "") + portee).trim();
+  // droits accordés ou retirés par rapport au profil : dits avec leur nom, la direction doit pouvoir relire sa décision
+  const exceptions = (Object.entries(v.exceptions).filter(([k]) => !k.startsWith("_") && DROITS[k]).map(([k, b]) => `${b ? "accordé" : "retiré"} : ${DROITS[k].nom}`).join(" ; ") + (v.exceptions._chantiers ? ` ; ${v.exceptions._chantiers.length} chantier(s) affecté(s)` : "") + (portee ? ` ;${portee}` : "")).replace(/^[ ;]+/, "").trim();
   await c.noter(session.email, quoi, `${v.email} · ${PROFILS[v.profil]}${exceptions ? ` · ${exceptions}` : ""}`);
   return json({ ok: true, comptes: await listerComptes(env, c) }, 200, origine);
 }

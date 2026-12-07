@@ -11,7 +11,7 @@ const coffre={ lirePartage:(c)=>P[c]?{valeur:JSON.stringify(P[c]),modifie:1}:nul
 let reponseIA={};
 globalThis.fetch=async(u,o)=>{ const corps=JSON.parse(o.body); if(!corps.messages[0].content[0].source.data.startsWith("JVBER")) throw new Error("pdf absent"); if(!/id c1aaaaaa : Opération A, Ville A/.test(corps.messages[0].content[1].text)) throw new Error("liste des chantiers absente");
   return new Response(JSON.stringify({id:"m",type:"message",role:"assistant",model:"x",content:[{type:"tool_use",id:"t",name:"enregistrer_facture",input:reponseIA}],stop_reason:"tool_use",usage:{input_tokens:3000,output_tokens:400}}),{status:200,headers:{"content-type":"application/json"}}); };
-const env={ANTHROPIC_API_KEY:"test"}, dir={email:"d@x",droits:{finances:true,an_saisie:true,an_avis:true,an_validation:true,an_comptable:true,an_paiement:true,an_suppression:true}}, max={email:"m@x",droits:{chantiers:true}};
+const env={ANTHROPIC_API_KEY:"test"}, dir={email:"d@x",droits:{finances:true,an_import:true,an_saisie:true,an_avis:true,an_validation:true,an_comptable:true,an_paiement:true,an_suppression:true}}, max={email:"m@x",droits:{chantiers:true}};
 const pdf=(n)=>"JVBERi0xLjQK"+"A".repeat(200)+n;
 const essai=async(nom,f)=>{ try{ const r=await f(); console.log(nom,"→",typeof r==="string"?r:JSON.stringify(r).slice(0,330)); return r; }catch(e){ console.log(nom,"REFUS",e.statut,e.message); } };
 await essai("conducteur lit",()=>lireAnalytique(coffre,max));

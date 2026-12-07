@@ -8,12 +8,12 @@ const env = { ADRESSES_AUTORISEES: "patron@x.fr", ANTHROPIC_API_KEY: "k", PROGBA
 // --- compte
 const v = validerCompte(env, { email: "Chef@x.fr", nom: "Paul", profil: "chef", chantiers: ["aaaaaa111111", "bbbbbb222222", "<script>", 12], droits: { finances: true, montants: true, personnel_admin: true, chantiers: true } });
 assert.deepEqual(v.exceptions, { _chantiers: ["aaaaaa111111", "bbbbbb222222"] }, "aucun droit financier accordable");
-const d = droitsDe("chef", { finances: true, montants: true, facturation: true, personnel_admin: true, administration: true, an_saisie: true, an_avis: true, an_validation: true, an_comptable: true, an_paiement: true, an_suppression: true, communication: true });
-for (const k of ["finances", "montants", "facturation", "personnel_admin", "administratif", "documents", "actualites", "administration", "an_saisie", "an_avis", "an_validation", "an_comptable", "an_paiement", "an_suppression", "communication"]) assert.equal(d[k], false, k);
+const d = droitsDe("chef", { finances: true, montants: true, facturation: true, personnel_admin: true, administration: true, an_saisie: true, an_avis: true, an_validation: true, an_comptable: true, an_paiement: true, an_suppression: true, communication: true, an_consultation: true, an_import: true, suivi_admin: true });
+for (const k of ["finances", "montants", "facturation", "personnel_admin", "administratif", "documents", "actualites", "administration", "an_consultation", "an_import", "suivi_admin", "an_saisie", "an_avis", "an_validation", "an_comptable", "an_paiement", "an_suppression", "communication"]) assert.equal(d[k], false, k);
 assert.ok(d.chantiers && d.livraisons && d.affectations);
 assert.equal(porteeDe("conducteur", { _chantiers: ["aaaaaa111111"] }), null);
 // droits inchangés pour les profils existants
-assert.deepEqual(droitsDe("conducteur"), { administration: false, finances: false, actualites: false, facturation: false, montants: false, administratif: false, documents: false, personnel_admin: false, chantiers: true, affectations: true, livraisons: true, an_saisie: false, an_avis: true, an_validation: false, an_comptable: false, an_paiement: false, an_suppression: false, communication: false });
+assert.deepEqual(droitsDe("conducteur"), { administration: false, finances: false, actualites: false, facturation: false, montants: false, administratif: false, documents: false, personnel_admin: false, chantiers: true, affectations: true, livraisons: true, an_consultation: false, an_import: false, an_saisie: false, an_avis: false, an_validation: false, an_comptable: false, an_paiement: false, an_suppression: false, suivi_admin: false, communication: false }, "conducteur : ses droits d'origine, aucune permission nouvelle d'office");
 assert.deepEqual(Object.values(droitsDe("direction")).every(Boolean), true);
 assert.equal(droitsDe("secretaire").chantiers, false);
 // --- coffre factice
