@@ -16,8 +16,9 @@
  *   - une alerte critique restée sans traitement remonte à la direction, une seule fois ;
  *   - rien ne sort de SIGMA : une alerte est une notification dans l'application, jamais un mail.
  *
- * Le calcul (evaluerAlertes) ne dépend d'aucun horaire : il peut être lancé par le moteur proactif ou à
- * l'ouverture de la liste. Il n'est pas branché sur le traitement programmé tant que la direction ne l'a pas décidé.
+ * Le calcul (evaluerAlertes) ne dépend d'aucun horaire : il est lancé à l'ouverture de la liste des alertes (au plus
+ * toutes les dix minutes) et à chaque enregistrement d'une fiche de compte. Il n'est pas branché sur le traitement
+ * programmé tant que la direction ne l'a pas décidé.
  */
 import { listerComptes, chantiersPermis, PROFILS } from "./comptes.js";
 
@@ -129,23 +130,21 @@ async function evenements(env, coffre, aujourdhui, maintenant) {
   //     à configurer, réactivation) : cette date est gardée, c'est elle qui donne l'ancienneté de l'alerte, pas la
   //     date de la fiche. L'alerte commence donc toujours « importante » et ne devient « urgente » qu'après 7 jours.
   //   - Dès que la fiche est enregistrée (ou le compte désactivé), le besoin est oublié et l'alerte se clôt. S'il
-  //     revient plus tard, c'est un nouveau besoin : une nouvelle alerte, avec sa propre date. Jamais deux ouvertes.
+  //     revient plus tard, c'est un nouveau besoin : une nouvelle alerte, avec sa propre date. Une seule par compte :
+  //     la date de naissance est fixée par le coffre d'un seul geste, deux calculs simultanés donnent la même alerte.
   //   - Le titre ne porte ni nom ni adresse : la direction identifie le compte dans « Gérer les comptes » (l'écran
   //     le retrouve par « objet », que seule la direction reçoit). Aucune notification écrite n'est créée pour cette
-  //     catégorie : rien de ces comptes ne peut donc partir vers l'IA.
+  //     catégorie : ni nom ni adresse de ces comptes ne part vers l'IA.
   const comptes = await lire(() => listerComptes(env, coffre), null);
   if (comptes) {
     const directions = comptes.filter((c) => c.profil === "direction" && c.actif).map((c) => c.email);
-    let nes = {};
-    try { const o = JSON.parse((await coffre.lireReglage(CLE_BESOINS)) || "{}"); if (o && typeof o === "object" && !Array.isArray(o)) nes = o; } catch {}
-    const suite = {};
-    for (const c of comptes) {
-      if (!c.actif || !c.a_configurer || !directions.length) continue;
-      const depuis = Number.isFinite(nes[c.email]) && nes[c.email] > 0 ? nes[c.email] : maintenant;
-      suite[c.email] = depuis;
+    const aConfigurer = directions.length ? comptes.filter((c) => c.actif && c.a_configurer) : [];
+    // dates gardées et mises à jour d'un seul geste par le coffre : deux calculs simultanés donnent la même alerte
+    const nes = await coffre.besoinsComptes(CLE_BESOINS, aConfigurer.map((c) => c.email), maintenant);
+    for (const c of aConfigurer) {
+      const depuis = nes[c.email];
       l.push({ cle: `comptes:${c.email}:a-configurer:${depuis}`, categorie: "compte_a_configurer", source: "comptes", objet: c.email, chantier: "", echeance: jourParis(depuis), titre: `Permissions à configurer : un compte ${(PROFILS[c.profil] || "").toLowerCase()}`, detail: "À décider dans « Gérer les comptes » : la fiche signalée en orange.", pour: directions, muet: true });
     }
-    if (JSON.stringify(suite) !== JSON.stringify(nes)) await coffre.ecrireReglage(CLE_BESOINS, JSON.stringify(suite));
   }
   return l;
 }
@@ -207,6 +206,14 @@ export async function evaluerAlertes(env, coffre, maintenant = Date.now()) {
         if (await remonter(neuve)) neuve.remontee = 1;
         await coffre.alerteEcrire(neuve);
         bilan.creees++;
+        continue;
+      }
+      // Une alerte « compte à configurer » ne se ferme que par l'enregistrement de la fiche : si elle a été close
+      // autrement (règle coupée puis remise, retour à une version précédente) alors que le besoin dure, elle est rouverte.
+      if (e.muet && (avant.etat === "traitee" || avant.etat === "cloturee")) {
+        await coffre.alerteEcrire({ ...avant, ...base, niveau, etat: "nouvelle", jalon: String(jalon), reporte: "", modifie: maintenant });
+        await coffre.alerteNoter(e.cle, pour, "sigma", "Rouverte", "le compte reste à configurer");
+        bilan.rouvertes++;
         continue;
       }
       if (avant.etat === "traitee" || avant.etat === "cloturee") continue;
@@ -301,6 +308,8 @@ export async function agirAlerte(env, coffre, compte, corps, maintenant = Date.n
   const aujourdhui = jourParis(maintenant);
   const ecrire = (n, quoi, detail = "") => Promise.all([coffre.alerteEcrire({ ...a, ...n, modifie: maintenant }), coffre.alerteNoter(a.cle, compte.email, compte.email, quoi, detail)]);
   if (action === "lue") { if (a.etat === "nouvelle") await ecrire({ etat: "lue" }, "Lue"); return {}; }
+  // « compte à configurer » : ni traitée ni close à la main, elle se ferme d'elle-même à l'enregistrement de la fiche
+  if (a.categorie === "compte_a_configurer" && (action === "traitee" || action === "cloturer")) throw new AlerteRefusee("Cette alerte se ferme d'elle-même dès que la fiche du compte est enregistrée dans « Gérer les comptes ».", 409);
   if (action === "traitee") { if (!OUVERTS.includes(a.etat)) throw new AlerteRefusee("Cette alerte est déjà close.", 409); await ecrire({ etat: "traitee", reporte: "" }, "Traitée", propre(corps.note, 200)); return {}; }
   if (action === "cloturer") { if (!OUVERTS.includes(a.etat)) throw new AlerteRefusee("Cette alerte est déjà close.", 409); await ecrire({ etat: "cloturee", reporte: "" }, "Clôturée", propre(corps.note, 200)); return {}; }
   if (action === "reporter") {
@@ -316,6 +325,4 @@ export async function agirAlerte(env, coffre, compte, corps, maintenant = Date.n
   throw new AlerteRefusee("Action inconnue.");
 }
 
-/* Prévu pour le moteur proactif : même calcul, à lancer depuis le traitement programmé quand la direction l'aura décidé. */
-export const traitementAlertes = evaluerAlertes;
 export { ETATS as ETATS_ALERTE };

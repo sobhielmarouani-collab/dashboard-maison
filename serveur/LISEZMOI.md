@@ -95,7 +95,7 @@ Dans Cloudflare, Worker `assistant-dashboard-travail`, **Paramètres › Variabl
 | Nom | Valeur |
 |---|---|
 | `GOOGLE_CLIENT_ID` | l'ID client copié au point D.6 |
-| `ADRESSES_AUTORISEES` | les adresses autorisées, séparées par des virgules, par exemple `vous@gmail.com, conjoint@gmail.com` |
+| `ADRESSES_AUTORISEES` | les adresses autorisées, séparées par des virgules, par exemple `direction@example.com, secretariat@example.com` |
 
 Cliquez sur **Déployer**. On utilise le type « Secret » pour que vos adresses ne soient pas publiées dans le dépôt, et pour qu'un redéploiement depuis GitHub ne les efface pas.
 
