@@ -100,7 +100,7 @@ const page = async (corps) => {
   return r;
 };
 // une ancienne page (ou une demande directe sans le numéro de formulaire actuel) : toujours refusée, rien n'est écrit, rien n'est lu
-const ancienne = async (corps) => { const image = JSON.stringify(COMPTES), n = journal.length; const r = await appel("/comptes", "patron@example.com", { nom: "Essai", actif: true, ...corps }); assert.equal(r.statut, 409, JSON.stringify(corps).slice(0, 90)); assert.equal(r.json.erreur, "Cette page de gestion des comptes est d'une version ancienne : rien n'a été enregistré. Rechargez la page, puis recommencez."); assert.equal(JSON.stringify(COMPTES), image, "aucune fiche touchée"); assert.equal(journal.length, n, "rien au journal"); return r; };
+const ancienne = async (corps) => { const image = JSON.stringify(COMPTES), n = journal.length; const r = await appel("/comptes", "patron@example.com", { nom: "Essai", actif: true, ...corps }); assert.equal(r.statut, 409, JSON.stringify(corps).slice(0, 90)); assert.equal(r.json.erreur, "Cette page de gestion des comptes est d'une version ancienne : rien n'a été enregistré. Rechargez la page, puis recommencez."); assert.deepEqual([r.json.code, r.json.formulaire], ["page_ancienne", 2], "le refus porte un code que la page reconnaît, et le numéro attendu"); assert.equal(JSON.stringify(COMPTES), image, "aucune fiche touchée"); assert.equal(journal.length, n, "rien au journal"); return r; };
 // état d'une fiche tel qu'un code plus ancien l'aurait laissé (retour arrière) : écrit directement, sans passer par la route
 const commeAvant = (email, profil, droits = {}) => { COMPTES[email] = { profil, droits: JSON.stringify(droits), modifie: ++horloge }; };
 const ACTIONS = ["importer", "facture", "soumettre", "reprendre", "retourner", "appliquer", "ecarter", "comptable", "paiement", "supprimer", "etat", "avis", "proposer", "chantier", "parametres", "regle_supprimer"];
@@ -229,6 +229,9 @@ const unique = () => assert.equal(new Set(ouvertes()).size, ouvertes().length, "
     // avertissement au changement de profil d'un compte « finances » ; cloche : une seule ligne pour tous les comptes à configurer
     assert.ok(accueil.includes("var perd=cpFiche&&cpFiche.profil!==p&&cpFiche.droits&&cpFiche.droits.finances===true;") && accueil.includes("(perd?'<b style=\"color:var(--orange)\">Changement de profil :"));
     assert.ok(accueil.includes("al.length+' comptes actifs ont des permissions à configurer'") && !accueil.includes("alertesDirection():[]).forEach(function(a){ l.push("));
+    // la compatibilité se juge sur le numéro annoncé par le serveur, rien d'autre ; après une simple activation, jamais « Compte enregistré »
+    assert.ok(accueil.includes("function compatible(j){ return !!j&&j.formulaire===FORMULAIRE_PAGE; }") && accueil.includes("$('cp-msg').textContent=w.decision?'Compte enregistré.':(actif?'Compte réactivé.':'Compte désactivé.')+' Aucune décision sur ses permissions n\\'a été enregistrée"));
+    assert.ok(accueil.includes("return /^https:\\/\\//.test(b)?'<a href=") && accueil.includes("avisFiche((modif?'Rien n\\'a été enregistré : cette fiche a été modifiée entre-temps"), "lien d'urgence seulement en https ; refus pour fiche périmée dit en tête de fiche");
     assert.ok(accueil.includes("b.disabled=!ok; $('cp-bascule').hidden=ok;") && accueil.includes("if(z.code==='page_ancienne'){"), "bouton désactivé et bandeau quand page et serveur diffèrent");
   }
   // tout ce qu'une ancienne page pouvait faire est refusé : permissions, droits d'origine, nom, désactivation, profil, création

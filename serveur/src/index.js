@@ -200,7 +200,8 @@ async function connexion(requete, env, origine) {
     return json({ erreur: "Cette adresse n'est pas autorisée." }, 403, origine);
   }
   const jeton = nouveauJeton();
-  const expire = Date.now() + entier(env.JOURS_SESSION, JOURS_SESSION_PAR_DEFAUT) * 24 * 60 * 60 * 1000;
+  // la page d'urgence demande une session courte : son jeton ne vit que dans la mémoire de la page
+  const expire = Date.now() + (corps.duree === "courte" ? MINUTES_SESSION_URGENCE * 60 * 1000 : entier(env.JOURS_SESSION, JOURS_SESSION_PAR_DEFAUT) * 24 * 60 * 60 * 1000);
   await coffre(env).creerSession(await empreinte(jeton), email, expire);
   return json({ session: jeton, email, expire, profil: compte.profil, nom: compte.nom, droits: compte.droits, chantiers: compte.chantiers }, 200, origine);
 }
@@ -482,7 +483,9 @@ async function comptes(chemin, requete, env, origine, session) {
  *   - chaque opération, réussie ou refusée pour une raison de fond, est écrite au journal.
  */
 export const MOT_URGENCE = "DESACTIVER";
+export const MINUTES_SESSION_URGENCE = 20;
 async function urgence(chemin, requete, env, origine, session) {
+  // second verrou : le droit « administration » (réservé au profil direction) est déjà exigé à la porte d'entrée
   if (session.compte.profil !== "direction") return json({ erreur: "Réservé à la direction." }, 403, origine);
   const c = coffre(env);
   if (chemin === "/urgence/comptes") {
@@ -495,6 +498,8 @@ async function urgence(chemin, requete, env, origine, session) {
   const email = corps.email.trim().toLowerCase();
   if (corps.confirmation !== `${MOT_URGENCE} ${email}`) return json({ erreur: `Confirmation manquante : tapez ${MOT_URGENCE} pour confirmer. Rien n'a été fait.` }, 400, origine);
   if (estProprietaire(env, email)) return json({ erreur: "Ce compte est celui du propriétaire : il ne se désactive pas ici." }, 409, origine);
+  // (tant qu'une adresse de propriétaire existe, elle est une direction qui ne se désactive pas : la règle du « dernier
+  // compte de direction » est alors une ceinture de sécurité qui ne se déclenche pas)
   const resultat = await c.desactiverCompte(email, liste(env.ADRESSES_AUTORISEES).length);
   if (resultat === "inconnu") return json({ erreur: "Compte introuvable." }, 404, origine);
   if (resultat === "dernier") { await c.noter(session.email, "Désactivation d'urgence refusée", `${email} · dernier compte de direction actif`); return json({ erreur: "C'est le dernier compte de direction actif : il ne se désactive pas." }, 409, origine); }
@@ -549,10 +554,12 @@ const ROUTES = {
 export default {
   async fetch(requete, env) {
     const chemin = new URL(requete.url).pathname;
-    const origine = requete.headers.get("Origin");
     // La page d'urgence est servie par ce serveur : ses propres appels viennent donc de l'adresse du serveur lui-même.
     // Cette origine n'est admise que pour les quelques routes dont cette page a besoin, jamais pour le reste.
+    // Un navigateur n'annonce pas d'origine pour une simple lecture vers sa propre adresse : il dit « same-origin »
+    // (en-tête Sec-Fetch-Site, qu'une page d'un autre site ne peut pas falsifier). Ce repli ne vaut que pour ces routes.
     const ici = new URL(requete.url).origin;
+    const origine = requete.headers.get("Origin") || (ROUTES_URGENCE.includes(chemin) && requete.headers.get("Sec-Fetch-Site") === "same-origin" ? ici : null);
     const autorisee = origine && (liste(env.ORIGINES_AUTORISEES).includes(origine) || (origine === ici && ROUTES_URGENCE.includes(chemin))) ? origine : null;
 
     // la page elle-même : une simple lecture, sans session ni donnée ; tout ce qu'elle fait ensuite passe par les routes contrôlées
