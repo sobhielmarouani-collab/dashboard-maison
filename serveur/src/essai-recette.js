@@ -29,7 +29,7 @@ export const nomBase = (env) => {
 export const MASQUES = { sessions: "*", propositions: "*", demandes: "*", agenda_google: ["chiffre"] };
 export const FORMAT = "sigma-test-export-1";
 /* Version des outils de recette, à augmenter à chaque changement : elle figure dans l'état, pour savoir quelle version a répondu. */
-export const OUTILS = "7";
+export const OUTILS = "8";
 
 const hexa = (tampon) => [...new Uint8Array(tampon)].map((o) => o.toString(16).padStart(2, "0")).join("");
 export const empreinte = async (valeur) => hexa(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(typeof valeur === "string" ? valeur : JSON.stringify(valeur))));
