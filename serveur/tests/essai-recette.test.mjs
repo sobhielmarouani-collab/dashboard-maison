@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { createHash, createHmac } from "node:crypto";
 import { baseMemoire } from "./base-memoire.mjs";
 const R = new URL("../src/", import.meta.url).href;
-const { Coffre, nomBase, routeRecette, MASQUES, CleEtatAbsente } = await import(R + "essai-recette.js");
+const { Coffre, nomBase, routeRecette, MASQUES, CleEtatAbsente, BaseEssaiInconnue } = await import(R + "essai-recette.js");
 const { Coffre: CoffreProduction } = await import(new URL("./ancien/coffre-production.js", import.meta.url).href);
 const serveur = (await import(R + "index.js")).default;
 const CLE = "k".repeat(40); // clé fictive des empreintes
@@ -14,7 +14,10 @@ const ESSAI = { MODE_TEST: "1", CLE_ETAT_ESSAI: CLE };
 // --- choix de la base : « principal » partout, sauf la seule base de recette, et seulement dans l'essai
 assert.equal(nomBase({}), "principal"); assert.equal(nomBase({ BASE_ESSAI: "recette-a4" }), "principal", "ignoré en production");
 assert.equal(nomBase({ MODE_TEST: "1", BASE_ESSAI: "recette-a4" }), "recette-a4");
-for (const v of ["recette-a5", "Recette-A4", "", " recette-a4", "principal2", undefined]) assert.equal(nomBase({ MODE_TEST: "1", BASE_ESSAI: v }), "principal", `valeur refusée : ${v}`);
+for (const v of ["", undefined, null]) assert.equal(nomBase({ MODE_TEST: "1", BASE_ESSAI: v }), "principal", "réglage absent ou vide : la base d'origine");
+// toute autre valeur est une erreur : jamais de repli silencieux sur la base d'origine (défaut P11)
+for (const v of ["recette-a5", "Recette-A4", " recette-a4", "recette-a4 ", " ", "principal", "principal2", 0, false, true, 1, ["recette-a4"], {}]) assert.throws(() => nomBase({ MODE_TEST: "1", BASE_ESSAI: v }), BaseEssaiInconnue, `valeur refusée : ${JSON.stringify(v)}`);
+for (const v of ["recette-a5", "principal", 0, ["recette-a4"]]) assert.equal(nomBase({ BASE_ESSAI: v }), "principal", "hors essai, le réglage reste ignoré quelle que soit sa valeur");
 
 // --- une base au format de la production (le fichier coffre.js de la version en ligne), remplie par son propre code
 const m = baseMemoire();
@@ -234,5 +237,35 @@ for (const f of ["analytique.html", "suivi.html"]) {
   const lancer = (hote) => { const poses = [], doc = { title: "T", body: { appendChild: (e) => poses.push(e) }, documentElement: { setAttribute: (a) => poses.push(a) }, createElement: () => ({ style: {}, setAttribute() {} }) }; new Function("location", "document", code)({ hostname: hote }, doc); return [poses.length, poses.find((e) => e && e.textContent)?.textContent || null, doc.title]; };
   assert.deepEqual(lancer("sigma-test.sobhi-elmarouani.workers.dev"), [2, "SIGMA TEST — ENVIRONNEMENT DE DÉVELOPPEMENT", "SIGMA TEST — T"], `${f} : bandeau à l'adresse de test`);
   for (const hote of ["sobhielmarouani-collab.github.io", "assistant-dashboard-travail.sobhi-elmarouani.workers.dev", "localhost", "pas-sigma-test.example"]) assert.deepEqual(lancer(hote), [0, null, "T"], `${f} : rien à l'adresse ${hote}`);
+}
+// --- défaut P11 : un réglage de base non reconnu arrête SIGMA TEST, sans ouvrir aucune base, pour toute demande
+{
+  for (const mauvaise of ["recette-a5", "Recette-A4", " recette-a4", "principal", "principal2", 0]) {
+    const e = env("direction", { MODE_TEST: "1", CLE_ETAT_ESSAI: "c".repeat(40), BASE_ESSAI: mauvaise });
+    noms.length = 0;
+    for (const chemin of ["/config", "/session", "/connexion", "/comptes", "/partage", "/taches", "/briefing", "/assistant", "/essai", "/essai/etat", "/essai/export", "/essai/jeu-ancien", "/alertes", "/adresse-inconnue"]) for (const methode of ["GET", "POST"]) {
+      const [st, j] = await appel(chemin, e, methode);
+      assert.equal(st, 503, `${JSON.stringify(mauvaise)} ${methode} ${chemin}`);
+      assert.match(j.erreur, /BASE_ESSAI n'est pas reconnu/);
+    }
+    const r = await serveur.fetch(new Request("https://sigma-test.example/", { headers: { "Sec-Fetch-Site": "none" } }), e, { waitUntil() {} });
+    assert.equal(r.status, 503, "même la racine ne redirige pas");
+    assert.deepEqual(noms, [], `${JSON.stringify(mauvaise)} : aucune base ouverte, ni la bonne ni celle d'origine`);
+    // traitement programmé : il échoue visiblement, sans base ouverte, sans tâche lancée
+    let lance = 0;
+    await assert.rejects(Promise.resolve().then(() => serveur.scheduled({}, e, { waitUntil() { lance++; } })), BaseEssaiInconnue);
+    assert.deepEqual([lance, noms], [0, []], "traitement programmé : rien n'est lancé, aucune base ouverte");
+  }
+  // hors de SIGMA TEST, le même réglage est ignoré : la production n'est pas concernée
+  noms.length = 0;
+  const [st] = await appel("/config", env("direction", { BASE_ESSAI: "recette-a5" }));
+  assert.notEqual(st, 503);
+  // réglage reconnu ou absent : le service répond, et c'est bien la base nommée qui est ouverte
+  for (const [reglage, attendue] of [[undefined, "principal"], ["", "principal"], ["recette-a4", "recette-a4"]]) {
+    noms.length = 0;
+    const [s2, j2] = await appel("/essai/etat", env("direction", { MODE_TEST: "1", CLE_ETAT_ESSAI: "c".repeat(40), BASE_ESSAI: reglage }));
+    assert.deepEqual([s2, j2.base.nom], [200, attendue]);
+    assert.ok(noms.length && noms.every((n) => n === attendue), `seule la base ${attendue} est ouverte`);
+  }
 }
 console.log("outils de recette de SIGMA TEST : conformes");
