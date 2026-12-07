@@ -56,4 +56,45 @@ assert.deepEqual([parNom.taches.lignes, parNom.an_factures.lignes, parNom.an_fic
 assert.deepEqual(Object.values(etat.controles), [0, 0, 0, 0, 0]);
 const texte = JSON.stringify(etat); for (const interdit of ["patron@x.fr", "example.com", "ESSAI"]) assert.ok(!texte.includes(interdit), "l'état ne contient aucun contenu");
 assert.ok(!JSON.stringify(await c.essaiLire(true, "recette-a4")).includes("CLE-A-NE-PAS-EXPORTER"));
+
+// --- P11 porté sur cette version : un réglage de base non reconnu arrête le service avant toute lecture
+{
+  const { BaseEssaiInconnue } = await import(R + "essai-recette.js");
+  for (const v of ["recette-a5", "Recette-A4", " recette-a4", "principal", 0, ["recette-a4"]]) assert.throws(() => nomBase({ MODE_TEST: "1", BASE_ESSAI: v }), BaseEssaiInconnue, `valeur ${JSON.stringify(v)}`);
+  assert.equal(nomBase({ MODE_TEST: "1" }), "principal"); assert.equal(nomBase({ MODE_TEST: "1", BASE_ESSAI: "" }), "principal");
+  noms.length = 0;
+  for (const chemin of ["/config", "/session", "/comptes", "/essai", "/essai/etat", "/essai/export", "/"]) for (const methode of ["GET", "POST"]) {
+    const [st, corps] = await appel(chemin, env("direction", { ...E, BASE_ESSAI: "recette-a5" }), methode);
+    assert.equal(st, 503, `${methode} ${chemin}`); assert.match(corps.erreur, /SIGMA TEST est arrêté/);
+  }
+  assert.deepEqual(noms, [], "aucune base ouverte");
+  await assert.rejects(serveur.scheduled({ scheduledTime: Date.UTC(2026, 11, 4, 5, 0), cron: "*/5 3-8 * * *" }, env("direction", { ...E, BASE_ESSAI: "recette-a5" }), { waitUntil() {} }), BaseEssaiInconnue);
+  assert.deepEqual(noms, []);
+}
+// --- chargeur de données fictives : seulement dans la base nommée ; l'accueil de cette version nomme « principal », donc il est refusé sur recette-a4
+{
+  const charger = async (corps) => { const r = await serveur.fetch(new Request("https://sigma-test.example/essai", { method: "POST", headers: { Origin: "https://sigma-test.example", Authorization: "Bearer " + "a".repeat(40), "Content-Type": "application/json" }, body: JSON.stringify(corps) }), env("direction", E), { waitUntil() {} }); return [r.status, await r.json().catch(() => null)]; };
+  for (const corps of [{}, { base: "principal" }, { base: "RECETTE-A4" }, { base: ["recette-a4"] }, { base: null }]) { const [st, j2] = await charger(corps); assert.equal(st, 409, JSON.stringify(corps)); assert.match(j2.erreur, /Rien n'a été écrit/); }
+  const [st, j2] = await charger({ base: "recette-a4" }); assert.deepEqual([st, j2.base], [200, "recette-a4"]);
+  const accueil = readFileSync(new URL("../../index.html", import.meta.url), "utf8");
+  assert.ok(accueil.includes("appelServeur('/essai',{corps:{base:'principal'}})"), "le bouton de l'accueil ne peut pas charger dans la base de recette");
+  assert.match((await import(R + "essai-recette.js")).OUTILS, /^8$/);
+}
+// --- grille de la recette A5 : ce que la page de production enregistre pour chaque compte ancien (la colonne « droits » attendue dans l'export)
+{
+  const { validerCompte, DROITS, droitsDe } = await import(R + "comptes.js");
+  // la page envoie toutes les cases, dans l'état affiché : le réglage d'office du profil, plus le seul geste de la grille
+  const cases = (profil, geste = {}) => ({ ...Object.fromEntries(Object.entries(DROITS).filter(([, d]) => !d.reserve).map(([k, d]) => [k, d.par_defaut.includes(profil)])), ...geste });
+  const fiche = (profil, geste, chantiers = []) => JSON.stringify(validerCompte({ ADRESSES_AUTORISEES: "patron@example.com" }, { email: "essai@example.com", nom: "ESSAI", profil, actif: true, chantiers, droits: cases(profil, geste) }).exceptions);
+  assert.equal(fiche("secretaire"), "{}", "ligne 1 : secrétaire, aucun geste");
+  assert.equal(fiche("chef", {}, ["essaiaaa0001"]), '{"_chantiers":["essaiaaa0001"]}', "ligne 2 : chef, un chantier coché");
+  assert.equal(fiche("secretaire", { finances: true }), '{"finances":true}', "ligne 3 : secrétaire, finances coché");
+  assert.equal(fiche("conducteur", { finances: true }), '{"finances":true}', "ligne 4 : conducteur, finances coché");
+  assert.equal(fiche("conducteur"), "{}", "lignes 0 et 5 : conducteur, aucun geste");
+  // le libellé de la seule case à cocher, tel que la page de cette version l'affiche
+  assert.equal(DROITS.finances.nom, "Chiffre d'affaires, trésorerie, marges, devis");
+  assert.equal(droitsDe("conducteur", { finances: true }).finances, true);
+  // cette version ne connaît aucune des permissions nouvelles : rien de tel ne peut être écrit par erreur
+  for (const k of ["an_consultation", "an_import", "an_saisie", "an_avis", "an_validation", "suivi_admin", "communication"]) assert.equal(DROITS[k], undefined, k);
+}
 console.log("version ancienne pour la recette : conforme");
