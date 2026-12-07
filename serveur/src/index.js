@@ -63,7 +63,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { verifierJetonGoogle } from "./google.js";
 import { demanderAuModele, nettoyerHistorique, LONGUEUR_MAX_PHRASE } from "./modele.js";
 import { lireRubriques, enregistrerRubriques, validerRubriques, trouverRubrique, lireRubrique, lireFlux, RUBRIQUES_PAR_DEFAUT } from "./actualites.js";
-import { compteDe, validerCompte, listerComptes, PROFILS, DROITS } from "./comptes.js";
+import { compteDe, validerCompte, listerComptes, PROFILS, DROITS, FORMULAIRE } from "./comptes.js";
 import { lireTaches, agirTache, TacheRefusee } from "./taches.js";
 import { listerIdees, agirIdee, IdeeRefusee } from "./idees.js";
 import { lireSuivi, agirSuivi, lireHistoriqueSuivi, SuiviRefuse } from "./suivi.js";
@@ -431,6 +431,10 @@ async function comptes(chemin, requete, env, origine, session) {
   try {
     if (typeof corps?.email !== "string" || corps.email.length > 260) return json({ erreur: "Adresse invalide." }, 400, origine);
     avant = await c.lireCompte(corps.email.trim().toLowerCase());
+    // La page actuelle dit quelle version de la fiche elle a affichée. Si la fiche a changé depuis (autre onglet, autre
+    // personne de la direction), ou si elle existe alors que la page croyait la créer, rien n'est écrit : on ne décide
+    // jamais à partir d'un écran périmé.
+    if (corps.formulaire === FORMULAIRE && (avant ? corps.vu !== (avant.modifie ?? null) : corps.vu != null)) return json({ erreur: avant ? "Cette fiche a changé depuis son affichage (ou ce compte existe déjà). Rechargez la liste des comptes, vérifiez, puis recommencez." : "Ce compte n'existe plus. Rechargez la liste des comptes." }, 409, origine);
     v = validerCompte(env, corps, avant);
   } catch (e) {
     return json({ erreur: e.message }, 400, origine);

@@ -51,12 +51,13 @@ const FACTURES = {
 };
 const PIECES = [{ id: "p1aaaaaaaa", chantier: "c1aaaaaa", type: "marche", libelle: "[ESSAI] Marché", tiers: "", etat: "signe", date: "2026-11-01", echeance: "", prevue: "", effective: "", lien: "", drive_id: "", note: "", cree: 1, modifie: 1, par: "essai", retenue: "{}" }];
 const journal = [], ALERTES = [];
+const T0 = Date.parse("2026-12-01T10:00:00Z"); let horloge = T0; // date de dernière modification des fiches
 let courant = null;
 const base = {
   lireSession: async () => courant,
-  lireCompte: async (e) => (COMPTES[e] ? { email: e, nom: "Essai", actif: 1, ...COMPTES[e] } : null),
-  listerComptes: async () => Object.entries(COMPTES).map(([email, c]) => ({ email, nom: "Essai", actif: 1, cree: 1, modifie: Date.parse("2026-12-01T10:00:00Z"), ...c })),
-  ecrireCompte: async (email, nom, profil, actif, droits) => { COMPTES[email] = { profil, droits, actif: actif ? 1 : 0, nom }; },
+  lireCompte: async (e) => (COMPTES[e] ? { email: e, nom: "Essai", actif: 1, modifie: T0, ...COMPTES[e] } : null),
+  listerComptes: async () => Object.entries(COMPTES).map(([email, c]) => ({ email, nom: "Essai", actif: 1, cree: 1, modifie: T0, ...c })),
+  ecrireCompte: async (email, nom, profil, actif, droits) => { COMPTES[email] = { profil, droits, actif: actif ? 1 : 0, nom, modifie: ++horloge }; },
   noter: async (qui, action, detail) => { journal.push(`${action} · ${detail}`); },
   lirePartage: async (c) => (PARTAGE[c] ? { valeur: JSON.stringify(PARTAGE[c]), modifie: 1 } : null),
   anLireFiches: async () => [], anListerRegles: async () => [], lireReglage: async () => null, ecrireReglage: async () => {},
@@ -78,7 +79,9 @@ async function appel(chemin, email, corps) {
 const IDS = Object.keys(FACTURES);
 const fiche = (email) => JSON.parse(COMPTES[email].droits || "{}");
 // la page actuelle de gestion des comptes (formulaire 2) ; « ancienne » = une page d'une version précédente restée ouverte
-const page = async (corps) => { const r = await appel("/comptes", "patron@x.fr", { formulaire: 2, nom: "Essai", actif: true, ...corps }); assert.equal(r.statut, 200, JSON.stringify(r.json)); return r; };
+// elle envoie la version de la fiche qu'elle a affichée (« vu »), lue comme le ferait la liste des comptes
+const vu = (email) => (COMPTES[email] ? COMPTES[email].modifie ?? T0 : null);
+const page = async (corps) => { const r = await appel("/comptes", "patron@x.fr", { formulaire: 2, vu: vu(corps.email), nom: "Essai", actif: true, ...corps }); assert.equal(r.statut, 200, JSON.stringify(r.json)); return r; };
 const ancienne = async (corps) => { const r = await appel("/comptes", "patron@x.fr", { nom: "Essai", actif: true, ...corps }); assert.equal(r.statut, 200, JSON.stringify(r.json)); return r; };
 const ACTIONS = ["importer", "facture", "soumettre", "reprendre", "retourner", "appliquer", "ecarter", "comptable", "paiement", "supprimer", "etat", "avis", "proposer", "chantier", "parametres", "regle_supprimer"];
 
@@ -155,7 +158,7 @@ const ouvertes = () => aConf().filter((x) => ["nouvelle", "lue", "reportee"].inc
   assert.ok((await appel("/comptes", "patron@x.fr")).json.comptes.find((c) => c.email === "sec@x.fr").a_configurer, "toujours à configurer après une ancienne page");
   // demandes illisibles : refusées avec un message lisible, rien n'est écrit
   for (const corps of [{ email: ["sec@x.fr"], profil: "secretaire" }, { email: { toString: 1 }, profil: "secretaire" }, { email: "x".repeat(5000) + "@x.fr", profil: "secretaire" }, { profil: "secretaire" }, { formulaire: 2, email: "cond@x.fr", profil: "conducteur" }, { formulaire: 2, email: "cond@x.fr", profil: "conducteur", portee: "tous" }, { email: "cond@x.fr", profil: "conducteur", portee: { decision: "oui" } }]) {
-    const r = await appel("/comptes", "patron@x.fr", corps);
+    const r = await appel("/comptes", "patron@x.fr", corps.formulaire === 2 ? { ...corps, vu: vu(corps.email) } : corps);
     assert.equal(r.statut, 400, JSON.stringify(corps).slice(0, 80));
     assert.ok(!/Cannot|undefined|\[object/.test(r.json.erreur), "message lisible : " + r.json.erreur);
   }
@@ -304,6 +307,28 @@ await page({ email: "nouveau@x.fr", profil: "secretaire", droits: {} });
   const d = (await appel("/session", "nouveau@x.fr")).json.droits;
   assert.deepEqual(Object.keys(d).filter((k) => d[k]), AVANT.secretaire);
   assert.equal((await appel("/comptes", "patron@x.fr")).json.comptes.find((c) => c.email === "nouveau@x.fr").a_configurer, false);
+}
+
+// ===== 7 bis. Écran périmé : la page actuelle ne peut pas décider à partir d'une fiche qui a changé entre-temps =====
+{
+  await page({ email: "nouveau@x.fr", profil: "secretaire", droits: { an_consultation: true } });
+  const ancienneVue = vu("nouveau@x.fr");
+  await page({ email: "nouveau@x.fr", profil: "secretaire", droits: {} }); // une autre personne de la direction retire la permission
+  // le premier écran, resté ouvert, tente de la remettre avec trois autres : refusé, rien n'est écrit
+  let r = await appel("/comptes", "patron@x.fr", { formulaire: 2, vu: ancienneVue, email: "nouveau@x.fr", profil: "secretaire", droits: { an_consultation: true, an_validation: true, an_paiement: true } });
+  assert.equal(r.statut, 409, "fiche modifiée entre-temps : refus");
+  assert.match(r.json.erreur, /Rechargez la liste/);
+  assert.deepEqual(fiche("nouveau@x.fr"), { _revu: true }, "aucune écriture après le refus");
+  // sans la version affichée, ou avec une valeur inventée : refusé aussi
+  for (const v of [undefined, null, 0, "x", T0 - 1]) assert.equal((await appel("/comptes", "patron@x.fr", { formulaire: 2, vu: v, email: "nouveau@x.fr", profil: "secretaire", droits: { an_paiement: true } })).statut, 409, `vu = ${v}`);
+  // créer un compte dont l'adresse existe déjà : refusé au lieu d'écraser la fiche existante
+  r = await appel("/comptes", "patron@x.fr", { formulaire: 2, email: "sec@x.fr", profil: "conducteur", portee: { decision: "tous" }, droits: { an_avis: true } });
+  assert.equal(r.statut, 409, "création sur une adresse existante : refus");
+  assert.equal(COMPTES["sec@x.fr"].profil, "secretaire");
+  // la fiche rechargée s'enregistre normalement
+  await page({ email: "nouveau@x.fr", profil: "secretaire", droits: { an_consultation: true } });
+  assert.deepEqual(fiche("nouveau@x.fr"), { an_consultation: true, _revu: true });
+  delete COMPTES["nouveau@x.fr"];
 }
 
 // ===== 8. L'alerte de la direction disparaît quand la décision est enregistrée =====
