@@ -199,11 +199,6 @@ function lireExceptions(texte) {
   }
 }
 
-/*
- * Vérifie un compte envoyé par la page d'administration. Lève une erreur lisible si quelque chose ne va pas.
- * « avant » est la fiche déjà enregistrée, s'il y en a une : elle sert à conserver le choix des chantiers d'un
- * conducteur quand la demande ne le porte pas (désactivation, changement de nom, page restée ouverte).
- */
 /* Une demande d'écriture qui ne vient pas de la page actuelle de gestion des comptes : refusée, toujours. */
 export class PageAncienne extends Error {}
 export const MESSAGE_PAGE_ANCIENNE = "Cette page de gestion des comptes est d'une version ancienne : rien n'a été enregistré. Rechargez la page, puis recommencez.";
@@ -211,7 +206,8 @@ export const MESSAGE_PAGE_ANCIENNE = "Cette page de gestion des comptes est d'un
 export const nomCourt = (cle) => DROITS[cle]?.court || DROITS[cle]?.nom || cle;
 
 /*
- * Contrôle une fiche de compte avant écriture. « avant » = la fiche enregistrée (ou null pour une création).
+ * Contrôle une fiche de compte avant écriture. « avant » = la fiche enregistrée (ou null pour une création),
+ * nécessaire pour savoir ce que la personne détenait déjà.
  *  - Seule la page actuelle (numéro de formulaire) peut écrire : toute autre demande est refusée, sans exception
  *    (création, nom, désactivation…). Une ancienne page ne peut donc ni contourner les permissions, ni faire revenir
  *    un droit retiré, ni écraser une décision.
@@ -228,8 +224,14 @@ export function validerCompte(env, corps, avant = null) {
   const profil = String(corps?.profil || "");
   if (!PROFILS[profil]) throw new Error("Profil inconnu.");
   const nom = String(corps?.nom || "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 60);
-  const exceptions = {};
   const fiche = avant ? lireExceptions(avant.droits) : {};
+  // Désactiver ou réactiver un compte dont les permissions n'ont jamais été décidées n'est PAS une décision : seul
+  // l'état actif change (et le nom) ; le profil, les droits et la fiche restent tels quels, quoi que la demande porte
+  // d'autre. À sa réactivation, le compte est de nouveau signalé « à configurer », jusqu'à un enregistrement de sa fiche.
+  if (avant && aConfigurer(avant.profil, fiche) && (corps?.actif !== false) !== !!avant.actif) {
+    return { email, nom, profil: avant.profil, actif: corps?.actif !== false, exceptions: null, droitsBruts: avant.droits, retires: [], changement: false, activationSeule: true };
+  }
+  const exceptions = {};
   const memeProfil = avant?.profil === profil;
   const garde = memeProfil ? fiche : {};
   // droits détenus avant sur ce profil : hérités (fiche jamais décidée) ou déjà maintenus hors profil (fiche décidée)
@@ -239,7 +241,8 @@ export function validerCompte(env, corps, avant = null) {
   if (profil !== "direction") {
     const demande = corps?.droits;
     if (!demande || typeof demande !== "object" || Array.isArray(demande)) throw new Error("Réglage des droits manquant : rien n'a été enregistré.");
-    for (const cle of anciens) if (typeof demande[cle] !== "boolean") throw new Error(`Droits détenus avant : la décision manque pour « ${nomCourt(cle)} ». Rien n'a été enregistré.`);
+    // « finances » détenu avant fait partie de ces droits : le retirer est irréversible pour un conducteur, il faut le dire
+    for (const cle of [...(financesAvant ? ["finances"] : []), ...anciens]) if (typeof demande[cle] !== "boolean") throw new Error(`Droits détenus avant : la décision manque pour « ${nomCourt(cle)} ». Rien n'a été enregistré.`);
     for (const [cle, v] of Object.entries(demande)) {
       if (!Object.hasOwn(DROITS, cle) || DROITS[cle].reserve || typeof v !== "boolean") continue;
       if (DROITS[cle].nouveau && !(accordable(profil, cle) || anciens.includes(cle))) continue;

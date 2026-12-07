@@ -1,0 +1,143 @@
+// Test de non-régression du serveur SIGMA. Données entièrement fictives. Lancement : npm test (dans serveur/).
+// Désactivation d'urgence d'un compte : par la vraie porte d'entrée du serveur et le VRAI coffre (SQLite en mémoire).
+// Elle ne fait que désactiver et fermer les sessions ; elle est réservée à la direction, exige une confirmation tapée,
+// ne touche à aucune permission, ne réactive jamais, protège le propriétaire et le dernier compte de direction.
+import assert from "node:assert/strict";
+import { DatabaseSync } from "node:sqlite";
+const R = (f) => new URL("../src/" + f, import.meta.url).href;
+const { Coffre } = await import(R("coffre.js"));
+const { default: serveur, MOT_URGENCE } = await import(R("index.js"));
+
+const db = new DatabaseSync(":memory:");
+const sql = { exec(requete, ...p) { if (!p.length && /;\s*\S/.test(requete)) { db.exec(requete); return { toArray: () => [], one: () => null }; } const s = db.prepare(requete); const l = /^\s*(SELECT|PRAGMA|WITH)/i.test(requete) || /RETURNING/i.test(requete) ? s.all(...p) : (s.run(...p), []); return { toArray: () => l, one: () => l[0], [Symbol.iterator]: () => l[Symbol.iterator]() }; } };
+const vrai = new Coffre({ storage: { sql, transactionSync: (f) => f() }, blockConcurrencyWhile: async (f) => f() }, {});
+// la session est simulée (qui est connecté), tout le reste est le vrai coffre ; on compte les écritures de comptes
+let courant = null; const appels = [];
+const coffre = new Proxy(vrai, { get: (o, k) => (k === "then" ? undefined : k === "lireSession" ? async () => courant : typeof o[k] === "function" ? (...a) => { appels.push(k); return o[k](...a); } : o[k]) });
+const SERVEUR = "https://serveur.example", INTERFACE = "https://interface.example";
+const env = { ORIGINES_AUTORISEES: INTERFACE, ADRESSES_AUTORISEES: "patron@example.com", GOOGLE_CLIENT_ID: "id-fictif", COFFRE: { idFromName: () => "id", get: () => coffre } };
+const appel = async (chemin, email, corps, { origine = INTERFACE, methode, e = env } = {}) => {
+  courant = email; appels.length = 0;
+  const init = { method: methode || (corps ? "POST" : "GET"), headers: { Authorization: "Bearer " + "a".repeat(40) } };
+  if (origine) init.headers.Origin = origine;
+  if (corps) { init.body = JSON.stringify(corps); init.headers["Content-Type"] = "application/json"; }
+  const r = await serveur.fetch(new Request(SERVEUR + chemin, init), e, { waitUntil() {} });
+  const texte = await r.text(); let json = null; try { json = JSON.parse(texte); } catch {}
+  return { statut: r.status, json, texte, entetes: r.headers };
+};
+const brut = (e) => db.prepare("SELECT profil, actif, droits, nom FROM comptes WHERE email = ?").get(e);
+const sessions = (e) => db.prepare("SELECT COUNT(*) AS n FROM sessions WHERE email = ?").get(e).n;
+const journal = () => db.prepare("SELECT action, detail FROM journal ORDER BY id").all().map((l) => `${l.action} · ${l.detail}`);
+const image = () => JSON.stringify(db.prepare("SELECT email, profil, actif, droits, nom, modifie FROM comptes ORDER BY email").all());
+
+vrai.ecrireCompte("cond@example.com", "CONDUCTEUR ESSAI", "conducteur", true, '{"finances":true}');
+vrai.ecrireCompte("sec@example.com", "SECRETAIRE ESSAI", "secretaire", true, '{"_revu":true,"an_validation":true}');
+vrai.ecrireCompte("chef@example.com", "CHEF ESSAI", "chef", true, '{"_chantiers":["c1aaaaaa"]}');
+vrai.ecrireCompte("dir2@example.com", "DIRECTION 2", "direction", true, "{}");
+vrai.ecrireCompte("parti@example.com", "PARTI", "secretaire", false, "{}");
+// une fiche trafiquée qui prétend au droit d'administration : ce droit est réservé au profil direction, il ne lui est pas reconnu
+// (le serveur vérifie en plus le profil lui-même : deux verrous, dont le second ne peut pas être atteint seul par une route)
+vrai.ecrireCompte("admin@example.com", "SECRETAIRE ADMIN", "secretaire", true, '{"_revu":true,"administration":true}');
+for (const [n, e] of [["s1", "cond@example.com"], ["s2", "cond@example.com"], ["s3", "sec@example.com"], ["s4", "dir2@example.com"]]) vrai.creerSession(n, e, Date.now() + 1e7);
+const OK = (email) => ({ email, confirmation: `${MOT_URGENCE} ${email}` });
+
+// ===== la page : servie par le serveur, sans session ni origine, sans donnée, verrouillée =====
+{
+  const p = await appel("/urgence", null, null, { origine: null });
+  assert.equal(p.statut, 200); assert.match(p.entetes.get("content-type"), /^text\/html/); assert.equal(p.entetes.get("cache-control"), "no-store");
+  const csp = p.entetes.get("content-security-policy");
+  assert.match(csp, /default-src 'none'/); assert.match(csp, /frame-ancestors 'none'/); assert.match(csp, /form-action 'none'/); assert.match(csp, /connect-src 'self' https:\/\/accounts\.google\.com\/gsi\//);
+  assert.ok(!/script-src[^;]*'unsafe-inline'/.test(csp) && /script-src 'nonce-[A-Za-z0-9+/=]{20,}'/.test(csp), "aucun script hors de celui de la page (jeton à usage unique)");
+  assert.equal(p.entetes.get("x-frame-options"), "DENY");
+  const p2 = await appel("/urgence", null, null, { origine: null });
+  assert.notEqual(csp, p2.entetes.get("content-security-policy"), "jeton différent à chaque réponse");
+  assert.ok(!/example\.com|CONDUCTEUR|id-fictif|Bearer [a-z0-9]/.test(p.texte), "la page ne contient ni compte, ni identifiant, ni jeton");
+  assert.ok(p.texte.includes("/urgence/desactiver") && p.texte.includes("Elle ne modifie aucune permission, ne réactive jamais un compte"));
+  assert.deepEqual(appels, [], "servir la page ne lit rien dans le coffre");
+  for (const methode of ["POST", "PUT", "DELETE"]) assert.equal((await appel("/urgence", "patron@example.com", null, { methode, origine: INTERFACE })).statut, 405);
+}
+
+// ===== origines : l'adresse du serveur lui-même n'est admise que pour les routes de la page d'urgence =====
+{
+  for (const chemin of ["/urgence/comptes", "/config"]) assert.equal((await appel(chemin, "patron@example.com", null, { origine: SERVEUR })).statut, 200, `${chemin} depuis la page d'urgence`);
+  for (const chemin of ["/comptes", "/session", "/journal", "/analytique", "/taches", "/partage", "/alertes", "/briefing", "/conso"]) assert.equal((await appel(chemin, "patron@example.com", null, { origine: SERVEUR })).statut, 403, `${chemin} : fermé à cette origine`);
+  assert.equal((await appel("/comptes", "patron@example.com", { formulaire: 2, email: "x@example.com", profil: "secretaire", droits: {} }, { origine: SERVEUR })).statut, 403);
+  for (const origine of ["https://ailleurs.example", "https://serveur.example.attaquant.example", "http://serveur.example", null]) for (const chemin of ["/urgence/comptes", "/urgence/desactiver"]) {
+    const r = await appel(chemin, "patron@example.com", chemin.endsWith("desactiver") ? OK("cond@example.com") : null, { origine });
+    assert.equal(r.statut, 403, `${chemin} depuis ${origine}`);
+  }
+  assert.equal(brut("cond@example.com").actif, 1);
+}
+
+// ===== réservé à la direction, vérifié par le serveur =====
+{
+  const avant = image();
+  for (const qui of ["cond@example.com", "sec@example.com", "chef@example.com", "admin@example.com"]) for (const origine of [INTERFACE, SERVEUR]) {
+    assert.equal((await appel("/urgence/comptes", qui, null, { origine })).statut, 403, `${qui} : liste fermée`);
+    const r = await appel("/urgence/desactiver", qui, OK("dir2@example.com"), { origine });
+    assert.equal(r.statut, 403, `${qui} : désactivation fermée`); assert.ok(!appels.includes("desactiverCompte"));
+  }
+  for (const qui of [null, "parti@example.com", "inconnu@example.com"]) assert.equal((await appel("/urgence/desactiver", qui, OK("cond@example.com"))).statut, 401, `${qui} : connexion requise`);
+  assert.equal(image(), avant, "aucune fiche touchée par les refus"); assert.deepEqual(journal(), []);
+  // la liste : le strict nécessaire, comptes actifs seulement, aucun droit
+  const l = (await appel("/urgence/comptes", "patron@example.com")).json;
+  assert.deepEqual(l.comptes.map((c) => c.email).sort(), ["admin@example.com", "chef@example.com", "cond@example.com", "dir2@example.com", "sec@example.com"]);
+  assert.ok(l.comptes.every((c) => Object.keys(c).sort().join() === "email,nom,profil") && l.mot === "DESACTIVER");
+}
+
+// ===== confirmation explicite exigée ; demandes illisibles refusées ; rien n'est fait =====
+{
+  const avant = image();
+  for (const corps of [{ email: "cond@example.com" }, { email: "cond@example.com", confirmation: "DESACTIVER" }, { email: "cond@example.com", confirmation: "desactiver cond@example.com" }, { email: "cond@example.com", confirmation: "DESACTIVER sec@example.com" }, { email: "cond@example.com", confirmation: true }, { email: "cond@example.com", confirmation: ["DESACTIVER cond@example.com"] }, { email: ["cond@example.com"], confirmation: "DESACTIVER cond@example.com" }, { confirmation: "DESACTIVER " }, {}, { email: "x".repeat(400) + "@example.com", confirmation: "DESACTIVER x" }]) {
+    const r = await appel("/urgence/desactiver", "patron@example.com", corps);
+    assert.equal(r.statut, 400, JSON.stringify(corps).slice(0, 80)); assert.ok(!appels.includes("desactiverCompte"));
+  }
+  assert.equal((await appel("/urgence/desactiver", "patron@example.com", null, { methode: "GET" })).statut, 405);
+  assert.equal((await appel("/urgence/comptes", "patron@example.com", {}, { methode: "POST" })).statut, 405);
+  assert.equal(image(), avant); assert.deepEqual(journal(), []);
+}
+
+// ===== la désactivation : l'état actif et les sessions, rien d'autre =====
+{
+  const avant = { ...brut("cond@example.com") };
+  let r = await appel("/urgence/desactiver", "patron@example.com", OK("cond@example.com"), { origine: SERVEUR });
+  assert.deepEqual([r.statut, r.json], [200, { ok: true, email: "cond@example.com", etat: "desactive" }]);
+  assert.deepEqual({ ...brut("cond@example.com") }, { ...avant, actif: 0 }, "profil, droits et nom intacts ; aucune marque de décision ajoutée");
+  assert.ok(!appels.includes("ecrireCompte"), "la fiche n'est pas réécrite");
+  assert.deepEqual([sessions("cond@example.com"), sessions("sec@example.com"), sessions("dir2@example.com")], [0, 1, 1], "sessions du compte fermées, les autres intactes");
+  assert.equal((await appel("/session", "cond@example.com")).statut, 401, "plus aucun accès, aussitôt");
+  assert.equal((await appel("/connexion", "cond@example.com", { jeton_google: "x" })).statut, 401, "et pas de nouvelle connexion sans jeton valide");
+  assert.deepEqual(journal(), ["Désactivation d'urgence · cond@example.com · compte désactivé, sessions fermées · aucune permission modifiée"]);
+  // le compte reste « à configurer » pour plus tard : la désactivation n'a rien validé
+  const { listerComptes } = await import(R("comptes.js"));
+  const f = (await listerComptes(env, vrai)).find((c) => c.email === "cond@example.com");
+  assert.deepEqual([f.actif, f.a_configurer, f.droits.finances], [false, true, true]);
+  // jamais de réactivation : le refaire ne change rien, et aucune demande à cette route ne réactive
+  vrai.creerSession("s9", "cond@example.com", Date.now() + 1e7);
+  r = await appel("/urgence/desactiver", "patron@example.com", { ...OK("cond@example.com"), actif: true, profil: "direction", droits: { finances: true }, formulaire: 2 });
+  assert.deepEqual([r.statut, r.json.etat, brut("cond@example.com").actif, brut("cond@example.com").profil, sessions("cond@example.com")], [200, "deja_inactif", 0, "conducteur", 0]);
+  // casse et espaces de l'adresse : même compte ; adresse inconnue : 404
+  r = await appel("/urgence/desactiver", "patron@example.com", { email: "  SEC@Example.com ", confirmation: "DESACTIVER sec@example.com" });
+  assert.deepEqual([r.statut, brut("sec@example.com").actif, brut("sec@example.com").droits], [200, 0, '{"_revu":true,"an_validation":true}']);
+  assert.equal((await appel("/urgence/desactiver", "patron@example.com", OK("personne@example.com"))).statut, 404);
+}
+
+// ===== le propriétaire et le dernier compte de direction ne se désactivent pas ici =====
+{
+  let r = await appel("/urgence/desactiver", "dir2@example.com", OK("patron@example.com"));
+  assert.equal(r.statut, 409); assert.match(r.json.erreur, /propriétaire/); assert.ok(!appels.includes("desactiverCompte"));
+  // une direction peut en désactiver une autre tant qu'il en reste une (ici le propriétaire)
+  vrai.ecrireCompte("dir3@example.com", "DIRECTION 3", "direction", true, "{}");
+  r = await appel("/urgence/desactiver", "dir2@example.com", OK("dir3@example.com"));
+  assert.deepEqual([r.statut, brut("dir3@example.com").actif], [200, 0]);
+  // sans aucun propriétaire déclaré : le dernier compte de direction actif est protégé, et le refus est écrit au journal
+  const sans = { ...env, ADRESSES_AUTORISEES: "" };
+  r = await appel("/urgence/desactiver", "dir2@example.com", OK("dir2@example.com"), { e: sans });
+  assert.equal(r.statut, 409); assert.match(r.json.erreur, /dernier compte de direction actif/);
+  assert.deepEqual([brut("dir2@example.com").actif, sessions("dir2@example.com")], [1, 1]);
+  assert.ok(journal().includes("Désactivation d'urgence refusée · dir2@example.com · dernier compte de direction actif"));
+  // avec un propriétaire, elle peut se désactiver elle-même (elle perd alors l'accès)
+  r = await appel("/urgence/desactiver", "dir2@example.com", OK("dir2@example.com"));
+  assert.equal(r.statut, 200); assert.equal((await appel("/urgence/comptes", "dir2@example.com")).statut, 401);
+}
+console.log("désactivation d'urgence : réservée à la direction, confirmée, limitée à l'état actif et aux sessions");

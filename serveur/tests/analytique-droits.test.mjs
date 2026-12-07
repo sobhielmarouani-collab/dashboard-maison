@@ -14,7 +14,7 @@ const coffre = {
   lirePartage: (c) => (P[c] ? { valeur: JSON.stringify(P[c]), modifie: 1 } : null), ecrirePartage: (c, v) => { P[c] = JSON.parse(v); },
   lireReglage: (c) => REG[c] ?? null, ecrireReglage: (c, v) => { REG[c] = v; }, noter: () => {}, noterConso: async () => {},
   anLireFiches: () => Object.values(FICHES), anEcrireFiche: (id, adresse, reference, alias, marche, budgets, archive) => { FICHES[id] = { id, adresse, reference, alias, marche, budgets, archive }; },
-  anListerFactures: () => Object.values(F), anLireFacture: (id) => F[id] || null, anFactureParHash: (h) => Object.values(F).find((f) => f.hash === h) || null,
+  anListerFactures: () => Object.values(F), anLireFacture: (id) => F[id] || null, anFactureParHash: (h) => { const f = Object.values(F).find((x) => x.hash === h); return f ? { id: f.id, fournisseur: f.fournisseur, numero: f.numero } : null; },
   anDoublon: () => null, anEcrireFacture: (f) => { F[f.id] = { suivi: "{}", ...(F[f.id] || {}), ...f }; }, anEtat: (id, e) => { F[id].etat = e; }, anSuivi: (id, v) => { F[id].suivi = v; },
   anSupprimerFacture: (id) => { delete F[id]; }, anEcrireFichier: (h, p) => { FI[h] = p; }, anLireFichier: (h) => FI[h] || null,
   anListerRegles: () => Object.values(RG), anLireRegle: (c) => RG[c] || null, anEcrireRegle: (cle, fournisseur, chantier, categorie) => { RG[cle] = { cle, fournisseur, chantier, categorie }; }, anSupprimerRegle: (c) => { delete RG[c]; },
@@ -233,7 +233,14 @@ assert.ok(!F[fFG.id]);
   const sansDetail = (e) => e instanceof AnalytiqueRefuse && e.statut === 409 && e.message === "Ce fichier a déjà été importé." && !/Confidentiel|CONF|4321|5185|c2aaaaaa|confidentiel/i.test(e.message);
   // importation seule (facture d'un autre) et affectation seule (facture validée) : message générique
   await assert.rejects(agir(importSeul, { action: "importer", nom: "x.pdf", pdf: pdf(41) }), sansDetail);
+  // importation ET affectation : la facture validée d'un autre lui est fermée, donc aucun détail non plus (la facture est relue entière pour en juger)
   await assert.rejects(agir(saisieSeule, { action: "importer", nom: "x.pdf", pdf: pdf(41) }), sansDetail);
+  assert.deepEqual(Object.keys(coffre.anFactureParHash(F[secrete.id].hash)).sort(), ["fournisseur", "id", "numero"], "la recherche par empreinte ne rend qu'un extrait, comme le vrai coffre");
+  // l'importation seule retrouve le détail de sa propre facture
+  reponseIA = { ...reponseIA, fournisseur: "Mon Fournisseur", numero: "MIEN-1", total_ht: 10, total_ttc: 12, lignes: [{ libelle: "x", montant_ht: 10, chantier: "c1aaaaaa", confiance: "sur", categorie: "Matériaux" }] };
+  await agir(importSeul, { action: "importer", nom: "mien.pdf", pdf: pdf(43) });
+  await assert.rejects(agir(importSeul, { action: "importer", nom: "mien-bis.pdf", pdf: pdf(43) }), (e) => e.statut === 409 && /Mon Fournisseur, MIEN-1/.test(e.message));
+  reponseIA = { ...reponseIA, fournisseur: "Fournisseur Confidentiel", numero: "CONF-77", total_ht: 4321, total_ttc: 5185.2, lignes: [{ libelle: "Lot", montant_ht: 4321, chantier: "c2aaaaaa", confiance: "sur", categorie: "Matériaux" }] };
   // qui voit la facture garde le détail utile
   await assert.rejects(agir(dir, { action: "importer", nom: "x.pdf", pdf: pdf(41) }), (e) => e.statut === 409 && /Fournisseur Confidentiel, CONF-77/.test(e.message));
   // même fournisseur, même numéro, même montant dans un autre fichier : le motif de doublon ne nomme pas l'autre facture

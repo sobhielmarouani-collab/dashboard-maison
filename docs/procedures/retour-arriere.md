@@ -43,6 +43,17 @@ Le retour à une version précédente n'efface rien en base, mais l'ancien code 
 - Dans SIGMA TEST, retour vers une version qui avait des réglages d'office (saisie analytique, communication, suivi pour une secrétaire) : ces réglages reviennent.
 - **Enregistrer une fiche de compte avec l'ancien code détruit la décision** : au retour à la version à permissions, le compte redevient « à configurer » ; s'il a `finances`, il retrouve ses droits d'avant jusqu'à nouvelle décision (signalé en orange).
 
+À savoir aussi :
+
+- **Le refus des anciennes pages et la vérification de version d'une fiche sont des protections du nouveau serveur.** Pendant un retour arrière, c'est l'ancien serveur qui répond : toute page écrit, y compris une page nouvelle restée ouverte, sans contrôle de version et sans décision. (La page nouvelle, elle, se bloque d'elle-même face à un serveur ancien : voir `publication.md`, « Bascule ».)
+- Un enregistrement fait par le code de production efface aussi les chantiers autorisés d'un conducteur.
+- Dans SIGMA TEST, le retour vers la version `b19ce34` redonne en plus l'avis technique à tout conducteur, et « tous les chantiers » à un conducteur jamais décidé.
+- L'ancienneté des alertes « compte à configurer » reprend à la première date connue : au retour de la version à permissions, une alerte peut revenir « urgente » d'emblée.
+- Les factures importées pendant le retour ne portent pas le nom de qui les a importées : une personne qui n'a que l'importation ne les verra pas.
+- La page de désactivation d'urgence (`/urgence`) n'existe pas sur un serveur ancien.
+
+**Aucune modification de compte ni de permission pendant un retour vers une version ancienne**, sauf procédure d'urgence expressément validée par le propriétaire (désactivation d'un compte par la gestion des comptes de la version ancienne, à consigner, fiche à reprendre après le retour).
+
 Conditions :
 
 1. Sauvegarde et relevé de la liste des comptes (profil, `finances`, permissions) avant le retour.

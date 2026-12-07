@@ -321,7 +321,9 @@ async function importer(env, coffre, compte, corps) {
   const hash = await empreinte(pdf);
   const deja = await coffre.anFactureParHash(hash);
   // Le détail de la facture existante n'est dit qu'à qui a le droit de la voir : sinon, ni fournisseur, ni numéro, ni montant, ni chantier.
-  if (deja) throw new AnalytiqueRefuse(visibles(compte, [presenter(deja)]).length ? `Ce fichier a déjà été importé (${deja.fournisseur || "fournisseur non lu"}, ${deja.numero || "sans numéro"}).` : "Ce fichier a déjà été importé.", 409);
+  // (la recherche par empreinte ne rend qu'un extrait : la facture est relue entière, avec son état et son suivi, pour en juger)
+  const entiere = deja ? await coffre.anLireFacture(deja.id) : null;
+  if (deja) throw new AnalytiqueRefuse(entiere && visibles(compte, [presenter(entiere)]).length ? `Ce fichier a déjà été importé (${deja.fournisseur || "fournisseur non lu"}, ${deja.numero || "sans numéro"}).` : "Ce fichier a déjà été importé.", 409);
   const [chantiers, p] = await Promise.all([listeChantiers(coffre), parametres(coffre)]);
   const lu = await lireParIA(env, coffre, pdf, chantiers, p.categories);
   if (lu.lisible === false) throw new AnalytiqueRefuse("Ce document n'a pas été reconnu comme une facture lisible.", 422);
