@@ -10,7 +10,8 @@ import { Coffre as CoffreDeBase } from "./coffre.js";
 import { estEssai } from "./essai.js";
 
 /* Une seule base supplémentaire est admise. Toute autre valeur, ou le mode production, donne « principal ». */
-export const BASES_ESSAI = ["recette-a4"];
+/* Bases de recette admises, nommées une à une : recette-a4 (recette du 6 décembre, conservée) et recette-a5 (recette des permissions). */
+export const BASES_ESSAI = ["recette-a4", "recette-a5"];
 export class BaseEssaiInconnue extends Error {}
 /*
  * La base à ouvrir. En production, le réglage BASE_ESSAI n'existe pas et reste ignoré. En essai : absent ou vide,

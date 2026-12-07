@@ -55,6 +55,12 @@
 <button id="jeu" type="button">Ajouter le conducteur et la facture fictifs</button>
 <pre id="jeu-texte" hidden></pre>
 </section>
+<section>
+<h2 style="margin-top:0">5. Données fictives d'essai</h2>
+<p>Charge les données fictives d'essai (chantiers, tâches, listes, toutes marquées [ESSAI]) dans la base que l'état vient de nommer, et dans aucune autre, sans passer par l'accueil : aucun briefing n'est préparé, aucun appel à l'IA. Lisez d'abord l'état. Les listes partagées existantes de cette base sont remplacées.</p>
+<button id="fictives" type="button">Charger les données fictives d'essai</button>
+<pre id="fictives-texte" hidden></pre>
+</section>
 </main>
 <script>
 (function(){
@@ -105,8 +111,17 @@
       x.tables.forEach(function(t){ n+=t.lignes; });
       l.push('Contenu : '+x.tables.length+' tables, '+n+' lignes','Contrôles : '+Object.keys(x.controles).map(function(k){ return k+'='+x.controles[k]; }).join(' '),'Repères : '+Object.keys(x.reperes||{}).map(function(k){ return k+'='+x.reperes[k]; }).join(' '),'Numérotation : '+(x.numerotation.map(function(q){ return q.table+'='+q.dernier; }).join(' ')||'aucune'),'Index : '+x.index.length,'Durée : '+x.duree_ms+' ms','table | lignes | empreinte | doublons | colonnes');
       x.tables.forEach(function(t){ l.push(t.nom+' | '+t.lignes+' | '+t.empreinte+' | '+(t.doublons==null?'-':t.doublons)+' | '+t.colonnes.map(function(c){ return c.nom+'='+c.empreinte.slice(0,10); }).join(' ')); });
-      dire('etat-texte',l.join('\n'),'ok'); $('etat-copier').hidden=false; $('etat-copier').textContent='Copier l\'état';
+      baseLue=x.base.nom; dire('etat-texte',l.join('\n'),'ok'); $('etat-copier').hidden=false; $('etat-copier').textContent='Copier l\'état';
     }).catch(function(e){ dire('etat-texte','État impossible : '+(e.message||e),'ko'); }).then(function(){ b.disabled=false; });
+  };
+  var baseLue=null; /* nom de la base donné par le dernier état lu : le chargeur n'écrit que dans cette base, nommée en toutes lettres */
+  $('fictives').onclick=function(){
+    var b=this, s=session(); if(!s) return dire('fictives-texte','Connectez-vous d\'abord à SIGMA TEST dans ce navigateur, puis revenez sur cette page.','ko');
+    if(!baseLue) return dire('fictives-texte','Lisez d\'abord l\'état de la base (bouton « Lire l\'état de la base ») : le chargement se fait dans la base que l\'état nomme, et dans aucune autre.','ko');
+    if(!confirm('Charger les données fictives d\'essai dans la base « '+baseLue+' » ? Les listes partagées existantes de cette base seront remplacées.')) return;
+    b.disabled=true;
+    fetch('/essai',{method:'POST',cache:'no-store',headers:{Authorization:'Bearer '+s.jeton,'Content-Type':'application/json'},body:JSON.stringify({base:baseLue})}).then(function(r){ return r.json().catch(function(){ return null; }).then(function(j){ if(!r.ok) throw new Error(refus(r.status,j)); dire('fictives-texte','Données fictives chargées dans la base : '+((j&&j.base)||'non indiquée')+'\nRelisez l\'état pour le constater.','ok'); }); })
+    .catch(function(e){ dire('fictives-texte','Chargement impossible : '+(e.message||e),'ko'); }).then(function(){ b.disabled=false; });
   };
   $('etat-copier').onclick=function(){ navigator.clipboard.writeText($('etat-texte').textContent); this.textContent='État copié'; };
 

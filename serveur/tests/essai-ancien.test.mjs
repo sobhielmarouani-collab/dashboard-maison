@@ -16,8 +16,9 @@ assert.equal(createHash("sha256").update(readFileSync(new URL("../src/coffre.js"
 // --- configuration : même Worker, même déclaration de base, et la base de recette
 const t = JSON.parse(readFileSync(new URL("../wrangler.test.jsonc", import.meta.url), "utf8").replace(/^\s*\/\/.*$/gm, ""));
 assert.equal(t.name, "sigma-test"); assert.deepEqual(t.migrations, [{ tag: "v1", new_sqlite_classes: ["Coffre"] }]); assert.deepEqual(t.durable_objects.bindings, [{ name: "COFFRE", class_name: "Coffre" }]);
-assert.equal(t.vars.MODE_TEST, "1"); assert.equal(t.keep_vars, undefined); assert.deepEqual(t.secrets, { required: ["ANTHROPIC_API_KEY", "GOOGLE_CLIENT_ID", "ADRESSES_AUTORISEES", "CLE_ETAT_ESSAI"] }); assert.equal(t.vars.BASE_ESSAI, "recette-a4", "cette version ne doit jamais ouvrir la base de test d'origine");
-assert.equal(nomBase(t.vars), "recette-a4"); assert.equal(nomBase({ BASE_ESSAI: "recette-a4" }), "principal");
+assert.equal(t.vars.MODE_TEST, "1"); assert.equal(t.keep_vars, undefined); assert.deepEqual(t.secrets, { required: ["ANTHROPIC_API_KEY", "GOOGLE_CLIENT_ID", "ADRESSES_AUTORISEES", "CLE_ETAT_ESSAI"] }); assert.equal(t.vars.BASE_ESSAI, "recette-a5", "cette version ne doit jamais ouvrir la base de test d'origine, ni la base de la recette du 6 décembre");
+assert.equal(nomBase(t.vars), "recette-a5", "cette version est réglée sur la base de la recette A5"); assert.equal(nomBase({ BASE_ESSAI: "recette-a5" }), "principal");
+assert.equal(nomBase({ MODE_TEST: "1", BASE_ESSAI: "recette-a4" }), "recette-a4", "recette-a4 reste une base admise (elle n'est simplement pas en service)");
 for (const k of ["kv_namespaces", "r2_buckets", "d1_databases", "services", "queues", "routes", "route"]) assert.equal(t[k], undefined, k);
 
 // --- verrou : les secrets de production sont ignorés, pour les demandes et pour le traitement programmé
@@ -37,12 +38,12 @@ await appel("/mails", env("direction", E)); await appel("/agenda/evenements", en
 const attente = []; await serveur.scheduled({ scheduledTime: Date.UTC(2026, 11, 4, 5, 0), cron: "*/5 3-8 * * *" }, env("direction", E), { waitUntil: (p) => attente.push(p) }); await Promise.allSettled(attente);
 assert.deepEqual(sortis.filter((u) => /googleapis\.com\/(calendar|gmail)|oauth2|progbat/i.test(u)), [], "aucun appel vers l'agenda, les mails ni ProGBat");
 globalThis.fetch = vrai;
-assert.ok(noms.length && noms.every((n) => n === "recette-a4"), "toutes les lectures vont à la base de recette");
+assert.ok(noms.length && noms.every((n) => n === "recette-a5"), "toutes les lectures vont à la base de la recette A5 : ni « principal » ni « recette-a4 » ne sont ouvertes");
 // outils : Direction seulement dans l'essai ; « Introuvable » hors de l'essai
 for (const profil of [null, "chef", "direction"]) for (const chemin of ["/essai/etat", "/essai/export"]) assert.equal((await appel(chemin, env(profil, { BASE_ESSAI: "recette-a4" })))[0], 404);
 assert.equal((await appel("/essai/etat", env(null, E)))[0], 401);
 for (const profil of ["chef", "secretaire", "conducteur"]) assert.equal((await appel("/essai/export", env(profil, E)))[0], 403);
-[s, j] = await appel("/essai/etat", env("direction", E)); assert.deepEqual([s, j.base.nom], [200, "recette-a4"]);
+[s, j] = await appel("/essai/etat", env("direction", E)); assert.deepEqual([s, j.base.nom], [200, "recette-a5"]);
 
 // --- sur une vraie base : le code de la production crée ses vingt tables, les données fictives se chargent, l'état et l'export se lisent
 const m = baseMemoire(); const c = new Coffre(m.ctx, ESSAI);
@@ -60,39 +61,48 @@ assert.ok(!JSON.stringify(await c.essaiLire(true, "recette-a4")).includes("CLE-A
 // --- P11 porté sur cette version : un réglage de base non reconnu arrête le service avant toute lecture
 {
   const { BaseEssaiInconnue } = await import(R + "essai-recette.js");
-  for (const v of ["recette-a5", "Recette-A4", " recette-a4", "principal", 0, ["recette-a4"]]) assert.throws(() => nomBase({ MODE_TEST: "1", BASE_ESSAI: v }), BaseEssaiInconnue, `valeur ${JSON.stringify(v)}`);
+  for (const v of ["recette-a6", "Recette-A5", " recette-a5", "recette-a50", "principal", 0, ["recette-a5"]]) assert.throws(() => nomBase({ MODE_TEST: "1", BASE_ESSAI: v }), BaseEssaiInconnue, `valeur ${JSON.stringify(v)}`);
   assert.equal(nomBase({ MODE_TEST: "1" }), "principal"); assert.equal(nomBase({ MODE_TEST: "1", BASE_ESSAI: "" }), "principal");
   noms.length = 0;
   for (const chemin of ["/config", "/session", "/comptes", "/essai", "/essai/etat", "/essai/export", "/"]) for (const methode of ["GET", "POST"]) {
-    const [st, corps] = await appel(chemin, env("direction", { ...E, BASE_ESSAI: "recette-a5" }), methode);
+    const [st, corps] = await appel(chemin, env("direction", { ...E, BASE_ESSAI: "recette-a6" }), methode);
     assert.equal(st, 503, `${methode} ${chemin}`); assert.match(corps.erreur, /SIGMA TEST est arrêté/);
   }
   assert.deepEqual(noms, [], "aucune base ouverte");
-  await assert.rejects(serveur.scheduled({ scheduledTime: Date.UTC(2026, 11, 4, 5, 0), cron: "*/5 3-8 * * *" }, env("direction", { ...E, BASE_ESSAI: "recette-a5" }), { waitUntil() {} }), BaseEssaiInconnue);
+  await assert.rejects(serveur.scheduled({ scheduledTime: Date.UTC(2026, 11, 4, 5, 0), cron: "*/5 3-8 * * *" }, env("direction", { ...E, BASE_ESSAI: "recette-a6" }), { waitUntil() {} }), BaseEssaiInconnue);
   assert.deepEqual(noms, []);
 }
-// --- chargeur de données fictives : seulement dans la base nommée ; l'accueil de cette version nomme « principal », donc il est refusé sur recette-a4
+// --- chargeur de données fictives : seulement dans la base nommée ; l'accueil de cette version nomme « principal », donc il est refusé sur la base de recette
 {
   const charger = async (corps) => { const r = await serveur.fetch(new Request("https://sigma-test.example/essai", { method: "POST", headers: { Origin: "https://sigma-test.example", Authorization: "Bearer " + "a".repeat(40), "Content-Type": "application/json" }, body: JSON.stringify(corps) }), env("direction", E), { waitUntil() {} }); return [r.status, await r.json().catch(() => null)]; };
-  for (const corps of [{}, { base: "principal" }, { base: "RECETTE-A4" }, { base: ["recette-a4"] }, { base: null }]) { const [st, j2] = await charger(corps); assert.equal(st, 409, JSON.stringify(corps)); assert.match(j2.erreur, /Rien n'a été écrit/); }
-  const [st, j2] = await charger({ base: "recette-a4" }); assert.deepEqual([st, j2.base], [200, "recette-a4"]);
+  for (const corps of [{}, { base: "principal" }, { base: "recette-a4" }, { base: "RECETTE-A5" }, { base: ["recette-a5"] }, { base: null }]) { const [st, j2] = await charger(corps); assert.equal(st, 409, JSON.stringify(corps)); assert.match(j2.erreur, /Rien n'a été écrit/); }
+  noms.length = 0;
+  const [st, j2] = await charger({ base: "recette-a5" }); assert.deepEqual([st, j2.base], [200, "recette-a5"]);
+  assert.ok(noms.every((n) => n === "recette-a5"), "le chargement n'ouvre que la base nommée");
+  // non-direction : refusé ; hors de SIGMA TEST : introuvable
+  for (const profil of ["chef", "secretaire", "conducteur"]) { const r = await serveur.fetch(new Request("https://sigma-test.example/essai", { method: "POST", headers: { Origin: "https://sigma-test.example", Authorization: "Bearer " + "a".repeat(40), "Content-Type": "application/json" }, body: JSON.stringify({ base: "recette-a5" }) }), env(profil, E), { waitUntil() {} }); assert.equal(r.status, 403, profil); }
+  const hors = await serveur.fetch(new Request("https://sigma-test.example/essai", { method: "POST", headers: { Origin: "https://sigma-test.example", Authorization: "Bearer " + "a".repeat(40), "Content-Type": "application/json" }, body: JSON.stringify({ base: "principal" }) }), env("direction", { BASE_ESSAI: "recette-a5" }), { waitUntil() {} });
+  assert.equal(hors.status, 404, "hors de SIGMA TEST : le chargeur n'existe pas");
+  // la page d'état de cette version charge dans la base de l'état lu, jamais sans l'avoir lu
+  const pageEtat = readFileSync(new URL("../essai/sauvegarde.html", import.meta.url), "utf8");
+  assert.ok(pageEtat.includes("body:JSON.stringify({base:baseLue})") && pageEtat.includes("if(!baseLue) return") && pageEtat.includes("baseLue=x.base.nom;"));
   const accueil = readFileSync(new URL("../../index.html", import.meta.url), "utf8");
   assert.ok(accueil.includes("appelServeur('/essai',{corps:{base:'principal'}})"), "le bouton de l'accueil ne peut pas charger dans la base de recette");
   assert.match((await import(R + "essai-recette.js")).OUTILS, /^8$/);
 }
-// --- grille de la recette A5 : ce que la page de production enregistre pour chaque compte ancien (la colonne « droits » attendue dans l'export)
+// --- grille de la recette A5 : ce que le serveur de cette version enregistre (la colonne « droits » attendue dans l'export)
 {
   const { validerCompte, DROITS, droitsDe } = await import(R + "comptes.js");
-  // la page envoie toutes les cases, dans l'état affiché : le réglage d'office du profil, plus le seul geste de la grille
-  const cases = (profil, geste = {}) => ({ ...Object.fromEntries(Object.entries(DROITS).filter(([, d]) => !d.reserve).map(([k, d]) => [k, d.par_defaut.includes(profil)])), ...geste });
-  const fiche = (profil, geste, chantiers = []) => JSON.stringify(validerCompte({ ADRESSES_AUTORISEES: "patron@example.com" }, { email: "essai@example.com", nom: "ESSAI", profil, actif: true, chantiers, droits: cases(profil, geste) }).exceptions);
-  assert.equal(fiche("secretaire"), "{}", "ligne 1 : secrétaire, aucun geste");
-  assert.equal(fiche("chef", {}, ["essaiaaa0001"]), '{"_chantiers":["essaiaaa0001"]}', "ligne 2 : chef, un chantier coché");
-  assert.equal(fiche("secretaire", { finances: true }), '{"finances":true}', "ligne 3 : secrétaire, finances coché");
-  assert.equal(fiche("conducteur", { finances: true }), '{"finances":true}', "ligne 4 : conducteur, finances coché");
-  assert.equal(fiche("conducteur"), "{}", "lignes 0 et 5 : conducteur, aucun geste");
-  // le libellé de la seule case à cocher, tel que la page de cette version l'affiche
-  assert.equal(DROITS.finances.nom, "Chiffre d'affaires, trésorerie, marges, devis");
+  const accueil = readFileSync(new URL("../../index.html", import.meta.url), "utf8");
+  // la page de cette version (celle de la production) n'a AUCUNE case de droits : elle n'envoie que adresse, nom, profil, état actif et chantiers
+  assert.ok(!accueil.includes("data-droit") && /appelServeur\('\/comptes',\{corps:\{email:[^}]*profil:[^}]*actif:[^}]*chantiers:/.test(accueil) && !/appelServeur\('\/comptes',\{corps:\{[^}]*droits:/.test(accueil));
+  const parLaPage = (profil, chantiers = []) => JSON.stringify(validerCompte({ ADRESSES_AUTORISEES: "patron@example.com" }, { email: "essai@example.com", nom: "ESSAI", profil, actif: true, chantiers }).exceptions);
+  assert.equal(parLaPage("secretaire"), "{}", "secrétaire créée par la page");
+  assert.equal(parLaPage("conducteur"), "{}", "conducteur créé par la page");
+  assert.equal(parLaPage("chef", ["essaiaaa0001"]), '{"_chantiers":["essaiaaa0001"]}', "chef créé par la page, un chantier coché");
+  // comptes « finances » : seulement par une demande directe au serveur (les deux commandes de la recette), jamais par la page
+  const directe = (profil) => JSON.stringify(validerCompte({ ADRESSES_AUTORISEES: "patron@example.com" }, { email: "essai@example.com", nom: "ESSAI", profil, actif: true, chantiers: [], droits: { finances: true } }).exceptions);
+  assert.equal(directe("secretaire"), '{"finances":true}'); assert.equal(directe("conducteur"), '{"finances":true}');
   assert.equal(droitsDe("conducteur", { finances: true }).finances, true);
   // cette version ne connaît aucune des permissions nouvelles : rien de tel ne peut être écrit par erreur
   for (const k of ["an_consultation", "an_import", "an_saisie", "an_avis", "an_validation", "suivi_admin", "communication"]) assert.equal(DROITS[k], undefined, k);
