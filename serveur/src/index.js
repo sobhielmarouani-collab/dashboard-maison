@@ -412,12 +412,13 @@ async function actualites(chemin, requete, env, origine) {
 
 /* ---------- comptes et droits (direction seulement) ---------- */
 
+const REFUS_DIRECTION = "Seul le compte propriétaire peut créer, modifier, désactiver ou réactiver un compte de direction, ou attribuer ou retirer ce profil. Rien n'a été enregistré.";
 const PERIMEE = "Cette fiche a changé depuis son affichage (ou ce compte existe déjà). Rechargez la liste des comptes, vérifiez, puis recommencez.";
 async function comptes(chemin, requete, env, origine, session) {
   const c = coffre(env);
   if (chemin === "/journal") return json({ journal: await c.lireJournal(200) }, 200, origine);
   if (requete.method === "GET") {
-    return json({ comptes: await listerComptes(env, c), profils: PROFILS, accordables: ACCORDABLES, formulaire: FORMULAIRE, droits: Object.fromEntries(Object.entries(DROITS).map(([k, d]) => [k, { nom: d.nom, reserve: !!d.reserve, par_defaut: d.par_defaut, nouveau: !!d.nouveau }])) }, 200, origine);
+    return json({ comptes: await listerComptes(env, c), moi: { proprietaire: !!session.compte.proprietaire }, profils: PROFILS, accordables: ACCORDABLES, formulaire: FORMULAIRE, droits: Object.fromEntries(Object.entries(DROITS).map(([k, d]) => [k, { nom: d.nom, reserve: !!d.reserve, par_defaut: d.par_defaut, nouveau: !!d.nouveau }])) }, 200, origine);
   }
   let corps, v, avant;
   try {
@@ -430,6 +431,10 @@ async function comptes(chemin, requete, env, origine, session) {
   try {
     if (typeof corps?.email !== "string" || corps.email.length > 260) return json({ erreur: "Adresse invalide." }, 400, origine);
     avant = await c.lireCompte(corps.email.trim().toLowerCase());
+    // Comptes de direction : seul un propriétaire peut en créer un, en modifier un (y compris le sien pour une direction
+    // non propriétaire), le désactiver ou le réactiver, attribuer ou retirer ce profil. Contrôlé ici, avant tout le
+    // reste, quelle que soit la page : une direction non propriétaire gère les comptes opérationnels, jamais une direction.
+    if (!session.compte.proprietaire && (avant?.profil === "direction" || corps.profil === "direction")) return json({ erreur: REFUS_DIRECTION, code: "direction_reservee" }, 403, origine);
     // La page actuelle dit quelle version de la fiche elle a affichée. Si la fiche a changé depuis (autre onglet, autre
     // personne de la direction), ou si elle existe alors que la page croyait la créer, rien n'est écrit : on ne décide
     // jamais à partir d'un écran périmé.
@@ -479,7 +484,8 @@ async function comptes(chemin, requete, env, origine, session) {
  *   - une confirmation tapée en toutes lettres est exigée (« DESACTIVER » suivi de l'adresse) ;
  *   - elle ne fait que désactiver le compte et fermer ses sessions : aucun droit, aucun profil, aucune fiche n'est modifié ;
  *     elle ne réactive jamais, ne marque jamais des permissions comme décidées ;
- *   - le compte du propriétaire et le dernier compte de direction actif ne se désactivent pas ici ;
+ *   - le compte du propriétaire ne se désactive pas ici ; un compte de direction ne peut être désactivé que par un
+ *     propriétaire ; le dernier compte de direction actif ne se désactive jamais ;
  *   - chaque opération, réussie ou refusée pour une raison de fond, est écrite au journal.
  */
 export const MOT_URGENCE = "DESACTIVER";
@@ -490,7 +496,8 @@ async function urgence(chemin, requete, env, origine, session) {
   const c = coffre(env);
   if (chemin === "/urgence/comptes") {
     // le strict nécessaire pour choisir : adresse, nom, profil des comptes encore actifs ; aucun droit
-    return json({ comptes: (await c.listerComptes()).filter((l) => l.actif).map((l) => ({ email: l.email, nom: l.nom || "", profil: PROFILS[l.profil] || l.profil })), mot: MOT_URGENCE }, 200, origine);
+    // une direction non propriétaire ne voit ici que les comptes opérationnels : elle ne peut désactiver aucune direction
+    return json({ comptes: (await c.listerComptes()).filter((l) => l.actif && (session.compte.proprietaire || l.profil !== "direction")).map((l) => ({ email: l.email, nom: l.nom || "", profil: PROFILS[l.profil] || l.profil })), mot: MOT_URGENCE }, 200, origine);
   }
   let corps;
   try { corps = await lireCorps(requete); } catch { return json({ erreur: "Corps JSON invalide." }, 400, origine); }
@@ -498,6 +505,11 @@ async function urgence(chemin, requete, env, origine, session) {
   const email = corps.email.trim().toLowerCase();
   if (corps.confirmation !== `${MOT_URGENCE} ${email}`) return json({ erreur: `Confirmation manquante : tapez ${MOT_URGENCE} pour confirmer. Rien n'a été fait.` }, 400, origine);
   if (estProprietaire(env, email)) return json({ erreur: "Ce compte est celui du propriétaire : il ne se désactive pas ici." }, 409, origine);
+  // seul un propriétaire désactive un compte de direction (une direction non propriétaire ne peut pas non plus se désactiver elle-même ici)
+  if (!session.compte.proprietaire && (await c.lireCompte(email))?.profil === "direction") {
+    await c.noter(session.email, "Désactivation d'urgence refusée", `${email} · compte de direction : réservé au propriétaire`);
+    return json({ erreur: "Seul le compte propriétaire peut désactiver un compte de direction. Rien n'a été fait.", code: "direction_reservee" }, 403, origine);
+  }
   // (tant qu'une adresse de propriétaire existe, elle est une direction qui ne se désactive pas : la règle du « dernier
   // compte de direction » est alors une ceinture de sécurité qui ne se déclenche pas)
   const resultat = await c.desactiverCompte(email, liste(env.ADRESSES_AUTORISEES).length);

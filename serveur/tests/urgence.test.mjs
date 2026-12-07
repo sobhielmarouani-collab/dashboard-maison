@@ -152,22 +152,34 @@ const OK = (email) => ({ email, confirmation: `${MOT_URGENCE} ${email}` });
   assert.equal((await appel("/urgence/desactiver", "patron@example.com", OK("personne@example.com"))).statut, 404);
 }
 
-// ===== le propriétaire et le dernier compte de direction ne se désactivent pas ici =====
+// ===== comptes de direction : seul un propriétaire les désactive ; le propriétaire lui-même ne se désactive pas ici =====
 {
-  let r = await appel("/urgence/desactiver", "dir2@example.com", OK("patron@example.com"));
-  assert.equal(r.statut, 409); assert.match(r.json.erreur, /propriétaire/); assert.ok(!appels.includes("desactiverCompte"));
-  // une direction peut en désactiver une autre tant qu'il en reste une (ici le propriétaire)
   vrai.ecrireCompte("dir3@example.com", "DIRECTION 3", "direction", true, "{}");
-  r = await appel("/urgence/desactiver", "dir2@example.com", OK("dir3@example.com"));
-  assert.deepEqual([r.statut, brut("dir3@example.com").actif], [200, 0]);
-  // sans aucun propriétaire déclaré : le dernier compte de direction actif est protégé, et le refus est écrit au journal
-  const sans = { ...env, ADRESSES_AUTORISEES: "" };
-  r = await appel("/urgence/desactiver", "dir2@example.com", OK("dir2@example.com"), { e: sans });
-  assert.equal(r.statut, 409); assert.match(r.json.erreur, /dernier compte de direction actif/);
+  vrai.ecrireCompte("ouvrier@example.com", "OPERATIONNEL", "chef", true, "{}");
+  vrai.creerSession("s7", "dir3@example.com", Date.now() + 1e7);
+  // une direction non propriétaire : ni une autre direction, ni elle-même, ni le propriétaire ; le refus est écrit au journal
+  const avant = image();
+  for (const cible of ["dir3@example.com", "dir2@example.com", " DIR3@Example.com "]) {
+    const e = cible.trim().toLowerCase();
+    const r = await appel("/urgence/desactiver", "dir2@example.com", { email: cible, confirmation: `${MOT_URGENCE} ${e}` });
+    assert.deepEqual([r.statut, r.json.code], [403, "direction_reservee"], cible); assert.ok(!appels.includes("desactiverCompte"));
+  }
+  let r = await appel("/urgence/desactiver", "dir2@example.com", OK("patron@example.com"));
+  assert.equal(r.statut, 409); assert.match(r.json.erreur, /propriétaire/);
+  assert.equal(image(), avant, "aucune fiche touchée"); assert.deepEqual([sessions("dir3@example.com"), sessions("dir2@example.com")], [1, 1]);
+  assert.ok(journal().includes("Désactivation d'urgence refusée · dir3@example.com · compte de direction : réservé au propriétaire"));
+  // sa liste ne lui montre aucune direction ; celle du propriétaire les montre
+  assert.deepEqual((await appel("/urgence/comptes", "dir2@example.com")).json.comptes.map((c) => c.email).sort(), ["admin@example.com", "chef@example.com", "ouvrier@example.com"]);
+  assert.ok((await appel("/urgence/comptes", "patron@example.com")).json.comptes.some((c) => c.email === "dir3@example.com"));
+  // elle désactive toujours un compte opérationnel
+  r = await appel("/urgence/desactiver", "dir2@example.com", OK("ouvrier@example.com"));
+  assert.deepEqual([r.statut, brut("ouvrier@example.com").actif], [200, 0]);
+  // le propriétaire désactive une direction ; personne ne désactive le propriétaire ici, pas même lui
+  r = await appel("/urgence/desactiver", "patron@example.com", OK("dir3@example.com"));
+  assert.deepEqual([r.statut, brut("dir3@example.com").actif, sessions("dir3@example.com")], [200, 0, 0]);
+  r = await appel("/urgence/desactiver", "patron@example.com", OK("patron@example.com")); assert.equal(r.statut, 409);
+  // ceinture de sécurité du coffre : sans aucun propriétaire déclaré, le dernier compte de direction actif reste protégé
+  assert.equal(vrai.desactiverCompte("dir2@example.com", 0), "dernier");
   assert.deepEqual([brut("dir2@example.com").actif, sessions("dir2@example.com")], [1, 1]);
-  assert.ok(journal().includes("Désactivation d'urgence refusée · dir2@example.com · dernier compte de direction actif"));
-  // avec un propriétaire, elle peut se désactiver elle-même (elle perd alors l'accès)
-  r = await appel("/urgence/desactiver", "dir2@example.com", OK("dir2@example.com"));
-  assert.equal(r.statut, 200); assert.equal((await appel("/urgence/comptes", "dir2@example.com")).statut, 401);
 }
 console.log("désactivation d'urgence : réservée à la direction, confirmée, limitée à l'état actif et aux sessions");

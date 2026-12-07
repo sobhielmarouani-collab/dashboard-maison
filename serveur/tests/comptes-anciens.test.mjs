@@ -730,4 +730,63 @@ await page({ email: "nouveau@example.com", profil: "secretaire", droits: {} });
   delete COMPTES["rp@example.com"];
 }
 
+// ===== 14. Comptes de direction : seul un propriétaire les crée, les modifie, les désactive, attribue ou retire ce profil =====
+{
+  // patron@example.com est propriétaire (réglage du serveur) ; dir2 est une direction ordinaire, créée par lui
+  await page({ email: "dir2@example.com", profil: "direction", droits: {} });
+  await page({ email: "dir3@example.com", profil: "direction", droits: {} });
+  await page({ email: "op@example.com", profil: "secretaire", droits: {} });
+  const liste = async (qui) => (await appel("/comptes", qui)).json;
+  assert.deepEqual([(await liste("patron@example.com")).moi, (await liste("dir2@example.com")).moi], [{ proprietaire: true }, { proprietaire: false }]);
+  const par = async (qui, corps) => appel("/comptes", qui, { formulaire: 2, vu: vu(corps.email), nom: "Essai", actif: true, droits: {}, ...corps });
+  const image = () => JSON.stringify(COMPTES);
+  let avant = image(); journal.length = 0;
+  for (const [quoi, corps] of [
+    ["créer une direction", { email: "neuve@example.com", profil: "direction" }],
+    ["modifier une autre direction", { email: "dir3@example.com", profil: "direction", nom: "Autre" }],
+    ["désactiver une autre direction", { email: "dir3@example.com", profil: "direction", actif: false }],
+    ["retirer le profil direction à une autre", { email: "dir3@example.com", profil: "secretaire" }],
+    ["se modifier soi-même", { email: "dir2@example.com", profil: "direction", nom: "Moi" }],
+    ["se désactiver soi-même", { email: "dir2@example.com", profil: "direction", actif: false }],
+    ["se retirer le profil direction", { email: "dir2@example.com", profil: "conducteur", portee: { decision: "tous" } }],
+    ["attribuer le profil direction à un compte opérationnel", { email: "op@example.com", profil: "direction" }],
+    ["attribuer le profil direction, casse et espaces", { email: "  OP@Example.com ", profil: "direction" }],
+    ["modifier le propriétaire", { email: "patron@example.com", profil: "direction" }],
+    ["rétrograder le propriétaire", { email: "patron@example.com", profil: "chef" }],
+    ["créer un compte à l'adresse du propriétaire en autre casse", { email: "PATRON@example.com", profil: "secretaire" }],
+  ]) {
+    const r = await par("dir2@example.com", corps);
+    assert.ok(r.statut === 403 || (r.statut === 400 && /propriétaire/.test(r.json.erreur)), `direction non propriétaire, ${quoi} : refusé (${r.statut} ${r.json.erreur})`);
+    assert.equal(image(), avant, `${quoi} : aucune fiche touchée`);
+  }
+  assert.deepEqual(journal, [], "rien au journal");
+  // variantes de contournement : profil en autre casse ou type, version périmée, fiche périmée — jamais d'écriture
+  for (const corps of [{ email: "dir3@example.com", profil: "Direction" }, { email: "dir3@example.com", profil: ["direction"] }, { email: "dir3@example.com", profil: "secretaire", vu: 1 }, { email: "dir3@example.com" }, { email: "op@example.com", profil: "direction", vu: 1 }]) {
+    const r = await par("dir2@example.com", corps);
+    assert.ok([400, 403, 409].includes(r.statut), JSON.stringify(corps)); assert.equal(image(), avant);
+  }
+  // l'ancienne page n'y change rien (elle est refusée avant) ; un non-direction n'atteint même pas la route
+  assert.equal((await appel("/comptes", "dir2@example.com", { email: "dir3@example.com", profil: "secretaire" })).statut, 409);
+  assert.equal((await appel("/comptes", "op@example.com", { formulaire: 2, email: "op@example.com", profil: "direction", droits: {} })).statut, 403);
+  assert.equal(image(), avant);
+  // le statut de propriétaire ne s'obtient par aucune demande : il vient du réglage du serveur, et rien dans une fiche ne le donne
+  for (const droits of [{ proprietaire: true }, { administration: true, proprietaire: true, _proprietaire: true }]) await par("dir2@example.com", { email: "op@example.com", profil: "secretaire", droits, proprietaire: true });
+  assert.deepEqual([(await liste("op@example.com")).moi, (await liste("dir2@example.com")).moi.proprietaire, (await appel("/session", "dir2@example.com")).json.profil], [undefined, false, "direction"]);
+  assert.ok(!/proprietaire/.test(COMPTES["op@example.com"].droits));
+  // une direction non propriétaire gère toujours les comptes opérationnels
+  let r = await par("dir2@example.com", { email: "op@example.com", profil: "secretaire", droits: { an_consultation: true } });
+  assert.equal(r.statut, 200, JSON.stringify(r.json)); assert.equal(fiche("op@example.com").an_consultation, true);
+  r = await par("dir2@example.com", { email: "op2@example.com", profil: "chef", chantiers: [] }); assert.equal(r.statut, 200);
+  r = await par("dir2@example.com", { email: "op@example.com", profil: "conducteur", portee: { decision: "liste", chantiers: [] } }); assert.equal(r.statut, 200, "changer un profil opérationnel pour un autre : permis");
+  // le propriétaire, lui, peut tout cela — sauf toucher à un propriétaire
+  for (const corps of [{ email: "dir3@example.com", profil: "direction", nom: "Renommée" }, { email: "dir3@example.com", profil: "direction", actif: false }, { email: "dir3@example.com", profil: "direction", actif: true }, { email: "dir3@example.com", profil: "secretaire" }, { email: "op2@example.com", profil: "direction" }]) assert.equal((await par("patron@example.com", corps)).statut, 200, JSON.stringify(corps));
+  r = await par("patron@example.com", { email: "patron@example.com", profil: "secretaire" });
+  assert.equal(r.statut, 400); assert.match(r.json.erreur, /propriétaire/);
+  // la page : profil « Direction » et bouton « Modifier » d'une direction réservés au propriétaire (le serveur refuse de toute façon)
+  const { readFileSync } = await import("node:fs");
+  const accueil = readFileSync(new URL("../../index.html", import.meta.url), "utf8");
+  assert.ok(accueil.includes("o.disabled=!proprietaire();") && accueil.includes("c.profil==='direction'&&!proprietaire()?'<small"));
+  for (const e of ["dir2@example.com", "dir3@example.com", "op@example.com", "op2@example.com"]) delete COMPTES[e];
+}
+
 console.log("comptes déjà en place, tous profils : aucune permission nouvelle sans décision de la direction");
