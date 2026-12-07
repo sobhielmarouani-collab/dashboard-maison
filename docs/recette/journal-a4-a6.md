@@ -387,3 +387,56 @@ Vingt-cinq défauts volontaires ont été introduits un par un dans le code corr
 2. S1 et S2 : le propriétaire demande que le serveur refuse toute modification de compte venue d'une ancienne page. Proposition : toute demande d'écriture sans le numéro de formulaire actuel reçoit un refus « rechargez la page », sans exception (désactivation comprise), et la version de la fiche est vérifiée à l'écriture pour toutes les demandes. Voyez-vous un cas où ce refus bloquerait la Direction sans issue ?
 3. Les cinq choix listés plus haut (« Choix faits pendant la correction ») sont-ils acceptables ?
 4. M8 : l'ordre de recette proposé par l'agent Maintenance (P11 seul sur `principal` ; version « production + P11 » sur `recette-a4` pour créer les comptes anciens ; candidate sur `recette-a4` ; retour sur `principal`) vous paraît-il sûr ?
+
+## Version finale `ec73ed6` — corrections regroupées (7 décembre, après-midi ; aucun déploiement demandé)
+
+Confirmation du propriétaire (10 h 34) : blocage de toute nouvelle attribution du droit global `finances` aux conducteurs autorisé ; droits historiques conservés, identifiés, révocables, jamais réactivés automatiquement ; études préalables seules pour les permissions « marchés et budgets par chantier » et pour l'extension de la limite par chantier aux fonctions existantes ; aucun déploiement, aucune fusion, aucune modification de la production.
+
+### Rapport Qualité sur `c2abeaf` (rendu à 13 h 55, après interruption)
+
+Avis **défavorable en l'état**, pour trois défauts de la page, le serveur étant conforme : 22 tests réussis ; 19 gestes comparés à la production pour 6 profils, 0 écart ; 102 défauts volontaires introduits, 96 détectés ; 60 captures aux trois tailles.
+
+| N° | Gravité | Anomalie | Suite |
+|---|---|---|---|
+| D1 | Majeure | Dans la fiche de compte, tout droit coché s'affichait barré et grisé (règle générale de la page) | Corrigé |
+| D2 | Majeure | La note de vue limitée de la page analytique ne s'affichait jamais ; titre inexact pour un conducteur | Corrigé |
+| D3 | Moyenne | Après un refus pour fiche périmée, le message était hors écran sur ordinateur et tablette | Corrigé : message en tête de fiche |
+| D4 | Moyenne | Ligne du journal coupée à 500 caractères avant le nom des droits retirés | Corrigé : ligne à part, noms courts |
+| D5 | Moyenne | Changement de profil d'un compte `finances` : droits d'avant perdus sans trace | Corrigé : avertissement dans la fiche, ligne au journal |
+| D6 | Mineure | Sur une fiche déjà décidée, un droit maintenu absent de la demande était retiré sans refus | Corrigé : décision exigée |
+
+### Versions
+
+| Branche | Version | Tests |
+|---|---|---|
+| `droits-analytiques-conducteurs` | `e616705` | 19 sur 19 |
+| `essai-base-stricte` | `e6e97c2` | 20 sur 20 |
+| `essai-candidat` | **`ec73ed6`** | 22 sur 22 ; construction sans publication, contrôle de l'interface, contrôle des secrets (124 fichiers, 0 secret) conformes |
+
+Production `4d3aba7` et SIGMA TEST `b19ce34` : inchangés, vérifié après l'envoi des branches.
+
+### Ce que la version finale change par rapport à `c2abeaf`
+
+| Sujet | Correction | Preuve automatique |
+|---|---|---|
+| S1, S2 — anciennes pages (décision 59) | Toute demande d'écriture d'un compte sans le numéro de formulaire actuel est refusée (409, « rechargez la page »), avant toute lecture, sans exception ; la version de la fiche est vérifiée à l'écriture pour toutes les demandes | `comptes-anciens` section 3 : vingt demandes refusées, aucune fiche touchée, rien au journal ; `coffre-comptes` |
+| `finances` et conducteurs (décision 60) | Non accordable à neuf ; conservé s'il était détenu, signalé avec sa portée, retirable ; jamais réactivé (recochage, aller-retour de profil par trois profils, secrétaire devenue conducteur) | section 8 |
+| Droits détenus avant | Décision exigée pour chacun, aussi sur une fiche déjà décidée ; retraits et droits non repris écrits au journal | section 8 |
+| S3 — « fichier déjà importé » (décision 63) | Message générique pour qui n'a pas le droit de voir la facture ; le motif de doublon ne nomme plus l'autre facture | `analytique-droits` |
+| M2, M5 — alerte de la Direction | Ne se ferme pas à la main ; rouverte si close alors que le besoin dure ; date de naissance fixée d'un seul geste (deux calculs simultanés : une alerte) | section 10 ; `coffre-comptes` |
+| M6 | Test liant le numéro de formulaire de la page à celui du serveur | section 3 |
+| D1, D2, D3 | Voir tableau ci-dessus ; garde-fous de test ajoutés | section 3 |
+| M1, M4, M7 | Procédure de retour arrière complétée ; fiches « permissions » et « retour arrière » ; commentaires ; architecture | — |
+| Dépôt public (décision 62) | Prénom dans trois exemples de l'assistant, adresses d'exemple (désormais en `example.com`), un lieu : remplacés | — |
+
+Quarante-sept défauts volontaires introduits un par un dans le code corrigé : tous détectés.
+
+### Contrôle du dépôt public — constats (décision 62)
+
+- Remplacé : voir ci-dessus. Les adresses en `.test` (domaine réservé, qui ne peut pas exister) sont conservées.
+- **Non modifié, à connaître** : le nom du compte GitHub et l'adresse du serveur de test contiennent le nom du propriétaire ; ils font partie de l'adresse du dépôt et de la configuration. Le dépôt contient cinq images d'illustration des profils : à vérifier par le propriétaire si l'une d'elles a été faite à partir d'une photo d'une personne réelle. L'historique des versions garde les anciens textes (non réécrit, conformément à la décision).
+- Aucun téléphone, identifiant bancaire, numéro d'entreprise, nom de chantier ou de client trouvé dans le texte du dépôt.
+
+### Contrôle de la version finale exacte
+
+En cours par les trois agents sur `ec73ed6`. Résultats à suivre ici.
