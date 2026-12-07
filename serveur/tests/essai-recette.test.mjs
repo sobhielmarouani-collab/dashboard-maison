@@ -268,4 +268,36 @@ for (const f of ["analytique.html", "suivi.html"]) {
     assert.ok(noms.length && noms.every((n) => n === attendue), `seule la base ${attendue} est ouverte`);
   }
 }
+// --- chargeur de données fictives : seulement dans SIGMA TEST, seulement dans la base nommée en toutes lettres par la page
+{
+  const appels = [], ouvertes = [];
+  const coffreEcoute = new Proxy({}, { get: (_, k) => (k === "then" ? undefined : async (...a) => { appels.push(k); return k === "lireSession" ? "x@x.fr" : null; }) });
+  const e = (plus = {}) => ({ ORIGINES_AUTORISEES: "https://sigma-test.example", ADRESSES_AUTORISEES: "x@x.fr", GOOGLE_CLIENT_ID: "id", COFFRE: { idFromName: (n) => (ouvertes.push(n), n), get: () => coffreEcoute }, ...ESSAI, ...plus });
+  const charger = async (corps, plus) => { appels.length = 0; ouvertes.length = 0; const r = await serveur.fetch(new Request("https://sigma-test.example/essai", { method: "POST", headers: { Origin: "https://sigma-test.example", Authorization: "Bearer " + "a".repeat(40), "Content-Type": "application/json" }, body: typeof corps === "string" ? corps : JSON.stringify(corps) }), e(plus), { waitUntil() {} }); return [r.status, await r.json().catch(() => null)]; };
+  const ecritures = () => appels.filter((k) => !/^lire|^lister/.test(k));
+  // sans nom de base, avec un autre nom, ou avec un nom mal formé : refus, aucune écriture, sur les deux bases
+  for (const plus of [{}, { BASE_ESSAI: "recette-a4" }]) {
+    const service = plus.BASE_ESSAI || "principal", autre = service === "principal" ? "recette-a4" : "principal";
+    for (const corps of [{}, { base: autre }, { base: "" }, { base: null }, { base: [service] }, { base: service.toUpperCase() }, { base: " " + service }, { base: 1 }, "pas du json", "[]"]) {
+      const [st, j] = await charger(corps, plus);
+      assert.equal(st, 409, `base ${service}, demande ${JSON.stringify(corps)} : refusée`);
+      assert.match(j.erreur, /Rien n'a été écrit/);
+      assert.deepEqual(ecritures(), [], `aucune écriture après le refus (${JSON.stringify(corps)})`);
+    }
+    // la base en service, nommée exactement : le chargement se fait, dans cette base et dans aucune autre, et la réponse la nomme
+    const [st, j] = await charger({ base: service }, plus);
+    assert.equal(st, 200, JSON.stringify(j)); assert.equal(j.base, service, "la réponse nomme la base remplie");
+    assert.ok(ecritures().length > 0 && ouvertes.every((n) => n === service), `écrit dans ${service} seulement : ${[...new Set(ouvertes)]}`);
+  }
+  // hors de SIGMA TEST : introuvable, même en nommant une base ; réglage de base non reconnu : service arrêté, rien n'est ouvert
+  let [st] = await charger({ base: "principal" }, { MODE_TEST: undefined });
+  assert.equal(st, 404); assert.deepEqual(ecritures(), []);
+  [st] = await charger({ base: "recette-a5" }, { BASE_ESSAI: "recette-a5" });
+  assert.equal(st, 503); assert.deepEqual([appels, ouvertes], [[], []], "base non reconnue : aucune base ouverte, même nommée par la page");
+  // les deux pages nomment la base : la page d'état celle que l'état vient de donner, l'accueil la base d'origine seulement
+  const { readFileSync } = await import("node:fs");
+  const pageEtat = readFileSync(new URL("../essai/sauvegarde.html", import.meta.url), "utf8"), accueil = readFileSync(new URL("../../index.html", import.meta.url), "utf8");
+  assert.ok(pageEtat.includes("body:JSON.stringify({base:baseLue})") && pageEtat.includes("if(!baseLue) return"), "page d'état : charge dans la base de l'état lu, jamais sans l'avoir lu");
+  assert.ok(accueil.includes("appelServeur('/essai',{corps:{base:'principal'}})") && !accueil.includes("appelServeur('/essai',{corps:{}})"), "accueil : base d'origine seulement");
+}
 console.log("outils de recette de SIGMA TEST : conformes");

@@ -4805,7 +4805,7 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
       if(b.id==='av-origine'){ validerAvatar('origine'); return; }
       if(b.id==='pf-comptes'){ aller('comptes'); return; }
       if(b.id==='pf-conso'){ aller('conso'); return; }
-      if(b.id==='pf-essai'){ b.disabled=true; b.textContent='Chargement…'; appelServeur('/essai',{corps:{}}).then(function(j){ b.textContent='Données fictives chargées'+(j&&j.base?' (base '+j.base+')':''); charger(true); },function(z){ b.disabled=false; b.textContent='Échec : '+(z.message||'erreur'); }); return; }
+      if(b.id==='pf-essai'){ b.disabled=true; b.textContent='Chargement…'; appelServeur('/essai',{corps:{base:'principal'}}).then(function(j){ b.textContent='Données fictives chargées'+(j&&j.base?' (base '+j.base+')':''); charger(true); },function(z){ b.disabled=false; b.textContent='Échec : '+(z.message||'erreur'); }); return; }
       if(b.id==='co-actif'){ chargerConso({programme:{actif:b.getAttribute('data-actif')==='0'}}); return; }
       if(b.id==='cp-annuler'){ finCompte(); return; }
       if(b.hasAttribute('data-compte')){ var k=((C&&C.comptes)||[]).filter(function(y){ return y.email===b.getAttribute('data-compte'); })[0]; if(!k) return;
