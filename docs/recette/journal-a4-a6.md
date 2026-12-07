@@ -708,4 +708,6 @@ Autorisation du propriétaire (7 décembre, 20 h 22) : corrections V1, V2, prote
   - Crochet de test : actif seulement dans le lanceur, la variante neutralisée est identique octet pour octet à la version générale.
   - Commande : origine exacte vérifiée avant toute lecture.
   - Non bloquants : le n° 8 contient, comme la production, un prénom de collaborateur et deux adresses d'exemple (corrigés dans les autres versions) ; l'adresse de SIGMA TEST figure dans la commande et la configuration (structurel) ; la version générale admet `recette-a4` nommée (voulu).
-- Recontrôle Qualité des versions définitives : attendu.
+- Recontrôle Qualité (`4dcd225`, `b6ca048`, `03d8600`, `6f2f534`) : **favorable pour les quatre, aucune anomalie bloquante.** Seule `recette-a5` répond, tout autre réglage donne un 503 explicite à l'écran ; répétition n° 8 → n° 9 sur base neuve conforme, empreinte prise à l'ouverture : 4 tables ajoutées, 2 colonnes ajoutées, aucune ligne ajoutée ni perdue ; protection des Directions conforme à l'écran. Non bloquants : G3 (avec un réglage refusé, l'accueil garde ses exemples locaux ; l'arrêt se lit sur la page d'état, d'où la règle de lire l'état avant tout), G4 (sans `MODE_TEST`, le message commence par la phrase générique avant la vraie cause).
+
+**Bilan : les trois agents sont favorables aux versions définitives ; aucune anomalie bloquante ouverte.** Aucun déploiement n'est autorisé : chacun exige l'accord écrit distinct du propriétaire.

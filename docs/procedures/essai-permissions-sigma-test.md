@@ -17,7 +17,7 @@ Chaque envoi sera une version nouvelle créée à la suite de la tête de `sigma
 
 ## Quelle version répond ?
 
-Deux lectures, avant tout autre geste et sans ouvrir l'accueil : `https://<adresse de SIGMA TEST>/urgence`, puis l'état depuis la page de sauvegarde.
+Deux lectures, avant tout autre geste et sans ouvrir l'accueil (avec un réglage refusé, l'accueil peut afficher ses exemples locaux sans signaler l'arrêt ; la page d'état, elle, l'affiche) : `https://<adresse de SIGMA TEST>/urgence`, puis l'état depuis la page de sauvegarde.
 
 | `/urgence` | Base dans l'état | Version |
 |---|---|---|
