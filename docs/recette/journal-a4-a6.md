@@ -217,3 +217,81 @@ Ce que fait le lot permissions :
 2. Le contrôle d'écran périmé répond-il à votre remarque sur la concurrence ?
 3. `05b3414` : le repli silencieux sur la base d'origine est-il fermé partout (requêtes, racine, traitement programmé) ?
 4. `4a8c546` : la réunion des deux lots est-elle fidèle (un conflit résolu à la main dans la table des routes de `serveur/src/index.js`) ?
+
+## Rapport consolidé des contrôles — version candidate `4a8c546` (7 décembre)
+
+Aucun déploiement. `main` `4d3aba7` et `sigma-test` `b19ce34` inchangées. Les trois agents ont travaillé en lecture seule sur des extractions de `f0d9cca` (lot permissions), `05b3414` (lot P11) et `4a8c546` (version candidate, qui réunit les deux).
+
+### Résultats des tests
+
+| Contrôle | Lot permissions `f0d9cca` | Lot P11 `05b3414` | Candidate `4a8c546` |
+|---|---|---|---|
+| Tests automatiques | 18 sur 18 (trois agents) | 20 sur 20 | 21 sur 21 (trois agents) |
+| Contrôle de l'interface | conforme | — | conforme |
+| Contrôle des secrets | conforme, 0 secret | — | conforme, 0 secret |
+| Construction sans publication | conforme | — | conforme, configuration de production et de test |
+| Altérations volontaires (Qualité) | 35, toutes détectées sauf une branche de message non testée | 3, détectées sauf le champ « base » de la réponse | 38 |
+| Comparaison production / candidate sur une base créée par le code de production (Qualité) | — | — | 283 appels, six comptes |
+| Sondes par les vraies routes (Sécurité) | chaque permission seule sur 23 actions analytiques, 11 du suivi, 6 envois de tâche ; environ 45 essais de contournement de l'enregistrement | 17 valeurs non reconnues sur 16 requêtes | sorties identiques à celles du lot permissions |
+| Interface dans un navigateur, trois tailles (Qualité) | conforme sur les points demandés, sauf les défauts ci-dessous | conforme | — |
+
+### Points demandés par le propriétaire
+
+| Point | Résultat | Preuve |
+|---|---|---|
+| Aucun nouveau droit automatique pour les comptes existants | **Conforme** pour conducteur, secrétaire, chef | Dix clés nouvelles à faux ; analytique et suivi en 403 ; mêmes réponses qu'en production sur les routes existantes |
+| Conservation intégrale des anciennes permissions | **Non conforme sur un cas** : un compte ayant reçu le droit « finances » avant perd l'importation, la correction, la validation et la suppression des factures (il garde la lecture, les fiches de chantier, les règles et les paramètres) | Constaté par Sécurité et Qualité ; conforme pour tous les autres comptes et exceptions |
+| Accès directs aux données et aux documents | **Conforme** | Fichiers, historiques et actions en 403 ; même réponse qu'une facture existe ou non |
+| Permissions des outils de l'assistant | **Conforme** : le code de l'assistant est identique à celui de la production, mêmes outils par compte. **Réserve** : les notifications non lues sont transmises au modèle quand la Direction parle à l'assistant ; l'alerte « compte à configurer » y porte le nom ou l'adresse du compte | Lecture et sonde (Sécurité) |
+| Absence de doublons dans les alertes de la Direction | **Conforme** côté serveur : une alerte par compte et par personne de la Direction, six calculs de suite sans doublon | Sonde (Sécurité), test |
+| Protection contre les modifications simultanées | **Conforme** : fiche périmée, création sur une adresse existante, « vu » absent ou faux → 409, rien d'écrit. Réserve mineure : contrôle puis écriture non atomiques | Sondes et essai à l'écran |
+| Blocage du repli silencieux sur la base principale | **Conforme** : 503 partout, aucune base ouverte, traitement programmé en échec visible ; sans effet hors essai | 17 valeurs, racine comprise |
+| Résolution manuelle du conflit des routes | **Conforme** : les 668 lignes ajoutées ou retirées sont identiques entre le lot et la candidate ; la table des routes contient bien les routes d'essai et celles du lot | Comparaison ligne à ligne (Sécurité, Maintenance) |
+
+### Conclusions de chaque agent
+
+| Agent | Lot permissions | Lot P11 | Candidate |
+|---|---|---|---|
+| Sécurité | Prêt pour un essai, **réservé pour la production** (cinq points à corriger ou à trancher) | **Favorable** | Prêt pour un essai, avec les réserves du lot |
+| Maintenance | Prêt pour un essai ; documentation de la branche et deux commentaires à corriger ; alerte de la Direction à trancher | Prêt ; libellé de la tâche à accorder | Prêt, en trois déploiements |
+| Qualité | **Pas prêt tel quel** : trois défauts contredisent les décisions du 7 décembre | Prêt | **Pas prête**, parce qu'elle contient le lot permissions |
+
+**Conclusion de l'agent de développement : la candidate `4a8c546` ne doit pas être proposée au déploiement en l'état.** Les droits côté serveur sont conformes, mais trois défauts touchent directement ce que le propriétaire a décidé. Une candidate corrigée doit être préparée, puis recontrôlée par les trois agents avant toute demande.
+
+### Anomalies
+
+**À corriger avant de proposer un essai**
+
+| N° | Anomalie | Relevée par |
+|---|---|---|
+| C1 | **L'alerte de la Direction n'arrive pas comme décidé.** L'écran de la Direction ne lance jamais le calcul des alertes (seul l'écran de la secrétaire le fait) ; une fois calculée, l'alerte s'affiche comme une simple notification ; après enregistrement de la fiche, elle reste en « déjà vu » ; la clôture attend le calcul suivant | Qualité, Sécurité, Maintenance |
+| C2 | **Le rappel du briefing de la Direction est coupé quand le briefing est long** : la rubrique est ajoutée en dernier et le texte est limité en longueur. Présent avec deux collaborateurs, absent avec cinq | Qualité |
+| C3 | **Un compte ayant le droit « finances » d'avant perd des gestes analytiques** (voir tableau). Contraire à « conserver leurs droits actuels » | Sécurité, Qualité |
+
+**À corriger ou à trancher avant la production**
+
+| N° | Anomalie | Relevée par |
+|---|---|---|
+| C4 | L'alerte « compte à configurer » ne revient pas si le compte est désactivé puis réactivé, ou remis « à configurer » par un changement de profil ; une alerte classée à la main ne revient pas. Le briefing et la mention de la liste, eux, continuent | Sécurité, Qualité |
+| C5 | Le nom ou l'adresse du compte à configurer part au modèle par les notifications non lues quand la Direction parle à l'assistant | Sécurité |
+| C6 | Périmètre des permissions : l'importation (et toute permission analytique autre que l'avis) donne la lecture de toutes les factures et de leurs fichiers ; pour un conducteur, la liste de chantiers ne borne que l'avis et le suivi, pas les autres permissions analytiques ni les alertes de factures ; une secrétaire qui reçoit l'avis technique l'a sur tous les chantiers ; la validation analytique permet aussi de corriger une facture. À corriger, ou à faire valider et à écrire clairement dans la fiche | Sécurité, Qualité |
+| C7 | Interface : le bloc « Nouvelles permissions » est hors de vue à l'ouverture de la fiche (cadre à défilement) ; après un refus pour fiche périmée, la liste n'est pas rechargée ; libellés à préciser | Qualité |
+| C8 | Niveau de départ de l'alerte : un compte modifié il y a plus de sept jours naît « urgent » | Maintenance, Sécurité |
+| C9 | Retour arrière du code vers la version précédente de SIGMA TEST : elle rétablirait ses réglages d'office (une secrétaire y retrouverait la saisie, la communication et le suivi). Sans effet vers la production actuelle, où ces droits n'existent pas. À écrire dans la procédure de retour arrière | Maintenance |
+| C10 | Documentation de la branche du lot non mise à jour ; deux commentaires périmés | Maintenance, Sécurité |
+| C11 | Le lot modifie le moteur des briefings : pas de mise en production avant le bilan du 9 décembre | Sécurité |
+
+**Mineures** : double point dans un message ; accord du pluriel dans le rappel du briefing ; deux tests manquants (message « ce compte n'existe plus », champ « base » de la réponse du chargeur) ; une demande sans champ « droits » remet les réglages d'origine du profil (comportement de la production) ; identifiants de chantiers non vérifiés comme existants ; libellé de la tâche 1.12 à accorder (le chargeur nomme la base, il n'est pas limité à une base).
+
+**Constats hors du lot, à connaître** : la route des alertes est nouvelle pour tous (chacun y reçoit l'alerte de ses propres tâches en retard ; la Direction reçoit la remontée des tâches déjà très en retard) ; « personnel » et « prorata » n'ont aucune fonction dans le code.
+
+### Ce qui n'a pas été vérifié
+
+Cloudflare, le vrai moteur de base, SIGMA TEST réel et la base `recette-a4` réelle (tout a tourné sur une base en mémoire) ; la connexion Google réelle ; le briefing rédigé par l'IA ; l'import réel d'une facture ; le traitement programmé ; l'existence en production d'un compte non-Direction ayant « finances ».
+
+### Demande de contrôle au contrôleur indépendant — rapport consolidé
+
+1. Les conclusions ci-dessus sont-elles justifiées ? La divergence entre Qualité (« pas prêt ») et Sécurité et Maintenance (« prêt pour un essai ») est tranchée ici dans le sens le plus strict : partagez-vous ce choix ?
+2. C3 : comment conserver intégralement les gestes d'un compte « finances » d'avant sans rouvrir de droit automatique ? Proposition : tant que sa fiche n'est pas enregistrée, un tel compte garde les gestes qu'il avait en production (consulter, importer, corriger, valider, supprimer), ni plus (pas de validation comptable ni d'autorisation de paiement, qui n'existaient pas).
+3. C6 : faut-il borner toutes les permissions analytiques d'un conducteur à ses chantiers, ou les lui interdire hors l'avis ?
+4. C5 : faut-il retirer le nom du compte du texte de la notification (« un compte Secrétaire de direction ») ?
