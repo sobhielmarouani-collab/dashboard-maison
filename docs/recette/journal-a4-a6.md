@@ -429,7 +429,7 @@ Production `4d3aba7` et SIGMA TEST `b19ce34` : inchangés, vérifié après l'en
 | M1, M4, M7 | Procédure de retour arrière complétée ; fiches « permissions » et « retour arrière » ; commentaires ; architecture | — |
 | Dépôt public (décision 62) | Prénom dans trois exemples de l'assistant, adresses d'exemple (désormais en `example.com`), un lieu : remplacés | — |
 
-Quarante-sept défauts volontaires introduits un par un dans le code corrigé : tous détectés.
+Quarante-quatre défauts volontaires introduits un par un dans le code corrigé par son auteur : tous détectés. (L'agent Qualité en a ensuite introduit 45 autres : voir plus bas.)
 
 ### Contrôle du dépôt public — constats (décision 62)
 
@@ -439,4 +439,84 @@ Quarante-sept défauts volontaires introduits un par un dans le code corrigé : 
 
 ### Contrôle de la version finale exacte
 
-En cours par les trois agents sur `ec73ed6`. Résultats à suivre ici.
+Fait par les trois agents sur `ec73ed6` : voir le rapport consolidé ci-dessous.
+
+## Rapport consolidé des contrôles — version finale `ec73ed6` (7 décembre, 14 h 40)
+
+**Conclusion : la version est prête pour un essai dans SIGMA TEST sous réserve de quatre petites corrections (E1, E2/T1, T2, E3), non faites : le propriétaire a demandé, à 14 h 13, qu'aucun nouveau développement ne soit engagé sans son autorisation écrite.** Aucune anomalie bloquante ; aucune élévation de droits ; aucune fuite de facture ni de compte à configurer vers l'IA. Aucun déploiement n'est demandé par ce rapport.
+
+| Agent | Avis | Contrôles exécutés |
+|---|---|---|
+| Qualité | Favorable avec réserves | 22 tests ; 19 gestes × 6 profils comparés à la production : 0 écart ; Chrome réel aux trois tailles, 80 captures ; 45 défauts volontaires, 40 détectés |
+| Sécurité | Favorable, deux réserves mineures | 22 tests ; scripts d'attaque sur le vrai code et le vrai coffre ; 195 réponses d'erreur relues ; tout ce qui part vers le modèle capturé |
+| Maintenance | Favorable avec réserves (documentaires) | Composition recalculée ; 22, 19 et 20 tests sur les trois versions ; structure de base comparée ; retour arrière et bascule rejoués |
+
+### Points fermés
+
+| Sujet | État | Qui l'a vérifié |
+|---|---|---|
+| S1, S2 — anciennes pages | Fermé : toutes les variantes refusées (409) sans lecture ni écriture ; cinq enregistrements simultanés, un seul passe ; aucun autre chemin n'écrit un compte en production | Sécurité, Qualité |
+| `finances` et conducteurs | Fermé : jamais accordé à neuf, jamais réactivé (recochage, aller-retour de profil, données forgées) ; la case n'existe que pour qui le détient, avec sa portée | Sécurité, Qualité (écran) |
+| C3 — droits d'avant | 0 écart avec la production avant décision et après maintien ; décision exigée ; retraits au journal | Qualité, Sécurité |
+| D1, D2 — affichage | Corrigés, vus à l'écran aux trois tailles | Qualité |
+| D4, D5, D6 | Corrigés | Qualité |
+| M2, M4, M5, M6, M7 | Corrigés, rejoués | Maintenance, Sécurité |
+| Alerte « compte à configurer » | Non fermable à la main ; rouverte si close de force ; une seule par compte sous calculs simultanés ; cloche regroupée | Qualité, Sécurité |
+| Rien vers l'IA sur les comptes à configurer | Confirmé | Sécurité, Qualité |
+| P11 et chargeur | Inchangés, conformes | Sécurité |
+| Structure de la base | Identique à `b19ce34` | Maintenance |
+| Régressions | Aucune trouvée (import en doublon pour la Direction, autres alertes, conducteurs, briefing) | Qualité |
+
+### Réserves à corriger avant l'essai (autorisation demandée)
+
+| N° | Gravité | Anomalie | Correction proposée |
+|---|---|---|---|
+| E1 | Moyenne | Après un refus pour fiche périmée, sur ordinateur et tablette, le message placé en tête de fiche est hors écran (le formulaire défile sur lui-même) et le message du bas a été vidé : plus aucun message visible. Corrigé seulement sur téléphone | Remettre le défilement du formulaire en haut et laisser aussi le message en bas |
+| E2 = T1 | Mineure | Une personne qui a importation **et** affectation reçoit encore fournisseur et numéro en renvoyant le PDF d'une facture validée qu'elle ne voit pas ; à l'inverse, l'importation seule ne reçoit jamais le détail de sa propre facture | Relire la facture entière avant de juger si elle est visible ; test |
+| T2 | Mineure | Une demande de la page actuelle qui omet `finances` pour un conducteur qui le détient le retire sans décision explicite (c'est écrit au journal, mais il ne peut plus être redonné). La page l'envoie toujours ; seule une demande directe est concernée | Exiger la décision, comme pour les autres droits d'avant |
+| E3 | Mineure | Une case hors profil désactivée ne se distingue pas d'une case décochée | La griser avec une mention |
+| — | Tests | La réouverture d'une alerte ne vérifie pas par test qu'elle reste sans notification ; quatre comportements de page non couverts | Test ajouté pour la réouverture ; les comportements de page restent du ressort du contrôle à l'écran |
+| N2, N3, N4 | Faible | La page reconnaît le refus « page ancienne » par le texte du message ; un commentaire périmé ; deux lignes d'architecture périmées | Corrections de forme |
+
+Ces corrections changent la version : la version exacte qui en sortira devra être recontrôlée par les trois agents (contrôle limité aux lignes modifiées, plus E1 à l'écran).
+
+### À connaître, sans correction dans ce lot
+
+- **S4** (déjà en production) : adresse d'un compte dans la notification d'un briefing programmé en échec — tâche 1.17, après le bilan du 9 décembre.
+- **M9** : vue de la production, la mise en ligne ajoutera 4 tables, 3 colonnes et 4 index venus des lots antérieurs.
+- **M10** : qui n'a que l'importation ne retrouve pas ses importations d'avant la mise en ligne.
+- **N5** : désactiver un compte « à configurer » depuis la page actuelle enregistre sa fiche comme décidée, avec les cases affichées.
+- La Direction peut reporter son alerte de 30 jours et recommencer ; la mention orange et le rappel du briefing restent.
+- Des noms de villes réelles de la région figurent dans les données fictives de SIGMA TEST, dans un exemple de l'assistant et dans la météo de l'accueil (déjà en production) ; ce ne sont pas des adresses.
+- Non contrôlé par personne : Cloudflare réel, vraie IA, vraie connexion Google ; profil chef et comptes désactivés à l'écran ; images du dépôt.
+
+### Demandes du propriétaire du 7 décembre, 14 h 13 — propositions (aucun code écrit)
+
+**1. Protection contre les incompatibilités entre page et serveur pendant une publication.** Constat : la page (GitHub Pages) et le serveur (Cloudflare) ne changent pas au même instant.
+- *Page ancienne, serveur nouveau* : déjà protégé — le serveur refuse et demande de recharger.
+- *Page nouvelle, serveur ancien* : proposition — le serveur annonce déjà son numéro de formulaire dans la liste des comptes. La page compare ce numéro au sien à l'ouverture de « Gérer les comptes » et avant chaque enregistrement ; s'il manque ou diffère, **le bouton « Enregistrer » est désactivé** et un bandeau dit : « Mise à jour en cours : la gestion des comptes revient dans quelques minutes. » Aucune demande ne part, donc l'ancien serveur n'écrit rien.
+- Cela remplace aussi la reconnaissance du refus par le texte du message (N2).
+
+**2. Ne jamais afficher « Compte enregistré » si la décision n'a pas été retenue.** Proposition : le serveur renvoie, avec sa réponse, le numéro de formulaire et la version de la fiche qu'il vient d'écrire. La page n'affiche « Compte enregistré » que si les deux y sont ; sinon : « Non confirmé : la décision n'a pas été retenue. Rechargez la page, vérifiez la fiche, recommencez. » Avec la proposition 1, ce cas ne devrait plus se produire ; c'est la seconde barrière.
+
+**3. Désactivation urgente d'un compte pendant une bascule.** Deux solutions, à choisir :
+- *Sans développement* : la bascule dure le temps de publication de la page (quelques minutes). Procédure : recharger la page jusqu'à voir le cadre « Nouvelles permissions », puis désactiver. Si la page n'est pas publiée dans le délai habituel : retour arrière du serveur, puis désactivation par la page ancienne.
+- *Avec développement* : une route réservée à la Direction qui ne fait que désactiver un compte et fermer ses sessions — elle ne touche à aucun droit, elle est acceptée quelle que soit la version de la page, elle est écrite au journal — et une petite page d'urgence servie par le serveur lui-même, qui ne dépend pas de la publication de l'interface. Désactiver ne peut ni accorder ni rétablir un droit : cela ne rouvre pas les failles S1 et S2.
+
+**4. Risques du retour arrière.** Section « Droits et permissions » ajoutée à la procédure de retour arrière (branche de développement), à compléter des cinq précisions de l'agent Maintenance : pendant un retour, c'est l'ancien serveur qui répond, donc **toute page écrit, sans contrôle de version** ; un enregistrement par le code de production efface aussi les chantiers autorisés d'un conducteur ; dans SIGMA TEST, le retour vers `b19ce34` redonne l'avis technique à tout conducteur ; l'ancienneté d'une alerte reprend à sa première date ; les factures importées pendant le retour ne portent pas le nom de qui les a importées. Résumé dans ce journal, « Retour arrière — risques et conditions ».
+
+**5. Réunion de la mémoire.** Les décisions 50 à 63, le tableau de suivi, l'état du projet et le registre des incidents sont tenus sur `recette-sigma-test`. À réunir avec la documentation de la branche de développement dans la future Pull Request du lot (tâche 1.19), avant toute demande de mise en production ; conflit attendu sur `docs/architecture.md` (44 lignes), à résoudre à la main.
+
+**6. Grille de création et de vérification des comptes fictifs.** Dans `docs/procedures/essai-permissions-sigma-test.md` : adresse, nom, profil, seul geste permis sur les droits, fiche attendue dans l'export, pour chaque compte ; vérification par export avant de quitter l'étape ; arrêt si une fiche diffère.
+
+### Recette A5 — voie A retenue par le propriétaire (validation définitive en attente)
+
+Quatre déploiements, chacun soumis à son accord écrit : n° 7, P11 seul (`e6e97c2`) sur `principal` ; n° 8, version ancienne (code de production + P11 + chargeur limité, **à construire et à faire contrôler**) sur `recette-a4`, création des comptes de la grille ; n° 9, candidate sur `recette-a4`, recette A5 ; n° 10, retour sur `principal`. Détail : `docs/procedures/essai-permissions-sigma-test.md`.
+
+### Demande de contrôle au contrôleur indépendant — version finale `ec73ed6`
+
+1. Les conclusions ci-dessus sont-elles justifiées par les rapports ? La version peut-elle aller en essai après E1, E2, T2 et E3, avec un contrôle limité aux lignes modifiées ?
+2. Refus de toute écriture venue d'une ancienne page : voyez-vous un cas où la Direction serait bloquée sans issue, en dehors de la bascule décrite ?
+3. Propositions 1 à 3 : la désactivation du bouton côté page suffit-elle, ou faut-il la route de désactivation urgente ?
+4. Voie A : l'ordre des quatre déploiements et la grille des comptes vous paraissent-ils sûrs ? Voyez-vous un moyen de fausser une fiche que la vérification par export ne verrait pas ?
+5. Les choix restés ouverts : la Direction peut reporter l'alerte « compte à configurer » ; désactiver un compte à configurer le marque décidé (N5).
