@@ -15,7 +15,7 @@ import { boiteReception } from "./gmail.js";
 import { lirePartage } from "./partage.js";
 import { resumeProgbat } from "./progbat.js";
 import { lireTaches } from "./taches.js";
-import { compteDe, listerComptes } from "./comptes.js";
+import { compteDe, listerComptes, PROFILS } from "./comptes.js";
 
 const FUSEAU = "Europe/Paris";
 const MODELE_BRIEFING = "claude-haiku-5-5";
@@ -187,6 +187,18 @@ export async function collecter(env, coffre, compte, { ville } = {}) {
   }
   if (communes.length && !lignesMeteo.length) indisponibles.push("météo (prévision indisponible ce matin)");
   ajouter("Météo et travaux", lignesMeteo);
+
+  // Direction : comptes actifs dont les permissions restent à configurer. Un seul rappel par briefing, des nombres
+  // par profil, sans nom ni adresse ; il disparaît dès que les fiches sont enregistrées.
+  if (d.administration) {
+    try {
+      const reste = (await listerComptes(env, coffre)).filter((c) => c.actif && c.a_configurer);
+      if (reste.length) {
+        const par = Object.entries(PROFILS).map(([p, nom]) => [reste.filter((c) => c.profil === p).length, nom.toLowerCase()]).filter(([n]) => n).map(([n, nom]) => `${n} ${nom}`).join(", ");
+        ajouter("Comptes à configurer", [`${pluriel(reste.length, "compte actif n'a", "comptes actifs n'ont")} encore aucune des nouvelles permissions (${par}) : à décider dans Réglages, Gérer les comptes`]);
+      }
+    } catch {}
+  }
 
   if (d.administratif) indisponibles.push("documents administratifs à échéance (aucune liste saisie)");
   indisponibles.push("nouveaux documents et plans (Google Drive non relié)");

@@ -7,8 +7,8 @@ const { compteDe } = await import(R + "comptes.js");
 
 const env = { ADRESSES_AUTORISEES: "dir@x.test" };
 const COMPTES = [
-  { email: "sec@x.test", nom: "Sec", profil: "secretaire", actif: 1, droits: "{}" },
-  { email: "cond@x.test", nom: "Cond", profil: "conducteur", actif: 1, droits: JSON.stringify({ administratif: true, _tous_chantiers: false, _chantiers_an: ["c2aaaaaa"] }) },
+  { email: "sec@x.test", nom: "Sec", profil: "secretaire", actif: 1, droits: JSON.stringify({ an_import: true, an_saisie: true, suivi_admin: true, communication: true, _revu: true }) },
+  { email: "cond@x.test", nom: "Cond", profil: "conducteur", actif: 1, droits: JSON.stringify({ suivi_admin: true, _revu: true, _tous_chantiers: false, _chantiers_an: ["c2aaaaaa"] }) },
   { email: "chef@x.test", nom: "Chef", profil: "chef", actif: 1, droits: JSON.stringify({ _chantiers: ["c1aaaaaa"] }) },
   { email: "parti@x.test", nom: "Parti", profil: "secretaire", actif: 0, droits: "{}" },
 ];
@@ -119,14 +119,14 @@ TACHES[0].fait = 1; FACTURES[0].suivi = "{}";
 b = await evaluerAlertes(env, coffre, jour("2027-03-03"));
 assert.equal(b.cloturees, 2); assert.equal(de("chef@x.test")[0].etat, "cloturee");
 // un droit retiré : l'alerte se clôt chez la personne qui n'a plus à la voir
-COMPTES[1].droits = JSON.stringify({ administratif: false });
+COMPTES[1].droits = JSON.stringify({ suivi_admin: false, _revu: true });
 b = await evaluerAlertes(env, coffre, jour("2027-03-03") + 1000);
 assert.ok(de("cond@x.test").every((a) => a.etat === "cloturee"));
 
 // --- remontée selon le niveau : critique tout de suite, urgent à J+1, information jamais ; réglable par catégorie
 assert.deepEqual(REMONTEES, { information: null, important: 7, urgent: 1, critique: 0 });
 const seul = async (p, quand) => { A.clear(); AVIS.length = 0; PIECES = [p]; FACTURES = []; TACHES = []; return evaluerAlertes(env, coffre, jour(quand)); };
-COMPTES[1].droits = JSON.stringify({ administratif: true, _tous_chantiers: false, _chantiers_an: ["c2aaaaaa"] });
+COMPTES[1].droits = JSON.stringify({ suivi_admin: true, _revu: true, _tous_chantiers: false, _chantiers_an: ["c2aaaaaa"] });
 b = await seul(piece("p7", "c1aaaaaa", { echeance: "2027-04-28" }), "2027-05-02"); // découverte déjà dépassée de quatre jours : critique
 assert.deepEqual([b.creees, b.remontees, de("dir@x.test").map((a) => a.niveau).join()], [1, 1, "critique"], "critique : remontée immédiate");
 assert.match(AVIS.find((x) => x.pour === "dir@x.test").texte, /^Alerte critique à connaître/);
@@ -148,7 +148,7 @@ assert.deepEqual(rr, { information: 0, important: 7, urgent: null, critique: 0 }
 b = await seul(piece("p11", "c1aaaaaa", { echeance: "2027-06-01" }), "2027-05-02"); assert.equal(b.remontees, 1, "information remontée tout de suite si la direction le règle ainsi");
 b = await seul(piece("p12", "c1aaaaaa", { echeance: "2027-05-03" }), "2027-05-02"); await evaluerAlertes(env, coffre, jour("2027-05-03") - 3600000 * 2);
 assert.equal(de("dir@x.test").length, 0, "urgent coupé par la direction : pas de remontée");
-REG["alertes:regles"] = "{}"; COMPTES[1].droits = JSON.stringify({ administratif: false });
+REG["alertes:regles"] = "{}"; COMPTES[1].droits = JSON.stringify({ suivi_admin: false, _revu: true });
 
 // --- règles : la direction seule ; jalons parmi les huit permis ; une catégorie coupée ne crée plus rien
 await assert.rejects(agirAlerte(env, coffre, sec, { action: "regles", regles: {} }), refuse(403));

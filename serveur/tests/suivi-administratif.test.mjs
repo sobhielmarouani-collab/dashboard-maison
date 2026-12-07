@@ -14,7 +14,7 @@ const coffre = {
   noter: (qui, action, detail) => { J.push({ qui, action, detail }); },
 };
 const compte = (email, profil, ex = {}) => ({ email, profil, droits: droitsDe(profil, ex) });
-const dir = compte("dir@x.test", "direction"), sec = compte("sec@x.test", "secretaire"), cond = compte("cond@x.test", "conducteur"), condOuvert = { ...compte("cond2@x.test", "conducteur", { administratif: true }), portee: { tous: true, chantiers: [] } }, chef = compte("chef@x.test", "chef", { administratif: true, documents: true });
+const dir = compte("dir@x.test", "direction"), sec = compte("sec@x.test", "secretaire", { suivi_admin: true }), cond = compte("cond@x.test", "conducteur"), condOuvert = { ...compte("cond2@x.test", "conducteur", { suivi_admin: true }), portee: { tous: true, chantiers: [] } }, chef = compte("chef@x.test", "chef", { administratif: true, documents: true });
 const refuse = (statut) => (e) => e instanceof SuiviRefuse && e.statut === statut;
 const JOUR = Date.parse("2026-12-03T10:00:00Z"); // « aujourd'hui » fixe pour les calculs d'échéance
 
@@ -76,7 +76,7 @@ await assert.rejects(agirSuivi(coffre, sec, { action: "modifier", id: "inconnu",
 
 
 // --- retenue de garantie : dates et étapes pour la secrétaire ; les sommes seulement avec le droit « montants »
-const secM = compte("sec3@x.test", "secretaire", { montants: true });
+const secM = compte("sec3@x.test", "secretaire", { suivi_admin: true, montants: true });
 const rg = retenue.id; PI[rg].effective = ""; PI[rg].prevue = "2026-11-15";
 await agirSuivi(coffre, sec, { action: "retenue", id: rg, reception: "2025-11-15", caution: { reference: "CB-TEST-1", date: "2025-12-01" } });
 await assert.rejects(agirSuivi(coffre, sec, { action: "retenue", id: rg, montant: 20000 }), refuse(403), "sans le droit montants, pas de somme");

@@ -7,7 +7,7 @@ const { compteDe } = await import(R + "comptes.js");
 
 const env = { ADRESSES_AUTORISEES: "dir@x.test" };
 const LIGNES = [
-  { email: "sec@x.test", nom: "Sec", profil: "secretaire", actif: 1, droits: "{}" },
+  { email: "sec@x.test", nom: "Sec", profil: "secretaire", actif: 1, droits: JSON.stringify({ communication: true, _revu: true }) },
   { email: "cond@x.test", nom: "Cond", profil: "conducteur", actif: 1, droits: "{}" },
   { email: "chef@x.test", nom: "Chef", profil: "chef", actif: 1, droits: JSON.stringify({ communication: true, _chantiers: [] }) },
   { email: "sec2@x.test", nom: "Sans", profil: "secretaire", actif: 1, droits: JSON.stringify({ communication: false }) },
