@@ -62,7 +62,8 @@ assert.ok(!JSON.stringify(await c.essaiLire(true, "recette-a4")).includes("CLE-A
 {
   const { BaseEssaiInconnue } = await import(R + "essai-recette.js");
   for (const v of ["recette-a6", "Recette-A5", " recette-a5", "recette-a50", "principal", 0, ["recette-a5"]]) assert.throws(() => nomBase({ MODE_TEST: "1", BASE_ESSAI: v }), BaseEssaiInconnue, `valeur ${JSON.stringify(v)}`);
-  assert.equal(nomBase({ MODE_TEST: "1" }), "principal"); assert.equal(nomBase({ MODE_TEST: "1", BASE_ESSAI: "" }), "principal");
+  for (const v of [undefined, null, ""]) assert.throws(() => nomBase({ MODE_TEST: "1", BASE_ESSAI: v }), BaseEssaiInconnue, "aucun repli vers la base d'origine quand le réglage manque");
+  for (const [methode, chemin] of [["GET", "/etat"], ["POST", "/comptes"], ["POST", "/essai"]]) assert.equal((await appel(chemin, env("direction", { ...E, BASE_ESSAI: undefined }), methode))[0], 503, "réglage absent : service arrêté");
   noms.length = 0;
   for (const chemin of ["/config", "/session", "/comptes", "/essai", "/essai/etat", "/essai/export", "/"]) for (const methode of ["GET", "POST"]) {
     const [st, corps] = await appel(chemin, env("direction", { ...E, BASE_ESSAI: "recette-a6" }), methode);

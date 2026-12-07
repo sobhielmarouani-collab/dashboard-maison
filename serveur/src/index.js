@@ -479,7 +479,7 @@ export default {
     try { nomBase(env); } catch (e) {
       if (!(e instanceof BaseEssaiInconnue)) throw e;
       console.error("SIGMA TEST arrêté :", e.message);
-      return json({ erreur: "SIGMA TEST est arrêté : le réglage BASE_ESSAI n'est pas reconnu. Aucune base n'a été ouverte." }, 503, autorisee);
+      return json({ erreur: "SIGMA TEST est arrêté : le réglage BASE_ESSAI est absent ou n'est pas reconnu. Aucune base n'a été ouverte." }, 503, autorisee);
     }
 
     // SIGMA TEST sert lui-même son interface : la racine mène à la page d'accueil (les pages ne répondent qu'à leur adresse exacte)

@@ -9,21 +9,21 @@
 import { Coffre as CoffreDeBase } from "./coffre.js";
 import { estEssai } from "./essai.js";
 
-/* Une seule base supplémentaire est admise. Toute autre valeur, ou le mode production, donne « principal ». */
+/* Bases de recette admises. Dans SIGMA TEST, cette version n'ouvre que l'une d'elles, nommée par le réglage BASE_ESSAI ; hors SIGMA TEST, « principal ». */
 /* Bases de recette admises, nommées une à une : recette-a4 (recette du 6 décembre, conservée) et recette-a5 (recette des permissions). */
 export const BASES_ESSAI = ["recette-a4", "recette-a5"];
 export class BaseEssaiInconnue extends Error {}
 /*
- * La base à ouvrir. En production, le réglage BASE_ESSAI n'existe pas et reste ignoré. En essai : absent ou vide,
- * c'est la base d'origine ; une valeur reconnue, c'est cette base ; TOUTE autre valeur est une erreur. On n'ouvre
- * jamais la base d'origine à la place d'une base mal nommée : mieux vaut un service arrêté qu'une écriture au mauvais endroit.
+ * La base à ouvrir. En production, le réglage BASE_ESSAI n'existe pas et reste ignoré. En essai : une valeur reconnue,
+ * c'est cette base ; TOUTE autre valeur, comme un réglage absent ou vide, est une erreur. On n'ouvre
+ * jamais la base d'origine à la place d'une base mal nommée ou non nommée : mieux vaut un service arrêté qu'une écriture au mauvais endroit.
  */
 export const nomBase = (env) => {
   if (!estEssai(env)) return "principal";
   const v = env.BASE_ESSAI;
-  if (v === undefined || v === null || v === "") return "principal";
+  // Aucun repli : dans SIGMA TEST, cette version n'ouvre qu'une base de recette nommée. Réglage absent, vide ou « principal » → arrêt.
   if (typeof v === "string" && BASES_ESSAI.includes(v)) return v;
-  throw new BaseEssaiInconnue("Réglage BASE_ESSAI non reconnu : aucune base n'est ouverte.");
+  throw new BaseEssaiInconnue(v === undefined || v === null || v === "" ? "Réglage BASE_ESSAI absent : aucune base n'est ouverte." : "Réglage BASE_ESSAI non reconnu : aucune base n'est ouverte.");
 };
 
 /* Ce qui ne sort jamais dans un export : clés de session, propositions en attente, compteur de demandes, jeton Google chiffré. */
