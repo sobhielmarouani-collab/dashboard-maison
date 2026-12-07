@@ -23,6 +23,9 @@
   "assets": { "directory": "./essai/public", "html_handling": "none" },
   "vars": {
     "MODE_TEST": "1",
+    // La base à ouvrir, toujours nommée : « principal » (base d'origine de SIGMA TEST), « recette-a4 » ou « recette-a5 ».
+    // Sans cette ligne, ou avec une autre valeur, SIGMA TEST s'arrête : aucune base n'est ouverte par défaut.
+    "BASE_ESSAI": "principal",
     "ORIGINES_AUTORISEES": "https://sigma-test.sobhi-elmarouani.workers.dev",
     "MODELE": "claude-haiku-5-5",
     "LIMITE_PAR_HEURE": "60",

@@ -24,9 +24,11 @@ export class BaseEssaiInconnue extends Error {}
 export const nomBase = (env) => {
   if (!estEssai(env)) return "principal";
   const v = env.BASE_ESSAI;
-  if (v === undefined || v === null || v === "") return "principal";
+  // Dans SIGMA TEST, la base est toujours nommée en toutes lettres, « principal » comprise. Un réglage absent, vide,
+  // mal orthographié ou d'un autre type n'ouvre RIEN : il n'existe aucun repli sur la base d'origine.
+  if (v === "principal") return "principal";
   if (typeof v === "string" && BASES_ESSAI.includes(v)) return v;
-  throw new BaseEssaiInconnue("Réglage BASE_ESSAI non reconnu : aucune base n'est ouverte.");
+  throw new BaseEssaiInconnue(v === undefined || v === null || v === "" ? "Réglage BASE_ESSAI absent : aucune base n'est ouverte." : "Réglage BASE_ESSAI non reconnu : aucune base n'est ouverte.");
 };
 
 /* Ce qui ne sort jamais dans un export : clés de session, propositions en attente, compteur de demandes, jeton Google chiffré. */

@@ -9,7 +9,7 @@ const { Coffre, nomBase, routeRecette, MASQUES, CleEtatAbsente, BaseEssaiInconnu
 const { Coffre: CoffreProduction } = await import(new URL("./ancien/coffre-production.js", import.meta.url).href);
 const serveur = (await import(R + "index.js")).default;
 const CLE = "k".repeat(40); // clé fictive des empreintes
-const ESSAI = { MODE_TEST: "1", CLE_ETAT_ESSAI: CLE };
+const ESSAI = { MODE_TEST: "1", BASE_ESSAI: "principal", CLE_ETAT_ESSAI: CLE };
 
 // --- choix de la base : « principal » partout, sauf la seule base de recette, et seulement dans l'essai
 assert.equal(nomBase({}), "principal"); assert.equal(nomBase({ BASE_ESSAI: "recette-a4" }), "principal", "ignoré en production");
@@ -18,9 +18,12 @@ assert.equal(nomBase({ MODE_TEST: "1", BASE_ESSAI: "recette-a4" }), "recette-a4"
 assert.deepEqual((await import(R + "essai-recette.js")).BASES_ESSAI, ["recette-a4", "recette-a5"]);
 assert.equal(nomBase({ MODE_TEST: "1", BASE_ESSAI: "recette-a5" }), "recette-a5"); assert.equal(nomBase({ BASE_ESSAI: "recette-a5" }), "principal", "hors de SIGMA TEST : réglage ignoré");
 for (const v of ["recette-a", "recette-a50", "recette-a5 ", "RECETTE-A5", "recette_a5", "recette-a4,recette-a5", ["recette-a5"], { 0: "recette-a5" }]) assert.throws(() => nomBase({ MODE_TEST: "1", BASE_ESSAI: v }), (await import(R + "essai-recette.js")).BaseEssaiInconnue, `valeur ${JSON.stringify(v)}`);
-for (const v of ["", undefined, null]) assert.equal(nomBase({ MODE_TEST: "1", BASE_ESSAI: v }), "principal", "réglage absent ou vide : la base d'origine");
+// aucun repli : dans SIGMA TEST, un réglage absent ou vide n'ouvre rien ; « principal » s'écrit en toutes lettres
+for (const v of ["", undefined, null]) assert.throws(() => nomBase({ MODE_TEST: "1", BASE_ESSAI: v }), (e) => e instanceof BaseEssaiInconnue && /absent/.test(e.message), `réglage ${JSON.stringify(v)}`);
+assert.throws(() => nomBase({ MODE_TEST: "1" }), BaseEssaiInconnue, "ligne oubliée : arrêt, pas la base d'origine");
+assert.equal(nomBase({ MODE_TEST: "1", BASE_ESSAI: "principal" }), "principal");
 // toute autre valeur est une erreur : jamais de repli silencieux sur la base d'origine (défaut P11)
-for (const v of ["recette-a6", "Recette-A4", " recette-a4", "recette-a4 ", " ", "principal", "principal2", 0, false, true, 1, ["recette-a4"], {}]) assert.throws(() => nomBase({ MODE_TEST: "1", BASE_ESSAI: v }), BaseEssaiInconnue, `valeur refusée : ${JSON.stringify(v)}`);
+for (const v of ["recette-a6", "Recette-A4", " recette-a4", "recette-a4 ", " ", "Principal", " principal", "principal2", 0, false, true, 1, ["recette-a4"], {}]) assert.throws(() => nomBase({ MODE_TEST: "1", BASE_ESSAI: v }), BaseEssaiInconnue, `valeur refusée : ${JSON.stringify(v)}`);
 for (const v of ["recette-a6", "principal", 0, ["recette-a4"]]) assert.equal(nomBase({ BASE_ESSAI: v }), "principal", "hors essai, le réglage reste ignoré quelle que soit sa valeur");
 
 // --- une base au format de la production (le fichier coffre.js de la version en ligne), remplie par son propre code
@@ -141,13 +144,13 @@ let [s, j] = await appel("/essai/etat", env("direction", ESSAI)); assert.deepEqu
 [s, j] = await appel("/essai/export", env("direction", { ...ESSAI, BASE_ESSAI: "recette-a4" })); assert.deepEqual([s, j.nature, j.base.nom], [200, "export", "recette-a4"]);
 assert.deepEqual([...new Set(noms)], ["principal", "recette-a4"]);
 assert.equal((await appel("/essai/jeu-ancien", env("direction", ESSAI), "POST"))[0], 409, "jamais dans la base de test d'origine");
-[s, j] = await appel("/essai/etat", env("direction", { MODE_TEST: "1" })); assert.equal(s, 409); assert.match(j.erreur, /CLE_ETAT_ESSAI/, "clé absente : message clair");
-[s, j] = await appel("/essai/export", env("direction", { MODE_TEST: "1" })); assert.equal(s, 200, "l'export ne dépend pas de la clé");
+[s, j] = await appel("/essai/etat", env("direction", { MODE_TEST: "1", BASE_ESSAI: "principal" })); assert.equal(s, 409); assert.match(j.erreur, /CLE_ETAT_ESSAI/, "clé absente : message clair");
+[s, j] = await appel("/essai/export", env("direction", { MODE_TEST: "1", BASE_ESSAI: "principal" })); assert.equal(s, 200, "l'export ne dépend pas de la clé");
 // une clé trop courte n'est jamais recopiée dans la réponse ; rien de la clé ne part dans les journaux
 const ecrits = [], voies = ["log", "error", "warn", "info", "debug"], vraies = Object.fromEntries(voies.map((v) => [v, console[v]]));
 for (const v of voies) console[v] = (...a) => ecrits.push(a.map((x) => String(x?.stack || x)).join(" "));
 const COURTE = "cle-courte-QZ7";
-[s, j] = await appel("/essai/etat", env("direction", { MODE_TEST: "1", CLE_ETAT_ESSAI: COURTE })); assert.equal(s, 409); assert.ok(!JSON.stringify(j).includes(COURTE), "la réponse ne répète pas la clé");
+[s, j] = await appel("/essai/etat", env("direction", { MODE_TEST: "1", BASE_ESSAI: "principal", CLE_ETAT_ESSAI: COURTE })); assert.equal(s, 409); assert.ok(!JSON.stringify(j).includes(COURTE), "la réponse ne répète pas la clé");
 await appel("/essai/etat", env("direction", ESSAI)); await appel("/essai/export", env("direction", ESSAI));
 await Coffre.prototype.essaiLire.call({ sql: m.sql, ctx: m.ctx, env: ESSAI }, false, "recette-a4"); await Coffre.prototype.essaiLire.call({ sql: m.sql, ctx: m.ctx, env: { MODE_TEST: "1", CLE_ETAT_ESSAI: COURTE } }, false, "recette-a4").catch((e) => console.error("Recette :", e));
 for (const v of voies) console[v] = vraies[v];
@@ -175,7 +178,7 @@ assert.deepEqual(t.secrets, { required: ["ANTHROPIC_API_KEY", "GOOGLE_CLIENT_ID"
 assert.ok(!JSON.stringify(t.secrets).includes("PROGBAT") && !JSON.stringify(t.secrets).includes("CLIENT_SECRET"), "jamais les secrets de production");
 assert.equal(t.name, "sigma-test"); assert.deepEqual(t.migrations, [{ tag: "v1", new_sqlite_classes: ["Coffre"] }], "déclaration de la base : ne jamais la changer");
 assert.deepEqual(t.durable_objects.bindings, [{ name: "COFFRE", class_name: "Coffre" }]);
-assert.ok([undefined, "recette-a4", "recette-a5"].includes(t.vars.BASE_ESSAI)); assert.equal(p.vars.BASE_ESSAI, undefined); assert.equal(p.vars.MODE_TEST, undefined);
+assert.ok(["principal", "recette-a4", "recette-a5"].includes(t.vars.BASE_ESSAI), "la configuration de SIGMA TEST nomme toujours sa base : une ligne oubliée ferait échouer ce test, puis arrêterait le service"); assert.equal(p.vars.BASE_ESSAI, undefined); assert.equal(p.vars.MODE_TEST, undefined);
 assert.equal(readFileSync(new URL("../src/coffre.js", import.meta.url), "utf8").includes("essai"), false, "coffre.js ne contient rien de l'essai");
 // --- les détecteurs détectent : chaque contrôle d'intégrité, le compteur de doublons, l'ordre des lignes
 const { remplirEssai } = await import(R + "essai.js");
@@ -244,13 +247,14 @@ for (const f of ["analytique.html", "suivi.html"]) {
 }
 // --- défaut P11 : un réglage de base non reconnu arrête SIGMA TEST, sans ouvrir aucune base, pour toute demande
 {
-  for (const mauvaise of ["recette-a6", "Recette-A4", " recette-a4", "principal", "principal2", 0]) {
+  // … et un réglage absent ou vide aussi : il n'existe aucun repli sur la base d'origine
+  for (const mauvaise of ["recette-a6", "Recette-A4", " recette-a4", "Principal", "principal ", "principal2", 0, "", undefined, null]) {
     const e = env("direction", { MODE_TEST: "1", CLE_ETAT_ESSAI: "c".repeat(40), BASE_ESSAI: mauvaise });
     noms.length = 0;
     for (const chemin of ["/config", "/session", "/connexion", "/comptes", "/partage", "/taches", "/briefing", "/assistant", "/essai", "/essai/etat", "/essai/export", "/essai/jeu-ancien", "/alertes", "/adresse-inconnue"]) for (const methode of ["GET", "POST"]) {
       const [st, j] = await appel(chemin, e, methode);
       assert.equal(st, 503, `${JSON.stringify(mauvaise)} ${methode} ${chemin}`);
-      assert.match(j.erreur, /BASE_ESSAI n'est pas reconnu/);
+      assert.match(j.erreur, /BASE_ESSAI est absent ou n'est pas reconnu/);
     }
     const r = await serveur.fetch(new Request("https://sigma-test.example/", { headers: { "Sec-Fetch-Site": "none" } }), e, { waitUntil() {} });
     assert.equal(r.status, 503, "même la racine ne redirige pas");
@@ -264,8 +268,8 @@ for (const f of ["analytique.html", "suivi.html"]) {
   noms.length = 0;
   const [st] = await appel("/config", env("direction", { BASE_ESSAI: "recette-a6" }));
   assert.notEqual(st, 503);
-  // réglage reconnu ou absent : le service répond, et c'est bien la base nommée qui est ouverte
-  for (const [reglage, attendue] of [[undefined, "principal"], ["", "principal"], ["recette-a4", "recette-a4"]]) {
+  // réglage reconnu : le service répond, et c'est bien la base nommée qui est ouverte, elle seule
+  for (const [reglage, attendue] of [["principal", "principal"], ["recette-a4", "recette-a4"], ["recette-a5", "recette-a5"]]) {
     noms.length = 0;
     const [s2, j2] = await appel("/essai/etat", env("direction", { MODE_TEST: "1", CLE_ETAT_ESSAI: "c".repeat(40), BASE_ESSAI: reglage }));
     assert.deepEqual([s2, j2.base.nom], [200, attendue]);
