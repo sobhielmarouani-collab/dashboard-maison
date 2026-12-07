@@ -50,7 +50,7 @@ Il n'y a **ni D1, ni R2, ni KV** aujourd'hui. Les PDF des factures sont dans la 
 
 `/config` `/connexion` `/session` `/deconnexion` `/preferences` · `/assistant` (l'assistant Sigma) · `/agenda/…` (etat, relier, delier, evenements, creer, modifier, annuler, supprimer, confirmer) · `/mails` · `/progbat` · `/actualites` `/actualites/sources` · `/voix` · `/briefing` · `/taches` `/partage` `/photos` `/idees` · `/analytique/…` (dont `/analytique/pdf`, `/analytique/historique`) · `/comptes` `/journal` `/conso`.
 
-Sur la branche `administratif-suivi-chantiers` : `/suivi` et `/suivi/historique`, réservées au droit `administratif` (module `suivi.js`).
+Sur la branche `administratif-suivi-chantiers` : `/suivi` et `/suivi/historique`, réservées à la permission `suivi_admin` (module `suivi.js`), distincte du droit d'origine `administratif`.
 
 Sur la branche `securite-chantiers-alertes` : `/alertes` et `/alertes/historique` (module `alertes.js`), ouvertes à toute personne connectée, qui n'y voit que ses propres alertes ; les règles (jalons par catégorie) sont réservées au droit `administration`. Le calcul n'est pas appelé par le traitement programmé.
 
