@@ -11,7 +11,7 @@ const LIGNES = [
   { email: "cond@x.test", nom: "Cond", profil: "conducteur", actif: 1, droits: "{}" },
   { email: "chef@x.test", nom: "Chef", profil: "chef", actif: 1, droits: JSON.stringify({ communication: true, _chantiers: [] }) },
   { email: "sec2@x.test", nom: "Sans", profil: "secretaire", actif: 1, droits: JSON.stringify({ communication: false }) },
-  { email: "cond2@x.test", nom: "Avec", profil: "conducteur", actif: 1, droits: JSON.stringify({ communication: true }) },
+  { email: "cond2@x.test", nom: "Avec", profil: "conducteur", actif: 1, droits: JSON.stringify({ communication: true, _revu: true, _tous_chantiers: false, _chantiers_an: [] }) },
   { email: "parti@x.test", nom: "Parti", profil: "conducteur", actif: 0, droits: "{}" },
 ];
 const T = [], avis = [], journal = [];

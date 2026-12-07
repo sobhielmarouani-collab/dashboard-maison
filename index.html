@@ -3341,6 +3341,8 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
       var l=[], g=lireJSON('dashboard-gestion-v1',{}), t=(etat.taches||[]).filter(function(x){ return !x.f; }).length, r=rendezVousDuJour('prochain');
       if(window.briefingNonLu&&window.briefingNonLu()) l.push(['Sigma','Votre briefing du jour est prêt.','briefing']);
       (window.avisEquipe?window.avisEquipe():[]).forEach(function(x){ if(!x.lu) l.push(['Équipe',x.texte,'tachesp']); });
+      /* comptes dont les permissions restent à configurer : lus dans les alertes de la direction, tant qu'ils ne sont pas réglés */
+      (window.alertesDirection?window.alertesDirection():[]).forEach(function(a){ l.push([a.niveau==='urgent'||a.niveau==='critique'?'Comptes · urgent':'Comptes',a.titre+'. Ouvrir « Gérer les comptes ».','comptes']); });
       if(sonne) l.push(['Minuteur','Le minuteur est terminé.','minuteur']);
       if(g.ret>0) l.push(['Impayés',eur(g.ret)+' de factures en retard.','gestion']);
       lireJSON('dashboard-echeances-v1',[]).forEach(function(x){ if(x&&x.e==='urgent'&&x.t) l.push(['Urgent',x.t,'gestion']); });
@@ -4196,8 +4198,9 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
         +'<label for="cp-nom">Prénom<input id="cp-nom" type="text" autocomplete="off" maxlength="60"></label>'
         +'<label for="cp-profil">Profil<select id="cp-profil"><option value="conducteur">Conducteur de travaux</option><option value="chef">Chef de chantier</option><option value="secretaire">Secrétaire de direction</option><option value="direction">Direction (voit tout)</option></select></label>'
         +'<fieldset id="cp-chantiers" hidden style="border:1px solid var(--trait);border-radius:12px;padding:10px 14px;min-width:0"><legend style="padding:0 6px;font-size:18px;color:var(--discret)">Chantiers visibles par ce chef</legend><div id="cp-chantiers-l" style="display:grid;gap:8px;max-height:210px;overflow:auto"></div></fieldset>'
-        +'<fieldset id="cp-chan" hidden style="border:1px solid var(--trait);border-radius:12px;padding:10px 14px;min-width:0"><legend style="padding:0 6px;font-size:18px;color:var(--discret)">Chantiers autorisés (factures, livraisons, suivi)</legend><label style="display:flex;grid-auto-flow:column;align-items:center;gap:12px;color:var(--texte);font-size:17px;margin-bottom:8px"><input id="cp-tous" type="checkbox" style="width:24px;height:24px;flex:none"> Accès à tous les chantiers</label><p id="cp-chan-msg" style="margin:0 0 8px;font-size:15px;color:var(--discret)"></p><div id="cp-chan-l" style="display:grid;gap:8px;max-height:150px;overflow:auto"></div></fieldset>'
+        +'<fieldset id="cp-chan" hidden style="border:1px solid var(--trait);border-radius:12px;padding:10px 14px;min-width:0"><legend style="padding:0 6px;font-size:18px;color:var(--discret)">Chantiers autorisés de ce conducteur (factures, livraisons, pièces, alertes)</legend><label style="display:flex;grid-auto-flow:column;align-items:center;gap:12px;color:var(--texte);font-size:17px;margin-bottom:8px"><input id="cp-tous" type="checkbox" style="width:24px;height:24px;flex:none"> Accès à tous les chantiers</label><p id="cp-chan-msg" style="margin:0 0 8px;font-size:15px;color:var(--discret)"></p><div id="cp-chan-l" style="display:grid;gap:8px;max-height:150px;overflow:auto"></div></fieldset>'
         +'<fieldset id="cp-droits" hidden style="border:1px solid var(--trait);border-radius:12px;padding:10px 14px;min-width:0"><legend style="padding:0 6px;font-size:18px;color:var(--discret)">Droits de cette personne</legend><div id="cp-droits-l" style="display:grid;gap:8px;max-height:250px;overflow:auto"></div></fieldset>'
+        +'<fieldset id="cp-nouv" hidden style="border:2px solid var(--orange);border-radius:12px;padding:10px 14px;min-width:0"><legend style="padding:0 6px;font-size:18px;color:var(--orange);font-weight:700">Nouvelles permissions</legend><p id="cp-nouv-msg" style="margin:0 0 8px;font-size:16px;color:var(--texte)"></p><div id="cp-nouv-l" style="display:grid;gap:10px"></div></fieldset>'
         +'<label style="display:flex;grid-auto-flow:column;align-items:center;gap:12px;color:var(--texte)"><input id="cp-actif" type="checkbox" checked style="width:26px;height:26px;flex:none"> Compte actif</label>'
         +'<button class="bouton ok" type="submit">Enregistrer</button><button class="bouton" type="button" id="cp-annuler" hidden>Annuler la modification</button>'
         +'<p class="info" id="cp-msg">La personne se connecte avec cette adresse Google. Un compte désactivé est déconnecté aussitôt. Les droits sont appliqués par le serveur.</p></form></div></section>';
@@ -4243,7 +4246,7 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
       var a=auj(), tt=T.taches||[], pers=(T.personnes||[]).filter(function(x){ return x.email!==T.moi; }), choisi=$('tp-pour').value;
       $('tp-titre').textContent = reel.profil==='direction' ? 'Tâches de l\'équipe' : 'Mes tâches';
       $('tp-pour-l').hidden=!pers.length;
-      /* messages et demandes de documents : pour qui a le droit « communication » (la secrétaire de direction par défaut) ; « Moi » reste alors le choix de départ */
+      /* messages et demandes de documents : pour qui a la permission « communication », accordée personne par personne par la direction (jamais d'office) ; « Moi » reste alors le choix de départ */
       var com=reel.profil!=='direction'&&(reel.droits||{}).communication===true&&pers.length>0, opts=pers.map(function(x){ return '<option value="'+esc(x.email)+'">'+esc(x.nom)+' – '+esc(x.profil_nom)+'</option>'; }).join('');
       $('tp-pour').innerHTML=com?'<option value="">Moi</option>'+opts:opts+'<option value="">Moi</option>';
       if(choisi&&(!com||tpChoisi)) $('tp-pour').value=choisi; else if(com) $('tp-pour').value='';
@@ -4421,18 +4424,26 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
     function dessinerComptes(){
       var l=(C&&C.comptes)||[];
       $('cp-liste').innerHTML='<table class="pf-tab"><thead><tr><th>Adresse</th><th>Prénom</th><th>Profil</th><th>État</th><th></th></tr></thead><tbody>'+l.map(function(c){
-        return '<tr><td>'+esc(c.email)+'</td><td>'+esc(c.nom||'')+'</td><td>'+esc(NOMS[c.profil]||c.profil)+(c.profil==='chef'?' <small style="color:var(--discret)">· '+((c.chantiers||[]).length)+' chantier'+((c.chantiers||[]).length>1?'s':'')+'</small>':c.portee?' <small style="color:'+(c.portee.a_confirmer?'var(--orange)':'var(--discret)')+'">· '+(c.portee.a_confirmer?'aucun chantier autorisé, à choisir':c.portee.tous?'tous les chantiers':(c.portee.chantiers.length||'aucun')+' chantier'+(c.portee.chantiers.length>1?'s':''))+'</small>':'')+(c.a_configurer&&c.actif?' <small style="color:var(--orange)">· permissions à configurer</small>':'')+'</td><td>'+(c.proprietaire?etq('Propriétaire','#00BFFF'):c.actif?etq('Actif','#00E5A0'):etq('Désactivé','#FF5267'))+'</td><td class="a">'+(c.proprietaire?'':'<button class="bouton" type="button" data-compte="'+esc(c.email)+'">Modifier</button>')+'</td></tr>'; }).join('')+'</tbody></table>';
+        return '<tr><td>'+esc(c.email)+'</td><td>'+esc(c.nom||'')+'</td><td>'+esc(NOMS[c.profil]||c.profil)+(c.profil==='chef'?' <small style="color:var(--discret)">· '+((c.chantiers||[]).length)+' chantier'+((c.chantiers||[]).length>1?'s':'')+'</small>':c.portee?' <small style="color:'+(c.portee.a_confirmer?'var(--orange)':'var(--discret)')+'">· '+(c.portee.a_confirmer?'aucun chantier autorisé, à choisir':c.portee.tous?'tous les chantiers':(c.portee.chantiers.length||'aucun')+' chantier'+(c.portee.chantiers.length>1?'s':''))+'</small>':'')+(c.a_configurer&&c.actif?' <small style="color:var(--orange)">· permissions à configurer'+((c.herites||[]).length?' (droits détenus avant à maintenir ou retirer)':'')+'</small>':'')+'</td><td>'+(c.proprietaire?etq('Propriétaire','#00BFFF'):c.actif?etq('Actif','#00E5A0'):etq('Désactivé','#FF5267'))+'</td><td class="a">'+(c.proprietaire?'':'<button class="bouton" type="button" data-compte="'+esc(c.email)+'">Modifier</button>')+'</td></tr>'; }).join('')+'</tbody></table>';
     }
     function casesChantiers(coches){ var l=lignes('chantiers'), chef=$('cp-profil').value==='chef'; $('cp-chantiers').hidden=!chef; if(!chef) return;
       if(coches==null) coches=[].map.call($('cp-chantiers-l').querySelectorAll('input:checked'),function(i){ return i.value; });
       $('cp-chantiers-l').innerHTML = l.length ? l.map(function(c){ return '<label style="display:flex;grid-auto-flow:column;align-items:center;gap:12px;color:var(--texte)"><input type="checkbox" value="'+esc(c.id)+'"'+(coches.indexOf(c.id)>=0?' checked':'')+' style="width:26px;height:26px;flex:none"> '+esc(c.nom)+'</label>'; }).join('') : '<p class="cc-nd">Aucun chantier enregistré.</p>'; }
-    /* droits individuels : ceux du profil, que la direction peut accorder ou retirer personne par personne (le serveur ignore ce qui n'est pas accordable) */
+    /* droits individuels : ceux du profil, que la direction peut accorder ou retirer personne par personne (le serveur ignore ce qui n'est pas accordable).
+       Les permissions nouvelles ont leur propre cadre, toujours entièrement visible : seulement celles qui s'accordent au profil choisi, plus les droits
+       que la personne détenait déjà (liés à l'ancien droit « finances »), montrés cochés et signalés, pour que la direction décide de les maintenir ou de les retirer. */
+    var cpFiche=null; /* la fiche en cours de modification, telle que le serveur l'a donnée */
     function casesDroits(valeurs){ var p=$('cp-profil').value, cat=(C&&C.droits)||{}, cles=Object.keys(cat).filter(function(k){ return !cat[k].reserve; }), montrer=(p==='conducteur'||p==='secretaire')&&cles.length>0;
-      $('cp-droits').hidden=!montrer; if(!montrer){ $('cp-droits-l').innerHTML=''; return; }
-      // les permissions nouvelles viennent après les droits d'origine, sous leur propre titre : aucune n'est cochée d'office
-      cles=cles.filter(function(k){ return !cat[k].nouveau; }).concat(cles.filter(function(k){ return cat[k].nouveau; }));
-      var premier=cles.filter(function(k){ return cat[k].nouveau; })[0];
-      $('cp-droits-l').innerHTML=cles.map(function(k){ var v=valeurs?valeurs[k]===true:(cat[k].par_defaut||[]).indexOf(p)>=0; return (k===premier?'<p style="margin:8px 0 0;font-size:16px;color:var(--orange)">Nouvelles permissions : aucune n\'est accordée d\'office. Cochez celles que vous accordez à cette personne, puis enregistrez.</p>':'')+'<label style="display:flex;grid-auto-flow:column;align-items:center;gap:12px;color:var(--texte);font-size:17px"><input type="checkbox" data-droit="'+esc(k)+'"'+(v?' checked':'')+' style="width:24px;height:24px;flex:none"> '+esc(cat[k].nom)+'</label>'; }).join(''); }
+      var f=(cpFiche&&cpFiche.profil===p)?cpFiche:null, her=(f&&f.herites)||[], hors=(f&&f.incompatibles)||[], acc=((C&&C.accordables)||{})[p]||[];
+      $('cp-droits').hidden=!montrer; $('cp-nouv').hidden=!montrer; if(!montrer){ $('cp-droits-l').innerHTML=''; $('cp-nouv-l').innerHTML=''; return; }
+      function ligne(k,note,couleur){ var v=valeurs?valeurs[k]===true:(cat[k].par_defaut||[]).indexOf(p)>=0; return '<label style="display:flex;grid-auto-flow:column;align-items:flex-start;gap:12px;color:var(--texte);font-size:17px"><input type="checkbox" data-droit="'+esc(k)+'"'+(hors.indexOf(k)>=0?' data-hors="1"':'')+(v?' checked':'')+' style="width:24px;height:24px;flex:none;margin-top:2px"> <span>'+esc(cat[k].nom)+(note?'<br><small style="color:'+couleur+'">'+note+'</small>':'')+'</span></label>'; }
+      $('cp-droits-l').innerHTML=cles.filter(function(k){ return !cat[k].nouveau; }).map(function(k){ return ligne(k,k==='finances'&&p==='conducteur'?'Donne à un conducteur la lecture de toutes les factures, marchés et budgets de tous les chantiers.':'','var(--discret)'); }).join('');
+      var nouv=cles.filter(function(k){ return cat[k].nouveau&&(acc.indexOf(k)>=0||hors.indexOf(k)>=0); });
+      $('cp-nouv-msg').innerHTML=(her.length?'<b style="color:var(--orange)">Cette personne détenait déjà certains de ces droits</b> (ils dépendaient de l\'ancien droit « finances ») : ils sont cochés et signalés ci-dessous. Elle les garde tant que vous n\'avez pas enregistré. Décochez ceux que vous retirez. ':'Aucune n\'est accordée d\'office : cochez celles que vous accordez à cette personne. ')+(p==='conducteur'?'Pour un conducteur, tout est limité aux chantiers autorisés ci-dessus.':'')+' Rien ne change avant « Enregistrer ».';
+      $('cp-nouv-l').innerHTML=nouv.map(function(k){ var n=''; if(her.indexOf(k)>=0) n='Détenu avant : à maintenir (coché) ou à retirer (décoché).'; if(hors.indexOf(k)>=0) n=(her.indexOf(k)>=0?'Détenu avant. ':'Droit d\'avant maintenu. ')+'Ne fait pas partie du profil conducteur : il porte sur toutes les factures, ne vaut qu\'avec le droit « finances », et une fois retiré il ne pourra plus être redonné.'; return ligne(k,n,'var(--orange)'); }).join('')||'<p class="cc-nd">Aucune permission nouvelle pour ce profil.</p>';
+      majHorsProfil(); }
+    /* un droit d'avant hors du profil ne vaut qu'avec « finances » : ce droit décoché, ils sont décochés et grisés, comme le serveur les retirera */
+    function majHorsProfil(){ var fin=$('cp-droits-l').querySelector('[data-droit="finances"]'), ok=!fin||fin.checked; [].forEach.call($('cp-nouv-l').querySelectorAll('[data-hors]'),function(i){ if(!ok) i.checked=false; i.disabled=!ok; }); }
     /* chantiers autorisés d'un conducteur de travaux : aucun coché = aucun accès ; « tous » est une décision explicite de la direction */
     function casesAnalytique(portee){ var p=$('cp-profil').value, ch=lignes('chantiers'), montrer=p==='conducteur'; $('cp-chan').hidden=!montrer; if(!montrer){ $('cp-chan-l').innerHTML=''; $('cp-tous').checked=false; return; }
       var po=portee||{tous:false,chantiers:[],a_confirmer:false}, v=po.chantiers||[]; $('cp-tous').checked=po.tous===true&&!po.a_confirmer;
@@ -4441,8 +4452,9 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
     function majAnalytique(aConfirmer){ var tous=$('cp-tous').checked, n=$('cp-chan-l').querySelectorAll('[data-chan]:checked').length; $('cp-chan-l').style.display=tous?'none':'grid';
       $('cp-chan-msg').textContent=aConfirmer&&!tous&&!n?'Compte créé avant le choix des chantiers : aucun chantier autorisé pour l\'instant. Cochez ses chantiers, ou « tous les chantiers », puis enregistrez.':tous?'Cette personne voit tous les chantiers, y compris les futurs.':n?n+' chantier'+(n>1?'s':'')+' autorisé'+(n>1?'s':'')+'.':'Aucun chantier coché : cette personne ne verra aucune facture ni aucune pièce de chantier.';
       $('cp-chan-msg').style.color=(!tous&&!n)?'var(--orange)':'var(--discret)'; }
+    function ouvrirCompte(k){ cpFiche=k; cpVu=(k.modifie===undefined?null:k.modifie); $('cp-email').value=k.email; $('cp-email').readOnly=true; $('cp-nom').value=k.nom||''; $('cp-profil').value=k.profil; $('cp-actif').checked=!!k.actif; $('cp-titre').textContent='Modifier le compte'; $('cp-annuler').hidden=false; casesChantiers(k.chantiers||[]); casesDroits(k.droits||{}); casesAnalytique(k.portee||null); if($('cp-form').scrollIntoView) $('cp-form').scrollIntoView({block:'start'}); }
     var cpVu=null; /* version de la fiche affichée : le serveur refuse d'enregistrer si elle a changé entre-temps */
-    function finCompte(){ cpVu=null; $('cp-form').reset(); $('cp-email').readOnly=false; $('cp-titre').textContent='Ajouter un compte'; $('cp-annuler').hidden=true; casesChantiers([]); casesDroits(null); casesAnalytique(null); }
+    function finCompte(){ cpVu=null; cpFiche=null; $('cp-form').reset(); $('cp-email').readOnly=false; $('cp-titre').textContent='Ajouter un compte'; $('cp-annuler').hidden=true; casesChantiers([]); casesDroits(null); casesAnalytique(null); }
     var M=null;
     function chargerMails(){ appelServeur('/mails',{methode:'GET'}).then(function(j){ M=j; dessinerMails(); admDessiner(); },function(x){ M={erreur:x.message}; dessinerMails(); admDessiner(); }); }
     window.redessinerMails=function(){ dessinerMails(); };
@@ -4780,7 +4792,14 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
         enregistrer(cle,l).then(function(){ finEdition(cle); $('pm-'+cle).textContent='Enregistré.'; },function(z){ $('pm-'+cle).textContent='Non enregistré : '+(z.message||'erreur')+'.'; });
       }
       if(f.id==='cp-form'){ e.preventDefault(); $('cp-msg').textContent='Enregistrement…';
-        appelServeur('/comptes',{corps:{formulaire:2,vu:cpVu,email:$('cp-email').value.trim(),nom:$('cp-nom').value.trim(),profil:$('cp-profil').value,actif:$('cp-actif').checked,chantiers:[].map.call($('cp-chantiers-l').querySelectorAll('input:checked'),function(i){ return i.value; }),portee:$('cp-profil').value==='conducteur'?{decision:$('cp-tous').checked?'tous':'liste',chantiers:[].map.call($('cp-chan-l').querySelectorAll('[data-chan]:checked'),function(i){ return i.getAttribute('data-chan'); })}:undefined,droits:(function(){ var d={}; [].forEach.call($('cp-droits-l').querySelectorAll('[data-droit]'),function(i){ d[i.getAttribute('data-droit')]=i.checked; }); return d; })()}}).then(function(j){ C=j; dessinerComptes(); finCompte(); $('cp-msg').textContent='Compte enregistré.'; chargerComptes(); },function(z){ $('cp-msg').textContent='Non enregistré : '+(z.message||'erreur')+'.'; }); }
+        appelServeur('/comptes',{corps:{formulaire:2,vu:cpVu,email:$('cp-email').value.trim(),nom:$('cp-nom').value.trim(),profil:$('cp-profil').value,actif:$('cp-actif').checked,chantiers:[].map.call($('cp-chantiers-l').querySelectorAll('input:checked'),function(i){ return i.value; }),portee:$('cp-profil').value==='conducteur'?{decision:$('cp-tous').checked?'tous':'liste',chantiers:[].map.call($('cp-chan-l').querySelectorAll('[data-chan]:checked'),function(i){ return i.getAttribute('data-chan'); })}:undefined,droits:(function(){ var d={}; [].forEach.call($('cp-form').querySelectorAll('[data-droit]'),function(i){ d[i.getAttribute('data-droit')]=i.checked; }); return d; })()}}).then(function(j){ C=Object.assign({},C,j); dessinerComptes(); finCompte(); $('cp-msg').textContent='Compte enregistré.'; chargerComptes(); if(window.chargerAlertesDirection) window.chargerAlertesDirection(true); },function(z){
+          var m=String(z.message||'erreur').replace(/\.+$/,''), adresse=$('cp-email').value.trim().toLowerCase(), modif=$('cp-email').readOnly;
+          if(z.statut!==409){ $('cp-msg').textContent='Non enregistré : '+m+'.'; return; }
+          /* fiche modifiée entre-temps : rien n'a été enregistré ; la liste est relue et la fiche rouverte avec son contenu actuel */
+          $('cp-msg').textContent='Non enregistré : cette fiche a été modifiée entre-temps. Rechargement…';
+          appelServeur('/comptes',{methode:'GET'}).then(function(j){ C=j; dessinerComptes(); var k=(C.comptes||[]).filter(function(y){ return y.email===adresse; })[0];
+            if(k&&!k.proprietaire){ ouvrirCompte(k); $('cp-msg').textContent=(modif?'Rien n\'a été enregistré : cette fiche a été modifiée entre-temps par une autre personne de la direction.':'Rien n\'a été enregistré : ce compte existe déjà.')+' La fiche ci-dessus vient d\'être rechargée avec son contenu actuel. Vérifiez-la, refaites vos choix, puis enregistrez.'; }
+            else { finCompte(); $('cp-msg').textContent='Rien n\'a été enregistré : ce compte n\'existe plus. La liste a été rechargée.'; } },function(){ $('cp-msg').textContent='Non enregistré : '+m+'.'; }); }); }
       if(f.id==='co-form'){ e.preventDefault(); chargerConso({seuil:$('co-seuil').value}); }
       if(f.hasAttribute('data-pers')){ e.preventDefault(); var q=function(n){ return f.querySelector('[name='+n+']'); }, jj=[0,1,2,3,4,5,6].filter(function(d){ return q('j'+d).checked; });
         var u={email:f.getAttribute('data-pers'),actif:q('actif').checked,heure:q('heure').value,jours:jj,feries:q('feries').checked,conges:q('du').value&&q('au').value?[{du:q('du').value,au:q('au').value}]:[],jours_en_plus:q('plus').value?[q('plus').value]:[]};
@@ -4802,8 +4821,7 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
       if(b.id==='pf-conso'){ aller('conso'); return; }
       if(b.id==='co-actif'){ chargerConso({programme:{actif:b.getAttribute('data-actif')==='0'}}); return; }
       if(b.id==='cp-annuler'){ finCompte(); return; }
-      if(b.hasAttribute('data-compte')){ var k=((C&&C.comptes)||[]).filter(function(y){ return y.email===b.getAttribute('data-compte'); })[0]; if(!k) return;
-        cpVu=(k.modifie===undefined?null:k.modifie); $('cp-email').value=k.email; $('cp-email').readOnly=true; $('cp-nom').value=k.nom||''; $('cp-profil').value=k.profil; $('cp-actif').checked=!!k.actif; $('cp-titre').textContent='Modifier le compte'; $('cp-annuler').hidden=false; casesChantiers(k.chantiers||[]); casesDroits(k.droits||{}); casesAnalytique(k.portee||null); return; }
+      if(b.hasAttribute('data-compte')){ var k=((C&&C.comptes)||[]).filter(function(y){ return y.email===b.getAttribute('data-compte'); })[0]; if(!k) return; ouvrirCompte(k); $('cp-msg').textContent=''; return; }
       var cle, id=b.getAttribute('data-id');
       if((cle=b.getAttribute('data-modif'))){ var x=lignes(cle).filter(function(y){ return y.id===id; })[0]; if(!x) return; enEdition[cle]=id;
         DEFS[cle].champs.forEach(function(c){ $('pc-'+cle+'-'+c[0]).value=x[c[0]]==null?'':x[c[0]]; }); $('pt-'+cle).textContent='Modifier'; document.querySelector('form[data-liste="'+cle+'"] [data-annuler]').hidden=false; }
@@ -4819,7 +4837,8 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
       var c=e.target;
       if(c.hasAttribute&&c.hasAttribute('data-tnote')){ tache({action:'note',id:Number(c.getAttribute('data-tnote')),note:c.value}).then(null,function(){}); return; }
       if(c.hasAttribute&&c.hasAttribute('data-tache')) tache({action:'cocher',id:Number(c.getAttribute('data-tache')),fait:c.checked}).then(null,function(){ c.checked=!c.checked; });
-      if(c.id==='cp-profil'){ casesChantiers(null); casesDroits(null); casesAnalytique(null); }
+      if(c.id==='cp-profil'){ casesChantiers(null); casesDroits(cpFiche&&cpFiche.profil===c.value?cpFiche.droits:null); casesAnalytique(cpFiche&&cpFiche.profil===c.value?cpFiche.portee:null); }
+      if(c.getAttribute&&c.getAttribute('data-droit')==='finances') majHorsProfil();
       if(c.id==='cp-tous'||(c.hasAttribute&&c.hasAttribute('data-chan'))){ majAnalytique(false); }
       if(c.id==='tp-pour'){ tpChoisi=!!c.value; var gl=$('tp-genre-l'); if(gl){ gl.hidden=!(reel.profil!=='direction'&&(reel.droits||{}).communication===true&&c.value); if(gl.hidden) $('tp-genre').value='tache'; } }
       if(c.id==='pf-voir'){ ecrire(CLE_VOIR,c.value==='direction'?'':c.value); appliquer(); aller('accueil'); }
@@ -4828,7 +4847,14 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
     creerPages();
     var allerProfil=aller;
     aller=function(v){ if(v==='chantiers') v='lchantiers'; allerProfil(v); if(vueActive==='comptes') chargerComptes(); if(vueActive==='conso') chargerConso(); if(vueActive==='avatar') dessinerAvatars(); charger(false); if(vu()!=='direction'){ if(vueActive==='mails'&&!M) chargerMails(); } };
-    setInterval(function(){ if(!document.hidden) charger(false); },30000);
+    setInterval(function(){ if(!document.hidden){ charger(false); chargerAlertesDirection(false); } },30000);
+    /* Alertes de la direction : chargées par l'écran de la direction lui-même (à l'ouverture, toutes les dix minutes, après l'enregistrement d'un compte),
+       sans dépendre de l'écran d'une secrétaire. Seule la catégorie « compte à configurer » est reprise dans la cloche ; les autres arrivent déjà par les notifications. */
+    var alDir=[], alDirQuand=0;
+    window.alertesDirection=function(){ return reel.profil==='direction'?alDir:[]; };
+    function chargerAlertesDirection(force){ if(reel.profil!=='direction'||!session()){ alDir=[]; return; } if(!force&&Date.now()-alDirQuand<10*60*1000) return; alDirQuand=Date.now();
+      appelServeur('/alertes',{methode:'GET'}).then(function(j){ alDir=(j.alertes||[]).filter(function(a){ return a.categorie==='compte_a_configurer'; }); if(window.majEntete) window.majEntete(); },function(){}); }
+    window.chargerAlertesDirection=chargerAlertesDirection; setTimeout(function(){ chargerAlertesDirection(true); },2500);
     document.addEventListener('visibilitychange',function(){ if(!document.hidden){ verifier(); charger(false); } });
     appliquer(); verifier();
     if($('v-'+(location.hash.slice(1)||'x'))&&location.hash.slice(1)!==vueActive) aller(location.hash.slice(1));

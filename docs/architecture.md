@@ -98,30 +98,40 @@ Source : `serveur/src/comptes.js`. Tout est vérifié par le serveur, et l'assis
 | `chantiers` — chantiers et alertes | oui | oui | sur exception | oui, ses chantiers seulement |
 | `affectations` — personnel sur les chantiers | oui | oui | sur exception | oui, ses chantiers seulement |
 | `livraisons` — livraisons et commandes | oui | oui | sur exception | oui, ses chantiers seulement |
-| `an_saisie` — analytique : importer, contrôler, corriger, affecter, soumettre | oui | sur exception | oui | jamais |
-| `an_avis` — analytique : dépenses des chantiers, avis technique | oui | oui | sur exception | jamais |
-| `an_validation` — validation analytique définitive, retour pour correction | oui | sur exception | sur exception | jamais |
-| `an_comptable` — validation comptable | oui | sur exception | sur exception | jamais |
-| `an_paiement` — autorisation de paiement | oui | sur exception | sur exception | jamais |
-| `an_suppression` — supprimer une facture | oui | sur exception | sur exception | jamais |
-| `communication` — messages, tâches et demandes de documents aux autres profils | oui | sur exception | oui | jamais |
+| `an_consultation` — analytique : consulter les factures, sans rien modifier | oui | sur décision, ses chantiers autorisés | sur décision | jamais |
+| `an_import` — analytique : importer des factures | oui | jamais (\*) | sur décision | jamais |
+| `an_saisie` — analytique : contrôler, corriger, affecter, soumettre | oui | jamais (\*) | sur décision | jamais |
+| `an_avis` — analytique : avis technique, signalement, proposition d'affectation | oui | sur décision, ses chantiers autorisés | jamais | jamais |
+| `an_validation` — validation analytique définitive, correction, retour | oui | jamais (\*) | sur décision | jamais |
+| `an_comptable` — validation comptable | oui | jamais | sur décision | jamais |
+| `an_paiement` — autorisation de paiement | oui | jamais | sur décision | jamais |
+| `an_suppression` — supprimer une facture | oui | jamais (\*) | sur décision | jamais |
+| `suivi_admin` — suivi administratif des chantiers (pièces, échéances, retenues) | oui | sur décision, ses chantiers autorisés | sur décision | jamais |
+| `communication` — messages, tâches et demandes de documents aux autres profils | oui | sur décision | sur décision | jamais |
 
-Les lignes `an_*` et `communication` existent sur la branche `administratif-analytique`, pas encore en production.
+Les dix dernières lignes sont les **permissions nouvelles** (branche `droits-analytiques-conducteurs`, pas encore en production). Règles, toutes appliquées par le serveur (`comptes.js`, `analytique.js`) :
 
-Gestion analytique (branche `administratif-analytique`) :
+- **Aucune n'est accordée d'office**, à aucun profil (`par_defaut: []`). Elles ne valent que sur une fiche enregistrée par la Direction avec la page actuelle de gestion des comptes (marqueur `_revu` dans la colonne `droits`, numéro de formulaire `FORMULAIRE = 2`). Une page plus ancienne ne peut ni en accorder ni en retirer.
+- **Ce qui s'accorde dépend du profil** (`ACCORDABLES`) : colonne « sur décision » ci-dessus. Un conducteur ne reçoit jamais l'importation, l'affectation, la validation, la validation comptable, l'autorisation de paiement ni la suppression ; le chef de chantier ne reçoit rien.
+- **Droits détenus avant** (\*) : en production, toute la gestion analytique dépend du seul droit `finances`. Un compte qui l'a garde exactement ces gestes (`HERITES_FINANCES` : consulter, importer, corriger, valider, supprimer — ni validation comptable ni autorisation de paiement, qui n'existaient pas) tant que sa fiche n'est pas enregistrée. À l'enregistrement, la page les montre cochés et signalés ; la demande doit dire pour chacun s'il est maintenu ou retiré (sinon refus : aucune perte silencieuse) ; les retraits sont écrits dans le journal. Pour un conducteur, quatre d'entre eux sont hors profil : ils ne se maintiennent que par décision explicite (`_historiques`), ne valent qu'avec `finances`, et une fois retirés ne peuvent plus être redonnés.
+- **Compte à configurer** : conducteur ou secrétaire actif sans `_revu`. La Direction reçoit une alerte par compte (catégorie `compte_a_configurer`, sans nom ni adresse dans le texte, sans notification écrite : rien ne part vers l'IA), calculée à l'ouverture de son propre écran et à chaque enregistrement d'un compte ; son ancienneté part du jour où le besoin est constaté (réglage `alertes:comptes-a-configurer`). Le briefing de la Direction se termine par une phrase fixe de rappel, ajoutée après la rédaction (jamais envoyée au modèle), place réservée dans la limite de 1 750 caractères.
+- **Enregistrement d'une fiche** : la page envoie la version affichée (`vu` = `modifie`) ; `Coffre.ecrireCompte(…, attendu)` vérifie et écrit dans le même appel, sans attente entre les deux ; fiche changée entre-temps → 409, rien n'est écrit, la page recharge la fiche.
+
+Gestion analytique — qui voit quoi (`visibles()` dans `analytique.js`, seule porte de lecture ; le droit de l'action est vérifié avant toute lecture, `DROIT_ACTION`) :
 
 - Trois décisions distinctes, dans cet ordre, chacune avec son droit et son auteur : validation analytique, validation comptable, autorisation de paiement. SIGMA n'exécute aucun règlement : l'autorisation est une décision consignée.
-- Circuit : en cours de contrôle → soumise à validation → validée, ou retournée pour correction avec un motif. Le suivi est gardé dans la colonne `suivi` de `an_factures` ; chaque étape est inscrite dans `an_historique`.
-- Sans le droit `finances`, ni marché ni budget ne sortent du serveur, et seule la rubrique « Factures » existe dans la fenêtre.
-- Avec le seul droit `an_avis`, on ne reçoit que les lignes rattachées à un chantier : jamais les frais généraux.
+- Circuit : en cours de contrôle → soumise à validation → validée, ou retournée pour correction avec un motif. Le suivi est gardé dans la colonne `suivi` de `an_factures` (dont `importee` : qui a importé) ; chaque étape est inscrite dans `an_historique`.
+- **Lecture de toutes les factures** : `finances`, ou — pour une personne non bornée aux chantiers — consultation, validation, validation comptable, autorisation de paiement ou suppression.
+- **Importer ou affecter n'ouvre pas tout** : importation seule → ses propres importations ; affectation seule → les factures à traiter (pas celles déjà validées).
+- **Conducteur de travaux** (sans `finances`) : toujours borné. Il ne reçoit que les lignes de ses chantiers autorisés par la Direction (`_tous_chantiers` / `_chantiers_an`), jamais les frais généraux, même avec « tous les chantiers » ; ni total de facture, ni remarque, ni PDF si la facture touche autre chose ; aucun chantier autorisé → module fermé. Même réponse pour une facture hors de sa vue et pour une facture inexistante. Le suivi administratif et les alertes de pièces suivent les mêmes chantiers.
+- Sans le droit `finances`, ni marché ni budget ne sortent du serveur, et seule la rubrique « Factures » existe dans la fenêtre. L'outil `lire_analytique` de l'assistant exige `finances`.
 - L'import ne valide automatiquement que si la personne qui importe a le droit `an_validation`.
-- La Direction règle ces droits personne par personne dans « Gérer les comptes et les profils ».
 
 « Sur exception » : droit que la Direction peut accorder ou retirer personne par personne. « Jamais » : impossible même par exception (`reserve`, `INTERDITS_CHEF`).
 
 - Les adresses du secret `ADRESSES_AUTORISEES` sont les propriétaires : toujours Direction, non modifiables depuis l'application. Les autres comptes sont créés par la Direction.
 - Chef de chantier : limité aux chantiers affectés (clé `_chantiers`), lecture seule sur les listes partagées, jamais de salaires ni de données personnelles.
-- Tâches : la Direction en donne à tous, le conducteur aux chefs de chantier. Sur la branche `administratif-analytique` : le droit `communication` permet d'écrire à tous, sous trois formes (tâche, message, demande de document, colonne `genre` de `taches`) ; le destinataire répond par la prise en charge, le point d'avancement et la clôture.
+- Tâches : la Direction en donne à tous, le conducteur aux chefs de chantier. La permission `communication` (accordée personne par personne) permet d'écrire à tous, sous trois formes (tâche, message, demande de document, colonne `genre` de `taches`) ; le destinataire répond par la prise en charge, le point d'avancement et la clôture.
 - Connexion : par Google ; la session dure `JOURS_SESSION` jours (30).
 
 ### Traitement programmé

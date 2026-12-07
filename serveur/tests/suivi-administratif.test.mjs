@@ -13,7 +13,7 @@ const coffre = {
   suiviNoter: (piece, chantier, qui, action, detail) => { H.push({ piece, chantier, qui, action, detail, quand: Date.now() }); }, suiviHistorique: (id) => H.filter((h) => h.piece === id),
   noter: (qui, action, detail) => { J.push({ qui, action, detail }); },
 };
-const compte = (email, profil, ex = {}) => ({ email, profil, droits: droitsDe(profil, ex) });
+const compte = (email, profil, ex = {}) => ({ email, profil, droits: droitsDe(profil, { ...ex, _revu: true }) }); // fiches décidées par la direction
 const dir = compte("dir@x.test", "direction"), sec = compte("sec@x.test", "secretaire", { suivi_admin: true }), cond = compte("cond@x.test", "conducteur"), condOuvert = { ...compte("cond2@x.test", "conducteur", { suivi_admin: true }), portee: { tous: true, chantiers: [] } }, chef = compte("chef@x.test", "chef", { administratif: true, documents: true });
 const refuse = (statut) => (e) => e instanceof SuiviRefuse && e.statut === statut;
 const JOUR = Date.parse("2026-12-03T10:00:00Z"); // « aujourd'hui » fixe pour les calculs d'échéance

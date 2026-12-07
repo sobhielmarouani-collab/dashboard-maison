@@ -23,7 +23,7 @@ const coffre = {
 let reponseIA = {};
 globalThis.fetch = async () => new Response(JSON.stringify({ id: "m", type: "message", role: "assistant", model: "x", content: [{ type: "tool_use", id: "t", name: "enregistrer_facture", input: reponseIA }], stop_reason: "tool_use", usage: { input_tokens: 1, output_tokens: 1 } }), { status: 200, headers: { "content-type": "application/json" } });
 const env = { ANTHROPIC_API_KEY: "test", ADRESSES_AUTORISEES: "dir@x.test" };
-const compte = (email, profil, exceptions = {}) => ({ email, profil, droits: droitsDe(profil, exceptions), chantiers: null });
+const compte = (email, profil, exceptions = {}) => ({ email, profil, droits: droitsDe(profil, { ...exceptions, _revu: true }), chantiers: null }); // fiches décidées par la direction
 const dir = compte("dir@x.test", "direction"), sec = compte("sec@x.test", "secretaire", { an_import: true, an_saisie: true }), cond = { ...compte("cond@x.test", "conducteur", { an_avis: true }), portee: { tous: true, a_confirmer: false, chantiers: [] } }, chef = compte("chef@x.test", "chef", { an_saisie: true, an_avis: true, an_validation: true });
 const secDeleguee = compte("sec2@x.test", "secretaire", { an_validation: true });
 const pdf = (n) => "JVBERi0xLjQK" + "A".repeat(200) + n;
@@ -37,7 +37,7 @@ assert.deepEqual([cond.droits.an_avis, cond.droits.an_saisie, cond.droits.an_val
 assert.ok(Object.entries(chef.droits).filter(([k]) => k.startsWith("an_")).every(([, v]) => v === false), "aucun droit analytique pour un chef, même accordé par exception");
 
 // --- chantiers autorisés d'un conducteur : aucun coché = aucun accès ; tous = permission explicite ; un compte d'avant la règle n'a aucun chantier
-const FICHE = { formulaire: 2, email: "c@x.test", profil: "conducteur" }; // la page actuelle de gestion des comptes
+const FICHE = { formulaire: 2, email: "c@x.test", profil: "conducteur", droits: {} }; // la page actuelle de gestion des comptes
 assert.deepEqual(validerCompte({}, { ...FICHE, portee: { decision: "liste", chantiers: ["c1aaaaaa", "c1aaaaaa", "<script>", 12] } }).exceptions, { _revu: true, _tous_chantiers: false, _chantiers_an: ["c1aaaaaa"] });
 assert.deepEqual(validerCompte({}, { ...FICHE, portee: { decision: "liste", chantiers: [] } }).exceptions, { _revu: true, _tous_chantiers: false, _chantiers_an: [] }, "rien de coché : aucun chantier");
 assert.deepEqual(validerCompte({}, { email: "c@x.test", profil: "conducteur" }).exceptions, {}, "demande sans choix de chantiers : rien n'est décidé");
@@ -47,7 +47,7 @@ assert.deepEqual(validerCompte({}, { email: "c@x.test", profil: "conducteur", po
 for (const decision of ["oui", true, "TOUS", "", null, 1]) for (const base of [FICHE, { email: "c@x.test", profil: "conducteur" }]) assert.throws(() => validerCompte({}, { ...base, portee: { decision } }), /illisible/, "« tous » doit être un vrai choix : une valeur approximative est refusée, pas devinée");
 for (const portee of [[], "tous", 1, true]) assert.throws(() => validerCompte({}, { ...FICHE, portee }), /illisible/);
 assert.throws(() => validerCompte({}, { ...FICHE }), /manquant/, "la page actuelle doit toujours porter le choix des chantiers d'un conducteur");
-for (const profil of ["chef", "secretaire"]) { const e = validerCompte({}, { formulaire: 2, email: "c@x.test", profil, portee: { decision: "tous", chantiers: ["c1aaaaaa"] } }).exceptions; assert.ok(!("_tous_chantiers" in e) && !("_chantiers_an" in e), profil); }
+for (const profil of ["chef", "secretaire"]) { const e = validerCompte({}, { formulaire: 2, email: "c@x.test", profil, droits: {}, portee: { decision: "tous", chantiers: ["c1aaaaaa"] } }).exceptions; assert.ok(!("_tous_chantiers" in e) && !("_chantiers_an" in e), profil); }
 assert.deepEqual(porteeAnalytique("conducteur", {}), { tous: false, a_confirmer: true, chantiers: [] }, "compte d'avant la règle : aucun chantier tant que la direction n'a pas choisi (décision 50)");
 assert.deepEqual(porteeAnalytique("conducteur", { _chantiers_an: ["c2aaaaaa"] }), { tous: false, a_confirmer: true, chantiers: [] }, "une liste sans décision enregistrée n'ouvre rien");
 for (const faux of ["oui", 1, "true", null, {}]) assert.equal(porteeAnalytique("conducteur", { _tous_chantiers: faux }).tous, false, "« tous » n'est accordé que par un vrai oui enregistré");
@@ -75,9 +75,12 @@ assert.equal(f1.etat, "a_valider", "importée par la secrétaire : en attente, p
 const fDir = (await agir(dir, { action: "importer", nom: "fa-dir.pdf", pdf: pdf(9) })).facture;
 assert.equal(fDir.etat, "validee");
 
-// --- ce que la secrétaire voit : les factures, mais ni marché ni budget
+// --- ce que la secrétaire voit : les factures à traiter et ses importations, pas la facture déjà validée de la direction
+// (importer ou affecter ne donne pas la lecture de toutes les factures), et ni marché ni budget
 const vueSec = await lireAnalytique(coffre, sec);
-assert.equal(vueSec.factures.length, 2);
+assert.deepEqual(vueSec.factures.map((f) => f.id), [f1.id]);
+await assert.rejects(lireOriginal(coffre, sec, fDir.id), refuse(403), "PDF d'une facture validée : fermé à l'affectation seule");
+await assert.rejects(agir(sec, { action: "etat", id: fDir.id, etat: "rejetee" }), refuse(403));
 assert.ok(vueSec.chantiers.every((c) => c.marche === 0 && Object.keys(c.budgets).length === 0), "ni marché ni budget sans le droit finances");
 assert.ok(!JSON.stringify(vueSec).includes("500000") && !JSON.stringify(vueSec).includes("90000"));
 assert.deepEqual(vueSec.droits, { consultation: false, importer: true, saisie: true, avis: false, validation: false, comptable: false, paiement: false, suppression: false, finances: false });
