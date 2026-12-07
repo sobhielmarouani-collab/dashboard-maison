@@ -295,3 +295,95 @@ Cloudflare, le vrai moteur de base, SIGMA TEST réel et la base `recette-a4` ré
 2. C3 : comment conserver intégralement les gestes d'un compte « finances » d'avant sans rouvrir de droit automatique ? Proposition : tant que sa fiche n'est pas enregistrée, un tel compte garde les gestes qu'il avait en production (consulter, importer, corriger, valider, supprimer), ni plus (pas de validation comptable ni d'autorisation de paiement, qui n'existaient pas).
 3. C6 : faut-il borner toutes les permissions analytiques d'un conducteur à ses chantiers, ou les lui interdire hors l'avis ?
 4. C5 : faut-il retirer le nom du compte du texte de la notification (« un compte Secrétaire de direction ») ?
+
+## Corrections C1 à C10 — nouvelle candidate `c2abeaf` (7 décembre, aucun déploiement demandé)
+
+Autorisation du propriétaire du 7 décembre, 09 h 31 : corrections sur les branches de développement dédiées seulement ; aucun déploiement, aucune fusion, aucune migration réelle, aucune modification de la production, aucune suppression de données. Production `4d3aba7` et SIGMA TEST `b19ce34` : inchangés, vérifié après l'envoi des branches.
+
+### Versions
+
+| Branche | Version | Contenu | Tests |
+|---|---|---|---|
+| `droits-analytiques-conducteurs` | `66702af` | Lot A : permissions (tâche 1.11), corrections C1 à C8, C10 | 19 sur 19 |
+| `essai-base-stricte` | `11a4e76` | P11 (`05b3414`) + chargeur de données fictives limité à la base nommée (tâche 1.12) ; outils version 8 | 20 sur 20 |
+| `essai-candidat` | **`c2abeaf`** | `b19ce34` + les deux lots ci-dessus, reportés sans conflit | 22 sur 22 ; construction sans publication, contrôle de l'interface et contrôle des secrets conformes |
+
+### Ce qui a été corrigé
+
+| Anomalie | Correction | Preuve automatique |
+|---|---|---|
+| C1 — alerte de la Direction dépendante de l'écran d'une secrétaire | Le calcul est lancé par l'enregistrement d'un compte lui-même et par l'écran de la Direction (ouverture, toutes les dix minutes) ; la cloche de la Direction lit ses alertes « compte à configurer » tant qu'elles sont ouvertes | `comptes-anciens`, sections 2, 4, 5, 8 |
+| C2 — rappel du briefing coupé quand le briefing est long | Phrase fixe ajoutée après la rédaction, place réservée dans la limite de 1 750 caractères ; elle n'est plus mêlée aux faits donnés à l'IA | `briefing` (texte rendu par l'IA volontairement trop long) |
+| C3 — un compte « finances » perdait importer, corriger, valider, supprimer | Il garde exactement ces gestes tant que sa fiche n'est pas enregistrée ; ni validation comptable ni autorisation de paiement ; la fiche les montre cochés et signalés ; une demande qui n'en dit rien est refusée ; chaque retrait est écrit dans le journal | `comptes-anciens`, sections 1 et 8 |
+| C4 — l'alerte ne réapparaissait pas | Chaque besoin a sa date de naissance et sa propre alerte ; fiche enregistrée ou compte désactivé : besoin oublié, alerte close ; besoin revenu : nouvelle alerte ; jamais deux ouvertes pour un compte | sections 2, 5, 10 |
+| C5 — nom et adresse envoyés à l'IA | Titre sans nom ni adresse ; aucune notification écrite pour cette catégorie ; le rappel du briefing ne passe pas par le modèle | sections 2, 8, 10 ; `briefing` (contenu envoyé au modèle relu) |
+| C6 — portée par chantier | Voir « Portée » ci-dessous | sections 4 et 5 ; `analytique-droits` |
+| C7 — fiche de compte | Cadre « Nouvelles permissions » à part, sans défilement interne ; seulement les permissions accordables au profil ; libellés précisés ; après un refus pour fiche périmée, la liste est relue et la fiche rouverte avec son contenu actuel | À voir à l'écran (contrôle Qualité, puis recette) |
+| C8 — alerte « urgente » d'emblée | Ancienneté comptée du jour où le besoin est constaté, pas de la date de la fiche | section 10 |
+| C9 — effets d'un retour arrière | Documentés : voir « Retour arrière » | — |
+| C10 — documentation et commentaires | `docs/architecture.md` de la branche réécrit pour les droits ; deux commentaires périmés corrigés | — |
+| Atomicité (demande du propriétaire) | `Coffre.ecrireCompte` vérifie la version attendue et écrit dans le même appel, sans attente entre les deux ; chaque écriture change la version de la fiche | `coffre-comptes` : le vrai coffre sur une vraie base SQLite en mémoire ; section 9 |
+| Mineures | Double point du message ; accord au pluriel ; message « Ce compte n'existe plus » testé ; champ `base` de la réponse du chargeur testé ; une demande sans réglage de droits conserve les exceptions ; un chantier inexistant est refusé | sections 3, 9 ; `essai-recette` |
+| P11, point 8 | Le chargeur n'écrit que si la demande nomme la base et que c'est la base en service ; la page d'état charge dans la base de l'état lu ; l'accueil seulement dans la base d'origine | `essai-recette` |
+
+Vingt-cinq défauts volontaires ont été introduits un par un dans le code corrigé : tous sont détectés par les tests.
+
+### Portée — ce que chaque permission ouvre
+
+- **Lecture de toutes les factures** : droit `finances` ; ou, pour une personne qui n'est pas bornée aux chantiers, consultation, validation, validation comptable, autorisation de paiement ou suppression (c'est écrit dans le libellé de chacune).
+- **Importation seule** : ses propres importations, rien d'autre. **Affectation seule** : les factures à traiter, pas celles déjà validées.
+- **Conducteur de travaux** : toujours borné aux lignes de ses chantiers autorisés, jamais les frais généraux, même avec « tous les chantiers ». Il ne peut recevoir que : consultation, avis technique (avis, signalement d'erreur, proposition d'affectation), suivi administratif, communication.
+- **Avis technique** : réservé au conducteur (et à la Direction).
+
+### Choix faits pendant la correction, soumis au propriétaire
+
+1. **Un conducteur ne peut recevoir ni l'importation, ni l'affectation, ni la validation analytique.** La décision du 7 décembre interdit la validation comptable, le paiement et la suppression ; l'importation et l'affectation portent sur des factures entières, qui mêlent souvent plusieurs chantiers et des frais généraux : elles ont été fermées aussi, par cohérence avec « strictement limité aux chantiers autorisés ». À rouvrir si le propriétaire le veut.
+2. **Droits d'avant d'un conducteur « finances »** : ils sont signalés à la Direction comme hors profil ; elle peut les maintenir, mais seulement avec le droit `finances` dont ils viennent, et un droit retiré ne peut plus être redonné à ce conducteur.
+3. **Validation, validation comptable, paiement, suppression** donnent la lecture de toutes les factures à une secrétaire : on ne valide pas ce qu'on ne voit pas. C'est dit dans le libellé.
+4. **Un compte désactivé puis réactivé**, toujours à configurer, reçoit une nouvelle alerte datée de sa réactivation.
+5. **Les factures déjà importées** ne portent pas le nom de qui les a importées : une personne qui n'a que l'importation ne les voit pas. Sans conséquence aujourd'hui (en production, seul `finances` ouvre l'analytique, et il voit tout).
+
+### Retour arrière — risques et conditions
+
+- La candidate n'ajoute ni table, ni colonne, ni index. Elle écrit seulement de nouveaux contenus dans des colonnes existantes (marqueurs dans la fiche d'un compte, auteur de l'importation dans le suivi d'une facture, un réglage). Un retour au code précédent les ignore : il ne casse rien.
+- **Ce que le retour change pour les droits** : le code précédent ne connaît pas les décisions de la Direction. Dans SIGMA TEST (`b19ce34`), une secrétaire retrouve les réglages d'office de cette version (saisie analytique, communication, suivi). En production (`4d3aba7`), les permissions nouvelles n'existent pas : chacun revient exactement à ses droits d'aujourd'hui, et un compte `finances` dont la Direction aurait retiré ce droit entre-temps reste sans ce droit (le retrait d'un droit d'origine est compris par l'ancien code).
+- **Après un retour puis une nouvelle mise en ligne** : les décisions enregistrées sont retrouvées intactes, sauf si une fiche a été réenregistrée entre-temps avec l'ancienne page, qui n'écrit pas les marqueurs — ce compte redevient alors « à configurer », sans rien recevoir.
+- Conditions : un point de retour (version et état de la base) avant chaque déploiement ; pas de retour pendant qu'une fiche est en cours de modification ; après un retour en production, relire la liste des comptes.
+
+### Contrôles de la candidate `c2abeaf` — état au 7 décembre, 10 h 45
+
+| Agent | Avis | Essentiel |
+|---|---|---|
+| Maintenance | Favorable avec réserves pour un essai dans SIGMA TEST | Composition exacte confirmée ; 22, 19 et 20 tests réussis sur les trois versions ; aucune table, colonne ni index de plus que `b19ce34` ; aucun appel à l'IA en plus |
+| Sécurité | Favorable avec réserves ; **deux failles importantes à corriger** | C3, C5, C6 et P11 corrigés par la page actuelle ; S1 et S2 par une ancienne page |
+| Qualité | **Rapport non rendu** | Contrôle interrompu (limite d'utilisation) ; reprise prévue après 13 h 40. Le contrôle visuel de la fiche de compte en dépend |
+
+**Anomalies à corriger avant tout nouveau déploiement (décision du propriétaire, 10 h 31)**
+
+| N° | Gravité | Anomalie |
+|---|---|---|
+| S1 | Importante | Par une demande sans numéro de formulaire (ancienne page), avec une session Direction : cocher `finances` donne les cinq droits d'avant à un compte qui ne les avait pas ; des droits retirés reviennent par changement de profil aller-retour ou par bascule de `finances` |
+| S2 | Importante | L'écriture d'une demande ancienne n'est pas vérifiée contre la version de la fiche : elle peut écraser une décision enregistrée entre-temps |
+| S3 | Mineure | Le message « fichier déjà importé » cite le fournisseur et le numéro d'une facture hors de vue |
+| M2 | Moyenne | Une alerte « compte à configurer » close à la main, ou par une règle coupée puis remise, ne revient pas tant que le besoin dure |
+| M5 | Faible | Deux calculs simultanés au premier constat créent deux alertes pour un compte ; le calcul suivant en clôt une |
+| M6 | Faible | Aucun test ne relie le numéro de formulaire de la page à celui du serveur |
+| M4, M7 | Faible | Commentaires et fiches à corriger (« rien ne part vers le modèle » : le rappel du briefing, des nombres par profil sans nom ni adresse, est relu le lendemain avec le briefing de la veille) |
+
+**À connaître, sans correction dans ce lot**
+
+- M1 — le retour arrière n'efface rien mais l'ancien code ignore les décisions : dans SIGMA TEST (`b19ce34`) une secrétaire retrouve ses réglages d'office ; en production (`4d3aba7`) un compte qui a gardé `finances` retrouve tout le module, y compris ce qui lui aurait été retiré ; une fiche réenregistrée avec l'ancienne page pendant le retour perd sa décision. Conditions proposées : sauvegarde avant ; aucune fiche de compte modifiée tant que l'ancien code est en service ; relevé préalable des comptes `finances` ; relecture des comptes à configurer après remise en service. À écrire dans `docs/procedures/retour-arriere.md`.
+- M3 — la mémoire du projet (décisions, suivi, état) est tenue sur `recette-sigma-test` et non sur la branche de développement : à réunir au moment de la Pull Request.
+- M8 — la version en service dans SIGMA TEST ne peut pas créer un conducteur ancien fidèle à la production (elle écrit toujours un choix de chantiers). Il faut construire une version « code de production + P11 » pour créer les comptes anciens : un déploiement de plus, quatre au total.
+- M9 — vue de la production, la mise en ligne ajoutera 4 tables, 3 colonnes et 4 index, venus des lots antérieurs (suivi administratif, alertes), pas des corrections du jour.
+- M10 — une personne qui n'a que l'importation ne retrouve pas ses importations d'avant la mise en ligne.
+- S4 — déjà en production : adresse d'un compte dans la notification d'un briefing programmé en échec (tâche 1.17, après le 9 décembre).
+
+**Décisions du propriétaire du 7 décembre, 10 h 31** : décisions 59 à 63 (`docs/decisions.md`) ; tâches 1.13 à 1.17 (`docs/suivi-des-taches.md`). Corrections attendues en une seule version, après le rapport Qualité. Aucun déploiement, aucune fusion, aucune migration réelle, aucune modification de la production.
+
+### Demande de contrôle au contrôleur indépendant — candidate `c2abeaf`
+
+1. Les corrections C1 à C10 décrites ci-dessus vous paraissent-elles répondre aux décisions du propriétaire ? Versions : `66702af`, `11a4e76`, `c2abeaf`.
+2. S1 et S2 : le propriétaire demande que le serveur refuse toute modification de compte venue d'une ancienne page. Proposition : toute demande d'écriture sans le numéro de formulaire actuel reçoit un refus « rechargez la page », sans exception (désactivation comprise), et la version de la fiche est vérifiée à l'écriture pour toutes les demandes. Voyez-vous un cas où ce refus bloquerait la Direction sans issue ?
+3. Les cinq choix listés plus haut (« Choix faits pendant la correction ») sont-ils acceptables ?
+4. M8 : l'ordre de recette proposé par l'agent Maintenance (P11 seul sur `principal` ; version « production + P11 » sur `recette-a4` pour créer les comptes anciens ; candidate sur `recette-a4` ; retour sur `principal`) vous paraît-il sûr ?
