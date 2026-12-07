@@ -191,3 +191,29 @@ Deux appels à l'IA (une question à l'assistant, un briefing), six déploiement
 ### Demande de contrôle au contrôleur indépendant — tâche 1.11
 
 Version à contrôler : branche `droits-analytiques-conducteurs`, **`5d64322`** (comparer à `securite-chantiers-alertes`, `f09cd93`). Fichiers : `serveur/src/comptes.js` (`porteeAnalytique`, `chantiersPermis`, `compteDe`, `validerCompte`), `serveur/src/analytique.js` (`exigerAcces`, `ACTIONS_ENSEMBLE`, `factureVisible`), `serveur/src/index.js` (route des comptes), `index.html` (fiche d'un compte), `serveur/tests/comptes-anciens.test.mjs`. Questions : un compte Conducteur créé par la version de production (`main`) peut-il encore lire, après migration et sans geste de la Direction, une facture, un fichier, un historique, une pièce de chantier ou une alerte ? Un chemin a-t-il été oublié (assistant, briefing, listes partagées) ? Les tests couvrent-ils les accès directs ? Le point S-SEC est-il fondé ?
+
+## Décisions du 7 décembre et versions à contrôler (aucun déploiement demandé)
+
+Décisions du propriétaire (52 à 55 dans `../decisions.md`) : aucun nouveau droit automatique pour les comptes déjà en place, secrétaires comprises ; permissions nouvelles accordées une par une par la Direction ; alerte de la Direction, sans doublon, dans les notifications et le briefing ; conducteurs : aucune alerte sur un chantier non autorisé, tâches personnelles et communications directes conservées ; dépôt public provisoirement, compte et branches à sécuriser.
+
+| Lot | Branche | Version | Base de comparaison | Tests |
+|---|---|---|---|---|
+| Permissions (tâche 1.11) | `droits-analytiques-conducteurs` | **`f0d9cca`** | `securite-chantiers-alertes`, `f09cd93` | 18 sur 18 |
+| Base d'essai stricte (tâche 1.12, P11) | `essai-base-stricte` | **`05b3414`** | `sigma-test`, `b19ce34` | 20 sur 20 |
+| Version candidate pour SIGMA TEST (les deux lots réunis) | `essai-candidat` | **`4a8c546`** | `sigma-test`, `b19ce34` | 21 sur 21 |
+
+Aucune de ces branches ne déclenche de déploiement ; `main` (`4d3aba7`) et `sigma-test` (`b19ce34`) sont inchangées.
+
+Ce que fait le lot permissions :
+- dix permissions nouvelles, aucune donnée d'office à un profil : consultation, importation, affectation, avis technique, validation analytique, validation comptable, autorisation de paiement, suppression (analytique) ; suivi administratif des chantiers ; communication. « Personnel » et « prorata » n'ont pas encore de fonction dans le code : leur permission sera créée avec elles, sans réglage d'office ;
+- un compte déjà en place garde exactement ses droits d'origine (test : la table des droits d'origine est comparée à celle de la production) ;
+- le droit d'origine « administratif » n'ouvre plus le suivi des pièces de chantier, qui a sa propre permission ;
+- un compte reste « à configurer » tant que la Direction n'a pas enregistré sa fiche avec la page actuelle ; une page plus ancienne restée ouverte ne peut ni accorder ni retirer une permission nouvelle, ni noter une décision ; la page actuelle ne peut pas enregistrer à partir d'un écran périmé (remarque du contrôleur indépendant sur la concurrence) ;
+- alerte de la Direction : une par compte actif à configurer, close dès l'enregistrement ; rappel d'une ligne dans le briefing de la Direction, en nombres par profil, sans nom ni adresse.
+
+### Demande de contrôle au contrôleur indépendant — versions du 7 décembre
+
+1. `f0d9cca` : un compte créé par la version de production (conducteur, secrétaire, chef) obtient-il encore, sans geste de la Direction, un accès qu'il n'avait pas ? Fichiers : `serveur/src/comptes.js` (`DROITS`, `NOUVEAUX`, `aConfigurer`, `validerCompte`, `compteDe`), `serveur/src/analytique.js`, `serveur/src/suivi.js`, `serveur/src/alertes.js`, `serveur/src/proactif.js`, `serveur/src/index.js` (route des comptes), `serveur/src/modele.js` (outils de l'assistant), `serveur/tests/comptes-anciens.test.mjs`.
+2. Le contrôle d'écran périmé répond-il à votre remarque sur la concurrence ?
+3. `05b3414` : le repli silencieux sur la base d'origine est-il fermé partout (requêtes, racine, traitement programmé) ?
+4. `4a8c546` : la réunion des deux lots est-elle fidèle (un conflit résolu à la main dans la table des routes de `serveur/src/index.js`) ?
