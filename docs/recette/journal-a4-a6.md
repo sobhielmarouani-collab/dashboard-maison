@@ -711,3 +711,14 @@ Autorisation du propriétaire (7 décembre, 20 h 22) : corrections V1, V2, prote
 - Recontrôle Qualité (`4dcd225`, `b6ca048`, `03d8600`, `6f2f534`) : **favorable pour les quatre, aucune anomalie bloquante.** Seule `recette-a5` répond, tout autre réglage donne un 503 explicite à l'écran ; répétition n° 8 → n° 9 sur base neuve conforme, empreinte prise à l'ouverture : 4 tables ajoutées, 2 colonnes ajoutées, aucune ligne ajoutée ni perdue ; protection des Directions conforme à l'écran. Non bloquants : G3 (avec un réglage refusé, l'accueil garde ses exemples locaux ; l'arrêt se lit sur la page d'état, d'où la règle de lire l'état avant tout), G4 (sans `MODE_TEST`, le message commence par la phrase générique avant la vraie cause).
 
 **Bilan : les trois agents sont favorables aux versions définitives ; aucune anomalie bloquante ouverte.** Aucun déploiement n'est autorisé : chacun exige l'accord écrit distinct du propriétaire.
+
+## 7 décembre, 20 h 50 — État de référence de SIGMA TEST avant le déploiement n° 7
+
+- Lu par le propriétaire à 19 h 50 min 17 s UTC (texte complet transmis dans la conversation, non publié ici). Version en service `b19ce34` : « Outils : version 6 », c'est la valeur attendue avant le n° 7 (`e6e97c2` et les versions suivantes annoncent « 8 ») ; `/urgence` répond « Introuvable ».
+- Base `principal`, identifiant `79e543bc…` et structure `a22e3d62…` inchangés ; 24 tables, 6 index, 47 lignes ; contrôles d'intégrité à zéro.
+- Comparaison table par table avec l'état du 6 décembre à 20 h 01 min 17 s (43 lignes) : 18 tables ont la même empreinte (comptes, journal, tâches, pièces administratives et leur historique comprises). Six changent :
+  - `sessions` 2 → 3 : une connexion depuis le 6 décembre au soir (dont celle de ce soir pour lire l'état) ;
+  - `demandes` 3 → 1 : compteur de demandes par heure, dont les entrées anciennes sont effacées ; l'entrée restante a le même auteur que la seule ligne du journal ;
+  - `briefings` 2 → 3, `conso` 6 → 9, `reglages` 3 → 4 : compatible avec le passage programmé du matin du 7 décembre (un briefing du jour, la consommation de l'IA correspondante, le journal du passage programmé), qui fonctionne sur `principal` dans SIGMA TEST ; non prouvable par les seules empreintes ;
+  - `partage` 5 → 5, valeurs et dates changées, auteur inchangé : une liste partagée a été réenregistrée depuis une page connectée (le code n'écrit les listes que sur un geste d'un compte connecté).
+- Total : +1 +1 +1 +3 −2 = +4 lignes. Aucune table de la recette, aucun compte, aucun droit touchés. Conclusion : état de référence cohérent ; aucune écriture inexpliquée par le code.
