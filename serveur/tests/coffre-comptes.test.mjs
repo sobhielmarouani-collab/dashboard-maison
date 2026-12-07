@@ -76,15 +76,15 @@ coffre.ecrireReglage(CLE, JSON.stringify({ "a@x.test": "hier", "b@x.test": -4 })
   assert.deepEqual([brut("u1@x.test").actif, sessions("u1@x.test")], [0, 0]);
   assert.equal(coffre.desactiverCompte("inconnu@x.test", 1), "inconnu");
   // dernier compte de direction actif : refusé, rien n'est touché, pas même ses sessions
-  assert.equal(coffre.desactiverCompte("d1@x.test", 0), "dernier");
+  assert.equal(coffre.desactiverCompte("d1@x.test", 0, true), "dernier");
   assert.deepEqual([brut("d1@x.test").actif, sessions("d1@x.test")], [1, 1]);
   // avec un propriétaire, ou une autre direction active, il se désactive
   coffre.ecrireCompte("d2@x.test", "D2", "direction", true, "{}");
-  assert.equal(coffre.desactiverCompte("d1@x.test", 0), "fait");
-  assert.equal(coffre.desactiverCompte("d2@x.test", 0), "dernier", "d2 est maintenant le dernier");
+  assert.equal(coffre.desactiverCompte("d1@x.test", 0, true), "fait");
+  assert.equal(coffre.desactiverCompte("d2@x.test", 0, true), "dernier", "d2 est maintenant le dernier");
   coffre.ecrireCompte("d3@x.test", "D3", "direction", false, "{}");
-  assert.equal(coffre.desactiverCompte("d2@x.test", 0), "dernier", "une direction inactive ne compte pas");
-  assert.equal(coffre.desactiverCompte("d2@x.test", 1), "fait");
+  assert.equal(coffre.desactiverCompte("d2@x.test", 0, true), "dernier", "une direction inactive ne compte pas");
+  assert.equal(coffre.desactiverCompte("d2@x.test", 1, true), "fait");
   assert.equal(coffre.desactiverCompte("u2@x.test", 0), "fait", "un compte qui n'est pas de direction ne dépend pas de cette règle");
   assert.equal(brut("u2@x.test").droits, '{"_revu":true,"an_paiement":true}');
 }

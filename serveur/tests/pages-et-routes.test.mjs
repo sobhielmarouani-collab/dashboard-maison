@@ -23,7 +23,7 @@ const adresses = (f) => {
 };
 // 3. une adresse est une route si le serveur d'essai répond autre chose que « Introuvable » (la table des routes n'est pas exportée)
 const serveur = (await import(pathToFileURL(join(S, "src/index.js")).href)).default;
-const env = { MODE_TEST: "1", ORIGINES_AUTORISEES: "https://sigma-test.example", COFFRE: { idFromName: () => "id", get: () => ({}) } };
+const env = { MODE_TEST: "1", BASE_ESSAI: "principal", ORIGINES_AUTORISEES: "https://sigma-test.example", COFFRE: { idFromName: () => "id", get: () => ({}) } };
 const estRoute = async (chemin) => { for (const m of ["GET", "POST"]) { const r = await serveur.fetch(new Request("https://sigma-test.example" + chemin, { method: m, headers: { Origin: "https://sigma-test.example" } }), env, { waitUntil() {} }); if (r.status !== 404) return true; } return false; };
 assert.equal(await estRoute("/suivi"), true); assert.equal(await estRoute("/inexistant"), false); // le détecteur détecte
 const heurts = [];

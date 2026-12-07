@@ -760,6 +760,19 @@ await page({ email: "nouveau@example.com", profil: "secretaire", droits: {} });
     assert.equal(image(), avant, `${quoi} : aucune fiche touchée`);
   }
   assert.deepEqual(journal, [], "rien au journal");
+  // profil envoyé sous une forme qui « deviendrait » direction une fois convertie en texte : refusé, pour créer comme pour promouvoir
+  for (const profil of [["direction"], [["direction"]], { toString: "direction" }, ["direction", "x"], " direction", "direction ", "DIRECTION", "direction\u0000", 0, null, true]) {
+    for (const email of ["neuve2@example.com", "op@example.com", "dir3@example.com", "dir2@example.com"]) {
+      const r = await par("dir2@example.com", { email, profil });
+      assert.ok([400, 403].includes(r.statut), `profil ${JSON.stringify(profil)} sur ${email} : ${r.statut}`); assert.equal(image(), avant, `profil ${JSON.stringify(profil)} sur ${email} : rien d'écrit`);
+    }
+    // même le propriétaire n'écrit pas un profil qui n'est pas un texte exact
+    const r = await par("patron@example.com", { email: "neuve2@example.com", profil }); assert.equal(r.statut, 400, `propriétaire, profil ${JSON.stringify(profil)}`); assert.equal(image(), avant);
+  }
+  {
+    const { validerCompte } = await import(new URL("../src/comptes.js", import.meta.url).href);
+    for (const profil of [["direction"], ["secretaire"], { toString: () => "direction" }, "__proto__", "constructor", "toString"]) assert.throws(() => validerCompte(env, { formulaire: 2, email: "z@example.com", profil, droits: {} }, null), /Profil inconnu/, JSON.stringify(profil));
+  }
   // variantes de contournement : profil en autre casse ou type, version périmée, fiche périmée — jamais d'écriture
   for (const corps of [{ email: "dir3@example.com", profil: "Direction" }, { email: "dir3@example.com", profil: ["direction"] }, { email: "dir3@example.com", profil: "secretaire", vu: 1 }, { email: "dir3@example.com" }, { email: "op@example.com", profil: "direction", vu: 1 }]) {
     const r = await par("dir2@example.com", corps);

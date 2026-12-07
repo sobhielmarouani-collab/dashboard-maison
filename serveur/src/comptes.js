@@ -221,8 +221,9 @@ export function validerCompte(env, corps, avant = null) {
   const email = corps.email.trim().toLowerCase();
   if (!/^[a-z0-9._%+-]{1,64}@[a-z0-9.-]{1,180}\.[a-z]{2,24}$/.test(email)) throw new Error("Adresse invalide.");
   if (estProprietaire(env, email)) throw new Error("Ce compte est celui du propriétaire : il ne se modifie pas ici.");
-  const profil = String(corps?.profil || "");
-  if (!PROFILS[profil]) throw new Error("Profil inconnu.");
+  // le profil est un texte exact : rien n'est converti (un tableau ["direction"] n'est pas le profil « direction »)
+  if (typeof corps?.profil !== "string" || !Object.hasOwn(PROFILS, corps.profil)) throw new Error("Profil inconnu.");
+  const profil = corps.profil;
   const nom = String(corps?.nom || "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 60);
   const fiche = avant ? lireExceptions(avant.droits) : {};
   // Désactiver ou réactiver un compte dont les permissions n'ont jamais été décidées n'est PAS une décision : seul
