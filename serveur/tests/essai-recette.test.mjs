@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { createHash, createHmac } from "node:crypto";
 import { baseMemoire } from "./base-memoire.mjs";
 const R = new URL("../src/", import.meta.url).href;
-const { Coffre, nomBase, routeRecette, MASQUES, CleEtatAbsente } = await import(R + "essai-recette.js");
+const { Coffre, nomBase, routeRecette, MASQUES, CleEtatAbsente, BaseEssaiInconnue } = await import(R + "essai-recette.js");
 const { Coffre: CoffreProduction } = await import(new URL("./ancien/coffre-production.js", import.meta.url).href);
 const serveur = (await import(R + "index.js")).default;
 const CLE = "k".repeat(40); // clé fictive des empreintes
@@ -14,18 +14,21 @@ const ESSAI = { MODE_TEST: "1", CLE_ETAT_ESSAI: CLE };
 // --- choix de la base : « principal » partout, sauf la seule base de recette, et seulement dans l'essai
 assert.equal(nomBase({}), "principal"); assert.equal(nomBase({ BASE_ESSAI: "recette-a4" }), "principal", "ignoré en production");
 assert.equal(nomBase({ MODE_TEST: "1", BASE_ESSAI: "recette-a4" }), "recette-a4");
-for (const v of ["recette-a5", "Recette-A4", "", " recette-a4", "principal2", undefined]) assert.equal(nomBase({ MODE_TEST: "1", BASE_ESSAI: v }), "principal", `valeur refusée : ${v}`);
+for (const v of ["", undefined, null]) assert.equal(nomBase({ MODE_TEST: "1", BASE_ESSAI: v }), "principal", "réglage absent ou vide : la base d'origine");
+// toute autre valeur est une erreur : jamais de repli silencieux sur la base d'origine (défaut P11)
+for (const v of ["recette-a5", "Recette-A4", " recette-a4", "recette-a4 ", " ", "principal", "principal2", 0, false, true, 1, ["recette-a4"], {}]) assert.throws(() => nomBase({ MODE_TEST: "1", BASE_ESSAI: v }), BaseEssaiInconnue, `valeur refusée : ${JSON.stringify(v)}`);
+for (const v of ["recette-a5", "principal", 0, ["recette-a4"]]) assert.equal(nomBase({ BASE_ESSAI: v }), "principal", "hors essai, le réglage reste ignoré quelle que soit sa valeur");
 
 // --- une base au format de la production (le fichier coffre.js de la version en ligne), remplie par son propre code
 const m = baseMemoire();
 const ancien = new CoffreProduction(m.ctx, {});
 ancien.ecrireCompte("chef.essai@example.com", "[ESSAI] Chef", "chef", 1, JSON.stringify({ _chantiers: ["essaiaaa0001"] }));
-ancien.ecrirePartage("chantiers", JSON.stringify([{ id: "essaiaaa0001", nom: "[ESSAI] Résidence A" }]), "patron@x.fr");
-ancien.creerTache("[ESSAI] Commander le béton", "patron@x.fr", "chef.essai@example.com", "haute", "2026-12-10");
-ancien.creerTache("[ESSAI] Relancer le sous-traitant", "patron@x.fr", "patron@x.fr", "normale", "");
-ancien.noter("patron@x.fr", "Compte créé", "essai"); ancien.creerAvis("chef.essai@example.com", "[ESSAI] Nouvelle tâche");
-ancien.creerSession("EMPREINTE-DE-SESSION-A-NE-JAMAIS-EXPORTER", "patron@x.fr", Date.now() + 1e6);
-ancien.enregistrerAgenda("patron@x.fr", "JETON-GOOGLE-CHIFFRE-A-NE-JAMAIS-EXPORTER", "x");
+ancien.ecrirePartage("chantiers", JSON.stringify([{ id: "essaiaaa0001", nom: "[ESSAI] Résidence A" }]), "patron@example.com");
+ancien.creerTache("[ESSAI] Commander le béton", "patron@example.com", "chef.essai@example.com", "haute", "2026-12-10");
+ancien.creerTache("[ESSAI] Relancer le sous-traitant", "patron@example.com", "patron@example.com", "normale", "");
+ancien.noter("patron@example.com", "Compte créé", "essai"); ancien.creerAvis("chef.essai@example.com", "[ESSAI] Nouvelle tâche");
+ancien.creerSession("EMPREINTE-DE-SESSION-A-NE-JAMAIS-EXPORTER", "patron@example.com", Date.now() + 1e6);
+ancien.enregistrerAgenda("patron@example.com", "JETON-GOOGLE-CHIFFRE-A-NE-JAMAIS-EXPORTER", "x");
 const outil = (env = ESSAI) => ({ sql: m.sql, ctx: m.ctx, env });
 const lire = (complet, env) => Coffre.prototype.essaiLire.call(outil(env), complet, "recette-a4");
 // le jeu « ancien » : seulement en essai, seulement dans la base de recette, une seule fois
@@ -40,7 +43,7 @@ const avant = m.ecritures();
 const E1 = await lire(false);
 assert.equal(m.ecritures(), avant, "lire l'état n'écrit rien");
 const texteE1 = JSON.stringify(E1);
-for (const interdit of ["patron@x.fr", "example.com", "Commander", "EMPREINTE-DE-SESSION", "JETON-GOOGLE", "\"donnees\":"]) assert.ok(!texteE1.includes(interdit), `l'état ne contient pas « ${interdit} »`);
+for (const interdit of ["patron@example.com", "example.com", "Commander", "EMPREINTE-DE-SESSION", "JETON-GOOGLE", "\"donnees\":"]) assert.ok(!texteE1.includes(interdit), `l'état ne contient pas « ${interdit} »`);
 assert.equal(E1.tables.length, 20, "les vingt tables de la production"); assert.deepEqual(E1.base, { nom: "recette-a4", identifiant: "identifiant-de-test" });
 assert.deepEqual(Object.values(E1.controles), [0, 0, 0, 0, 0], "base d'origine cohérente");
 const t1 = Object.fromEntries(E1.tables.map((t) => [t.nom, t]));
@@ -81,7 +84,7 @@ const X = await actuel.essaiLire(true, "recette-a4"), texteX = JSON.stringify(X)
 for (const interdit of ["EMPREINTE-DE-SESSION", "JETON-GOOGLE"]) assert.ok(!texteX.includes(interdit), `l'export ne contient pas « ${interdit} »`);
 const tx = Object.fromEntries(X.tables.map((t) => [t.nom, t]));
 assert.deepEqual([tx.sessions.lignes, tx.sessions.donnees.length, tx.sessions.masque], [1, 0, "lignes non exportées"], "sessions : comptées, jamais exportées");
-assert.equal(tx.agenda_google.donnees.length, 1); assert.ok(tx.agenda_google.donnees[0].includes(null) && tx.agenda_google.donnees[0].includes("patron@x.fr"));
+assert.equal(tx.agenda_google.donnees.length, 1); assert.ok(tx.agenda_google.donnees[0].includes(null) && tx.agenda_google.donnees[0].includes("patron@example.com"));
 assert.deepEqual(Object.keys(MASQUES).sort(), ["agenda_google", "demandes", "propositions", "sessions"]);
 assert.equal(tx.taches.donnees.length, 2); assert.ok(texteX.includes("Commander le béton")); assert.ok(tx.taches.sql.startsWith("CREATE TABLE"));
 // l'export porte des empreintes simples, recalculables à partir de son contenu ; l'état porte des empreintes salées
@@ -91,7 +94,7 @@ for (const t of X.tables) assert.equal(t.empreinte, simple(t.donnees), `export v
 assert.equal(tx.sessions.empreinte, simple([]), "sessions : aucune empreinte de leur contenu dans l'export");
 assert.ok(tx.sessions.colonnes.every((c) => c.empreinte === simple([])), "… ni de leurs colonnes"); assert.equal(tx.agenda_google.colonnes.find((c) => c.nom === "chiffre").empreinte, simple([null]), "colonne masquée : aucune empreinte de son contenu");
 // une empreinte simple d'une colonne à une seule valeur confirmerait une adresse devinée : l'état n'en contient aucune
-const devinables = [["patron@x.fr"], [["EMPREINTE-DE-SESSION-A-NE-JAMAIS-EXPORTER", "patron@x.fr"]], [], "[]"].map(simple).concat(X.tables.map((t) => t.empreinte), X.tables.flatMap((t) => t.colonnes.map((c) => c.empreinte)));
+const devinables = [["patron@example.com"], [["EMPREINTE-DE-SESSION-A-NE-JAMAIS-EXPORTER", "patron@example.com"]], [], "[]"].map(simple).concat(X.tables.map((t) => t.empreinte), X.tables.flatMap((t) => t.colonnes.map((c) => c.empreinte)));
 const duEtat = new Set(E2.tables.flatMap((t) => [t.empreinte, ...t.colonnes.map((c) => c.empreinte)]));
 assert.ok(devinables.every((h) => !duEtat.has(h)), "aucune empreinte de l'état n'est une empreinte simple");
 // la clé est un secret propre à SIGMA TEST : autre clé, autres empreintes ; même clé, mêmes empreintes d'une version à l'autre
@@ -116,8 +119,8 @@ assert.ok(!JSON.stringify(E2).includes(CLE) && !texteX.includes(CLE) && !texteE1
 
 // --- par la vraie porte d'entrée du serveur
 const noms = [];
-const faux = (profil) => new Proxy({ lireSession: async () => (profil ? "x@x.fr" : null), lireCompte: async () => (profil && profil !== "direction" ? { email: "x@x.fr", nom: "X", profil, actif: 1, droits: JSON.stringify({ administration: true }) } : null), essaiLire: async (c, n) => ({ nature: c ? "export" : "etat", base: { nom: n } }) }, { get: (o, cle) => o[cle] || (async () => null) });
-const env = (profil, plus = {}) => ({ ORIGINES_AUTORISEES: "https://sigma-test.example", ADRESSES_AUTORISEES: profil === "direction" ? "x@x.fr" : "autre@x.fr", GOOGLE_CLIENT_ID: "id", COFFRE: { idFromName: (n) => (noms.push(n), n), get: () => faux(profil) }, ...plus });
+const faux = (profil) => new Proxy({ lireSession: async () => (profil ? "x@example.com" : null), lireCompte: async () => (profil && profil !== "direction" ? { email: "x@example.com", nom: "X", profil, actif: 1, droits: JSON.stringify({ administration: true }) } : null), essaiLire: async (c, n) => ({ nature: c ? "export" : "etat", base: { nom: n } }) }, { get: (o, cle) => o[cle] || (async () => null) });
+const env = (profil, plus = {}) => ({ ORIGINES_AUTORISEES: "https://sigma-test.example", ADRESSES_AUTORISEES: profil === "direction" ? "x@example.com" : "autre@example.com", GOOGLE_CLIENT_ID: "id", COFFRE: { idFromName: (n) => (noms.push(n), n), get: () => faux(profil) }, ...plus });
 const appel = async (chemin, e, methode = "GET") => { const r = await serveur.fetch(new Request("https://sigma-test.example" + chemin, { method: methode, headers: { Origin: "https://sigma-test.example", Authorization: "Bearer " + "a".repeat(40), "Content-Type": "application/json" }, body: methode === "POST" ? "{}" : undefined }), e, { waitUntil() {} }); return [r.status, await r.json().catch(() => ({}))]; };
 // hors de SIGMA TEST : « Introuvable », pour tout le monde, Direction comprise, même avec le réglage de base présent
 for (const profil of [null, "chef", "secretaire", "direction"]) for (const chemin of ["/essai/etat", "/essai/export", "/essai/jeu-ancien", "/essai"]) {
@@ -196,7 +199,7 @@ const neuve = () => { const b = baseMemoire(); return [b, new Coffre(b.ctx, ESSA
 }
 {
   // ce que le chargement fictif écrit, en un appel ; un second appel se voit
-  const [b, c] = neuve(); await remplirEssai(ESSAI, c, { email: "patron@x.fr" });
+  const [b, c] = neuve(); await remplirEssai(ESSAI, c, { email: "patron@example.com" });
   let e = await c.essaiLire(true, "principal"); const de = (n) => e.tables.find((t) => t.nom === n);
   assert.deepEqual(["partage", "taches", "adm_pieces", "adm_historique", "journal"].map((n) => de(n).lignes), [5, 2, 9, 9, 1]);
   assert.equal(e.tables.reduce((n, t) => n + t.lignes, 0), 26, "rien d'autre n'est écrit");
@@ -207,7 +210,7 @@ const neuve = () => { const b = baseMemoire(); return [b, new Coffre(b.ctx, ESSA
   assert.deepEqual(col("adm_historique", "piece"), col("adm_pieces", "id"), "une ligne d'historique par pièce, dans le même ordre");
   assert.equal(de("adm_historique").colonnes.find((x) => x.nom === "piece").empreinte, de("adm_pieces").colonnes.find((x) => x.nom === "id").empreinte, "… ce que montre l'égalité des empreintes de colonnes");
   assert.deepEqual(e.reperes, { historique_de_pieces_absentes: 0 });
-  await remplirEssai(ESSAI, c, { email: "patron@x.fr" }); e = await c.essaiLire(false, "principal");
+  await remplirEssai(ESSAI, c, { email: "patron@example.com" }); e = await c.essaiLire(false, "principal");
   assert.deepEqual(["taches", "adm_historique", "journal"].map((n) => e.tables.find((t) => t.nom === n).lignes), [4, 18, 2], "un second chargement se voit dans les nombres");
 }
 
@@ -234,5 +237,67 @@ for (const f of ["analytique.html", "suivi.html"]) {
   const lancer = (hote) => { const poses = [], doc = { title: "T", body: { appendChild: (e) => poses.push(e) }, documentElement: { setAttribute: (a) => poses.push(a) }, createElement: () => ({ style: {}, setAttribute() {} }) }; new Function("location", "document", code)({ hostname: hote }, doc); return [poses.length, poses.find((e) => e && e.textContent)?.textContent || null, doc.title]; };
   assert.deepEqual(lancer("sigma-test.sobhi-elmarouani.workers.dev"), [2, "SIGMA TEST — ENVIRONNEMENT DE DÉVELOPPEMENT", "SIGMA TEST — T"], `${f} : bandeau à l'adresse de test`);
   for (const hote of ["sobhielmarouani-collab.github.io", "assistant-dashboard-travail.sobhi-elmarouani.workers.dev", "localhost", "pas-sigma-test.example"]) assert.deepEqual(lancer(hote), [0, null, "T"], `${f} : rien à l'adresse ${hote}`);
+}
+// --- défaut P11 : un réglage de base non reconnu arrête SIGMA TEST, sans ouvrir aucune base, pour toute demande
+{
+  for (const mauvaise of ["recette-a5", "Recette-A4", " recette-a4", "principal", "principal2", 0]) {
+    const e = env("direction", { MODE_TEST: "1", CLE_ETAT_ESSAI: "c".repeat(40), BASE_ESSAI: mauvaise });
+    noms.length = 0;
+    for (const chemin of ["/config", "/session", "/connexion", "/comptes", "/partage", "/taches", "/briefing", "/assistant", "/essai", "/essai/etat", "/essai/export", "/essai/jeu-ancien", "/alertes", "/adresse-inconnue"]) for (const methode of ["GET", "POST"]) {
+      const [st, j] = await appel(chemin, e, methode);
+      assert.equal(st, 503, `${JSON.stringify(mauvaise)} ${methode} ${chemin}`);
+      assert.match(j.erreur, /BASE_ESSAI n'est pas reconnu/);
+    }
+    const r = await serveur.fetch(new Request("https://sigma-test.example/", { headers: { "Sec-Fetch-Site": "none" } }), e, { waitUntil() {} });
+    assert.equal(r.status, 503, "même la racine ne redirige pas");
+    assert.deepEqual(noms, [], `${JSON.stringify(mauvaise)} : aucune base ouverte, ni la bonne ni celle d'origine`);
+    // traitement programmé : il échoue visiblement, sans base ouverte, sans tâche lancée
+    let lance = 0;
+    await assert.rejects(Promise.resolve().then(() => serveur.scheduled({}, e, { waitUntil() { lance++; } })), BaseEssaiInconnue);
+    assert.deepEqual([lance, noms], [0, []], "traitement programmé : rien n'est lancé, aucune base ouverte");
+  }
+  // hors de SIGMA TEST, le même réglage est ignoré : la production n'est pas concernée
+  noms.length = 0;
+  const [st] = await appel("/config", env("direction", { BASE_ESSAI: "recette-a5" }));
+  assert.notEqual(st, 503);
+  // réglage reconnu ou absent : le service répond, et c'est bien la base nommée qui est ouverte
+  for (const [reglage, attendue] of [[undefined, "principal"], ["", "principal"], ["recette-a4", "recette-a4"]]) {
+    noms.length = 0;
+    const [s2, j2] = await appel("/essai/etat", env("direction", { MODE_TEST: "1", CLE_ETAT_ESSAI: "c".repeat(40), BASE_ESSAI: reglage }));
+    assert.deepEqual([s2, j2.base.nom], [200, attendue]);
+    assert.ok(noms.length && noms.every((n) => n === attendue), `seule la base ${attendue} est ouverte`);
+  }
+}
+// --- chargeur de données fictives : seulement dans SIGMA TEST, seulement dans la base nommée en toutes lettres par la page
+{
+  const appels = [], ouvertes = [];
+  const coffreEcoute = new Proxy({}, { get: (_, k) => (k === "then" ? undefined : async (...a) => { appels.push(k); return k === "lireSession" ? "x@example.com" : null; }) });
+  const e = (plus = {}) => ({ ORIGINES_AUTORISEES: "https://sigma-test.example", ADRESSES_AUTORISEES: "x@example.com", GOOGLE_CLIENT_ID: "id", COFFRE: { idFromName: (n) => (ouvertes.push(n), n), get: () => coffreEcoute }, ...ESSAI, ...plus });
+  const charger = async (corps, plus) => { appels.length = 0; ouvertes.length = 0; const r = await serveur.fetch(new Request("https://sigma-test.example/essai", { method: "POST", headers: { Origin: "https://sigma-test.example", Authorization: "Bearer " + "a".repeat(40), "Content-Type": "application/json" }, body: typeof corps === "string" ? corps : JSON.stringify(corps) }), e(plus), { waitUntil() {} }); return [r.status, await r.json().catch(() => null)]; };
+  const ecritures = () => appels.filter((k) => !/^lire|^lister/.test(k));
+  // sans nom de base, avec un autre nom, ou avec un nom mal formé : refus, aucune écriture, sur les deux bases
+  for (const plus of [{}, { BASE_ESSAI: "recette-a4" }]) {
+    const service = plus.BASE_ESSAI || "principal", autre = service === "principal" ? "recette-a4" : "principal";
+    for (const corps of [{}, { base: autre }, { base: "" }, { base: null }, { base: [service] }, { base: service.toUpperCase() }, { base: " " + service }, { base: 1 }, "pas du json", "[]"]) {
+      const [st, j] = await charger(corps, plus);
+      assert.equal(st, 409, `base ${service}, demande ${JSON.stringify(corps)} : refusée`);
+      assert.match(j.erreur, /Rien n'a été écrit/);
+      assert.deepEqual(ecritures(), [], `aucune écriture après le refus (${JSON.stringify(corps)})`);
+    }
+    // la base en service, nommée exactement : le chargement se fait, dans cette base et dans aucune autre, et la réponse la nomme
+    const [st, j] = await charger({ base: service }, plus);
+    assert.equal(st, 200, JSON.stringify(j)); assert.equal(j.base, service, "la réponse nomme la base remplie");
+    assert.ok(ecritures().length > 0 && ouvertes.every((n) => n === service), `écrit dans ${service} seulement : ${[...new Set(ouvertes)]}`);
+  }
+  // hors de SIGMA TEST : introuvable, même en nommant une base ; réglage de base non reconnu : service arrêté, rien n'est ouvert
+  let [st] = await charger({ base: "principal" }, { MODE_TEST: undefined });
+  assert.equal(st, 404); assert.deepEqual(ecritures(), []);
+  [st] = await charger({ base: "recette-a5" }, { BASE_ESSAI: "recette-a5" });
+  assert.equal(st, 503); assert.deepEqual([appels, ouvertes], [[], []], "base non reconnue : aucune base ouverte, même nommée par la page");
+  // les deux pages nomment la base : la page d'état celle que l'état vient de donner, l'accueil la base d'origine seulement
+  const { readFileSync } = await import("node:fs");
+  const pageEtat = readFileSync(new URL("../essai/sauvegarde.html", import.meta.url), "utf8"), accueil = readFileSync(new URL("../../index.html", import.meta.url), "utf8");
+  assert.ok(pageEtat.includes("body:JSON.stringify({base:baseLue})") && pageEtat.includes("if(!baseLue) return"), "page d'état : charge dans la base de l'état lu, jamais sans l'avoir lu");
+  assert.ok(accueil.includes("appelServeur('/essai',{corps:{base:'principal'}})") && !accueil.includes("appelServeur('/essai',{corps:{}})"), "accueil : base d'origine seulement");
 }
 console.log("outils de recette de SIGMA TEST : conformes");
