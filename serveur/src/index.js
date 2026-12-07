@@ -479,7 +479,7 @@ export default {
     try { nomBase(env); } catch (e) {
       if (!(e instanceof BaseEssaiInconnue)) throw e;
       console.error("SIGMA TEST arrêté :", e.message);
-      return json({ erreur: "SIGMA TEST est arrêté : le réglage BASE_ESSAI est absent ou n'est pas reconnu. Aucune base n'a été ouverte." }, 503, autorisee);
+      return json({ erreur: "SIGMA TEST est arrêté : le réglage BASE_ESSAI est absent ou n'est pas reconnu. Aucune base n'a été ouverte. " + e.message }, 503, autorisee);
     }
 
     // SIGMA TEST sert lui-même son interface : la racine mène à la page d'accueil (les pages ne répondent qu'à leur adresse exacte)
@@ -754,8 +754,13 @@ export default {
   async scheduled(evenement, envRecu, ctx) {
     const env = verrouEssai(envRecu);
     // réglage de base non reconnu : le passage échoue ici, visiblement, sans ouvrir de base ni appeler l'IA
+    let base;
+    try { base = coffre(env); } catch (e) {
+      if (e instanceof BaseEssaiInconnue) console.error("Programmé : SIGMA TEST est arrêté, aucun traitement lancé.", e.message);
+      throw e;
+    }
     ctx.waitUntil(
-      traitementProgramme(env, coffre(env)).then(
+      traitementProgramme(env, base).then(
         (l) => l && console.log("Programmé :", l.pour, l.etat, l.ms ?? ""),
         (e) => console.error("Programmé :", e?.message || e),
       ),

@@ -7,7 +7,7 @@ import { baseMemoire } from "./base-memoire.mjs";
 const R = new URL("../src/", import.meta.url).href;
 const serveur = (await import(R + "index.js")).default;
 const { verrouEssai, remplirEssai } = await import(R + "essai.js");
-const { Coffre, nomBase } = await import(R + "essai-recette.js");
+const { Coffre, nomBase, BaseEssaiInconnue: BEI } = await import(R + "essai-recette.js"); const BaseEssaiInconnue = BEI;
 const ESSAI = { MODE_TEST: "1", CLE_ETAT_ESSAI: "k".repeat(40) };
 
 // --- le fichier de la base est exactement celui de la production (version 4d3aba7)
@@ -17,8 +17,8 @@ assert.equal(createHash("sha256").update(readFileSync(new URL("../src/coffre.js"
 const t = JSON.parse(readFileSync(new URL("../wrangler.test.jsonc", import.meta.url), "utf8").replace(/^\s*\/\/.*$/gm, ""));
 assert.equal(t.name, "sigma-test"); assert.deepEqual(t.migrations, [{ tag: "v1", new_sqlite_classes: ["Coffre"] }]); assert.deepEqual(t.durable_objects.bindings, [{ name: "COFFRE", class_name: "Coffre" }]);
 assert.equal(t.vars.MODE_TEST, "1"); assert.equal(t.keep_vars, undefined); assert.deepEqual(t.secrets, { required: ["ANTHROPIC_API_KEY", "GOOGLE_CLIENT_ID", "ADRESSES_AUTORISEES", "CLE_ETAT_ESSAI"] }); assert.equal(t.vars.BASE_ESSAI, "recette-a5", "cette version ne doit jamais ouvrir la base de test d'origine, ni la base de la recette du 6 décembre");
-assert.equal(nomBase(t.vars), "recette-a5", "cette version est réglée sur la base de la recette A5"); assert.equal(nomBase({ BASE_ESSAI: "recette-a5" }), "principal");
-assert.equal(nomBase({ MODE_TEST: "1", BASE_ESSAI: "recette-a4" }), "recette-a4", "recette-a4 reste une base admise (elle n'est simplement pas en service)");
+assert.equal(nomBase(t.vars), "recette-a5", "cette version est réglée sur la base de la recette A5"); assert.throws(() => nomBase({ BASE_ESSAI: "recette-a5" }), BaseEssaiInconnue, "hors de SIGMA TEST : cette version ne fonctionne pas du tout");
+for (const v of ["recette-a4", "principal"]) assert.throws(() => nomBase({ MODE_TEST: "1", BASE_ESSAI: v }), (e) => e instanceof BaseEssaiInconnue && /recette-a5/.test(e.message), `${v} : refusée, seule recette-a5 s'ouvre`);
 for (const k of ["kv_namespaces", "r2_buckets", "d1_databases", "services", "queues", "routes", "route"]) assert.equal(t[k], undefined, k);
 
 // --- verrou : les secrets de production sont ignorés, pour les demandes et pour le traitement programmé
@@ -40,7 +40,7 @@ assert.deepEqual(sortis.filter((u) => /googleapis\.com\/(calendar|gmail)|oauth2|
 globalThis.fetch = vrai;
 assert.ok(noms.length && noms.every((n) => n === "recette-a5"), "toutes les lectures vont à la base de la recette A5 : ni « principal » ni « recette-a4 » ne sont ouvertes");
 // outils : Direction seulement dans l'essai ; « Introuvable » hors de l'essai
-for (const profil of [null, "chef", "direction"]) for (const chemin of ["/essai/etat", "/essai/export"]) assert.equal((await appel(chemin, env(profil, { BASE_ESSAI: "recette-a4" })))[0], 404);
+for (const profil of [null, "chef", "direction"]) for (const chemin of ["/essai/etat", "/essai/export"]) for (const b of ["recette-a4", "recette-a5"]) assert.equal((await appel(chemin, env(profil, { BASE_ESSAI: b })))[0], 503, "hors de SIGMA TEST : service arrêté, aucune base ouverte");
 assert.equal((await appel("/essai/etat", env(null, E)))[0], 401);
 for (const profil of ["chef", "secretaire", "conducteur"]) assert.equal((await appel("/essai/export", env(profil, E)))[0], 403);
 [s, j] = await appel("/essai/etat", env("direction", E)); assert.deepEqual([s, j.base.nom], [200, "recette-a5"]);
@@ -83,7 +83,7 @@ assert.ok(!JSON.stringify(await c.essaiLire(true, "recette-a4")).includes("CLE-A
   // non-direction : refusé ; hors de SIGMA TEST : introuvable
   for (const profil of ["chef", "secretaire", "conducteur"]) { const r = await serveur.fetch(new Request("https://sigma-test.example/essai", { method: "POST", headers: { Origin: "https://sigma-test.example", Authorization: "Bearer " + "a".repeat(40), "Content-Type": "application/json" }, body: JSON.stringify({ base: "recette-a5" }) }), env(profil, E), { waitUntil() {} }); assert.equal(r.status, 403, profil); }
   const hors = await serveur.fetch(new Request("https://sigma-test.example/essai", { method: "POST", headers: { Origin: "https://sigma-test.example", Authorization: "Bearer " + "a".repeat(40), "Content-Type": "application/json" }, body: JSON.stringify({ base: "principal" }) }), env("direction", { BASE_ESSAI: "recette-a5" }), { waitUntil() {} });
-  assert.equal(hors.status, 404, "hors de SIGMA TEST : le chargeur n'existe pas");
+  assert.equal(hors.status, 503, "hors de SIGMA TEST : service arrêté, le chargeur ne s'exécute pas");
   // la page d'état de cette version charge dans la base de l'état lu, jamais sans l'avoir lu
   const pageEtat = readFileSync(new URL("../essai/sauvegarde.html", import.meta.url), "utf8");
   assert.ok(pageEtat.includes("body:JSON.stringify({base:baseLue})") && pageEtat.includes("if(!baseLue) return") && pageEtat.includes("baseLue=x.base.nom;"));
@@ -109,3 +109,23 @@ assert.ok(!JSON.stringify(await c.essaiLire(true, "recette-a4")).includes("CLE-A
   for (const k of ["an_consultation", "an_import", "an_saisie", "an_avis", "an_validation", "suivi_admin", "communication"]) assert.equal(DROITS[k], undefined, k);
 }
 console.log("version ancienne pour la recette : conforme");
+// --- règle du 7 décembre (20 h 22) : cette version n'ouvre que recette-a5 ; tout autre réglage arrête tout, traitements programmés compris
+{
+  const journaux = [], vraie = console.error; console.error = (...a) => journaux.push(a.join(" "));
+  try {
+    for (const b of [undefined, "", "principal", "recette-a4", "recette-a6", "Recette-A5", " recette-a5", ["recette-a5"]]) for (const mode of ["1", undefined]) {
+      const e = env("direction", { ...E, MODE_TEST: mode, BASE_ESSAI: b }); noms.length = 0;
+      for (const [methode, chemin] of [["GET", "/config"], ["GET", "/etat"], ["GET", "/comptes"], ["POST", "/comptes"], ["POST", "/essai"], ["GET", "/essai/etat"], ["GET", "/essai/export"], ["POST", "/essai/jeu-ancien"]]) {
+        const [st, corps] = await appel(chemin, e, methode);
+        assert.equal(st, 503, `${JSON.stringify(b)} ${mode} ${methode} ${chemin}`); assert.match(corps.erreur, /SIGMA TEST est arrêté/); assert.match(corps.erreur, /recette-a5/);
+      }
+      journaux.length = 0; let lance = 0;
+      await assert.rejects(Promise.resolve().then(() => serveur.scheduled({ scheduledTime: Date.UTC(2026, 11, 8, 5, 0), cron: "*/5 3-8 * * *" }, e, { waitUntil() { lance++; } })), BaseEssaiInconnue);
+      assert.equal(lance, 0); assert.ok(journaux.some((l) => /Programmé : SIGMA TEST est arrêté/.test(l) && /recette-a5/.test(l)), "traitement programmé : message explicite");
+      assert.deepEqual(noms, [], `${JSON.stringify(b)} : aucune base ouverte, ni « principal » ni « recette-a4 »`);
+    }
+  } finally { console.error = vraie; }
+  // l'outil « jeu ancien » (propre à recette-a4) est inerte : la seule base ouverte n'est jamais recette-a4
+  const [st] = await appel("/essai/jeu-ancien", env("direction", E), "POST"); assert.equal(st, 409);
+}
+console.log("version ancienne n° 8 : seule recette-a5 s'ouvre");

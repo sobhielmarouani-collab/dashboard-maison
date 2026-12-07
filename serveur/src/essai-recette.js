@@ -9,21 +9,19 @@
 import { Coffre as CoffreDeBase } from "./coffre.js";
 import { estEssai } from "./essai.js";
 
-/* Bases de recette admises. Dans SIGMA TEST, cette version n'ouvre que l'une d'elles, nommée par le réglage BASE_ESSAI ; hors SIGMA TEST, « principal ». */
-/* Bases de recette admises, nommées une à une : recette-a4 (recette du 6 décembre, conservée) et recette-a5 (recette des permissions). */
-export const BASES_ESSAI = ["recette-a4", "recette-a5"];
-export class BaseEssaiInconnue extends Error {}
 /*
- * La base à ouvrir. En production, le réglage BASE_ESSAI n'existe pas et reste ignoré. En essai : une valeur reconnue,
- * c'est cette base ; TOUTE autre valeur, comme un réglage absent ou vide, est une erreur. On n'ouvre
- * jamais la base d'origine à la place d'une base mal nommée ou non nommée : mieux vaut un service arrêté qu'une écriture au mauvais endroit.
+ * Version de recette (déploiement n° 8) : elle n'ouvre qu'UNE base, inscrite ici dans le code, `recette-a5`. Tout autre
+ * réglage BASE_ESSAI (absent, vide, « principal », « recette-a4 », mal orthographié) arrête le service, et cette version
+ * refuse de fonctionner hors de SIGMA TEST : il n'existe aucun repli, ni sur « principal » ni sur « recette-a4 ».
  */
+export const BASE_EXIGEE = "recette-a5";
+export const BASES_ESSAI = [BASE_EXIGEE];
+export class BaseEssaiInconnue extends Error {}
 export const nomBase = (env) => {
-  if (!estEssai(env)) return "principal";
   const v = env.BASE_ESSAI;
-  // Aucun repli : dans SIGMA TEST, cette version n'ouvre qu'une base de recette nommée. Réglage absent, vide ou « principal » → arrêt.
-  if (typeof v === "string" && BASES_ESSAI.includes(v)) return v;
-  throw new BaseEssaiInconnue(v === undefined || v === null || v === "" ? "Réglage BASE_ESSAI absent : aucune base n'est ouverte." : "Réglage BASE_ESSAI non reconnu : aucune base n'est ouverte.");
+  if (!estEssai(env)) throw new BaseEssaiInconnue(`Cette version de recette ne fonctionne que dans SIGMA TEST (base exigée : ${BASE_EXIGEE}) : aucune base n'est ouverte.`);
+  if (v === BASE_EXIGEE) return v;
+  throw new BaseEssaiInconnue(v === undefined || v === null || v === "" ? `Réglage BASE_ESSAI absent : cette version exige la base ${BASE_EXIGEE} ; aucune base n'est ouverte.` : `Réglage BASE_ESSAI différent de la base exigée par cette version (${BASE_EXIGEE}) : aucune base n'est ouverte.`);
 };
 
 /* Ce qui ne sort jamais dans un export : clés de session, propositions en attente, compteur de demandes, jeton Google chiffré. */
