@@ -4,6 +4,8 @@ Préparée le 7 décembre 2026, refaite après les contrôles des versions `ec73
 
 Le propriétaire a retenu la **voie A** (7 décembre, 14 h 13 et 14 h 44) : créer les comptes anciens avec le vrai code de production, puis passer à la candidate sur la même base, pour reproduire la migration réelle des comptes existants. Principe et ordre des quatre déploiements validés ; **aucun des quatre n'est autorisé**.
 
+> **À refaire avant toute demande de déploiement (décisions 71 et 72, 7 décembre, 16 h 21).** Le propriétaire a retenu une nouvelle base indépendante `recette-a5`, l'option B pour les comptes « finances », le retour à `e6e97c2` pour le n° 10, et une restriction de la désactivation d'urgence. Les versions n° 8 et n° 9 ci-dessous seront refaites, et cette procédure réécrite pour `recette-a5` (base neuve, 20 tables au départ, données fictives à charger, tous les comptes à créer), une fois le développement autorisé et contrôlé. Incidences : journal commun.
+
 ## Versions exactes
 
 | N° | Version | Branche | Contenu | Différence avec la version de référence | Contrôles |

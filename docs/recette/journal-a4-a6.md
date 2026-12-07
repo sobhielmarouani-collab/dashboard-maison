@@ -596,3 +596,62 @@ Tout est dans `docs/procedures/essai-permissions-sigma-test.md` : versions exact
 3. Comptes « finances » de la recette : (a), (b) ou (c) ?
 4. Version ancienne sur la base déjà migrée : la preuve en mémoire suffit-elle, ou faut-il une précaution de plus (export complet de `recette-a4` avant le n° 8, déjà prévu) ?
 5. Voyez-vous une condition d'arrêt manquante ?
+
+## Décisions du propriétaire du 7 décembre, 16 h 21 — incidences présentées (aucun développement, aucun déploiement)
+
+Décisions : nouvelle base indépendante `recette-a5` pour la recette A5 ; option B pour les comptes « finances » ; déploiement n° 10 = retour à `e6e97c2` ; seul le compte propriétaire peut désactiver un autre compte Direction ; connexion Google réelle à vérifier avant de dire la fonction d'urgence opérationnelle ; contrôles visuels des trois défauts non détectés maintenus. **Rien n'est autorisé par ce message : ni développement, ni déploiement.**
+
+### 1. Base `recette-a5` — incidence
+
+- **P11** : la liste des bases admises ne contient que `recette-a4` (`BASES_ESSAI`, dans `serveur/src/essai-recette.js`). Avec le réglage `recette-a5`, toutes les versions actuelles répondent « SIGMA TEST est arrêté » : c'est P11 qui joue son rôle. Il faut donc ajouter `recette-a5` à cette liste — une modification de P11, à faire contrôler.
+- **Données de départ** : `recette-a5` naîtra vide, créée par le code ancien (20 tables, structure de la production). Il lui faut au moins un chantier fictif (grille : le chef). Aujourd'hui, ni l'accueil ancien (il nomme `principal`), ni la page de sauvegarde ancienne (pas de bouton), ni l'outil « jeu ancien » (réservé à `recette-a4`) ne peuvent y charger quoi que ce soit. Il faut permettre le chargement des données fictives dans `recette-a5`, en nommant la base.
+- **Versions à refaire** : n° 8 (version ancienne : liste des bases, chargement, réglage `recette-a5`) ; n° 9 (version finale : liste des bases, réglage `recette-a5`). Le n° 7 et le n° 10 (`e6e97c2`) peuvent rester tels quels : ils tournent sur `principal`. Le lot de permissions `5217892` n'est pas touché.
+- **Contrôles** : les deux versions refaites sont à recontrôler par les trois agents (écart limité à trois fichiers propres à SIGMA TEST).
+- **Ce que cela apporte** : une vraie migration de l'ancienne structure (20 tables) vers la nouvelle (24), avec des comptes ; `recette-a4` n'est ni ouverte ni modifiée — ses preuves du 6 décembre restent intactes.
+- **Procédure** : une étape de plus au n° 8 (charger les données fictives dans `recette-a5`, état et export de la base neuve) ; le conducteur fictif de `recette-a4` n'existe pas dans `recette-a5`, la grille crée donc tous ses comptes ; l'état de départ attendu change (base neuve, 20 tables). Trois bases existeront dans SIGMA TEST : `principal`, `recette-a4`, `recette-a5`.
+
+### 2. Option B — les deux commandes (présentées, non exécutées)
+
+À coller dans la console du navigateur, sur l'accueil de SIGMA TEST, **pendant le déploiement n° 8 seulement**, connecté en Direction. Le jeton de session est lu sur place, jamais affiché ; la commande n'écrit que la réponse « créé » ou le message d'erreur du serveur.
+
+```js
+fetch('/comptes',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+JSON.parse(localStorage.getItem('dashboard-maison-session')).jeton},body:JSON.stringify({email:'secretaire.finances.essai@example.com',nom:'SECRETAIRE FINANCES ESSAI',profil:'secretaire',actif:true,chantiers:[],droits:{finances:true}})}).then(r=>r.json()).then(j=>console.log(j.ok?'créé':j.erreur))
+```
+
+```js
+fetch('/comptes',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+JSON.parse(localStorage.getItem('dashboard-maison-session')).jeton},body:JSON.stringify({email:'conducteur.finances.essai@example.com',nom:'CONDUCTEUR FINANCES ESSAI',profil:'conducteur',actif:true,chantiers:[],droits:{finances:true}})}).then(r=>r.json()).then(j=>console.log(j.ok?'créé':j.erreur))
+```
+
+- **Effet** : le serveur ancien (code de production) crée chaque compte avec la fiche `{"finances":true}` et écrit une ligne « Compte créé » à l'historique. Rien d'autre n'est modifié. Les adresses sont fictives : ces comptes ne peuvent pas se connecter.
+- **Ce que ces commandes ne font pas** : elles ne lisent aucune donnée, n'envoient rien ailleurs qu'au serveur SIGMA TEST, ne touchent ni à `principal` ni à la production.
+- **Contrôles** : la console affiche « créé » deux fois ; les deux comptes apparaissent dans la liste ; dans l'export, la colonne `droits` de chacun vaut exactement `{"finances":true}` ; les empreintes des autres tables ne changent pas.
+- **À ne pas faire** : rouvrir et enregistrer ces deux fiches avec la page ancienne (elle n'a pas de case de droits : elle remettrait la fiche à `{}`) ; coller une commande deux fois avec une adresse modifiée (un compte créé ne se supprime pas).
+- **Avant exécution** : ces commandes seront essayées par l'agent Qualité dans la page de la version ancienne, sur un serveur local, et le résultat joint à la demande d'accord du n° 8. Correction par rapport au texte proposé par l'agent Maintenance : la session est rangée sous forme d'un objet, il faut en lire le champ `jeton`.
+- **Ce que l'option B permet de voir au n° 9** : droits historiques conservés (cochés) ; identifiés dans la fiche (« Détenu avant », hors profil signalé) ; retrait explicite (ligne à l'historique) ; impossibilité de les réactiver (case « finances » disparue après retrait) ; impossibilité d'accorder « finances » à un nouveau conducteur (pas de case).
+
+### 3. Déploiement n° 10
+
+Retour au contenu de `e6e97c2` (P11 seul) sur `principal`. La version finale n'est pas mise en service sur la base principale avant validation de la recette. Preuve attendue : `/urgence` répond « Introuvable », état de `principal` aux mêmes empreintes qu'après le n° 7, hors sessions.
+
+### 4. Désactivation d'urgence — seul le propriétaire désactive une autre Direction : incidence
+
+- **Changement** : dans la fonction d'urgence, si le compte visé est de profil Direction et que la personne connectée n'est pas un propriétaire (adresse du réglage `ADRESSES_AUTORISEES`) : refus, écrit au journal. Les Directions non propriétaires continuent de désactiver conducteurs, secrétaires et chefs.
+- **Conséquences** : une Direction non propriétaire ne peut plus se désactiver elle-même par cette page ; la liste proposée par la page ne montre plus les Directions à une Direction non propriétaire ; la règle du « dernier compte Direction » reste comme ceinture de sécurité.
+- **Ce que cela ne change pas** : la gestion des comptes ordinaire permet toujours à une Direction de modifier ou désactiver la fiche d'une autre Direction. Si la restriction doit valoir partout, c'est une seconde modification, dans l'enregistrement des fiches — à décider.
+- **Versions** : le lot de permissions, la version finale et sa variante de recette changent (une fonction, la page d'urgence, ses tests) ; contrôle limité des trois agents. À regrouper avec la modification de `recette-a5` pour ne refaire les versions qu'une fois.
+
+### 5. Connexion Google de la page d'urgence
+
+- **SIGMA TEST** : son interface est servie par le serveur lui-même, à la même adresse que la page d'urgence. Cette adresse est donc déjà une origine autorisée (sinon la connexion à SIGMA TEST ne fonctionnerait pas). Aucun réglage à faire ; la vraie connexion Google sur `/urgence` sera vérifiée pendant le n° 9 (étape D7 bis).
+- **Production** : l'interface est sur GitHub Pages et le serveur à une autre adresse, qui n'est pas autorisée aujourd'hui. Procédure, à faire une fois par le propriétaire avant la mise en production : console Google Cloud → Google Auth Platform → Clients → ouvrir le client « Dashboard » (Application Web) → « Origines JavaScript autorisées » → « Ajouter un URI » → l'adresse du serveur de production, exactement, sans chemin ni barre finale → Enregistrer. Ne rien mettre dans « URI de redirection ». Aucun secret n'est concerné. La prise en compte peut demander de quelques minutes à quelques heures. Vérification : ouvrir `/urgence` sur le serveur de production (après mise en production), se connecter, constater la liste des comptes, **sans désactiver personne**.
+- La fonction d'urgence n'est dite opérationnelle qu'après cette vérification réelle : dans SIGMA TEST au n° 9, en production après la mise en production.
+
+### 6. Contrôles maintenus à chaque déploiement
+
+Avant : sauvegarde (état et export de la base concernée, transmis) ; empreintes de référence ; production contrôlée (version de `main`, date de la dernière construction, aucune Pull Request fusionnée) ; identité de contenu de la version envoyée avec la version nommée. Après : production recontrôlée ; quatre secrets relus à l'écran par le propriétaire ; « Quelle version répond ? » ; base annoncée ; empreintes comparées. Contrôles visuels obligatoires au n° 9, parce qu'aucun test ne les garantit : (1) message visible après un refus pour fiche périmée (deux onglets) ; (2) message « version ancienne » ; (3) cloche regroupée sur une seule ligne.
+
+### Demande de contrôle au contrôleur indépendant
+
+1. `recette-a5` : l'ajout d'une base à la liste de P11 et le chargement de données fictives dans cette base vous paraissent-ils sans risque pour `principal` et `recette-a4` ?
+2. Les deux commandes de l'option B : voyez-vous un risque que nous n'aurions pas dit ?
+3. Restriction « seul le propriétaire désactive une Direction » : doit-elle valoir aussi dans la gestion des comptes ordinaire ?
