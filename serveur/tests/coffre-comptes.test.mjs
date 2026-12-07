@@ -57,4 +57,35 @@ assert.deepEqual(JSON.parse(coffre.lireReglage(CLE)), { "a@x.test": 4000, "b@x.t
 // réglage illisible ou trafiqué : on repart proprement
 coffre.ecrireReglage(CLE, "[1,2"); assert.deepEqual(coffre.besoinsComptes(CLE, ["a@x.test"], 5000), { "a@x.test": 5000 });
 coffre.ecrireReglage(CLE, JSON.stringify({ "a@x.test": "hier", "b@x.test": -4 })); assert.deepEqual(coffre.besoinsComptes(CLE, ["a@x.test", "b@x.test"], 6000), { "a@x.test": 6000, "b@x.test": 6000 });
+// ----- désactivation d'urgence : l'état actif et les sessions, rien d'autre
+{
+  const brut = (e) => db.prepare("SELECT profil, actif, droits, nom FROM comptes WHERE email = ?").get(e);
+  const sessions = (e) => db.prepare("SELECT COUNT(*) AS n FROM sessions WHERE email = ?").get(e).n;
+  coffre.ecrireCompte("u1@x.test", "U1", "conducteur", true, '{"finances":true}');
+  coffre.ecrireCompte("u2@x.test", "U2", "secretaire", true, '{"_revu":true,"an_paiement":true}');
+  coffre.ecrireCompte("d1@x.test", "D1", "direction", true, "{}");
+  for (const [e, n] of [["u1@x.test", "s1"], ["u1@x.test", "s2"], ["u2@x.test", "s3"], ["d1@x.test", "s4"]]) coffre.creerSession(n, e, Date.now() + 1e6);
+  const v0 = lire("u1@x.test").modifie;
+  assert.equal(coffre.desactiverCompte("u1@x.test", 1), "fait");
+  assert.deepEqual({ ...brut("u1@x.test") }, { profil: "conducteur", actif: 0, droits: '{"finances":true}', nom: "U1" }, "ni droits, ni profil, ni nom touchés ; aucune marque de décision ajoutée");
+  assert.ok(lire("u1@x.test").modifie > v0, "la version de la fiche change : un écran resté ouvert sur cette fiche sera refusé");
+  assert.deepEqual([sessions("u1@x.test"), sessions("u2@x.test"), sessions("d1@x.test")], [0, 1, 1], "sessions de ce compte fermées, pas celles des autres");
+  // déjà inactif : reste inactif (jamais de réactivation), sessions refermées s'il en restait
+  coffre.creerSession("s5", "u1@x.test", Date.now() + 1e6);
+  assert.equal(coffre.desactiverCompte("u1@x.test", 1), "deja");
+  assert.deepEqual([brut("u1@x.test").actif, sessions("u1@x.test")], [0, 0]);
+  assert.equal(coffre.desactiverCompte("inconnu@x.test", 1), "inconnu");
+  // dernier compte de direction actif : refusé, rien n'est touché, pas même ses sessions
+  assert.equal(coffre.desactiverCompte("d1@x.test", 0), "dernier");
+  assert.deepEqual([brut("d1@x.test").actif, sessions("d1@x.test")], [1, 1]);
+  // avec un propriétaire, ou une autre direction active, il se désactive
+  coffre.ecrireCompte("d2@x.test", "D2", "direction", true, "{}");
+  assert.equal(coffre.desactiverCompte("d1@x.test", 0), "fait");
+  assert.equal(coffre.desactiverCompte("d2@x.test", 0), "dernier", "d2 est maintenant le dernier");
+  coffre.ecrireCompte("d3@x.test", "D3", "direction", false, "{}");
+  assert.equal(coffre.desactiverCompte("d2@x.test", 0), "dernier", "une direction inactive ne compte pas");
+  assert.equal(coffre.desactiverCompte("d2@x.test", 1), "fait");
+  assert.equal(coffre.desactiverCompte("u2@x.test", 0), "fait", "un compte qui n'est pas de direction ne dépend pas de cette règle");
+  assert.equal(brut("u2@x.test").droits, '{"_revu":true,"an_paiement":true}');
+}
 console.log("coffre : enregistrement d'une fiche de compte vérifié et écrit d'un seul geste");

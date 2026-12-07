@@ -2448,7 +2448,7 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
     return fetch(base+chemin,{method:options.methode||'POST',headers:h,body:options.corps?JSON.stringify(options.corps):undefined,signal:ctrl?ctrl.signal:undefined})
       .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){
         if(r.status===401&&chemin!=='/connexion'){ oublierSession(); afficherCompte(); }
-        if(!r.ok) throw Object.assign(new Error(j.erreur||('HTTP '+r.status)),{statut:r.status});
+        if(!r.ok) throw Object.assign(new Error(j.erreur||('HTTP '+r.status)),{statut:r.status,code:j.code,formulaire:j.formulaire});
         return j; }); })
       .finally(function(){ clearTimeout(minuterie); });
   }
@@ -4204,7 +4204,7 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
         +'<a class="bouton ok" data-messagerie href="https://mail.google.com/mail/u/0/#inbox" target="_blank" rel="noopener noreferrer" style="display:grid;place-items:center;text-decoration:none">Ouvrir Gmail</a><button class="bouton" type="button" id="mp-maj">Actualiser</button></div></div></section>';
       h+='<section class="vue page pf-page" id="v-comptes" data-pour="direction"><div class="entete"><h1><svg class="i"><use href="#n-personnel"/></svg>Comptes et profils</h1><span class="h" data-heure></span></div>'
         +'<div class="corps"><div class="carte"><div id="cp-liste"></div><h2 style="margin:22px 0 8px">Historique</h2><div id="cp-journal"></div></div>'
-        +'<form class="carte form" id="cp-form"><h2 id="cp-titre">Ajouter un compte</h2><p id="cp-avis" hidden role="alert" style="margin:0;padding:12px 14px;border:2px solid var(--orange);border-radius:12px;color:var(--texte);font-size:17px"></p><label for="cp-email">Adresse Google de la personne<input id="cp-email" type="email" autocomplete="off" spellcheck="false" maxlength="250" required></label>'
+        +'<form class="carte form" id="cp-form"><h2 id="cp-titre">Ajouter un compte</h2><p id="cp-bascule" hidden role="alert" style="margin:0;padding:12px 14px;border:2px solid var(--orange);border-radius:12px;color:var(--texte);font-size:17px"></p><p id="cp-avis" hidden role="alert" style="margin:0;padding:12px 14px;border:2px solid var(--orange);border-radius:12px;color:var(--texte);font-size:17px"></p><label for="cp-email">Adresse Google de la personne<input id="cp-email" type="email" autocomplete="off" spellcheck="false" maxlength="250" required></label>'
         +'<label for="cp-nom">Prénom<input id="cp-nom" type="text" autocomplete="off" maxlength="60"></label>'
         +'<label for="cp-profil">Profil<select id="cp-profil"><option value="conducteur">Conducteur de travaux</option><option value="chef">Chef de chantier</option><option value="secretaire">Secrétaire de direction</option><option value="direction">Direction (voit tout)</option></select></label>'
         +'<fieldset id="cp-chantiers" hidden style="border:1px solid var(--trait);border-radius:12px;padding:10px 14px;min-width:0"><legend style="padding:0 6px;font-size:18px;color:var(--discret)">Chantiers visibles par ce chef</legend><div id="cp-chantiers-l" style="display:grid;gap:8px;max-height:210px;overflow:auto"></div></fieldset>'
@@ -4427,7 +4427,7 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
       $('co-nd').innerHTML=(CO.non_disponible||[]).map(function(x){ return '<p style="margin:0 0 6px">'+esc(x)+'</p>'; }).join('');
     }
     function chargerComptes(){
-      appelServeur('/comptes',{methode:'GET'}).then(function(j){ C=j; dessinerComptes(); if(!$('cp-email').readOnly){ casesDroits(null); casesAnalytique(null); } },function(x){ $('cp-liste').innerHTML=vide('Comptes non disponibles ('+esc(x.message||'erreur')+').'); });
+      appelServeur('/comptes',{methode:'GET'}).then(function(j){ C=j; dessinerComptes(); majCompatibilite(); if(!$('cp-email').readOnly){ casesDroits(null); casesAnalytique(null); } },function(x){ $('cp-liste').innerHTML=vide('Comptes non disponibles ('+esc(x.message||'erreur')+').'); });
       appelServeur('/journal',{methode:'GET'}).then(function(j){ var l=(j.journal||[]).slice(0,12);
         $('cp-journal').innerHTML = l.length ? '<table class="pf-tab"><tbody>'+l.map(function(x){ var d=new Date(x.quand); return '<tr><td style="white-space:nowrap;color:var(--discret);font-size:16px">'+p2(d.getDate())+'/'+p2(d.getMonth()+1)+' '+p2(d.getHours())+':'+p2(d.getMinutes())+'</td><td style="font-size:16px"><b>'+esc(x.action)+'</b> · '+esc(x.detail)+'</td></tr>'; }).join('')+'</tbody></table>' : vide('Aucune action enregistrée.'); },function(){ $('cp-journal').innerHTML=''; });
     }
@@ -4456,7 +4456,8 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
       $('cp-nouv-l').innerHTML=nouv.map(function(k){ var n=''; if(her.indexOf(k)>=0) n='Détenu avant : à maintenir (coché) ou à retirer (décoché).'; if(hors.indexOf(k)>=0) n=(her.indexOf(k)>=0?'Détenu avant. ':'Droit d\'avant maintenu. ')+'Ne fait pas partie du profil conducteur : il porte sur toutes les factures, ne vaut qu\'avec le droit « finances », et une fois retiré il ne pourra plus être redonné.'; return ligne(k,n,'var(--orange)'); }).join('')||'<p class="cc-nd">Aucune permission nouvelle pour ce profil.</p>';
       majHorsProfil(); }
     /* un droit d'avant hors du profil ne vaut qu'avec « finances » : ce droit décoché, ils sont décochés et grisés, comme le serveur les retirera */
-    function majHorsProfil(){ var fin=$('cp-droits-l').querySelector('[data-droit="finances"]'), ok=!fin||fin.checked; [].forEach.call($('cp-nouv-l').querySelectorAll('[data-hors]'),function(i){ if(!ok) i.checked=false; i.disabled=!ok; }); }
+    function majHorsProfil(){ var fin=$('cp-droits-l').querySelector('[data-droit="finances"]'), ok=!fin||fin.checked; [].forEach.call($('cp-nouv-l').querySelectorAll('[data-hors]'),function(i){ if(!ok) i.checked=false; i.disabled=!ok; var l=i.parentNode, n=l.querySelector('[data-indispo]');
+        l.style.opacity=ok?'':'0.5'; if(!ok&&!n){ n=document.createElement('small'); n.setAttribute('data-indispo','1'); n.style.cssText='display:block;font-weight:700'; n.textContent='Indisponible : ce droit ne vaut qu\'avec « finances », décoché ci-dessus.'; i.nextElementSibling.appendChild(n); } if(ok&&n) n.parentNode.removeChild(n); }); }
     /* chantiers autorisés d'un conducteur de travaux : aucun coché = aucun accès ; « tous » est une décision explicite de la direction */
     function casesAnalytique(portee){ var p=$('cp-profil').value, ch=lignes('chantiers'), montrer=p==='conducteur'; $('cp-chan').hidden=!montrer; if(!montrer){ $('cp-chan-l').innerHTML=''; $('cp-tous').checked=false; return; }
       var po=portee||{tous:false,chantiers:[],a_confirmer:false}, v=po.chantiers||[]; $('cp-tous').checked=po.tous===true&&!po.a_confirmer;
@@ -4465,8 +4466,44 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
     function majAnalytique(aConfirmer){ var tous=$('cp-tous').checked, n=$('cp-chan-l').querySelectorAll('[data-chan]:checked').length; $('cp-chan-l').style.display=tous?'none':'grid';
       $('cp-chan-msg').textContent=aConfirmer&&!tous&&!n?'Compte créé avant le choix des chantiers : aucun chantier autorisé pour l\'instant. Cochez ses chantiers, ou « tous les chantiers », puis enregistrez.':tous?'Cette personne voit tous les chantiers, y compris les futurs.':n?n+' chantier'+(n>1?'s':'')+' autorisé'+(n>1?'s':'')+'.':'Aucun chantier coché : cette personne ne verra aucune facture ni aucune pièce de chantier.';
       $('cp-chan-msg').style.color=(!tous&&!n)?'var(--orange)':'var(--discret)'; }
-    /* message important placé en tête de la fiche, là où l'écran revient après un rechargement */
-    function avisFiche(t){ $('cp-avis').textContent=t; $('cp-avis').hidden=!t; }
+    /* Message important : écrit en tête de la fiche ET en bas, près du bouton, et la fiche est ramenée en haut
+       (le formulaire défile sur lui-même : sans cela, le message du haut resterait hors de l'écran). */
+    function avisFiche(t){ $('cp-avis').textContent=t; $('cp-avis').hidden=!t; if(t){ $('cp-msg').textContent=t; hautFiche(); } }
+    function hautFiche(){ var f=$('cp-form'), e=f; while(e&&e!==document.body){ if(e.scrollTop) e.scrollTop=0; e=e.parentNode; } if(f.scrollIntoView) f.scrollIntoView({block:'start'}); }
+    /* Version de la gestion des comptes : la page et le serveur doivent porter le même numéro de formulaire. Pendant une publication,
+       ils ne changent pas au même instant : tant qu'ils diffèrent, rien ne s'enregistre d'ici et aucune demande ne part (le serveur garde ses propres contrôles). */
+    var FORMULAIRE_PAGE=2;
+    function compatible(j){ return !!j&&j.formulaire===FORMULAIRE_PAGE; }
+    function majCompatibilite(){ var ok=compatible(C), b=$('cp-form').querySelector('button[type=submit]'); b.disabled=!ok; $('cp-bascule').hidden=ok;
+      if(!ok) $('cp-bascule').innerHTML='<b>Mise à jour de SIGMA en cours.</b> La gestion des comptes revient dans quelques minutes : rechargez la page, puis rouvrez cet écran. D\'ici là, aucune fiche ne peut être enregistrée. En cas d\'urgence, pour désactiver un compte tout de suite : '+lienUrgence()+'.'; return ok; }
+    function lienUrgence(){ var b=adresseServeur(); return b?'<a href="'+esc(b)+'/urgence" target="_blank" rel="noopener" style="color:inherit;font-weight:700">page de désactivation d\'urgence</a>':'page de désactivation d\'urgence du serveur'; }
+    /* Enregistrement d'une fiche. 1) la compatibilité est revérifiée auprès du serveur juste avant ; 2) « Compte enregistré » n'est affiché que si
+       le serveur confirme ce qu'il a écrit (son numéro de formulaire, l'adresse, la version de la fiche, l'état actif) ; dans le doute, on le dit. */
+    function enregistrerCompte(){
+      var adresse=$('cp-email').value.trim().toLowerCase(), modif=$('cp-email').readOnly, actif=$('cp-actif').checked;
+      var corps={formulaire:FORMULAIRE_PAGE,vu:cpVu,email:$('cp-email').value.trim(),nom:$('cp-nom').value.trim(),profil:$('cp-profil').value,actif:actif,chantiers:[].map.call($('cp-chantiers-l').querySelectorAll('input:checked'),function(i){ return i.value; }),portee:$('cp-profil').value==='conducteur'?{decision:$('cp-tous').checked?'tous':'liste',chantiers:[].map.call($('cp-chan-l').querySelectorAll('[data-chan]:checked'),function(i){ return i.getAttribute('data-chan'); })}:undefined,droits:(function(){ var d={}; [].forEach.call($('cp-form').querySelectorAll('[data-droit]'),function(i){ d[i.getAttribute('data-droit')]=i.checked; }); return d; })()};
+      avisFiche(''); $('cp-msg').textContent='Vérification…';
+      appelServeur('/comptes',{methode:'GET'}).then(function(v){
+        if(!compatible(v)){ C=Object.assign({},C,{formulaire:v&&v.formulaire}); majCompatibilite(); $('cp-msg').textContent='Non enregistré : mise à jour de SIGMA en cours. Rien n\'a été envoyé.'; hautFiche(); return; }
+        $('cp-msg').textContent='Enregistrement…';
+        return appelServeur('/comptes',{corps:corps}).then(function(j){
+          var w=j&&j.enregistre;
+          if(!(compatible(j)&&w&&w.email===adresse&&typeof w.modifie==='number'&&w.actif===actif)){
+            /* réponse sans confirmation (serveur d'une autre version, réponse incomplète) : on ne dit jamais « enregistré » */
+            chargerComptes(); avisFiche('Non confirmé : le serveur n\'a pas confirmé cet enregistrement. La décision n\'a peut-être pas été retenue. Rechargez la page, rouvrez la fiche, vérifiez-la, puis recommencez si nécessaire.'); return; }
+          C=Object.assign({},C,j); dessinerComptes(); finCompte();
+          $('cp-msg').textContent=w.decision?'Compte enregistré.':(actif?'Compte réactivé.':'Compte désactivé.')+' Aucune décision sur ses permissions n\'a été enregistrée : il reste « à configurer ». Ouvrez sa fiche et enregistrez-la pour décider.';
+          chargerComptes(); if(window.chargerAlertesDirection) window.chargerAlertesDirection(true); });
+      }).catch(function(z){
+        var m=String(z.message||'erreur').replace(/\.+$/,'');
+        if(z.code==='page_ancienne'){ C=Object.assign({},C,{formulaire:z.formulaire}); majCompatibilite(); avisFiche(m+'.'); return; }
+        if(z.statut!==409){ $('cp-msg').textContent='Non enregistré : '+m+'.'; return; }
+        /* fiche modifiée entre-temps : rien n'a été enregistré ; la liste est relue et la fiche rouverte avec son contenu actuel */
+        $('cp-msg').textContent='Non enregistré : cette fiche a été modifiée entre-temps. Rechargement…';
+        appelServeur('/comptes',{methode:'GET'}).then(function(j){ C=j; dessinerComptes(); majCompatibilite(); var k=(C.comptes||[]).filter(function(y){ return y.email===adresse; })[0];
+          if(k&&!k.proprietaire){ ouvrirCompte(k); avisFiche((modif?'Rien n\'a été enregistré : cette fiche a été modifiée entre-temps (autre onglet ou autre personne de la direction).':'Rien n\'a été enregistré : ce compte existe déjà.')+' La fiche vient d\'être rechargée avec son contenu actuel. Vérifiez-la, refaites vos choix, puis enregistrez.'); }
+          else { finCompte(); $('cp-msg').textContent='Rien n\'a été enregistré : ce compte n\'existe plus. La liste a été rechargée.'; } },function(){ $('cp-msg').textContent='Non enregistré : '+m+'.'; }); });
+    }
     function ouvrirCompte(k){ avisFiche(''); cpFiche=k; cpVu=(k.modifie===undefined?null:k.modifie); $('cp-email').value=k.email; $('cp-email').readOnly=true; $('cp-nom').value=k.nom||''; $('cp-profil').value=k.profil; $('cp-actif').checked=!!k.actif; $('cp-titre').textContent='Modifier le compte'; $('cp-annuler').hidden=false; casesChantiers(k.chantiers||[]); casesDroits(k.droits||{}); casesAnalytique(k.portee||null); if($('cp-form').scrollIntoView) $('cp-form').scrollIntoView({block:'start'}); }
     var cpVu=null; /* version de la fiche affichée : le serveur refuse d'enregistrer si elle a changé entre-temps */
     function finCompte(){ cpVu=null; cpFiche=null; avisFiche(''); $('cp-form').reset(); $('cp-email').readOnly=false; $('cp-titre').textContent='Ajouter un compte'; $('cp-annuler').hidden=true; casesChantiers([]); casesDroits(null); casesAnalytique(null); }
@@ -4806,15 +4843,7 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
         $('pm-'+cle).textContent='Enregistrement…';
         enregistrer(cle,l).then(function(){ finEdition(cle); $('pm-'+cle).textContent='Enregistré.'; },function(z){ $('pm-'+cle).textContent='Non enregistré : '+(z.message||'erreur')+'.'; });
       }
-      if(f.id==='cp-form'){ e.preventDefault(); $('cp-msg').textContent='Enregistrement…';
-        avisFiche(''); appelServeur('/comptes',{corps:{formulaire:2,vu:cpVu,email:$('cp-email').value.trim(),nom:$('cp-nom').value.trim(),profil:$('cp-profil').value,actif:$('cp-actif').checked,chantiers:[].map.call($('cp-chantiers-l').querySelectorAll('input:checked'),function(i){ return i.value; }),portee:$('cp-profil').value==='conducteur'?{decision:$('cp-tous').checked?'tous':'liste',chantiers:[].map.call($('cp-chan-l').querySelectorAll('[data-chan]:checked'),function(i){ return i.getAttribute('data-chan'); })}:undefined,droits:(function(){ var d={}; [].forEach.call($('cp-form').querySelectorAll('[data-droit]'),function(i){ d[i.getAttribute('data-droit')]=i.checked; }); return d; })()}}).then(function(j){ C=Object.assign({},C,j); dessinerComptes(); finCompte(); $('cp-msg').textContent='Compte enregistré.'; chargerComptes(); if(window.chargerAlertesDirection) window.chargerAlertesDirection(true); },function(z){
-          var m=String(z.message||'erreur').replace(/\.+$/,''), adresse=$('cp-email').value.trim().toLowerCase(), modif=$('cp-email').readOnly;
-          if(z.statut!==409||/version ancienne/.test(m)){ $('cp-msg').textContent='Non enregistré : '+m+'.'; avisFiche(/version ancienne/.test(m)?m+'.':''); return; }
-          /* fiche modifiée entre-temps : rien n'a été enregistré ; la liste est relue et la fiche rouverte avec son contenu actuel */
-          $('cp-msg').textContent='Non enregistré : cette fiche a été modifiée entre-temps. Rechargement…';
-          appelServeur('/comptes',{methode:'GET'}).then(function(j){ C=j; dessinerComptes(); var k=(C.comptes||[]).filter(function(y){ return y.email===adresse; })[0];
-            if(k&&!k.proprietaire){ ouvrirCompte(k); $('cp-msg').textContent=''; avisFiche((modif?'Rien n\'a été enregistré : cette fiche a été modifiée entre-temps (autre onglet ou autre personne de la direction).':'Rien n\'a été enregistré : ce compte existe déjà.')+' La fiche ci-dessous vient d\'être rechargée avec son contenu actuel. Vérifiez-la, refaites vos choix, puis enregistrez.'); }
-            else { finCompte(); $('cp-msg').textContent='Rien n\'a été enregistré : ce compte n\'existe plus. La liste a été rechargée.'; } },function(){ $('cp-msg').textContent='Non enregistré : '+m+'.'; }); }); }
+      if(f.id==='cp-form'){ e.preventDefault(); enregistrerCompte(); }
       if(f.id==='co-form'){ e.preventDefault(); chargerConso({seuil:$('co-seuil').value}); }
       if(f.hasAttribute('data-pers')){ e.preventDefault(); var q=function(n){ return f.querySelector('[name='+n+']'); }, jj=[0,1,2,3,4,5,6].filter(function(d){ return q('j'+d).checked; });
         var u={email:f.getAttribute('data-pers'),actif:q('actif').checked,heure:q('heure').value,jours:jj,feries:q('feries').checked,conges:q('du').value&&q('au').value?[{du:q('du').value,au:q('au').value}]:[],jours_en_plus:q('plus').value?[q('plus').value]:[]};

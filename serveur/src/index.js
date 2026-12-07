@@ -63,7 +63,8 @@ import Anthropic from "@anthropic-ai/sdk";
 import { verifierJetonGoogle } from "./google.js";
 import { demanderAuModele, nettoyerHistorique, LONGUEUR_MAX_PHRASE } from "./modele.js";
 import { lireRubriques, enregistrerRubriques, validerRubriques, trouverRubrique, lireRubrique, lireFlux, RUBRIQUES_PAR_DEFAUT } from "./actualites.js";
-import { compteDe, validerCompte, listerComptes, PROFILS, DROITS, FORMULAIRE, ACCORDABLES, PageAncienne, MESSAGE_PAGE_ANCIENNE, nomCourt } from "./comptes.js";
+import { compteDe, validerCompte, listerComptes, estProprietaire, PROFILS, DROITS, FORMULAIRE, ACCORDABLES, PageAncienne, MESSAGE_PAGE_ANCIENNE, nomCourt } from "./comptes.js";
+import { pageUrgence } from "./urgence-page.js";
 import { lireTaches, agirTache, TacheRefusee } from "./taches.js";
 import { listerIdees, agirIdee, IdeeRefusee } from "./idees.js";
 import { lireSuivi, agirSuivi, lireHistoriqueSuivi, SuiviRefuse } from "./suivi.js";
@@ -156,6 +157,8 @@ const DROIT_EXIGE = {
   "/actualites": "actualites",
   "/actualites/sources": "actualites",
   "/comptes": "administration",
+  "/urgence/comptes": "administration",
+  "/urgence/desactiver": "administration",
   "/journal": "administration",
   "/conso": "administration",
   "/essai": "administration",
@@ -430,31 +433,40 @@ async function comptes(chemin, requete, env, origine, session) {
     return json({ erreur: "Corps JSON invalide." }, 400, origine);
   }
   // Seule la page actuelle peut écrire une fiche : toute autre demande est refusée avant toute lecture (décision 59).
-  if (corps?.formulaire !== FORMULAIRE) return json({ erreur: MESSAGE_PAGE_ANCIENNE }, 409, origine);
+  if (corps?.formulaire !== FORMULAIRE) return json({ erreur: MESSAGE_PAGE_ANCIENNE, code: "page_ancienne", formulaire: FORMULAIRE }, 409, origine);
   try {
     if (typeof corps?.email !== "string" || corps.email.length > 260) return json({ erreur: "Adresse invalide." }, 400, origine);
     avant = await c.lireCompte(corps.email.trim().toLowerCase());
     // La page actuelle dit quelle version de la fiche elle a affichée. Si la fiche a changé depuis (autre onglet, autre
     // personne de la direction), ou si elle existe alors que la page croyait la créer, rien n'est écrit : on ne décide
     // jamais à partir d'un écran périmé.
-    if (avant ? corps.vu !== (avant.modifie ?? null) : corps.vu != null) return json({ erreur: avant ? PERIMEE : "Ce compte n'existe plus. Rechargez la liste des comptes." }, 409, origine);
+    if (avant ? corps.vu !== (avant.modifie ?? null) : corps.vu != null) return json({ erreur: avant ? PERIMEE : "Ce compte n'existe plus. Rechargez la liste des comptes.", code: "fiche_perimee" }, 409, origine);
     v = validerCompte(env, corps, avant);
     // chantiers autorisés d'un conducteur : seulement des chantiers qui existent (si la liste des chantiers est lisible)
-    if (v.profil === "conducteur" && v.exceptions._chantiers_an?.length) {
+    if (!v.activationSeule && v.profil === "conducteur" && v.exceptions._chantiers_an?.length) {
       let connus = null;
       try { const l = JSON.parse((await c.lirePartage("chantiers"))?.valeur || "null"); if (Array.isArray(l)) connus = new Set(l.map((x) => String(x?.id || ""))); } catch {}
       if (connus && v.exceptions._chantiers_an.some((id) => !connus.has(id))) return json({ erreur: "Un des chantiers choisis n'existe plus. Rechargez la liste des comptes, puis recommencez." }, 400, origine);
     }
   } catch (e) {
-    return json({ erreur: e.message }, e instanceof PageAncienne ? 409 : 400, origine);
+    return json(e instanceof PageAncienne ? { erreur: e.message, code: "page_ancienne", formulaire: FORMULAIRE } : { erreur: e.message }, e instanceof PageAncienne ? 409 : 400, origine);
   }
   // Vérification de la version affichée et écriture dans le même appel au coffre : deux enregistrements simultanés
   // de la même fiche ne peuvent pas passer tous les deux (le second est refusé, rien n'est écrit).
-  const ecrit = await c.ecrireCompte(v.email, v.nom, v.profil, v.actif, JSON.stringify(v.exceptions), avant ? avant.modifie ?? null : null);
-  if (ecrit === false) return json({ erreur: PERIMEE }, 409, origine);
+  const ecrit = await c.ecrireCompte(v.email, v.nom, v.profil, v.actif, v.activationSeule ? v.droitsBruts : JSON.stringify(v.exceptions), avant ? avant.modifie ?? null : null);
+  if (ecrit === false) return json({ erreur: PERIMEE, code: "fiche_perimee" }, 409, origine);
   // Les alertes « compte à configurer » suivent aussitôt la décision : close dès l'enregistrement, ouverte dès qu'un
   // compte redevient à configurer, sans attendre le prochain calcul. Aucun appel à l'IA. Un échec ici n'annule rien.
   try { await evaluerAlertes(env, c); } catch (e) { console.error("Alertes après enregistrement d'un compte :", e?.message || e); }
+  // La réponse confirme ce qui a réellement été écrit : le numéro de formulaire du serveur, la fiche relue dans le coffre
+  // (sa version, son état actif) et s'il s'agit d'une décision sur les permissions. La page n'affiche « Compte enregistré »
+  // que sur cette confirmation.
+  const confirmer = async (decision) => { const apres = await c.lireCompte(v.email); return json({ ok: true, formulaire: FORMULAIRE, enregistre: { email: v.email, modifie: apres?.modifie ?? null, actif: !!apres?.actif, decision }, comptes: await listerComptes(env, c) }, 200, origine); };
+  if (v.activationSeule) {
+    // changement d'état actif d'un compte jamais décidé : ce n'est pas une décision, ses permissions restent à configurer
+    await c.noter(session.email, v.actif ? "Compte réactivé" : "Compte désactivé", `${v.email} · ${PROFILS[v.profil]} · permissions non décidées : le compte reste à configurer`);
+    return confirmer(false);
+  }
   const quoi = !avant ? "Compte créé" : avant.actif && !v.actif ? "Compte désactivé" : !avant.actif && v.actif ? "Compte réactivé" : "Compte modifié";
   // chantiers d'un conducteur : dits en clair dans le journal, c'est une décision de la direction
   const portee = v.profil !== "conducteur" ? "" : v.exceptions._tous_chantiers === true ? " accès à tous les chantiers" : typeof v.exceptions._tous_chantiers === "boolean" ? ` ${(v.exceptions._chantiers_an || []).length} chantier(s) autorisé(s)` : " chantiers à choisir";
@@ -464,10 +476,47 @@ async function comptes(chemin, requete, env, origine, session) {
   // jamais coupée par la longueur limite d'une ligne du journal.
   if (v.retires.length) await c.noter(session.email, v.changement ? "Droits détenus avant non repris (changement de profil)" : "Droits détenus avant retirés", `${v.email} · ${v.retires.map(nomCourt).join(", ")}`);
   await c.noter(session.email, quoi, `${v.email} · ${PROFILS[v.profil]}${exceptions ? ` · ${exceptions}` : ""}`);
-  return json({ ok: true, comptes: await listerComptes(env, c) }, 200, origine);
+  return confirmer(true);
 }
 
+/*
+ * Désactivation d'urgence d'un compte. Fonction indépendante de la page de gestion des comptes : elle marche quelle que
+ * soit la version de l'interface, et sa page est servie par le serveur lui-même (GET /urgence).
+ *   - réservée au profil direction, vérifié ici ;
+ *   - une confirmation tapée en toutes lettres est exigée (« DESACTIVER » suivi de l'adresse) ;
+ *   - elle ne fait que désactiver le compte et fermer ses sessions : aucun droit, aucun profil, aucune fiche n'est modifié ;
+ *     elle ne réactive jamais, ne marque jamais des permissions comme décidées ;
+ *   - le compte du propriétaire et le dernier compte de direction actif ne se désactivent pas ici ;
+ *   - chaque opération, réussie ou refusée pour une raison de fond, est écrite au journal.
+ */
+export const MOT_URGENCE = "DESACTIVER";
+async function urgence(chemin, requete, env, origine, session) {
+  if (session.compte.profil !== "direction") return json({ erreur: "Réservé à la direction." }, 403, origine);
+  const c = coffre(env);
+  if (chemin === "/urgence/comptes") {
+    // le strict nécessaire pour choisir : adresse, nom, profil des comptes encore actifs ; aucun droit
+    return json({ comptes: (await c.listerComptes()).filter((l) => l.actif).map((l) => ({ email: l.email, nom: l.nom || "", profil: PROFILS[l.profil] || l.profil })), mot: MOT_URGENCE }, 200, origine);
+  }
+  let corps;
+  try { corps = await lireCorps(requete); } catch { return json({ erreur: "Corps JSON invalide." }, 400, origine); }
+  if (typeof corps?.email !== "string" || corps.email.length > 260) return json({ erreur: "Adresse invalide." }, 400, origine);
+  const email = corps.email.trim().toLowerCase();
+  if (corps.confirmation !== `${MOT_URGENCE} ${email}`) return json({ erreur: `Confirmation manquante : tapez ${MOT_URGENCE} pour confirmer. Rien n'a été fait.` }, 400, origine);
+  if (estProprietaire(env, email)) return json({ erreur: "Ce compte est celui du propriétaire : il ne se désactive pas ici." }, 409, origine);
+  const resultat = await c.desactiverCompte(email, liste(env.ADRESSES_AUTORISEES).length);
+  if (resultat === "inconnu") return json({ erreur: "Compte introuvable." }, 404, origine);
+  if (resultat === "dernier") { await c.noter(session.email, "Désactivation d'urgence refusée", `${email} · dernier compte de direction actif`); return json({ erreur: "C'est le dernier compte de direction actif : il ne se désactive pas." }, 409, origine); }
+  await c.noter(session.email, "Désactivation d'urgence", `${email} · ${resultat === "deja" ? "compte déjà inactif, sessions fermées" : "compte désactivé, sessions fermées"} · aucune permission modifiée`);
+  try { await evaluerAlertes(env, c); } catch (e) { console.error("Alertes après désactivation d'urgence :", e?.message || e); }
+  return json({ ok: true, email, etat: resultat === "deja" ? "deja_inactif" : "desactive" }, 200, origine);
+}
+
+
+/* Routes que la page d'urgence, servie par ce serveur, peut appeler depuis l'adresse du serveur lui-même. */
+const ROUTES_URGENCE = ["/config", "/connexion", "/deconnexion", "/urgence/comptes", "/urgence/desactiver"];
 const ROUTES = {
+  "/urgence/comptes": "GET",
+  "/urgence/desactiver": "POST",
   "/config": "GET",
   "/connexion": "POST",
   "/session": "GET",
@@ -511,9 +560,12 @@ export default {
   async fetch(requete, envRecu) {
     const env = verrouEssai(envRecu);
     const chemin = new URL(requete.url).pathname;
+    // La page d'urgence est servie par ce serveur : ses propres appels viennent donc de l'adresse du serveur lui-même.
+    // Cette origine n'est admise que pour les quelques routes dont cette page a besoin, jamais pour le reste.
+    const ici = new URL(requete.url).origin;
     // (SIGMA TEST sert lui-même son interface : une lecture venant de sa propre page n'annonce pas d'origine)
-    const origine = requete.headers.get("Origin") || (estEssai(env) && requete.headers.get("Sec-Fetch-Site") === "same-origin" ? new URL(requete.url).origin : null);
-    const autorisee = origine && liste(env.ORIGINES_AUTORISEES).includes(origine) ? origine : null;
+    const origine = requete.headers.get("Origin") || (estEssai(env) && requete.headers.get("Sec-Fetch-Site") === "same-origin" ? ici : null);
+    const autorisee = origine && (liste(env.ORIGINES_AUTORISEES).includes(origine) || (origine === ici && ROUTES_URGENCE.includes(chemin))) ? origine : null;
 
     // SIGMA TEST : un réglage de base non reconnu arrête tout, avant toute lecture ou écriture (jamais de repli sur la base d'origine)
     try { nomBase(env); } catch (e) {
@@ -524,6 +576,8 @@ export default {
 
     // SIGMA TEST sert lui-même son interface : la racine mène à la page d'accueil (les pages ne répondent qu'à leur adresse exacte)
     if (estEssai(env) && chemin === "/" && requete.method === "GET") return new Response(null, { status: 302, headers: { Location: "/index.html", "Cache-Control": "no-store" } });
+    // la page d'urgence elle-même : une simple lecture, sans session ni donnée ; tout ce qu'elle fait ensuite passe par les routes contrôlées
+    if (chemin === "/urgence") return requete.method === "GET" ? pageUrgence() : json({ erreur: "Méthode non autorisée." }, 405, autorisee);
     // les outils de l'essai n'existent pas hors de SIGMA TEST : « Introuvable » avant tout autre contrôle
     if (!ROUTES[chemin] || (chemin.startsWith("/essai") && !estEssai(env))) return json({ erreur: "Introuvable." }, 404, autorisee);
     if (!autorisee) return json({ erreur: "Origine non autorisée." }, 403, null);
@@ -574,6 +628,7 @@ export default {
     const exige = DROIT_EXIGE[chemin];
     if (exige && !compte.droits[exige]) return json({ erreur: "Accès non autorisé pour ce profil.", refuse: exige }, 403, autorisee);
     if (chemin === "/comptes" || chemin === "/journal") return comptes(chemin, requete, env, autorisee, session);
+    if (chemin === "/urgence/comptes" || chemin === "/urgence/desactiver") return urgence(chemin, requete, env, autorisee, session);
     if (chemin === "/deconnexion") {
       await coffre(env).supprimerSession(session.empreinte);
       return json({ ok: true }, 200, autorisee);

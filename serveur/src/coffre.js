@@ -639,6 +639,26 @@ export class Coffre extends DurableObject {
   /* ---------- réglages communs (étape 6 : rubriques et sources d'actualités) ---------- */
 
   /*
+   * Désactivation d'urgence d'un compte : rien d'autre. Un seul geste, sans attente : l'état actif passe à 0 et toutes
+   * les sessions du compte sont fermées. Ni le profil, ni les droits, ni la fiche ne sont touchés ; un compte déjà
+   * inactif reste inactif (jamais de réactivation ici). « autresDirections » = nombre de comptes de direction qui ne
+   * sont pas dans cette table (les propriétaires) : le dernier compte de direction actif ne se désactive pas.
+   * Renvoie "inconnu", "dernier", "deja" ou "fait".
+   */
+  desactiverCompte(email, autresDirections = 0) {
+    const l = this.sql.exec("SELECT profil, actif, modifie FROM comptes WHERE email = ?", email).toArray()[0];
+    if (!l) return "inconnu";
+    if (l.profil === "direction" && l.actif) {
+      const n = this.sql.exec("SELECT COUNT(*) AS n FROM comptes WHERE profil = 'direction' AND actif = 1 AND email <> ?", email).toArray()[0].n;
+      if (n + Math.max(0, autresDirections | 0) === 0) return "dernier";
+    }
+    this.sql.exec("DELETE FROM sessions WHERE email = ?", email);
+    if (!l.actif) return "deja";
+    this.sql.exec("UPDATE comptes SET actif = 0, modifie = ? WHERE email = ?", Math.max(Date.now(), l.modifie + 1), email);
+    return "fait";
+  }
+
+  /*
    * Dates de naissance des besoins « compte à configurer » (adresse → date). Lecture, mise à jour et écriture d'un seul
    * geste : deux calculs d'alertes lancés en même temps reçoivent les mêmes dates, donc la même alerte par compte.
    * Une adresse déjà connue garde sa date ; une nouvelle reçoit « maintenant » ; une adresse absente est oubliée.

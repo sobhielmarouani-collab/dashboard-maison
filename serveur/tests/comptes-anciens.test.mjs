@@ -91,7 +91,14 @@ const fiche = (email) => JSON.parse(COMPTES[email].droits || "{}");
 // la page actuelle de gestion des comptes (formulaire 2) ; « ancienne » = une page d'une version précédente restée ouverte
 // elle envoie la version de la fiche qu'elle a affichée (« vu »), lue comme le ferait la liste des comptes
 const vu = (email) => (COMPTES[email] ? COMPTES[email].modifie ?? T0 : null);
-const page = async (corps) => { const r = await appel("/comptes", "patron@example.com", { formulaire: 2, vu: vu(corps.email), nom: "Essai", actif: true, ...corps }); assert.equal(r.statut, 200, JSON.stringify(r.json)); return r; };
+const page = async (corps) => {
+  const r = await appel("/comptes", "patron@example.com", { formulaire: 2, vu: vu(corps.email), nom: "Essai", actif: true, ...corps });
+  assert.equal(r.statut, 200, JSON.stringify(r.json));
+  // la réponse confirme ce qui a été écrit : numéro de formulaire, adresse, version de la fiche relue, état actif, décision ou non
+  const w = r.json.enregistre, e = corps.email.toLowerCase();
+  assert.deepEqual([r.json.formulaire, w.email, w.modifie, w.actif, typeof w.decision], [2, e, COMPTES[e].modifie, COMPTES[e].actif !== 0, "boolean"], "confirmation de l'enregistrement");
+  return r;
+};
 // une ancienne page (ou une demande directe sans le numéro de formulaire actuel) : toujours refusée, rien n'est écrit, rien n'est lu
 const ancienne = async (corps) => { const image = JSON.stringify(COMPTES), n = journal.length; const r = await appel("/comptes", "patron@example.com", { nom: "Essai", actif: true, ...corps }); assert.equal(r.statut, 409, JSON.stringify(corps).slice(0, 90)); assert.equal(r.json.erreur, "Cette page de gestion des comptes est d'une version ancienne : rien n'a été enregistré. Rechargez la page, puis recommencez."); assert.equal(JSON.stringify(COMPTES), image, "aucune fiche touchée"); assert.equal(journal.length, n, "rien au journal"); return r; };
 // état d'une fiche tel qu'un code plus ancien l'aurait laissé (retour arrière) : écrit directement, sans passer par la route
@@ -199,7 +206,7 @@ const unique = () => assert.equal(new Set(ouvertes()).size, ouvertes().length, "
   assert.equal(liste.formulaire, FORMULAIRE);
   // la page actuelle et le serveur portent le même numéro : si l'un change sans l'autre, ce test le dit
   const { readFileSync } = await import("node:fs");
-  assert.ok(readFileSync(new URL("../../index.html", import.meta.url), "utf8").includes(`appelServeur('/comptes',{corps:{formulaire:${FORMULAIRE},vu:cpVu,`), "la page envoie le numéro de formulaire que le serveur attend");
+  assert.ok(readFileSync(new URL("../../index.html", import.meta.url), "utf8").includes(`var FORMULAIRE_PAGE=${FORMULAIRE};`), "la page porte le numéro de formulaire que le serveur attend");
   // garde-fous d'affichage (défauts déjà rencontrés, que le contrôle de syntaxe de la page ne voit pas)
   {
     const accueil = readFileSync(new URL("../../index.html", import.meta.url), "utf8"), analytique = readFileSync(new URL("../../analytique.html", import.meta.url), "utf8");
@@ -210,7 +217,19 @@ const unique = () => assert.equal(new Set(ouvertes()).size, ouvertes().length, "
     // la page analytique recopie « vue » : sans cela, ni la note de vue limitée ni le bon titre ne s'affichent
     assert.ok(analytique.includes("if(typeof j.vue==='string') D.vue=j.vue;") && analytique.includes("[D.vue]") && analytique.includes("D.vue==='chantiers'"), "la page analytique lit la vue donnée par le serveur");
     // le message d'un refus est placé en tête de la fiche, et la case « finances » d'un conducteur n'existe que s'il le détient déjà
-    assert.ok(accueil.includes('<h2 id="cp-titre">Ajouter un compte</h2><p id="cp-avis" hidden role="alert"') && accueil.includes("k==='finances'&&p==='conducteur'&&!finAvant"));
+    assert.ok(accueil.includes('<p id="cp-avis" hidden role="alert"') && accueil.includes("k==='finances'&&p==='conducteur'&&!finAvant"));
+    // enregistrement : le numéro de formulaire et la version affichée partent toujours ; la compatibilité est vérifiée avant l'envoi ;
+    // « Compte enregistré » n'est écrit qu'après la confirmation du serveur ; le message d'un refus ramène la fiche en haut
+    const enr = accueil.slice(accueil.indexOf("function enregistrerCompte(){"), accueil.indexOf("/* le refus porte un code") > 0 ? undefined : accueil.indexOf("function ouvrirCompte(k)"));
+    assert.ok(enr.includes("var corps={formulaire:FORMULAIRE_PAGE,vu:cpVu,email:"), "la demande porte le numéro de formulaire et la version affichée");
+    assert.ok(enr.indexOf("if(!compatible(v)){") > 0 && enr.indexOf("if(!compatible(v)){") < enr.indexOf("appelServeur('/comptes',{corps:corps})"), "compatibilité vérifiée avant l'envoi");
+    assert.ok(enr.indexOf("if(!(compatible(j)&&w&&w.email===adresse&&typeof w.modifie==='number'&&w.actif===actif)){") > 0 && enr.indexOf("Compte enregistré.") > enr.indexOf("if(!(compatible(j)&&w"), "jamais « Compte enregistré » sans confirmation du serveur");
+    assert.equal(accueil.split("'Compte enregistré.'").length - 1, 1, "un seul endroit écrit « Compte enregistré. »");
+    assert.ok(/function avisFiche\(t\)\{[^}]*\$\('cp-msg'\)\.textContent=t; hautFiche\(\);/.test(accueil) && accueil.includes("if(e.scrollTop) e.scrollTop=0;"), "le message d'un refus est aussi écrit en bas et la fiche est ramenée en haut");
+    // avertissement au changement de profil d'un compte « finances » ; cloche : une seule ligne pour tous les comptes à configurer
+    assert.ok(accueil.includes("var perd=cpFiche&&cpFiche.profil!==p&&cpFiche.droits&&cpFiche.droits.finances===true;") && accueil.includes("(perd?'<b style=\"color:var(--orange)\">Changement de profil :"));
+    assert.ok(accueil.includes("al.length+' comptes actifs ont des permissions à configurer'") && !accueil.includes("alertesDirection():[]).forEach(function(a){ l.push("));
+    assert.ok(accueil.includes("b.disabled=!ok; $('cp-bascule').hidden=ok;") && accueil.includes("if(z.code==='page_ancienne'){"), "bouton désactivé et bandeau quand page et serveur diffèrent");
   }
   // tout ce qu'une ancienne page pouvait faire est refusé : permissions, droits d'origine, nom, désactivation, profil, création
   lectures = 0;
@@ -631,6 +650,81 @@ await page({ email: "nouveau@example.com", profil: "secretaire", droits: {} });
   assert.deepEqual([aConf().length, ouvertes()], [2, ["tard2@example.com", "tard@example.com"]], "calculs simultanés : une alerte par compte, pas deux");
   delete COMPTES["tard2@example.com"];
   delete COMPTES["tard@example.com"];
+}
+
+// ===== 11. « finances » détenu avant : sa décision aussi doit être dite (son retrait est sans retour pour un conducteur) =====
+{
+  const H = Object.fromEntries(HERITES_FINANCES.map((c) => [c, true]));
+  commeAvant("cf@example.com", "conducteur", { finances: true });
+  const P = { decision: "liste", chantiers: [] };
+  let r = await appel("/comptes", "patron@example.com", { formulaire: 2, vu: vu("cf@example.com"), email: "cf@example.com", profil: "conducteur", droits: { ...H }, portee: P });
+  assert.equal(r.statut, 400); assert.match(r.json.erreur, /la décision manque pour « droit global « finances » »/);
+  assert.deepEqual(fiche("cf@example.com"), { finances: true }, "rien d'écrit");
+  await page({ email: "cf@example.com", profil: "conducteur", droits: { finances: true, ...H }, portee: P });
+  // fiche décidée : toujours exigé
+  r = await appel("/comptes", "patron@example.com", { formulaire: 2, vu: vu("cf@example.com"), email: "cf@example.com", profil: "conducteur", droits: { ...H }, portee: P });
+  assert.equal(r.statut, 400); assert.equal(fiche("cf@example.com").finances, true, "« finances » omis : refusé, pas retiré");
+  // une secrétaire décidée qui l'a : même exigence ; qui ne l'a pas : rien à dire
+  await page({ email: "sf@example.com", profil: "secretaire", droits: { finances: true } });
+  assert.equal((await appel("/comptes", "patron@example.com", { formulaire: 2, vu: vu("sf@example.com"), email: "sf@example.com", profil: "secretaire", droits: {} })).statut, 400);
+  await page({ email: "sf@example.com", profil: "secretaire", droits: { finances: false } });
+  await page({ email: "sf@example.com", profil: "secretaire", droits: {} });
+  delete COMPTES["cf@example.com"]; delete COMPTES["sf@example.com"];
+}
+
+// ===== 12. Désactiver ou réactiver un compte jamais décidé n'est pas une décision =====
+{
+  ALERTES.length = 0; for (const k of Object.keys(REG)) delete REG[k];
+  commeAvant("nd@example.com", "conducteur", { finances: true });
+  await evaluerAlertes(env, coffre, Date.now());
+  assert.deepEqual(ouvertes(), ["nd@example.com"]);
+  const avant = COMPTES["nd@example.com"].droits;
+  // désactivation depuis la fiche, cases affichées envoyées telles quelles, et même un changement de profil glissé dans la demande
+  journal.length = 0;
+  let r = await page({ email: "nd@example.com", profil: "secretaire", actif: false, droits: Object.fromEntries(NOUVEAUX.map((c) => [c, true])) });
+  assert.equal(r.json.enregistre.decision, false, "le serveur dit que ce n'est pas une décision");
+  assert.deepEqual([COMPTES["nd@example.com"].droits, COMPTES["nd@example.com"].profil, COMPTES["nd@example.com"].actif], [avant, "conducteur", 0], "seul l'état actif a changé : ni droits, ni profil, ni marque de décision");
+  assert.deepEqual(journal, ["Compte désactivé · nd@example.com · Conducteur de travaux · permissions non décidées : le compte reste à configurer"]);
+  assert.deepEqual(ouvertes(), [], "compte inactif : pas d'alerte ouverte");
+  assert.equal((await appel("/session", "nd@example.com")).statut, 401, "compte désactivé : plus aucun accès");
+  // une désactivation sans aucune décision sur les droits d'avant passe (elle ne retire rien)
+  // réactivation : toujours à configurer, droits d'avant intacts, alerte de nouveau ouverte
+  r = await page({ email: "nd@example.com", profil: "conducteur", actif: true, droits: {}, portee: { decision: "tous" } });
+  assert.equal(r.json.enregistre.decision, false);
+  assert.deepEqual([COMPTES["nd@example.com"].droits, COMPTES["nd@example.com"].actif], [avant, 1]);
+  const f = (await appel("/comptes", "patron@example.com")).json.comptes.find((c) => c.email === "nd@example.com");
+  assert.deepEqual([f.a_configurer, f.herites, f.portee.a_confirmer], [true, HERITES_FINANCES, true], "réactivé sans décision : de nouveau signalé à configurer");
+  assert.deepEqual(ouvertes(), ["nd@example.com"]);
+  // même refus de fiche périmée que pour toute écriture
+  assert.equal((await appel("/comptes", "patron@example.com", { formulaire: 2, vu: T0 - 5, email: "nd@example.com", profil: "conducteur", actif: false, droits: {} })).statut, 409);
+  assert.equal(COMPTES["nd@example.com"].actif, 1);
+  // l'enregistrement de la fiche, lui, est la décision
+  r = await page({ email: "nd@example.com", profil: "conducteur", droits: { finances: true, ...Object.fromEntries(HERITES_FINANCES.map((c) => [c, true])) }, portee: { decision: "liste", chantiers: [] } });
+  assert.equal(r.json.enregistre.decision, true); assert.deepEqual(ouvertes(), []);
+  // un compte décidé : la désactivation est un enregistrement ordinaire, sa décision est conservée
+  r = await page({ email: "nd@example.com", profil: "conducteur", actif: false, droits: { finances: true, ...Object.fromEntries(HERITES_FINANCES.map((c) => [c, true])) }, portee: { decision: "liste", chantiers: [] } });
+  assert.deepEqual([r.json.enregistre.decision, r.json.enregistre.actif, fiche("nd@example.com")._revu], [true, false, true]);
+  delete COMPTES["nd@example.com"];
+}
+
+// ===== 13. Reporter l'alerte ne retire ni la mention « à configurer » ni le rappel du briefing =====
+{
+  ALERTES.length = 0; for (const k of Object.keys(REG)) delete REG[k];
+  commeAvant("rp@example.com", "secretaire");
+  await evaluerAlertes(env, coffre, Date.now());
+  const cle = aConf().find((y) => y.objet === "rp@example.com").cle;
+  const demain = new Date(Date.now() + 5 * 86400000).toISOString().slice(0, 10);
+  const r = await appel("/alertes", "patron@example.com", { action: "reporter", cle, jusqu: demain, date: demain, reporte: demain });
+  assert.equal(r.statut, 200, JSON.stringify(r.json));
+  assert.equal(ALERTES.find((y) => y.cle === cle).etat, "reportee");
+  assert.ok((await appel("/comptes", "patron@example.com")).json.comptes.find((c) => c.email === "rp@example.com").a_configurer, "alerte reportée : le compte reste signalé à configurer");
+  const { collecter } = await import(new URL("../src/proactif.js", import.meta.url).href);
+  const b = await collecter(env, coffre, { email: "patron@example.com", profil: "direction", droits: droitsDe("direction"), chantiers: null }).catch((e) => ({ erreur: e }));
+  if (!b.erreur) assert.match(b.rappel, /compte actif reste à configurer|comptes actifs restent à configurer/, "alerte reportée : le rappel du briefing demeure");
+  await evaluerAlertes(env, coffre, Date.now() + 1000);
+  assert.equal(ALERTES.find((y) => y.cle === cle).etat, "reportee", "le report est respecté par le calcul suivant");
+  assert.ok(!AVIS.some((y) => /configurer/i.test(y.texte)), "aucune notification écrite, réouvertures et reports compris");
+  delete COMPTES["rp@example.com"];
 }
 
 console.log("comptes déjà en place, tous profils : aucune permission nouvelle sans décision de la direction");

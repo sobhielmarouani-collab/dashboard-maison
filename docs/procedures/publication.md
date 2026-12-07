@@ -57,3 +57,30 @@ Un test échoue · la validation n'est pas écrite · la période d'observation 
 ## Publication urgente
 
 Même procédure. Seules les étapes 2 et 4 peuvent être sautées, sur décision écrite du propriétaire, pour corriger une panne en cours. L'incident est inscrit au registre.
+
+## Bascule : la page et le serveur ne changent pas au même instant
+
+Une version poussée sur `main` publie l'interface (GitHub Pages) et le serveur (Cloudflare) séparément. Pendant quelques minutes, l'un peut être nouveau et l'autre ancien. Protections en place à partir de la version qui porte les permissions :
+
+| Situation | Ce qui se passe | Protection |
+|---|---|---|
+| Page ancienne, serveur nouveau | Tout enregistrement de compte est refusé : « rechargez la page » | Serveur : aucune écriture sans le numéro de formulaire actuel |
+| Page nouvelle, serveur ancien | Le bouton « Enregistrer » de la gestion des comptes est désactivé, bandeau « Mise à jour de SIGMA en cours » ; aucune demande ne part | Page : elle compare son numéro de formulaire à celui que le serveur annonce, à l'ouverture de l'écran et juste avant chaque enregistrement |
+| Réponse du serveur sans confirmation | « Non confirmé » : la page ne dit jamais « Compte enregistré » sans que le serveur ait confirmé ce qu'il a écrit (numéro de formulaire, adresse, version de la fiche, état actif) | Page |
+
+Règles pendant une publication :
+
+1. **Ne toucher à aucune fiche de compte** entre l'envoi sur `main` et la confirmation que les deux côtés ont basculé.
+2. Preuve du serveur : la liste des comptes annonce le numéro de formulaire attendu (`formulaire`), et `GET /urgence` répond par la page d'urgence. Preuve de la page : le cadre « Nouvelles permissions » est visible dans une fiche.
+3. Si l'interface n'est pas publiée dans le délai habituel alors que le serveur l'est : la gestion des comptes reste fermée ; c'est un **critère de retour arrière**.
+4. Après bascule : relire l'historique des comptes ; toute fiche qui aurait été enregistrée pendant la fenêtre est à rouvrir et à réenregistrer.
+
+### Désactivation urgente d'un compte pendant une bascule
+
+Page servie par le serveur lui-même : `https://<adresse du serveur>/urgence` (le lien figure dans le bandeau « Mise à jour en cours »). Elle ne dépend pas de l'interface. Connexion Google de la direction, choix du compte, confirmation tapée (`DESACTIVER`). Elle désactive le compte et ferme ses sessions, **rien d'autre** : aucune permission modifiée, jamais de réactivation, jamais de validation des permissions ; le compte du propriétaire et le dernier compte de direction actif ne se désactivent pas ici ; l'opération est écrite à l'historique.
+
+Limites :
+
+- **Prérequis, à faire une fois par le propriétaire** : ajouter l'adresse du serveur aux « origines JavaScript autorisées » de l'identifiant Google (console Google). Sans cela, le bouton de connexion de cette page ne fonctionne pas. Aucun secret n'est concerné.
+- **Serveur ancien** (retour arrière, ou serveur pas encore publié) : la page n'existe pas, le serveur répond « Introuvable ». Dans ce cas, c'est la gestion des comptes de la version ancienne qui sert : si l'interface est ancienne elle aussi, elle fonctionne comme avant ; si l'interface est déjà nouvelle, elle se bloque (ligne 2 du tableau) — attendre la publication du serveur, ou revenir à l'interface précédente. **Un compte ne peut pas être désactivé pendant ces quelques minutes** : à savoir avant de choisir l'heure d'une publication.
+- La réactivation et les permissions se règlent ensuite dans « Gérer les comptes ». Un compte désactivé sans que ses permissions aient été décidées reste « à configurer » à sa réactivation.
