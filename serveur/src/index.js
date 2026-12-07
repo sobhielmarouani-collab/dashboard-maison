@@ -64,7 +64,7 @@ import { briefingDuJour, traitementProgramme, ProactifRefuse } from "./proactif.
 import { lireConsommation, reglerSeuil } from "./conso.js";
 import { aujourdhuiParis } from "./agenda.js";
 import { estEssai, verrouEssai, remplirEssai } from "./essai.js";
-import { nomBase, routeRecette, ROUTES_RECETTE } from "./essai-recette.js";
+import { nomBase, BaseEssaiInconnue, routeRecette, ROUTES_RECETTE } from "./essai-recette.js";
 import { lireAnalytique, agirAnalytique, lireOriginal, lireHistorique, AnalytiqueRefuse } from "./analytique.js";
 import { lirePartage, ecrirePartage, lirePhotos, ecrirePhoto, PartageRefuse, LISTES } from "./partage.js";
 import { boiteReception } from "./gmail.js";
@@ -475,6 +475,13 @@ export default {
     const origine = requete.headers.get("Origin") || (estEssai(env) && requete.headers.get("Sec-Fetch-Site") === "same-origin" ? new URL(requete.url).origin : null);
     const autorisee = origine && liste(env.ORIGINES_AUTORISEES).includes(origine) ? origine : null;
 
+    // SIGMA TEST : un réglage de base non reconnu arrête tout, avant toute lecture ou écriture (jamais de repli sur la base d'origine)
+    try { nomBase(env); } catch (e) {
+      if (!(e instanceof BaseEssaiInconnue)) throw e;
+      console.error("SIGMA TEST arrêté :", e.message);
+      return json({ erreur: "SIGMA TEST est arrêté : le réglage BASE_ESSAI n'est pas reconnu. Aucune base n'a été ouverte." }, 503, autorisee);
+    }
+
     // SIGMA TEST sert lui-même son interface : la racine mène à la page d'accueil (les pages ne répondent qu'à leur adresse exacte)
     if (estEssai(env) && chemin === "/" && requete.method === "GET") return new Response(null, { status: 302, headers: { Location: "/index.html", "Cache-Control": "no-store" } });
     // les outils de l'essai n'existent pas hors de SIGMA TEST : « Introuvable » avant tout autre contrôle
@@ -614,7 +621,8 @@ export default {
     if (chemin === "/essai") {
       if (!estEssai(env)) return json({ erreur: "Introuvable." }, 404, autorisee);
       try {
-        return json(await remplirEssai(env, coffre(env), compte), 200, autorisee);
+        // la réponse nomme la base qui vient d'être remplie : la page l'affiche, on sait toujours où les données fictives sont allées
+        return json({ ...(await remplirEssai(env, coffre(env), compte)), base: nomBase(env) }, 200, autorisee);
       } catch (e) {
         console.error("Essai :", e);
         return json({ erreur: "Chargement impossible." }, 500, autorisee);
@@ -740,6 +748,7 @@ export default {
   /* Traitement programmé (Cron Trigger) : prépare le briefing d'une personne par passage, postes éteints. */
   async scheduled(evenement, envRecu, ctx) {
     const env = verrouEssai(envRecu);
+    // réglage de base non reconnu : le passage échoue ici, visiblement, sans ouvrir de base ni appeler l'IA
     ctx.waitUntil(
       traitementProgramme(env, coffre(env)).then(
         (l) => l && console.log("Programmé :", l.pour, l.etat, l.ms ?? ""),
