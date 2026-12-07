@@ -23,6 +23,8 @@
   "assets": { "directory": "./essai/public", "html_handling": "none" },
   "vars": {
     "MODE_TEST": "1",
+    // recette A5 : base de recette indépendante, à côté de « principal » et de « recette-a4 » (qui ne sont pas touchées) ; ligne à retirer pour revenir à « principal »
+    "BASE_ESSAI": "recette-a5",
     "ORIGINES_AUTORISEES": "https://sigma-test.sobhi-elmarouani.workers.dev",
     "MODELE": "claude-haiku-5-5",
     "LIMITE_PAR_HEURE": "60",
