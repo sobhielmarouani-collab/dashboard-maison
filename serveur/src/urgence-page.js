@@ -24,24 +24,29 @@ const CORPS = `<main>
 <section id="etape2" hidden><h2>2. Compte à désactiver</h2>
 <p id="qui"></p>
 <label for="compte">Compte actif</label><select id="compte"></select>
+<p id="choisi" role="status"></p>
 <label for="mot">Pour confirmer, tapez le mot <b id="motattendu"></b></label><input id="mot" autocomplete="off" autocapitalize="characters" spellcheck="false">
 <button id="go" type="button" disabled>Désactiver ce compte</button>
 <p id="msg2" role="alert"></p>
-<button id="sortir" type="button" class="discret">Se déconnecter</button></section>
+<button id="sortir" type="button" class="discret">Se déconnecter</button>
+<p>Cette connexion se ferme d'elle-même au bout de vingt minutes.</p></section>
 </main>`;
 
 const STYLE = `*{box-sizing:border-box}body{margin:0;background:#0b1220;color:#e8eefc;font:18px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
 main{max-width:640px;margin:0 auto;padding:20px 16px 40px}h1{font-size:24px;margin:8px 0 12px}h2{font-size:19px;margin:22px 0 10px}
 label{display:block;margin:14px 0 6px;color:#b9c6e4}select,input{width:100%;padding:12px;font:inherit;border-radius:10px;border:1px solid #47557a;background:#121b30;color:inherit}
 button{margin-top:16px;width:100%;padding:14px;font:inherit;font-weight:700;border:0;border-radius:10px;background:#d9482b;color:#fff}button:disabled{opacity:.45}
-button.discret{background:transparent;border:1px solid #47557a;font-weight:400}#msg1,#msg2{min-height:1.5em;font-weight:600}.ok{color:#7be0a2}.ko{color:#ffb38a}`;
+button.discret{background:transparent;border:1px solid #47557a;font-weight:400}#msg1,#msg2{min-height:1.5em;font-weight:600}#choisi{font-weight:700;overflow-wrap:anywhere;margin:8px 0 0}.ok{color:#7be0a2}.ko{color:#ffb38a}`;
 
 const SCRIPT = `(function(){
   var $=function(i){return document.getElementById(i)}, session=null, mot='', comptes=[];
   function dire(i,t,c){ var e=$(i); e.textContent=t; e.className=c||''; }
   function appel(chemin,corps,methode){ var h={}; if(corps) h['Content-Type']='application/json'; if(session) h.Authorization='Bearer '+session;
     return fetch(chemin,{method:methode||(corps?'POST':'GET'),cache:'no-store',headers:h,body:corps?JSON.stringify(corps):undefined}).then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if(!r.ok) throw new Error(j.erreur||('refus '+r.status)); return j; }); }); }
-  function maj(){ $('go').disabled=!($('compte').value&&$('mot').value.trim()===mot); }
+  function maj(){ var e=$('compte').value, c=comptes.filter(function(x){ return x.email===e; })[0];
+    /* l'adresse choisie est répétée en entier sous la liste : sur un petit écran, la liste peut la couper */
+    $('choisi').textContent=c?'Compte choisi : '+c.email+(c.nom?' — '+c.nom:'')+' ('+c.profil+')':'';
+    $('go').disabled=!(e&&$('mot').value.trim()===mot); }
   function lister(){ return appel('/urgence/comptes').then(function(j){ mot=j.mot; comptes=j.comptes||[]; $('motattendu').textContent=mot; var s=$('compte'); s.textContent='';
       var o=document.createElement('option'); o.value=''; o.textContent=comptes.length?'Choisir un compte…':'Aucun compte actif'; s.appendChild(o);
       comptes.forEach(function(c){ var x=document.createElement('option'); x.value=c.email; x.textContent=(c.nom?c.nom+' — ':'')+c.email+' ('+c.profil+')'; s.appendChild(x); }); $('mot').value=''; maj(); }); }
@@ -54,7 +59,7 @@ const SCRIPT = `(function(){
   $('sortir').onclick=function(){ appel('/deconnexion',{}).catch(function(){}).then(function(){ session=null; location.reload(); }); };
   appel('/config').then(function(c){ if(!c.client_id) throw new Error('connexion non configurée sur le serveur');
     var sc=document.createElement('script'); sc.src='https://accounts.google.com/gsi/client'; sc.async=true;
-    sc.onload=function(){ window.google.accounts.id.initialize({client_id:c.client_id,auto_select:false,callback:function(r){ dire('msg1','Vérification…'); appel('/connexion',{jeton_google:r.credential}).then(function(j){ if(j.profil!=='direction'){ session=j.session; appel('/deconnexion',{}).catch(function(){}); session=null; throw new Error('cette page est réservée à la direction'); } entrer(j); }).catch(function(e){ dire('msg1','Connexion refusée : '+e.message,'ko'); }); }});
+    sc.onload=function(){ window.google.accounts.id.initialize({client_id:c.client_id,auto_select:false,callback:function(r){ dire('msg1','Vérification…'); appel('/connexion',{jeton_google:r.credential,duree:'courte'}).then(function(j){ if(j.profil!=='direction'){ session=j.session; appel('/deconnexion',{}).catch(function(){}); session=null; throw new Error('cette page est réservée à la direction'); } entrer(j); }).catch(function(e){ dire('msg1','Connexion refusée : '+e.message,'ko'); }); }});
       window.google.accounts.id.renderButton($('google'),{theme:'filled_blue',size:'large',text:'signin_with',shape:'pill',locale:'fr'}); };
     sc.onerror=function(){ dire('msg1','Connexion Google indisponible.','ko'); }; document.head.appendChild(sc);
   }).catch(function(e){ dire('msg1','Impossible : '+e.message,'ko'); });
