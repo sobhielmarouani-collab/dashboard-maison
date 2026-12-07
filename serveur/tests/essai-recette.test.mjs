@@ -23,12 +23,12 @@ for (const v of ["recette-a5", "principal", 0, ["recette-a4"]]) assert.equal(nom
 const m = baseMemoire();
 const ancien = new CoffreProduction(m.ctx, {});
 ancien.ecrireCompte("chef.essai@example.com", "[ESSAI] Chef", "chef", 1, JSON.stringify({ _chantiers: ["essaiaaa0001"] }));
-ancien.ecrirePartage("chantiers", JSON.stringify([{ id: "essaiaaa0001", nom: "[ESSAI] Résidence A" }]), "patron@x.fr");
-ancien.creerTache("[ESSAI] Commander le béton", "patron@x.fr", "chef.essai@example.com", "haute", "2026-12-10");
-ancien.creerTache("[ESSAI] Relancer le sous-traitant", "patron@x.fr", "patron@x.fr", "normale", "");
-ancien.noter("patron@x.fr", "Compte créé", "essai"); ancien.creerAvis("chef.essai@example.com", "[ESSAI] Nouvelle tâche");
-ancien.creerSession("EMPREINTE-DE-SESSION-A-NE-JAMAIS-EXPORTER", "patron@x.fr", Date.now() + 1e6);
-ancien.enregistrerAgenda("patron@x.fr", "JETON-GOOGLE-CHIFFRE-A-NE-JAMAIS-EXPORTER", "x");
+ancien.ecrirePartage("chantiers", JSON.stringify([{ id: "essaiaaa0001", nom: "[ESSAI] Résidence A" }]), "patron@example.com");
+ancien.creerTache("[ESSAI] Commander le béton", "patron@example.com", "chef.essai@example.com", "haute", "2026-12-10");
+ancien.creerTache("[ESSAI] Relancer le sous-traitant", "patron@example.com", "patron@example.com", "normale", "");
+ancien.noter("patron@example.com", "Compte créé", "essai"); ancien.creerAvis("chef.essai@example.com", "[ESSAI] Nouvelle tâche");
+ancien.creerSession("EMPREINTE-DE-SESSION-A-NE-JAMAIS-EXPORTER", "patron@example.com", Date.now() + 1e6);
+ancien.enregistrerAgenda("patron@example.com", "JETON-GOOGLE-CHIFFRE-A-NE-JAMAIS-EXPORTER", "x");
 const outil = (env = ESSAI) => ({ sql: m.sql, ctx: m.ctx, env });
 const lire = (complet, env) => Coffre.prototype.essaiLire.call(outil(env), complet, "recette-a4");
 // le jeu « ancien » : seulement en essai, seulement dans la base de recette, une seule fois
@@ -43,7 +43,7 @@ const avant = m.ecritures();
 const E1 = await lire(false);
 assert.equal(m.ecritures(), avant, "lire l'état n'écrit rien");
 const texteE1 = JSON.stringify(E1);
-for (const interdit of ["patron@x.fr", "example.com", "Commander", "EMPREINTE-DE-SESSION", "JETON-GOOGLE", "\"donnees\":"]) assert.ok(!texteE1.includes(interdit), `l'état ne contient pas « ${interdit} »`);
+for (const interdit of ["patron@example.com", "example.com", "Commander", "EMPREINTE-DE-SESSION", "JETON-GOOGLE", "\"donnees\":"]) assert.ok(!texteE1.includes(interdit), `l'état ne contient pas « ${interdit} »`);
 assert.equal(E1.tables.length, 20, "les vingt tables de la production"); assert.deepEqual(E1.base, { nom: "recette-a4", identifiant: "identifiant-de-test" });
 assert.deepEqual(Object.values(E1.controles), [0, 0, 0, 0, 0], "base d'origine cohérente");
 const t1 = Object.fromEntries(E1.tables.map((t) => [t.nom, t]));
@@ -84,7 +84,7 @@ const X = await actuel.essaiLire(true, "recette-a4"), texteX = JSON.stringify(X)
 for (const interdit of ["EMPREINTE-DE-SESSION", "JETON-GOOGLE"]) assert.ok(!texteX.includes(interdit), `l'export ne contient pas « ${interdit} »`);
 const tx = Object.fromEntries(X.tables.map((t) => [t.nom, t]));
 assert.deepEqual([tx.sessions.lignes, tx.sessions.donnees.length, tx.sessions.masque], [1, 0, "lignes non exportées"], "sessions : comptées, jamais exportées");
-assert.equal(tx.agenda_google.donnees.length, 1); assert.ok(tx.agenda_google.donnees[0].includes(null) && tx.agenda_google.donnees[0].includes("patron@x.fr"));
+assert.equal(tx.agenda_google.donnees.length, 1); assert.ok(tx.agenda_google.donnees[0].includes(null) && tx.agenda_google.donnees[0].includes("patron@example.com"));
 assert.deepEqual(Object.keys(MASQUES).sort(), ["agenda_google", "demandes", "propositions", "sessions"]);
 assert.equal(tx.taches.donnees.length, 2); assert.ok(texteX.includes("Commander le béton")); assert.ok(tx.taches.sql.startsWith("CREATE TABLE"));
 // l'export porte des empreintes simples, recalculables à partir de son contenu ; l'état porte des empreintes salées
@@ -94,7 +94,7 @@ for (const t of X.tables) assert.equal(t.empreinte, simple(t.donnees), `export v
 assert.equal(tx.sessions.empreinte, simple([]), "sessions : aucune empreinte de leur contenu dans l'export");
 assert.ok(tx.sessions.colonnes.every((c) => c.empreinte === simple([])), "… ni de leurs colonnes"); assert.equal(tx.agenda_google.colonnes.find((c) => c.nom === "chiffre").empreinte, simple([null]), "colonne masquée : aucune empreinte de son contenu");
 // une empreinte simple d'une colonne à une seule valeur confirmerait une adresse devinée : l'état n'en contient aucune
-const devinables = [["patron@x.fr"], [["EMPREINTE-DE-SESSION-A-NE-JAMAIS-EXPORTER", "patron@x.fr"]], [], "[]"].map(simple).concat(X.tables.map((t) => t.empreinte), X.tables.flatMap((t) => t.colonnes.map((c) => c.empreinte)));
+const devinables = [["patron@example.com"], [["EMPREINTE-DE-SESSION-A-NE-JAMAIS-EXPORTER", "patron@example.com"]], [], "[]"].map(simple).concat(X.tables.map((t) => t.empreinte), X.tables.flatMap((t) => t.colonnes.map((c) => c.empreinte)));
 const duEtat = new Set(E2.tables.flatMap((t) => [t.empreinte, ...t.colonnes.map((c) => c.empreinte)]));
 assert.ok(devinables.every((h) => !duEtat.has(h)), "aucune empreinte de l'état n'est une empreinte simple");
 // la clé est un secret propre à SIGMA TEST : autre clé, autres empreintes ; même clé, mêmes empreintes d'une version à l'autre
@@ -119,8 +119,8 @@ assert.ok(!JSON.stringify(E2).includes(CLE) && !texteX.includes(CLE) && !texteE1
 
 // --- par la vraie porte d'entrée du serveur
 const noms = [];
-const faux = (profil) => new Proxy({ lireSession: async () => (profil ? "x@x.fr" : null), lireCompte: async () => (profil && profil !== "direction" ? { email: "x@x.fr", nom: "X", profil, actif: 1, droits: JSON.stringify({ administration: true }) } : null), essaiLire: async (c, n) => ({ nature: c ? "export" : "etat", base: { nom: n } }) }, { get: (o, cle) => o[cle] || (async () => null) });
-const env = (profil, plus = {}) => ({ ORIGINES_AUTORISEES: "https://sigma-test.example", ADRESSES_AUTORISEES: profil === "direction" ? "x@x.fr" : "autre@x.fr", GOOGLE_CLIENT_ID: "id", COFFRE: { idFromName: (n) => (noms.push(n), n), get: () => faux(profil) }, ...plus });
+const faux = (profil) => new Proxy({ lireSession: async () => (profil ? "x@example.com" : null), lireCompte: async () => (profil && profil !== "direction" ? { email: "x@example.com", nom: "X", profil, actif: 1, droits: JSON.stringify({ administration: true }) } : null), essaiLire: async (c, n) => ({ nature: c ? "export" : "etat", base: { nom: n } }) }, { get: (o, cle) => o[cle] || (async () => null) });
+const env = (profil, plus = {}) => ({ ORIGINES_AUTORISEES: "https://sigma-test.example", ADRESSES_AUTORISEES: profil === "direction" ? "x@example.com" : "autre@example.com", GOOGLE_CLIENT_ID: "id", COFFRE: { idFromName: (n) => (noms.push(n), n), get: () => faux(profil) }, ...plus });
 const appel = async (chemin, e, methode = "GET") => { const r = await serveur.fetch(new Request("https://sigma-test.example" + chemin, { method: methode, headers: { Origin: "https://sigma-test.example", Authorization: "Bearer " + "a".repeat(40), "Content-Type": "application/json" }, body: methode === "POST" ? "{}" : undefined }), e, { waitUntil() {} }); return [r.status, await r.json().catch(() => ({}))]; };
 // hors de SIGMA TEST : « Introuvable », pour tout le monde, Direction comprise, même avec le réglage de base présent
 for (const profil of [null, "chef", "secretaire", "direction"]) for (const chemin of ["/essai/etat", "/essai/export", "/essai/jeu-ancien", "/essai"]) {
@@ -199,7 +199,7 @@ const neuve = () => { const b = baseMemoire(); return [b, new Coffre(b.ctx, ESSA
 }
 {
   // ce que le chargement fictif écrit, en un appel ; un second appel se voit
-  const [b, c] = neuve(); await remplirEssai(ESSAI, c, { email: "patron@x.fr" });
+  const [b, c] = neuve(); await remplirEssai(ESSAI, c, { email: "patron@example.com" });
   let e = await c.essaiLire(true, "principal"); const de = (n) => e.tables.find((t) => t.nom === n);
   assert.deepEqual(["partage", "taches", "adm_pieces", "adm_historique", "journal"].map((n) => de(n).lignes), [5, 2, 9, 9, 1]);
   assert.equal(e.tables.reduce((n, t) => n + t.lignes, 0), 26, "rien d'autre n'est écrit");
@@ -210,7 +210,7 @@ const neuve = () => { const b = baseMemoire(); return [b, new Coffre(b.ctx, ESSA
   assert.deepEqual(col("adm_historique", "piece"), col("adm_pieces", "id"), "une ligne d'historique par pièce, dans le même ordre");
   assert.equal(de("adm_historique").colonnes.find((x) => x.nom === "piece").empreinte, de("adm_pieces").colonnes.find((x) => x.nom === "id").empreinte, "… ce que montre l'égalité des empreintes de colonnes");
   assert.deepEqual(e.reperes, { historique_de_pieces_absentes: 0 });
-  await remplirEssai(ESSAI, c, { email: "patron@x.fr" }); e = await c.essaiLire(false, "principal");
+  await remplirEssai(ESSAI, c, { email: "patron@example.com" }); e = await c.essaiLire(false, "principal");
   assert.deepEqual(["taches", "adm_historique", "journal"].map((n) => e.tables.find((t) => t.nom === n).lignes), [4, 18, 2], "un second chargement se voit dans les nombres");
 }
 
@@ -271,8 +271,8 @@ for (const f of ["analytique.html", "suivi.html"]) {
 // --- chargeur de données fictives : seulement dans SIGMA TEST, seulement dans la base nommée en toutes lettres par la page
 {
   const appels = [], ouvertes = [];
-  const coffreEcoute = new Proxy({}, { get: (_, k) => (k === "then" ? undefined : async (...a) => { appels.push(k); return k === "lireSession" ? "x@x.fr" : null; }) });
-  const e = (plus = {}) => ({ ORIGINES_AUTORISEES: "https://sigma-test.example", ADRESSES_AUTORISEES: "x@x.fr", GOOGLE_CLIENT_ID: "id", COFFRE: { idFromName: (n) => (ouvertes.push(n), n), get: () => coffreEcoute }, ...ESSAI, ...plus });
+  const coffreEcoute = new Proxy({}, { get: (_, k) => (k === "then" ? undefined : async (...a) => { appels.push(k); return k === "lireSession" ? "x@example.com" : null; }) });
+  const e = (plus = {}) => ({ ORIGINES_AUTORISEES: "https://sigma-test.example", ADRESSES_AUTORISEES: "x@example.com", GOOGLE_CLIENT_ID: "id", COFFRE: { idFromName: (n) => (ouvertes.push(n), n), get: () => coffreEcoute }, ...ESSAI, ...plus });
   const charger = async (corps, plus) => { appels.length = 0; ouvertes.length = 0; const r = await serveur.fetch(new Request("https://sigma-test.example/essai", { method: "POST", headers: { Origin: "https://sigma-test.example", Authorization: "Bearer " + "a".repeat(40), "Content-Type": "application/json" }, body: typeof corps === "string" ? corps : JSON.stringify(corps) }), e(plus), { waitUntil() {} }); return [r.status, await r.json().catch(() => null)]; };
   const ecritures = () => appels.filter((k) => !/^lire|^lister/.test(k));
   // sans nom de base, avec un autre nom, ou avec un nom mal formé : refus, aucune écriture, sur les deux bases

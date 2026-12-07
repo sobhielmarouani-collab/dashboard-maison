@@ -14,8 +14,8 @@ assert.deepEqual([v.GOOGLE_CLIENT_SECRET, v.PROGBAT_JETON, v.COFFRE, v.MODE_TEST
 await assert.rejects(remplirEssai(prod, {}, { email: "x" }), /Réservé/, "les données fictives ne se chargent jamais en production");
 
 // --- par la vraie porte d'entrée, avec des secrets de production présents par erreur
-const coffre = new Proxy({ lireSession: async () => "patron@x.fr" }, { get: (o, cle) => o[cle] || (async () => null) });
-const env = { MODE_TEST: "1", ORIGINES_AUTORISEES: "https://sigma-test.example", ADRESSES_AUTORISEES: "patron@x.fr", ANTHROPIC_API_KEY: "k", GOOGLE_CLIENT_ID: "id", GOOGLE_CLIENT_SECRET: "s", PROGBAT_JETON: "j", COFFRE: { idFromName: () => "id", get: () => coffre } };
+const coffre = new Proxy({ lireSession: async () => "patron@example.com" }, { get: (o, cle) => o[cle] || (async () => null) });
+const env = { MODE_TEST: "1", ORIGINES_AUTORISEES: "https://sigma-test.example", ADRESSES_AUTORISEES: "patron@example.com", ANTHROPIC_API_KEY: "k", GOOGLE_CLIENT_ID: "id", GOOGLE_CLIENT_SECRET: "s", PROGBAT_JETON: "j", COFFRE: { idFromName: () => "id", get: () => coffre } };
 const vrai = globalThis.fetch; const sortis = [];
 globalThis.fetch = async (u) => { sortis.push(String(u?.url || u)); return new Response("{}", { status: 500 }); };
 const appel = async (chemin, methode = "GET", e = env) => { const r = await serveur.fetch(new Request("https://sigma-test.example" + chemin, { method: methode, headers: { Origin: "https://sigma-test.example", Authorization: "Bearer " + "a".repeat(40), "Content-Type": "application/json" }, body: methode === "POST" ? "{}" : undefined }), e, { waitUntil() {} }); return [r.status, await r.json().catch(() => ({}))]; };
