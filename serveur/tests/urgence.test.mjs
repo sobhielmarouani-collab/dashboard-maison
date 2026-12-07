@@ -16,10 +16,11 @@ let courant = null; const appels = [];
 const coffre = new Proxy(vrai, { get: (o, k) => (k === "then" ? undefined : k === "lireSession" ? async () => courant : typeof o[k] === "function" ? (...a) => { appels.push(k); return o[k](...a); } : o[k]) });
 const SERVEUR = "https://serveur.example", INTERFACE = "https://interface.example";
 const env = { ORIGINES_AUTORISEES: INTERFACE, ADRESSES_AUTORISEES: "patron@example.com", GOOGLE_CLIENT_ID: "id-fictif", COFFRE: { idFromName: () => "id", get: () => coffre } };
-const appel = async (chemin, email, corps, { origine = INTERFACE, methode, e = env } = {}) => {
+const appel = async (chemin, email, corps, { origine = INTERFACE, methode, e = env, entetes = {} } = {}) => {
   courant = email; appels.length = 0;
   const init = { method: methode || (corps ? "POST" : "GET"), headers: { Authorization: "Bearer " + "a".repeat(40) } };
   if (origine) init.headers.Origin = origine;
+  Object.assign(init.headers, entetes);
   if (corps) { init.body = JSON.stringify(corps); init.headers["Content-Type"] = "application/json"; }
   const r = await serveur.fetch(new Request(SERVEUR + chemin, init), e, { waitUntil() {} });
   const texte = await r.text(); let json = null; try { json = JSON.parse(texte); } catch {}
@@ -55,6 +56,32 @@ const OK = (email) => ({ email, confirmation: `${MOT_URGENCE} ${email}` });
   assert.ok(p.texte.includes("/urgence/desactiver") && p.texte.includes("Elle ne modifie aucune permission, ne réactive jamais un compte"));
   assert.deepEqual(appels, [], "servir la page ne lit rien dans le coffre");
   for (const methode of ["POST", "PUT", "DELETE"]) assert.equal((await appel("/urgence", "patron@example.com", null, { methode, origine: INTERFACE })).statut, 405);
+  // le script de la page est du JavaScript valide (aucun autre outil ne le lit) et ne construit jamais de HTML à partir de données
+  const script = p.texte.match(/<script nonce="[^"]+">([\s\S]*)<\/script>/)[1];
+  const { Script } = await import("node:vm"); new Script(script);
+  assert.ok(!/innerHTML|document\.write|eval\(|insertAdjacentHTML/.test(script), "données écrites par textContent seulement");
+  assert.ok(script.includes("duree:'courte'") && script.includes("$('go').disabled=!(e&&$('mot').value.trim()===mot);"), "session courte demandée ; bouton inactif tant que le mot n'est pas tapé");
+}
+
+// ===== comme un vrai navigateur : une lecture de la page vers sa propre adresse n'annonce PAS d'origine, elle dit « same-origin » =====
+{
+  const meme = { origine: null, entetes: { "Sec-Fetch-Site": "same-origin" } };
+  assert.equal((await appel("/config", null, null, meme)).statut, 200, "la page d'urgence lit /config sans en-tête Origin");
+  assert.equal((await appel("/urgence/comptes", "patron@example.com", null, meme)).statut, 200, "et la liste des comptes");
+  assert.equal((await appel("/urgence/comptes", "cond@example.com", null, meme)).statut, 403, "toujours réservé à la direction");
+  assert.equal((await appel("/urgence/comptes", null, null, meme)).statut, 401, "toujours sous session");
+  // ce repli ne vaut pour aucune autre route, ni pour une autre valeur de l'en-tête, ni sans lui
+  for (const chemin of ["/comptes", "/session", "/journal", "/analytique", "/taches", "/partage", "/alertes"]) assert.equal((await appel(chemin, "patron@example.com", null, meme)).statut, 403, `${chemin} : fermé sans origine`);
+  for (const site of ["cross-site", "same-site", "none", ""]) assert.equal((await appel("/urgence/comptes", "patron@example.com", null, { origine: null, entetes: { "Sec-Fetch-Site": site } })).statut, 403, `Sec-Fetch-Site: ${site}`);
+  assert.equal((await appel("/urgence/comptes", "patron@example.com", null, { origine: "https://ailleurs.example", entetes: { "Sec-Fetch-Site": "same-origin" } })).statut, 403, "une origine étrangère annoncée l'emporte");
+}
+
+// ===== session courte pour la page d'urgence =====
+{
+  const { MINUTES_SESSION_URGENCE } = await import(R("index.js"));
+  assert.equal(MINUTES_SESSION_URGENCE, 20);
+  const source = (await import("node:fs")).readFileSync(new URL("../src/index.js", import.meta.url), "utf8");
+  assert.ok(source.includes('corps.duree === "courte" ? MINUTES_SESSION_URGENCE * 60 * 1000 :'), "la connexion honore la durée courte");
 }
 
 // ===== origines : l'adresse du serveur lui-même n'est admise que pour les routes de la page d'urgence =====
@@ -106,7 +133,10 @@ const OK = (email) => ({ email, confirmation: `${MOT_URGENCE} ${email}` });
   assert.ok(!appels.includes("ecrireCompte"), "la fiche n'est pas réécrite");
   assert.deepEqual([sessions("cond@example.com"), sessions("sec@example.com"), sessions("dir2@example.com")], [0, 1, 1], "sessions du compte fermées, les autres intactes");
   assert.equal((await appel("/session", "cond@example.com")).statut, 401, "plus aucun accès, aussitôt");
-  assert.equal((await appel("/connexion", "cond@example.com", { jeton_google: "x" })).statut, 401, "et pas de nouvelle connexion sans jeton valide");
+  // une nouvelle connexion lui est fermée aussi : un compte inactif n'est reconnu par aucune route (la connexion elle-même
+  // n'est pas appelée ici : elle interrogerait le service de connexion Google, et les tests ne sortent pas du poste)
+  const { compteDe } = await import(R("comptes.js"));
+  assert.equal(await compteDe(env, vrai, "cond@example.com"), null);
   assert.deepEqual(journal(), ["Désactivation d'urgence · cond@example.com · compte désactivé, sessions fermées · aucune permission modifiée"]);
   // le compte reste « à configurer » pour plus tard : la désactivation n'a rien validé
   const { listerComptes } = await import(R("comptes.js"));

@@ -4476,7 +4476,7 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
     function compatible(j){ return !!j&&j.formulaire===FORMULAIRE_PAGE; }
     function majCompatibilite(){ var ok=compatible(C), b=$('cp-form').querySelector('button[type=submit]'); b.disabled=!ok; $('cp-bascule').hidden=ok;
       if(!ok) $('cp-bascule').innerHTML='<b>Mise à jour de SIGMA en cours.</b> La gestion des comptes revient dans quelques minutes : rechargez la page, puis rouvrez cet écran. D\'ici là, aucune fiche ne peut être enregistrée. En cas d\'urgence, pour désactiver un compte tout de suite : '+lienUrgence()+'.'; return ok; }
-    function lienUrgence(){ var b=adresseServeur(); return b?'<a href="'+esc(b)+'/urgence" target="_blank" rel="noopener" style="color:inherit;font-weight:700">page de désactivation d\'urgence</a>':'page de désactivation d\'urgence du serveur'; }
+    function lienUrgence(){ var b=adresseServeur(); return /^https:\/\//.test(b)?'<a href="'+esc(b)+'/urgence" target="_blank" rel="noopener" style="color:inherit;font-weight:700">page de désactivation d\'urgence</a>':'page de désactivation d\'urgence du serveur'; }
     /* Enregistrement d'une fiche. 1) la compatibilité est revérifiée auprès du serveur juste avant ; 2) « Compte enregistré » n'est affiché que si
        le serveur confirme ce qu'il a écrit (son numéro de formulaire, l'adresse, la version de la fiche, l'état actif) ; dans le doute, on le dit. */
     function enregistrerCompte(){
