@@ -702,4 +702,10 @@ Autorisation du propriétaire (7 décembre, 20 h 22) : corrections V1, V2, prote
 
 - Qualité (versions précédentes, répétition complète n° 8 → n° 9, commande, protection des Directions, trois contrôles visuels) : **aucune anomalie bloquante**. G1 : la construction sans publication tente d'envoyer la télémétrie de Cloudflare (refusée par le réseau, rien n'est parti) — les contrôles se font désormais avec `WRANGLER_SEND_METRICS=false`. G2 : traité par la règle « recette-a5 seulement ».
 - Maintenance (`03d8600`, `6f2f534`, `b6ca048`, `4dcd225`, `e6e97c2`) : **favorable pour les cinq, aucune anomalie bloquante**. Valeurs lues dans le code construit. Réglage faux ou configuration de production : 503 sur 17 routes, traitement programmé en échec explicite, aucune base ouverte. Non bloquants : S1 (le comportement propre de `b6ca048` n'est couvert que par le test `base-exigee` et le rejeu), S2 (le message 503 nomme la base exigée, utile et non secret), S3 (`b6ca048` garde dans son code des mentions de `recette-a4`, inertes puisque seule `recette-a5` peut être ouverte ; laissées pour ne pas refaire une version), S4 (outil d'interface sans `suivi.html` sur la version ancienne, connu).
-- Sécurité et recontrôle Qualité des versions définitives : attendus.
+- Sécurité (`03d8600`, `6f2f534`, `b6ca048`, `4dcd225`, commande `c2b22722…2146`) : **favorable pour toutes, aucune anomalie bloquante ; V1, V2 et V3 fermées.**
+  - 378 demandes de contournement par une Direction non propriétaire (21 formes de profil, 9 cibles), sans aucune écriture sur une Direction.
+  - Bases : 12 réglages × 4 valeurs de `MODE_TEST` ; seule la combinaison exacte ouvre `recette-a5`.
+  - Crochet de test : actif seulement dans le lanceur, la variante neutralisée est identique octet pour octet à la version générale.
+  - Commande : origine exacte vérifiée avant toute lecture.
+  - Non bloquants : le n° 8 contient, comme la production, un prénom de collaborateur et deux adresses d'exemple (corrigés dans les autres versions) ; l'adresse de SIGMA TEST figure dans la commande et la configuration (structurel) ; la version générale admet `recette-a4` nommée (voulu).
+- Recontrôle Qualité des versions définitives : attendu.
