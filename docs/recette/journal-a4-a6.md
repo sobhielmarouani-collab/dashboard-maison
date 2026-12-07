@@ -697,3 +697,9 @@ Autorisation du propriétaire (7 décembre, 20 h 22) : corrections V1, V2, prote
 1. La neutralisation d'une constante par le lanceur des tests, pour la seule variante n° 9, vous paraît-elle une preuve suffisante, sachant que la variante ne diffère de `6f2f534` que par deux valeurs ?
 2. Voyez-vous une forme de demande qui contournerait encore la protection des comptes Direction ?
 3. L'arrêt par 503 de toutes les routes (page d'urgence comprise) si le réglage est faux vous paraît-il le bon comportement ?
+
+### Contrôles des versions définitives (7 décembre, soir)
+
+- Qualité (versions précédentes, répétition complète n° 8 → n° 9, commande, protection des Directions, trois contrôles visuels) : **aucune anomalie bloquante**. G1 : la construction sans publication tente d'envoyer la télémétrie de Cloudflare (refusée par le réseau, rien n'est parti) — les contrôles se font désormais avec `WRANGLER_SEND_METRICS=false`. G2 : traité par la règle « recette-a5 seulement ».
+- Maintenance (`03d8600`, `6f2f534`, `b6ca048`, `4dcd225`, `e6e97c2`) : **favorable pour les cinq, aucune anomalie bloquante**. Valeurs lues dans le code construit. Réglage faux ou configuration de production : 503 sur 17 routes, traitement programmé en échec explicite, aucune base ouverte. Non bloquants : S1 (le comportement propre de `b6ca048` n'est couvert que par le test `base-exigee` et le rejeu), S2 (le message 503 nomme la base exigée, utile et non secret), S3 (`b6ca048` garde dans son code des mentions de `recette-a4`, inertes puisque seule `recette-a5` peut être ouverte ; laissées pour ne pas refaire une version), S4 (outil d'interface sans `suivi.html` sur la version ancienne, connu).
+- Sécurité et recontrôle Qualité des versions définitives : attendus.

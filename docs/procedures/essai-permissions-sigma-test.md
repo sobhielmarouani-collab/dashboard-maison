@@ -13,7 +13,7 @@ Procédure réécrite le 7 décembre 2026 au soir, après les décisions 71 à 7
 
 Version finale générale : `6f2f534` (branche `essai-candidat`) = SIGMA TEST + P11 + permissions (lot `03d8600`). Elle n'exige aucune base et reste utilisable sur `principal` après la recette.
 
-Chaque envoi sera une version nouvelle créée à la suite de la tête de `sigma-test`, **de même contenu** que la version nommée. Avant chaque demande d'accord, on montre l'écart vide et la configuration construite : `BASE_ESSAI` absent pour les n° 7 et n° 10, `recette-a5` pour les n° 8 et n° 9.
+Chaque envoi sera une version nouvelle créée à la suite de la tête de `sigma-test`, **de même contenu** que la version nommée. Avant chaque demande d'accord, on montre l'écart vide et ce qui est réellement construit : `BASE_ESSAI` absent pour les n° 7 et n° 10 ; `BASE_ESSAI` = `recette-a5` et `BASE_EXIGEE` = `"recette-a5"` dans le code construit pour les n° 8 et n° 9. Un « SIGMA TEST est arrêté » au n° 8 ou au n° 9 signifie un réglage faux, sans aucune base ouverte : retour au n° 7.
 
 ## Quelle version répond ?
 
@@ -143,4 +143,4 @@ Ordre : tout lire, puis décider, un compte à la fois. Une fiche décidée n'es
 - **Après le n° 8** : `recette-a5` reste à 20 tables, avec ses comptes et ses données fictives ; elle peut être reprise.
 - **Après le n° 9** : `recette-a5` reste migrée à 24 tables ; **la migration ne se défait pas** et une fiche décidée ne redevient pas « ancienne ». Pour rejouer l'essai, il faut de nouvelles adresses fictives.
 - `principal` est rouverte par le même code qu'au n° 7, sans migration. `recette-a4` n'est jamais concernée.
-- Après la recette, la branche `sigma-test` revient sur une version qui admet `principal` (la version générale `6f2f534` ou `e6e97c2`) : le code de recette n'y reste jamais.
+- Après la recette, la branche `sigma-test` revient sur `e6e97c2`, ou plus tard sur la version générale `6f2f534` ; **jamais** sur `b6ca048` ni sur `4dcd225`, qui n'ouvrent que `recette-a5`.
