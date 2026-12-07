@@ -430,6 +430,8 @@ async function comptes(chemin, requete, env, origine, session) {
   if (corps?.formulaire !== FORMULAIRE) return json({ erreur: MESSAGE_PAGE_ANCIENNE, code: "page_ancienne", formulaire: FORMULAIRE }, 409, origine);
   try {
     if (typeof corps?.email !== "string" || corps.email.length > 260) return json({ erreur: "Adresse invalide." }, 400, origine);
+    // le profil est un texte, rien d'autre : un tableau ou un objet qui « deviendrait » un profil une fois converti est refusé ici
+    if (typeof corps.profil !== "string") return json({ erreur: "Profil inconnu." }, 400, origine);
     avant = await c.lireCompte(corps.email.trim().toLowerCase());
     // Comptes de direction : seul un propriétaire peut en créer un, en modifier un (y compris le sien pour une direction
     // non propriétaire), le désactiver ou le réactiver, attribuer ou retirer ce profil. Contrôlé ici, avant tout le
@@ -440,6 +442,8 @@ async function comptes(chemin, requete, env, origine, session) {
     // jamais à partir d'un écran périmé.
     if (avant ? corps.vu !== (avant.modifie ?? null) : corps.vu != null) return json({ erreur: avant ? PERIMEE : "Ce compte n'existe plus. Rechargez la liste des comptes.", code: "fiche_perimee" }, 409, origine);
     v = validerCompte(env, corps, avant);
+    // second contrôle, sur le profil réellement retenu après validation : jamais de compte de direction écrit par une direction non propriétaire
+    if (!session.compte.proprietaire && (v.profil === "direction" || avant?.profil === "direction")) return json({ erreur: REFUS_DIRECTION, code: "direction_reservee" }, 403, origine);
     // chantiers autorisés d'un conducteur : seulement des chantiers qui existent (si la liste des chantiers est lisible)
     if (!v.activationSeule && v.profil === "conducteur" && v.exceptions._chantiers_an?.length) {
       let connus = null;
@@ -505,15 +509,18 @@ async function urgence(chemin, requete, env, origine, session) {
   const email = corps.email.trim().toLowerCase();
   if (corps.confirmation !== `${MOT_URGENCE} ${email}`) return json({ erreur: `Confirmation manquante : tapez ${MOT_URGENCE} pour confirmer. Rien n'a été fait.` }, 400, origine);
   if (estProprietaire(env, email)) return json({ erreur: "Ce compte est celui du propriétaire : il ne se désactive pas ici." }, 409, origine);
-  // seul un propriétaire désactive un compte de direction (une direction non propriétaire ne peut pas non plus se désactiver elle-même ici)
-  if (!session.compte.proprietaire && (await c.lireCompte(email))?.profil === "direction") {
+
+  // (tant qu'une adresse de propriétaire existe, elle est une direction qui ne se désactive pas : la règle du « dernier
+  // compte de direction » est alors une ceinture de sécurité qui ne se déclenche pas)
+  // Seul un propriétaire désactive un compte de direction (une direction non propriétaire ne peut pas non plus se
+  // désactiver elle-même ici). La vérification du profil et la désactivation sont un seul geste du coffre : un compte
+  // devenu direction entre-temps n'est pas désactivé.
+  const resultat = await c.desactiverCompte(email, liste(env.ADRESSES_AUTORISEES).length, !!session.compte.proprietaire);
+  if (resultat === "inconnu") return json({ erreur: "Compte introuvable." }, 404, origine);
+  if (resultat === "reserve") {
     await c.noter(session.email, "Désactivation d'urgence refusée", `${email} · compte de direction : réservé au propriétaire`);
     return json({ erreur: "Seul le compte propriétaire peut désactiver un compte de direction. Rien n'a été fait.", code: "direction_reservee" }, 403, origine);
   }
-  // (tant qu'une adresse de propriétaire existe, elle est une direction qui ne se désactive pas : la règle du « dernier
-  // compte de direction » est alors une ceinture de sécurité qui ne se déclenche pas)
-  const resultat = await c.desactiverCompte(email, liste(env.ADRESSES_AUTORISEES).length);
-  if (resultat === "inconnu") return json({ erreur: "Compte introuvable." }, 404, origine);
   if (resultat === "dernier") { await c.noter(session.email, "Désactivation d'urgence refusée", `${email} · dernier compte de direction actif`); return json({ erreur: "C'est le dernier compte de direction actif : il ne se désactive pas." }, 409, origine); }
   await c.noter(session.email, "Désactivation d'urgence", `${email} · ${resultat === "deja" ? "compte déjà inactif, sessions fermées" : "compte désactivé, sessions fermées"} · aucune permission modifiée`);
   try { await evaluerAlertes(env, c); } catch (e) { console.error("Alertes après désactivation d'urgence :", e?.message || e); }

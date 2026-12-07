@@ -643,11 +643,14 @@ export class Coffre extends DurableObject {
    * les sessions du compte sont fermées. Ni le profil, ni les droits, ni la fiche ne sont touchés ; un compte déjà
    * inactif reste inactif (jamais de réactivation ici). « autresDirections » = nombre de comptes de direction qui ne
    * sont pas dans cette table (les propriétaires) : le dernier compte de direction actif ne se désactive pas.
-   * Renvoie "inconnu", "dernier", "deja" ou "fait".
+   * « parProprietaire » : vrai seulement si la demande vient d'un propriétaire ; sinon un compte de direction est refusé.
+   * Renvoie "inconnu", "reserve", "dernier", "deja" ou "fait".
    */
-  desactiverCompte(email, autresDirections = 0) {
+  desactiverCompte(email, autresDirections = 0, parProprietaire = false) {
     const l = this.sql.exec("SELECT profil, actif, modifie FROM comptes WHERE email = ?", email).toArray()[0];
     if (!l) return "inconnu";
+    // un compte de direction, actif ou non, n'est touché que par un propriétaire : vérifié ici, dans le même geste que l'écriture
+    if (l.profil === "direction" && parProprietaire !== true) return "reserve";
     if (l.profil === "direction" && l.actif) {
       const n = this.sql.exec("SELECT COUNT(*) AS n FROM comptes WHERE profil = 'direction' AND actif = 1 AND email <> ?", email).toArray()[0].n;
       if (n + Math.max(0, autresDirections | 0) === 0) return "dernier";
