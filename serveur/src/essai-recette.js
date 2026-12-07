@@ -21,9 +21,20 @@ export class BaseEssaiInconnue extends Error {}
  * c'est la base d'origine ; une valeur reconnue, c'est cette base ; TOUTE autre valeur est une erreur. On n'ouvre
  * jamais la base d'origine à la place d'une base mal nommée : mieux vaut un service arrêté qu'une écriture au mauvais endroit.
  */
-export const nomBase = (env) => {
-  if (!estEssai(env)) return "principal";
+/*
+ * Base exigée par cette version, inscrite dans le code. `null` : version générale (la base est celle du réglage, nommée
+ * en toutes lettres). Une valeur : version de recette, qui n'ouvre QUE cette base — tout autre réglage (absent, vide,
+ * « principal », « recette-a4 », mal orthographié) arrête le service, et la version refuse de fonctionner hors de SIGMA TEST.
+ */
+export const BASE_EXIGEE = null;
+export const nomBase = (env, exigee = BASE_EXIGEE) => {
   const v = env.BASE_ESSAI;
+  if (exigee !== null) {
+    if (!estEssai(env)) throw new BaseEssaiInconnue(`Cette version de recette ne fonctionne que dans SIGMA TEST (base exigée : ${exigee}) : aucune base n'est ouverte.`);
+    if (v === exigee) return exigee;
+    throw new BaseEssaiInconnue(v === undefined || v === null || v === "" ? `Réglage BASE_ESSAI absent : cette version exige la base ${exigee} ; aucune base n'est ouverte.` : `Réglage BASE_ESSAI différent de la base exigée par cette version (${exigee}) : aucune base n'est ouverte.`);
+  }
+  if (!estEssai(env)) return "principal";
   // Dans SIGMA TEST, la base est toujours nommée en toutes lettres, « principal » comprise. Un réglage absent, vide,
   // mal orthographié ou d'un autre type n'ouvre RIEN : il n'existe aucun repli sur la base d'origine.
   if (v === "principal") return "principal";

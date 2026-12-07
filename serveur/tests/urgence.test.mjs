@@ -190,4 +190,36 @@ const OK = (email) => ({ email, confirmation: `${MOT_URGENCE} ${email}` });
   assert.equal(vrai.desactiverCompte("dir2@example.com", 0, true), "dernier");
   assert.deepEqual([brut("dir2@example.com").actif, sessions("dir2@example.com")], [1, 1]);
 }
+
+// ===== changement de profil et désactivation au même moment : vraies sessions, demandes lancées ensemble =====
+// Invariant : une direction non propriétaire ne désactive jamais un compte de direction, et une promotion préparée sur
+// une fiche que la désactivation vient de changer ne réactive jamais le compte (elle est refusée comme fiche périmée).
+{
+  const { createHash } = await import("node:crypto");
+  const envVrai = { ...env, COFFRE: { idFromName: () => "id", get: () => vrai } };
+  const jetons = { "patron@example.com": "p".repeat(40), "dir4@example.com": "q".repeat(40) };
+  for (const [e, j] of Object.entries(jetons)) vrai.creerSession(createHash("sha256").update(j).digest("hex"), e, Date.now() + 1e7);
+  vrai.ecrireCompte("dir4@example.com", "DIRECTION 4", "direction", true, "{}");
+  const demande = (chemin, email, corps) => serveur.fetch(new Request(SERVEUR + chemin, { method: "POST", headers: { Origin: INTERFACE, Authorization: "Bearer " + jetons[email], "Content-Type": "application/json" }, body: JSON.stringify(corps) }), envVrai, { waitUntil() {} }).then(async (r) => ({ statut: r.status, json: await r.json().catch(() => null) }));
+  const promotion = (cible) => ({ formulaire: 2, email: cible, nom: "CIBLE", profil: "direction", actif: true, chantiers: [], droits: {}, vu: db.prepare("SELECT modifie FROM comptes WHERE email = ?").get(cible).modifie });
+  const desactivation = (cible) => ({ email: cible, confirmation: `${MOT_URGENCE} ${cible}` });
+  for (const ordre of ["promotion d'abord", "désactivation d'abord", "ensemble"]) for (let i = 0; i < 5; i++) {
+    const cible = `cible${i}-${ordre.length}@example.com`;
+    vrai.ecrireCompte(cible, "CIBLE", "chef", true, "{}");
+    const corpsP = promotion(cible), corpsD = desactivation(cible);
+    let p, d;
+    if (ordre === "promotion d'abord") { p = await demande("/comptes", "patron@example.com", corpsP); d = await demande("/urgence/desactiver", "dir4@example.com", corpsD); }
+    else if (ordre === "désactivation d'abord") { d = await demande("/urgence/desactiver", "dir4@example.com", corpsD); p = await demande("/comptes", "patron@example.com", corpsP); }
+    else [p, d] = i % 2 ? await Promise.all([demande("/comptes", "patron@example.com", corpsP), demande("/urgence/desactiver", "dir4@example.com", corpsD)]) : (await Promise.all([demande("/urgence/desactiver", "dir4@example.com", corpsD), demande("/comptes", "patron@example.com", corpsP)])).reverse();
+    const fin = brut(cible);
+    // jamais une direction désactivée par une non-propriétaire
+    assert.ok(!(fin.profil === "direction" && fin.actif === 0), `${ordre} ${i} : direction désactivée par une non-propriétaire`);
+    if (fin.profil === "direction") { assert.deepEqual([p.statut, d.statut, d.json?.code], [200, 403, "direction_reservee"], `${ordre} ${i}`); assert.equal(fin.actif, 1); }
+    else { assert.deepEqual([d.statut, fin.actif, fin.profil], [200, 0, "chef"], `${ordre} ${i}`); assert.deepEqual([p.statut, p.json?.code], [409, "fiche_perimee"], `${ordre} ${i} : la promotion préparée avant la désactivation est refusée, le compte n'est pas réactivé`); }
+  }
+  // une direction non propriétaire ne promeut pas non plus, même au même moment qu'une désactivation
+  const cible = "cible-np@example.com"; vrai.ecrireCompte(cible, "CIBLE", "chef", true, "{}");
+  const [p, d] = await Promise.all([demande("/comptes", "dir4@example.com", promotion(cible)), demande("/urgence/desactiver", "dir4@example.com", desactivation(cible))]);
+  assert.deepEqual([p.statut, p.json?.code, d.statut, brut(cible).profil, brut(cible).actif], [403, "direction_reservee", 200, "chef", 0]);
+}
 console.log("désactivation d'urgence : réservée à la direction, confirmée, limitée à l'état actif et aux sessions");
