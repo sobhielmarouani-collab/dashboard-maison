@@ -85,3 +85,25 @@ Deux branches déclenchent une publication : `main` (production) et `sigma-test`
 3. Droit de l'outil du contrôleur externe (limite, points 1 ou 2).
 4. A2 après la fusion de la Pull Request n° 1.
 5. Le reste (dépôt privé, sous-domaine, branche `production`) : décisions à prendre après la recette.
+
+## État constaté le 7 décembre 2026 — règles activées par le propriétaire
+
+Lu dans GitHub par l'interface de programmation (lecture seule), après l'activation par le propriétaire.
+
+| Jeu de règles | État | Cible | Exceptions | Règles |
+|---|---|---|---|---|
+| SIGMA - Protection MAIN | Actif | branche par défaut (`main`) | Aucune | Suppression interdite ; versions forcées interdites ; Pull Request obligatoire (0 approbation, conversations à résoudre, les trois méthodes de fusion permises) |
+| SIGMA - Protection TEST et SAUVEGARDES | Actif | `sigma-test`, `sauvegarde-*` (7 branches) | Aucune | Suppression interdite ; versions forcées interdites ; mises à jour ordinaires permises |
+
+Vérifié aussi : les règles effectives de `main`, de `sigma-test` et d'une branche de sauvegarde sont bien celles-ci ; les branches de travail (`recette-sigma-test`, branches de correction) ne sont pas concernées et restent libres. Compte : adresses privées et blocage des envois qui exposent l'adresse, déclarés activés par le propriétaire (non lisibles par l'agent).
+
+### Ce que ces règles apportent, et ce qu'elles ne font pas
+
+- Plus aucune version ne peut arriver sur `main` sans Pull Request ; l'historique de `main`, de `sigma-test` et des sauvegardes ne peut plus être réécrit ni supprimé, administrateur compris.
+- Elles n'empêchent pas une fusion faite au nom du propriétaire, ni une mise à jour ordinaire de `sigma-test` (qui déploie dans SIGMA TEST) : un outil relié au compte du propriétaire agit sous son identité. La règle écrite « jamais sur `main` ni `sigma-test` sans accord » reste nécessaire ; un compte GitHub à part pour le contrôleur externe la remplacerait par une barrière technique (voir plus haut).
+- Le contrôle obligatoire « Tests de non-régression » n'est pas encore exigé sur `main` : il ne peut l'être qu'après la fusion de la Pull Request n° 1 (étape A2).
+- Le refus d'une version poussée directement n'a pas été essayé : ce serait une tentative d'écriture sur `main`.
+
+### Point à vérifier avant la première fusion
+
+La règle « Pull Request obligatoire » porte une option que GitHub active d'office : une approbation supplémentaire pour les modifications que GitHub ne sait pas attribuer à un compte. Les versions préparées par l'agent sont déposées sous une identité qui n'est pas le compte du propriétaire ; or le propriétaire ne peut pas approuver ses propres Pull Requests. Il est donc possible que GitHub réclame, au moment de fusionner, une approbation que personne ne peut donner. D'après des retours d'autres dépôts, l'option serait sans effet quand aucune approbation n'est exigée, mais ce n'est pas confirmé par la documentation de GitHub. À faire par le propriétaire avant la première fusion : ouvrir la Pull Request n° 1 et lire ce que GitHub affiche dans l'encadré de fusion ; si une approbation est réclamée, décocher cette option dans le jeu de règles (cela ne retire aucune des autres protections). Rien n'est modifié par l'agent.
