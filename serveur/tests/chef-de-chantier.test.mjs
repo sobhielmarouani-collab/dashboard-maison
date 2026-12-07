@@ -4,9 +4,9 @@ const R = new URL("../src/", import.meta.url).href;
 const { droitsDe, porteeDe, validerCompte, compteDe, consignesProfil } = await import(R + "comptes.js");
 const { lirePartage, ecrirePartage, lirePhotos, ecrirePhoto, PartageRefuse } = await import(R + "partage.js");
 const { demanderAuModele } = await import(R + "modele.js");
-const env = { ADRESSES_AUTORISEES: "patron@x.fr", ANTHROPIC_API_KEY: "k", PROGBAT_JETON: "j" };
+const env = { ADRESSES_AUTORISEES: "patron@example.com", ANTHROPIC_API_KEY: "k", PROGBAT_JETON: "j" };
 // --- compte
-const v = validerCompte(env, { email: "Chef@x.fr", nom: "Paul", profil: "chef", chantiers: ["aaaaaa111111", "bbbbbb222222", "<script>", 12], droits: { finances: true, montants: true, personnel_admin: true, chantiers: true } });
+const v = validerCompte(env, { formulaire: 2, email: "Chef@example.com", nom: "Paul", profil: "chef", chantiers: ["aaaaaa111111", "bbbbbb222222", "<script>", 12], droits: { finances: true, montants: true, personnel_admin: true, chantiers: true } });
 assert.deepEqual(v.exceptions, { _chantiers: ["aaaaaa111111", "bbbbbb222222"] }, "aucun droit financier accordable");
 const d = droitsDe("chef", { finances: true, montants: true, facturation: true, personnel_admin: true, administration: true, an_saisie: true, an_avis: true, an_validation: true, an_comptable: true, an_paiement: true, an_suppression: true, communication: true, an_consultation: true, an_import: true, suivi_admin: true });
 for (const k of ["finances", "montants", "facturation", "personnel_admin", "administratif", "documents", "actualites", "administration", "an_consultation", "an_import", "suivi_admin", "an_saisie", "an_avis", "an_validation", "an_comptable", "an_paiement", "an_suppression", "communication"]) assert.equal(d[k], false, k);
@@ -27,12 +27,12 @@ const base = {
 };
 let ecrit = 0;
 const coffre = {
-  lireCompte: async (e) => (e === "chef@x.fr" ? { email: e, nom: "Paul", profil: "chef", actif: 1, droits: JSON.stringify({ _chantiers: ["aaaaaa111111"], finances: true }) } : e === "vide@x.fr" ? { email: e, nom: "", profil: "chef", actif: 1, droits: "{}" } : e === "cond@x.fr" ? { email: e, nom: "Max", profil: "conducteur", actif: 1, droits: "{}" } : null),
+  lireCompte: async (e) => (e === "chef@example.com" ? { email: e, nom: "Paul", profil: "chef", actif: 1, droits: JSON.stringify({ _chantiers: ["aaaaaa111111"], finances: true }) } : e === "vide@example.com" ? { email: e, nom: "", profil: "chef", actif: 1, droits: "{}" } : e === "cond@example.com" ? { email: e, nom: "Max", profil: "conducteur", actif: 1, droits: "{}" } : null),
   lirePartage: async (c) => (base[c] ? { valeur: JSON.stringify(base[c]), modifie: 1 } : null),
   ecrirePartage: async () => { ecrit++; }, purgerPhotos: async () => {},
   lirePhotos: async (ids) => Object.fromEntries(ids.map((i) => [i, "img"])), ecrirePhoto: async () => { ecrit++; }, supprimerPhoto: async () => { ecrit++; },
 };
-const chef = await compteDe(env, coffre, "chef@x.fr"), vide = await compteDe(env, coffre, "vide@x.fr"), cond = await compteDe(env, coffre, "cond@x.fr"), patron = await compteDe(env, coffre, "patron@x.fr");
+const chef = await compteDe(env, coffre, "chef@example.com"), vide = await compteDe(env, coffre, "vide@example.com"), cond = await compteDe(env, coffre, "cond@example.com"), patron = await compteDe(env, coffre, "patron@example.com");
 assert.deepEqual(chef.chantiers, ["aaaaaa111111"]); assert.equal(chef.droits.finances, false); assert.equal(cond.chantiers, null); assert.equal(patron.chantiers, null);
 const tout = Object.keys(base);
 const l = (await lirePartage(coffre, chef, tout)).listes;
@@ -68,17 +68,17 @@ console.log("Chef de chantier : serveur OK");
 {
   const { agirTache, lireTaches, TacheRefusee } = await import(R + "taches.js");
   const crees = [], avis = [];
-  const c2 = { ...coffre, listerComptes: async () => [{ email: "chef@x.fr", nom: "Paul", profil: "chef", actif: 1, droits: "{}" }, { email: "cond@x.fr", nom: "Max", profil: "conducteur", actif: 1, droits: "{}" }, { email: "sec@x.fr", nom: "E", profil: "secretaire", actif: 1, droits: "{}" }],
-    lireCompte: async (e) => (e === "sec@x.fr" ? { email: e, nom: "E", profil: "secretaire", actif: 1, droits: "{}" } : coffre.lireCompte(e)),
+  const c2 = { ...coffre, listerComptes: async () => [{ email: "chef@example.com", nom: "Paul", profil: "chef", actif: 1, droits: "{}" }, { email: "cond@example.com", nom: "Max", profil: "conducteur", actif: 1, droits: "{}" }, { email: "sec@example.com", nom: "E", profil: "secretaire", actif: 1, droits: "{}" }],
+    lireCompte: async (e) => (e === "sec@example.com" ? { email: e, nom: "E", profil: "secretaire", actif: 1, droits: "{}" } : coffre.lireCompte(e)),
     creerTache: async (...a) => crees.push(a), creerAvis: async (...a) => avis.push(a), noter: async () => {}, listerTaches: async () => [], lireAvis: async () => [], lireAvisRecents: async () => [] };
-  await agirTache(env, c2, cond, { action: "creer", texte: "Vérifier les réservations", pour: "chef@x.fr" });
-  assert.equal(crees.length, 1); assert.equal(avis[0][0], "chef@x.fr");
-  await assert.rejects(agirTache(env, c2, cond, { action: "creer", texte: "x", pour: "sec@x.fr" }), (e) => e instanceof TacheRefusee && e.statut === 403);
-  await assert.rejects(agirTache(env, c2, cond, { action: "creer", texte: "x", pour: "patron@x.fr" }), (e) => e.statut === 403);
-  await assert.rejects(agirTache(env, c2, chef, { action: "creer", texte: "x", pour: "cond@x.fr" }), (e) => e.statut === 403);
+  await agirTache(env, c2, cond, { action: "creer", texte: "Vérifier les réservations", pour: "chef@example.com" });
+  assert.equal(crees.length, 1); assert.equal(avis[0][0], "chef@example.com");
+  await assert.rejects(agirTache(env, c2, cond, { action: "creer", texte: "x", pour: "sec@example.com" }), (e) => e instanceof TacheRefusee && e.statut === 403);
+  await assert.rejects(agirTache(env, c2, cond, { action: "creer", texte: "x", pour: "patron@example.com" }), (e) => e.statut === 403);
+  await assert.rejects(agirTache(env, c2, chef, { action: "creer", texte: "x", pour: "cond@example.com" }), (e) => e.statut === 403);
   await agirTache(env, c2, chef, { action: "creer", texte: "pour moi" }); assert.equal(crees.length, 2);
-  await agirTache(env, c2, patron, { action: "creer", texte: "x", pour: "chef@x.fr" }); assert.equal(crees.length, 3);
-  assert.deepEqual((await lireTaches(env, c2, cond)).personnes.map((p) => p.email), ["chef@x.fr"]);
+  await agirTache(env, c2, patron, { action: "creer", texte: "x", pour: "chef@example.com" }); assert.equal(crees.length, 3);
+  assert.deepEqual((await lireTaches(env, c2, cond)).personnes.map((p) => p.email), ["chef@example.com"]);
   assert.equal((await lireTaches(env, c2, chef)).personnes.length, 0);
   assert.equal((await lireTaches(env, c2, patron)).personnes.length, 4);
   console.log("Instructions conducteur → chef OK");

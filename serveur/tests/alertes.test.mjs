@@ -18,6 +18,7 @@ const A = new Map(), H = [], AVIS = [], REG = {}, J = [];
 const coffre = {
   lireCompte: async (e) => COMPTES.find((c) => c.email === e) || null, listerComptes: async () => COMPTES,
   lirePartage: (c) => (P[c] ? { valeur: JSON.stringify(P[c]) } : null), lireReglage: (c) => REG[c] ?? null, ecrireReglage: (c, v) => { REG[c] = v; },
+  besoinsComptes: (cle, adresses, maintenant) => { let avant = {}; try { avant = JSON.parse(REG[cle] || "{}"); } catch {} const suite = {}; for (const x of adresses) suite[x] = avant[x] > 0 ? avant[x] : maintenant; REG[cle] = JSON.stringify(suite); return suite; },
   suiviLister: () => PIECES, anListerFactures: () => FACTURES, listerTaches: () => TACHES,
   alertesLister: (pour) => [...A.values()].filter((a) => !pour || a.pour === pour).map((a) => ({ ...a })), alerteLire: (cle, pour) => (A.has(`${cle}|${pour}`) ? { ...A.get(`${cle}|${pour}`) } : null),
   alerteEcrire: (a) => { A.set(`${a.cle}|${a.pour}`, { ...a, remontee: a.remontee ? 1 : 0, depuis: a.depuis || a.cree || 0 }); }, alerteNoter: (cle, pour, qui, action, detail) => { H.push({ cle, pour, qui, action, detail }); }, alertesHistorique: (cle, pour) => H.filter((h) => h.cle === cle && h.pour === pour),

@@ -23,3 +23,7 @@ Le retour arrière ne répare ni les données, ni les réglages et secrets de Cl
 ## Résultat attendu
 
 Un compte rendu court : ce qui a été fait, ce qui a été constaté, ce qui n'a pas pu être vérifié. État d'un contrôle : opérationnel, non configuré, contrôle non exécuté. Résultat d'un contrôle exécuté : conforme ou anomalie.
+
+## Droits et permissions
+
+Un retour arrière ne supprime rien mais l'ancien code ignore les décisions de la Direction sur les permissions : il peut rouvrir ou fermer des droits. Lire et appliquer la section « Droits et permissions » de `docs/procedures/retour-arriere.md` avant tout retour.

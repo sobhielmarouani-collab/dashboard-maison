@@ -192,7 +192,8 @@ export async function collecter(env, coffre, compte, { ville } = {}) {
   // Direction : comptes actifs dont les permissions restent à configurer. Un seul rappel par briefing : des nombres
   // par profil, sans nom ni adresse. Il n'est PAS mêlé aux faits donnés à l'IA : la phrase, fixe, est ajoutée telle
   // quelle à la fin du briefing (voir briefingDuJour), qu'il soit long ou court, rédigé par l'IA ou par règles.
-  // Aucune consommation d'IA en plus, et rien de ces comptes ne part vers le modèle.
+  // Aucune consommation d'IA en plus. La phrase ne porte que des nombres par profil : ni nom ni adresse. (Elle fait
+  // partie du briefing enregistré : le lendemain, le modèle la relit avec le briefing de la veille, sans autre détail.)
   let rappel = "";
   if (d.administration) {
     try {

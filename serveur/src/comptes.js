@@ -24,7 +24,7 @@ export const PROFILS = {
  */
 export const DROITS = {
   administration: { nom: "Gérer les comptes et les droits", par_defaut: [], reserve: true },
-  finances: { nom: "Chiffre d'affaires, trésorerie, marges, devis", par_defaut: [] },
+  finances: { court: "droit global « finances »", nom: "Chiffre d'affaires, trésorerie, marges, devis", par_defaut: [] },
   actualites: { nom: "Actualités", par_defaut: [] },
   facturation: { nom: "Factures et règlements (nombres et statuts)", par_defaut: ["secretaire"] },
   montants: { nom: "Montants des factures et des règlements", par_defaut: [] },
@@ -41,16 +41,16 @@ export const DROITS = {
    * Gestion analytique : aucune ne donne le chiffre d'affaires, la trésorerie ni les marges (droit « finances »).
    * Consulter, importer, affecter, valider, comptabiliser et autoriser le paiement sont des décisions séparées.
    */
-  an_consultation: { nom: "Analytique : consulter les factures fournisseurs, sans rien modifier (conducteur : seulement ses chantiers autorisés)", par_defaut: [], nouveau: true },
-  an_import: { nom: "Analytique : importer des factures (ne donne à voir que ses propres importations)", par_defaut: [], nouveau: true },
-  an_saisie: { nom: "Analytique : contrôler, corriger, affecter aux chantiers et soumettre les factures à traiter (pas celles déjà validées)", par_defaut: [], nouveau: true },
-  an_avis: { nom: "Analytique : avis technique, signalement d'erreur et proposition d'affectation sur ses chantiers autorisés", par_defaut: [], nouveau: true },
-  an_validation: { nom: "Analytique : valider définitivement, corriger ou retourner une facture (donne la lecture de toutes les factures)", par_defaut: [], nouveau: true },
-  an_comptable: { nom: "Analytique : validation comptable d'une facture déjà validée (donne la lecture de toutes les factures)", par_defaut: [], nouveau: true },
-  an_paiement: { nom: "Analytique : autorisation de paiement (donne la lecture de toutes les factures)", par_defaut: [], nouveau: true },
-  an_suppression: { nom: "Analytique : supprimer définitivement une facture (donne la lecture de toutes les factures)", par_defaut: [], nouveau: true },
-  suivi_admin: { nom: "Suivi administratif des chantiers : pièces, échéances, retenues de garantie (conducteur : seulement ses chantiers autorisés)", par_defaut: [], nouveau: true },
-  communication: { nom: "Envoyer messages, tâches et demandes de documents à tout le monde (sans cette permission, un conducteur n'écrit qu'aux chefs de chantier)", par_defaut: [], nouveau: true },
+  an_consultation: { court: "consultation des factures", nom: "Analytique : consulter les factures fournisseurs, sans rien modifier (conducteur : seulement ses chantiers autorisés)", par_defaut: [], nouveau: true },
+  an_import: { court: "importation de factures", nom: "Analytique : importer des factures (ne donne à voir que ses propres importations)", par_defaut: [], nouveau: true },
+  an_saisie: { court: "contrôle et affectation des factures", nom: "Analytique : contrôler, corriger, affecter aux chantiers et soumettre les factures à traiter (pas celles déjà validées)", par_defaut: [], nouveau: true },
+  an_avis: { court: "avis technique", nom: "Analytique : avis technique, signalement d'erreur et proposition d'affectation sur ses chantiers autorisés", par_defaut: [], nouveau: true },
+  an_validation: { court: "validation analytique", nom: "Analytique : valider définitivement, corriger ou retourner une facture (donne la lecture de toutes les factures)", par_defaut: [], nouveau: true },
+  an_comptable: { court: "validation comptable", nom: "Analytique : validation comptable d'une facture déjà validée (donne la lecture de toutes les factures)", par_defaut: [], nouveau: true },
+  an_paiement: { court: "autorisation de paiement", nom: "Analytique : autorisation de paiement (donne la lecture de toutes les factures)", par_defaut: [], nouveau: true },
+  an_suppression: { court: "suppression de factures", nom: "Analytique : supprimer définitivement une facture (donne la lecture de toutes les factures)", par_defaut: [], nouveau: true },
+  suivi_admin: { court: "suivi administratif des chantiers", nom: "Suivi administratif des chantiers : pièces, échéances, retenues de garantie (conducteur : seulement ses chantiers autorisés)", par_defaut: [], nouveau: true },
+  communication: { court: "communication avec tous", nom: "Envoyer messages, tâches et demandes de documents à tout le monde (sans cette permission, un conducteur n'écrit qu'aux chefs de chantier)", par_defaut: [], nouveau: true },
 };
 
 /* Jamais accordables à un chef de chantier, même par exception. */
@@ -204,7 +204,23 @@ function lireExceptions(texte) {
  * « avant » est la fiche déjà enregistrée, s'il y en a une : elle sert à conserver le choix des chantiers d'un
  * conducteur quand la demande ne le porte pas (désactivation, changement de nom, page restée ouverte).
  */
+/* Une demande d'écriture qui ne vient pas de la page actuelle de gestion des comptes : refusée, toujours. */
+export class PageAncienne extends Error {}
+export const MESSAGE_PAGE_ANCIENNE = "Cette page de gestion des comptes est d'une version ancienne : rien n'a été enregistré. Rechargez la page, puis recommencez.";
+/* Nom court d'un droit, pour le journal (les libellés complets sont trop longs pour une ligne). */
+export const nomCourt = (cle) => DROITS[cle]?.court || DROITS[cle]?.nom || cle;
+
+/*
+ * Contrôle une fiche de compte avant écriture. « avant » = la fiche enregistrée (ou null pour une création).
+ *  - Seule la page actuelle (numéro de formulaire) peut écrire : toute autre demande est refusée, sans exception
+ *    (création, nom, désactivation…). Une ancienne page ne peut donc ni contourner les permissions, ni faire revenir
+ *    un droit retiré, ni écraser une décision.
+ *  - Droits détenus avant (hérités de « finances », ou déjà maintenus hors profil) : la demande doit dire pour chacun
+ *    s'il est maintenu ou retiré. Rien ne se perd en silence ; rien de retiré ne revient.
+ *  - « finances » ne s'accorde plus à neuf à un conducteur : il ne le garde que s'il l'avait déjà.
+ */
 export function validerCompte(env, corps, avant = null) {
+  if (corps?.formulaire !== FORMULAIRE) throw new PageAncienne(MESSAGE_PAGE_ANCIENNE);
   if (typeof corps?.email !== "string") throw new Error("Adresse invalide.");
   const email = corps.email.trim().toLowerCase();
   if (!/^[a-z0-9._%+-]{1,64}@[a-z0-9.-]{1,180}\.[a-z]{2,24}$/.test(email)) throw new Error("Adresse invalide.");
@@ -213,38 +229,27 @@ export function validerCompte(env, corps, avant = null) {
   if (!PROFILS[profil]) throw new Error("Profil inconnu.");
   const nom = String(corps?.nom || "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 60);
   const exceptions = {};
-  // Seule la page actuelle de gestion des comptes peut accorder une permission nouvelle ou enregistrer une décision.
-  // Une demande venue d'ailleurs (page plus ancienne restée ouverte, simple désactivation) ne touche qu'aux droits
-  // d'avant ; les permissions nouvelles et la décision déjà enregistrées pour ce profil sont conservées telles quelles.
-  const actuel = corps?.formulaire === FORMULAIRE;
-  const garde = avant?.profil === profil ? lireExceptions(avant.droits) : {};
-  if (profil !== "direction" && !actuel) {
-    for (const cle of NOUVEAUX) if (typeof garde[cle] === "boolean" && !(profil === "chef" && INTERDITS_CHEF.includes(cle))) exceptions[cle] = garde[cle];
-    if (garde._revu === true && PROFILS_A_CONFIGURER.includes(profil)) exceptions._revu = true;
-    if (exceptions._revu === true && Array.isArray(garde._historiques)) exceptions._historiques = HERITES_FINANCES.filter((cle) => garde._historiques.includes(cle));
-  }
-  // Droits détenus avant (liés à « finances ») : la page actuelle doit dire, pour chacun, s'il est maintenu ou retiré.
-  // Une demande qui n'en dit rien est refusée : aucun droit d'avant ne se perd en silence.
-  const herites = actuel ? heritesDe(profil, garde) : [];
-  const anciens = actuel ? [...new Set([...herites, ...maintenus(profil, garde)])] : [];
-  for (const cle of herites) if (typeof corps?.droits?.[cle] !== "boolean") throw new Error(`Droits détenus avant : la décision manque pour « ${DROITS[cle].nom} ». Rien n'a été enregistré.`);
-  if (actuel && PROFILS_A_CONFIGURER.includes(profil)) exceptions._revu = true;
-  // Une demande qui ne porte aucun réglage de droits (simple désactivation, changement de nom) ne décide rien :
-  // les exceptions déjà enregistrées pour ce profil sont conservées, au lieu de revenir aux réglages d'office.
-  if (profil !== "direction" && !(corps?.droits && typeof corps.droits === "object" && !Array.isArray(corps.droits))) {
-    if (actuel) throw new Error("Réglage des droits manquant : rien n'a été enregistré.");
-    for (const [cle, v] of Object.entries(garde)) if (Object.hasOwn(DROITS, cle) && !DROITS[cle].nouveau && !DROITS[cle].reserve && typeof v === "boolean" && !(profil === "chef" && INTERDITS_CHEF.includes(cle)) && v !== DROITS[cle].par_defaut.includes(profil)) exceptions[cle] = v;
-  }
-  if (profil !== "direction" && corps?.droits && typeof corps.droits === "object" && !Array.isArray(corps.droits)) {
-    for (const [cle, v] of Object.entries(corps.droits)) {
+  const fiche = avant ? lireExceptions(avant.droits) : {};
+  const memeProfil = avant?.profil === profil;
+  const garde = memeProfil ? fiche : {};
+  // droits détenus avant sur ce profil : hérités (fiche jamais décidée) ou déjà maintenus hors profil (fiche décidée)
+  const herites = heritesDe(profil, garde);
+  const anciens = [...new Set([...herites, ...maintenus(profil, garde)])];
+  const financesAvant = memeProfil && droitsDe(profil, garde).finances === true;
+  if (profil !== "direction") {
+    const demande = corps?.droits;
+    if (!demande || typeof demande !== "object" || Array.isArray(demande)) throw new Error("Réglage des droits manquant : rien n'a été enregistré.");
+    for (const cle of anciens) if (typeof demande[cle] !== "boolean") throw new Error(`Droits détenus avant : la décision manque pour « ${nomCourt(cle)} ». Rien n'a été enregistré.`);
+    for (const [cle, v] of Object.entries(demande)) {
       if (!Object.hasOwn(DROITS, cle) || DROITS[cle].reserve || typeof v !== "boolean") continue;
-      if (DROITS[cle].nouveau && (!actuel || !(accordable(profil, cle) || anciens.includes(cle)))) continue;
+      if (DROITS[cle].nouveau && !(accordable(profil, cle) || anciens.includes(cle))) continue;
       if (profil === "chef" && INTERDITS_CHEF.includes(cle)) continue;
+      // « finances » ne s'accorde plus à neuf à un conducteur ; il ne le garde que s'il l'avait déjà sur ce profil
+      if (cle === "finances" && profil === "conducteur" && v && !financesAvant) continue;
       // on ne garde que ce qui diffère du réglage d'office du profil
       if (v !== DROITS[cle].par_defaut.includes(profil)) exceptions[cle] = v;
     }
-  }
-  if (actuel) {
+    if (PROFILS_A_CONFIGURER.includes(profil)) exceptions._revu = true;
     // un droit d'avant hors du profil ne se maintient qu'avec le droit « finances » dont il vient
     const finances = typeof exceptions.finances === "boolean" ? exceptions.finances : DROITS.finances.par_defaut.includes(profil);
     const hors = anciens.filter((cle) => !accordable(profil, cle));
@@ -254,30 +259,21 @@ export function validerCompte(env, corps, avant = null) {
   }
   // chantiers affectés à un chef de chantier : gardés avec ses exceptions, sous une clé à part
   if (profil === "chef") exceptions._chantiers = porteeDe("chef", { _chantiers: Array.isArray(corps?.chantiers) ? corps.chantiers : [] });
-  // Chantiers autorisés d'un conducteur de travaux. Le choix n'est écrit que si la demande le porte en toutes lettres
-  // (portee.decision = "tous" ou "liste") : une demande qui ne le porte pas ne décide rien, elle conserve le réglage
-  // enregistré, ou son absence. Les anciens champs (tous_chantiers, chantiers_an) ne sont plus lus : une page restée
-  // ouverte ne peut ni accorder « tous les chantiers » ni effacer un choix.
+  // Chantiers autorisés d'un conducteur de travaux : le choix doit être porté en toutes lettres (« tous » ou « liste »).
   if (profil === "conducteur") {
     const p = corps?.portee;
-    const lisible = p && typeof p === "object" && !Array.isArray(p) && (p.decision === "tous" || p.decision === "liste");
-    // un choix présent mais illisible est refusé : ni deviné, ni ignoré en silence
-    if (p !== undefined && p !== null && !lisible) throw new Error("Choix des chantiers illisible : rien n'a été enregistré.");
-    if (actuel && !lisible) throw new Error("Choix des chantiers manquant : rien n'a été enregistré.");
-    if (lisible && actuel) {
-      exceptions._tous_chantiers = p.decision === "tous";
-      if (!exceptions._tous_chantiers) exceptions._chantiers_an = porteeAnalytique("conducteur", { _tous_chantiers: false, _chantiers_an: Array.isArray(p.chantiers) ? p.chantiers : [] }).chantiers;
-    } else if (avant?.profil === "conducteur") {
-      const e = lireExceptions(avant.droits);
-      if (typeof e._tous_chantiers === "boolean") {
-        exceptions._tous_chantiers = e._tous_chantiers;
-        if (!e._tous_chantiers) exceptions._chantiers_an = porteeAnalytique("conducteur", e).chantiers;
-      }
-    }
+    if (!(p && typeof p === "object" && !Array.isArray(p) && (p.decision === "tous" || p.decision === "liste"))) throw new Error(p === undefined || p === null ? "Choix des chantiers manquant : rien n'a été enregistré." : "Choix des chantiers illisible : rien n'a été enregistré.");
+    exceptions._tous_chantiers = p.decision === "tous";
+    if (!exceptions._tous_chantiers) exceptions._chantiers_an = porteeAnalytique("conducteur", { _tous_chantiers: false, _chantiers_an: Array.isArray(p.chantiers) ? p.chantiers : [] }).chantiers;
   }
-  // ce que la décision retire parmi les droits détenus avant : dit en clair dans le journal
-  const retires = herites.filter((cle) => exceptions[cle] !== true);
-  return { email, nom, profil, actif: corps?.actif !== false, exceptions, retires };
+  // Ce que la décision retire parmi les droits détenus avant, dit en clair dans le journal :
+  //  - sur le même profil, tout droit d'avant qui n'est plus accordé, et « finances » lui-même s'il est retiré ;
+  //  - au changement de profil, tout ce que la personne détenait par « finances » sur l'ancien profil (le nouveau
+  //    profil repart de ses réglages d'office).
+  const apres = droitsDe(profil, exceptions);
+  const perdus = memeProfil ? [...(financesAvant && !apres.finances ? ["finances"] : []), ...anciens.filter((cle) => !apres[cle])]
+    : avant && droitsDe(avant.profil, fiche).finances === true ? ["finances", ...new Set([...heritesDe(avant.profil, fiche), ...maintenus(avant.profil, fiche)])].filter((cle) => !apres[cle]) : [];
+  return { email, nom, profil, actif: corps?.actif !== false, exceptions, retires: perdus, changement: !!avant && !memeProfil };
 }
 
 /* Liste présentée à la direction : propriétaires d'abord, puis les comptes créés. */
@@ -292,7 +288,7 @@ export async function listerComptes(env, coffre) {
       droits: droitsDe(l.profil, lireExceptions(l.droits)), chantiers: porteeDe(l.profil, lireExceptions(l.droits)), portee: porteeAnalytique(l.profil, lireExceptions(l.droits)), a_configurer: aConfigurer(l.profil, lireExceptions(l.droits)),
       // droits détenus avant, liés à « finances » : la page les montre cochés ; ceux que le profil ne peut pas garder sont signalés
       herites: heritesDe(l.profil, lireExceptions(l.droits)), incompatibles: [...heritesDe(l.profil, lireExceptions(l.droits)), ...maintenus(l.profil, lireExceptions(l.droits))].filter((cle) => !accordable(l.profil, cle)),
-      accordables: l.profil === "direction" ? NOUVEAUX : ACCORDABLES[l.profil] || [], modifie: l.modifie,
+      modifie: l.modifie,
     }));
   return [...proprietaires, ...autres];
 }

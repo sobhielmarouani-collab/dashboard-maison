@@ -638,6 +638,20 @@ export class Coffre extends DurableObject {
 
   /* ---------- réglages communs (étape 6 : rubriques et sources d'actualités) ---------- */
 
+  /*
+   * Dates de naissance des besoins « compte à configurer » (adresse → date). Lecture, mise à jour et écriture d'un seul
+   * geste : deux calculs d'alertes lancés en même temps reçoivent les mêmes dates, donc la même alerte par compte.
+   * Une adresse déjà connue garde sa date ; une nouvelle reçoit « maintenant » ; une adresse absente est oubliée.
+   */
+  besoinsComptes(cle, adresses, maintenant) {
+    let avant = {};
+    try { const o = JSON.parse(this.lireReglage(cle) || "{}"); if (o && typeof o === "object" && !Array.isArray(o)) avant = o; } catch {}
+    const suite = {};
+    for (const a of adresses) suite[a] = Number.isFinite(avant[a]) && avant[a] > 0 ? avant[a] : maintenant;
+    if (JSON.stringify(suite) !== JSON.stringify(avant)) this.ecrireReglage(cle, JSON.stringify(suite));
+    return suite;
+  }
+
   lireReglage(cle) {
     const ligne = this.sql.exec("SELECT valeur FROM reglages WHERE cle = ?", cle).toArray()[0];
     return ligne ? ligne.valeur : null;

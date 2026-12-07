@@ -87,7 +87,7 @@ function exiger(compte, droit = DROIT) {
 const droitsPage = (compte) => ({ consultation: a(compte, "an_consultation"), importer: a(compte, "an_import"), saisie: a(compte, "an_saisie"), avis: a(compte, "an_avis"), validation: a(compte, "an_validation"), comptable: a(compte, "an_comptable"), paiement: a(compte, "an_paiement"), suppression: a(compte, "an_suppression"), finances: a(compte, "finances") });
 
 /*
- * Avis technique seul (conducteur de travaux) : seulement les lignes rattachées à un chantier, jamais les frais
+ * Vue d'un conducteur de travaux (consultation ou avis technique) : seulement les lignes rattachées à un chantier, jamais les frais
  * généraux ni les factures qui ne concernent aucun chantier, et seulement ses chantiers autorisés (aucun chantier
  * autorisé = aucune facture). Chaque ligne garde son rang d'origine (n) pour une proposition.
  * Ce qui pourrait révéler le reste de la facture est retiré : montant total, remarque, motif d'un retour.
@@ -320,7 +320,8 @@ async function importer(env, coffre, compte, corps) {
   if (!pdf || pdf.length > PDF_MAX || !/^JVBER/.test(pdf) || !/^[A-Za-z0-9+/]+=*$/.test(pdf.slice(0, 2000))) throw new AnalytiqueRefuse(pdf.length > PDF_MAX ? "Ce PDF est trop lourd (4 Mo au plus)." : "Ce fichier n'est pas un PDF.");
   const hash = await empreinte(pdf);
   const deja = await coffre.anFactureParHash(hash);
-  if (deja) throw new AnalytiqueRefuse(`Ce fichier a déjà été importé (${deja.fournisseur || "fournisseur non lu"}, ${deja.numero || "sans numéro"}).`, 409);
+  // Le détail de la facture existante n'est dit qu'à qui a le droit de la voir : sinon, ni fournisseur, ni numéro, ni montant, ni chantier.
+  if (deja) throw new AnalytiqueRefuse(visibles(compte, [presenter(deja)]).length ? `Ce fichier a déjà été importé (${deja.fournisseur || "fournisseur non lu"}, ${deja.numero || "sans numéro"}).` : "Ce fichier a déjà été importé.", 409);
   const [chantiers, p] = await Promise.all([listeChantiers(coffre), parametres(coffre)]);
   const lu = await lireParIA(env, coffre, pdf, chantiers, p.categories);
   if (lu.lisible === false) throw new AnalytiqueRefuse("Ce document n'a pas été reconnu comme une facture lisible.", 422);
@@ -345,7 +346,8 @@ async function importer(env, coffre, compte, corps) {
   const doublon = cle && f.numero ? await coffre.anDoublon(cle, f.numero, f.total_ht) : null;
   // la validation automatique est une validation analytique : elle n'existe que si la personne qui importe a ce droit
   const etat = doublon ? "doublon" : motifs.length || !p.auto || !a(compte, "an_validation") ? "a_valider" : "validee";
-  if (doublon) motifs.unshift(`même fournisseur, même numéro et même montant qu'une facture déjà importée (${doublon.fichier})`);
+  // le motif ne nomme pas l'autre facture : la personne qui importe n'a pas forcément le droit de la voir
+  if (doublon) motifs.unshift("même fournisseur, même numéro et même montant qu'une facture déjà importée");
   await coffre.anEcrireFichier(hash, pdf);
   await coffre.anEcrireFacture({ ...f, cle, etat, auto: etat === "validee" ? 1 : 0, motifs: JSON.stringify(motifs), lignes: JSON.stringify(f.lignes), par: compte.email });
   // qui a importé : gardé avec le suivi de la facture (la colonne « par » change à chaque correction), pour qu'une
@@ -473,7 +475,7 @@ async function circuit(env, coffre, compte, action, corps) {
     const avis = [...(Array.isArray(suivi.avis) ? suivi.avis : []), { ...moi, sens: corps.sens, texte }].slice(-10);
     await ecrire({ ...suivi, avis });
     await coffre.anNoter(f.id, compte.email, corps.sens === "contestation" ? "Erreur ou contestation signalée" : "Avis technique", `${NOM_AVIS[corps.sens]}${texte ? ` : ${texte}` : ""}`);
-    // les observations vont à la secrétaire et à la direction
+    // les observations vont à la direction et aux personnes qui contrôlent ou valident les factures
     if (corps.sens !== "favorable") await prevenir(env, coffre, compte, `Facture ${f.fournisseur} ${f.numero} : ${NOM_AVIS[corps.sens]}${texte ? ` — ${texte}` : ""}`);
   } else if (action === "proposer") {
     // proposition d'affectation : elle n'est jamais appliquée d'office, la saisie ou la validation en décide

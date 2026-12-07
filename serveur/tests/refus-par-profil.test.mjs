@@ -110,9 +110,9 @@ globalThis.fetch = sansAppel;
   const { porteeDe, validerCompte } = await import(R + "comptes.js");
   const ids = Array.from({ length: 30 }, (_, i) => "chantier" + String(i).padStart(4, "0"));
   assert.equal(porteeDe("chef", { _chantiers: ids }).length, 20);
-  assert.equal(validerCompte({ ADRESSES_AUTORISEES: "d@x" }, { email: "k@x.fr", profil: "chef", chantiers: ids }).exceptions._chantiers.length, 20);
+  assert.equal(validerCompte({ ADRESSES_AUTORISEES: "d@x" }, { formulaire: 2, email: "k@example.com", profil: "chef", droits: {}, chantiers: ids }).exceptions._chantiers.length, 20);
   assert.deepEqual(porteeDe("chef", { _chantiers: ["aaaaaa111111", "aaaaaa111111", "AAA", "../x", 7] }), ["aaaaaa111111"]);
   assert.deepEqual(porteeDe("chef", {}), [], "aucun chantier tant que rien n'est affecté");
-  assert.throws(() => validerCompte({ ADRESSES_AUTORISEES: "d@x.fr" }, { email: "D@x.fr", profil: "chef" }), /propriétaire/);
+  assert.throws(() => validerCompte({ ADRESSES_AUTORISEES: "d@example.com" }, { formulaire: 2, email: "D@example.com", profil: "chef", droits: {} }), /propriétaire/);
 }
 console.log("Refus par profil OK");

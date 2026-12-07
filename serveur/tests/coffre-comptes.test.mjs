@@ -41,4 +41,20 @@ assert.equal(coffre.ecrireCompte("b@x.test", "B", "chef", true, "{}"), true);
 assert.equal(coffre.ecrireCompte("b@x.test", "B2", "chef", false, "{}"), true);
 assert.deepEqual([lire("b@x.test").nom, lire("b@x.test").actif], ["B2", 0]);
 assert.deepEqual(coffre.listerComptes().map((c) => c.email), ["b@x.test", "a@x.test"].sort((x, y) => (lire(x).profil + x).localeCompare(lire(y).profil + y)));
+// une fiche disparue entre l'affichage et l'enregistrement : refus, rien n'est recréé
+assert.equal(coffre.ecrireCompte("disparu@x.test", "D", "secretaire", true, "{}", 12345), false);
+assert.equal(lire("disparu@x.test"), null);
+
+// dates de naissance des besoins « compte à configurer » : lues, mises à jour et écrites d'un seul geste
+const CLE = "alertes:comptes-a-configurer";
+assert.deepEqual(coffre.besoinsComptes(CLE, ["a@x.test", "b@x.test"], 1000), { "a@x.test": 1000, "b@x.test": 1000 });
+// un second calcul arrivé juste après, avec une autre heure, reçoit les mêmes dates : la même alerte, pas une seconde
+assert.deepEqual(coffre.besoinsComptes(CLE, ["a@x.test", "b@x.test"], 2000), { "a@x.test": 1000, "b@x.test": 1000 });
+// besoin disparu : oublié ; revenu : nouvelle date ; les autres gardent la leur
+assert.deepEqual(coffre.besoinsComptes(CLE, ["b@x.test"], 3000), { "b@x.test": 1000 });
+assert.deepEqual(coffre.besoinsComptes(CLE, ["a@x.test", "b@x.test"], 4000), { "a@x.test": 4000, "b@x.test": 1000 });
+assert.deepEqual(JSON.parse(coffre.lireReglage(CLE)), { "a@x.test": 4000, "b@x.test": 1000 });
+// réglage illisible ou trafiqué : on repart proprement
+coffre.ecrireReglage(CLE, "[1,2"); assert.deepEqual(coffre.besoinsComptes(CLE, ["a@x.test"], 5000), { "a@x.test": 5000 });
+coffre.ecrireReglage(CLE, JSON.stringify({ "a@x.test": "hier", "b@x.test": -4 })); assert.deepEqual(coffre.besoinsComptes(CLE, ["a@x.test", "b@x.test"], 6000), { "a@x.test": 6000, "b@x.test": 6000 });
 console.log("coffre : enregistrement d'une fiche de compte vérifié et écrit d'un seul geste");

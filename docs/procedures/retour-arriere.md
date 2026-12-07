@@ -34,3 +34,18 @@ Branches `sauvegarde-avant-*` : chacune désigne la version en ligne juste avant
 ## Autre voie
 
 Le tableau de bord Cloudflare permet de remettre en service une version précédente du serveur seul. Manipulation faite par le propriétaire. Elle ne change pas l'interface : à n'utiliser que si le défaut est dans le serveur.
+
+## Droits et permissions : ce qu'un retour arrière change
+
+Le retour à une version précédente n'efface rien en base, mais l'ancien code **ignore les décisions de la Direction** sur les permissions (marqueurs `_revu`, `_historiques`, permissions `an_*`, `suivi_admin`, `communication`).
+
+- Retour vers le code de production d'avant les permissions : toute permission nouvelle accordée à un compte sans `finances` est fermée ; un compte qui a gardé `finances` retrouve tout le module analytique, **y compris ce que la Direction lui avait retiré** (validation, suppression) ; un compte à qui `finances` a été retiré ne le retrouve pas.
+- Dans SIGMA TEST, retour vers une version qui avait des réglages d'office (saisie analytique, communication, suivi pour une secrétaire) : ces réglages reviennent.
+- **Enregistrer une fiche de compte avec l'ancien code détruit la décision** : au retour à la version à permissions, le compte redevient « à configurer » ; s'il a `finances`, il retrouve ses droits d'avant jusqu'à nouvelle décision (signalé en orange).
+
+Conditions :
+
+1. Sauvegarde et relevé de la liste des comptes (profil, `finances`, permissions) avant le retour.
+2. Dire au propriétaire, avant, quels comptes regagnent ou perdent quoi.
+3. Ne modifier aucune fiche de compte tant que l'ancien code est en service.
+4. Après remise en service de la version à permissions : relire les comptes à configurer et les alertes de la Direction ; contrôler les factures non validées qui porteraient encore une marque de validation comptable ou d'autorisation de paiement.

@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 const R = new URL("../src/", import.meta.url).href;
 const { lireAnalytique, agirAnalytique, lireOriginal, lireHistorique, analytiquePourSigma, AnalytiqueRefuse } = await import(R + "analytique.js");
-const { droitsDe, validerCompte, porteeAnalytique, chantiersPermis } = await import(R + "comptes.js");
+const { droitsDe, validerCompte, PageAncienne, porteeAnalytique, chantiersPermis } = await import(R + "comptes.js");
 
 const P = { chantiers: [{ id: "c1aaaaaa", nom: "Opération A", lieu: "Ville A" }, { id: "c2aaaaaa", nom: "Opération B", lieu: "" }], livraisons: [{ chantier: "Opération A", materiaux: "Béton C25", fournisseur: "Béton Essai", date: "2026-11-23", statut: "recue" }, { chantier: "opération b", materiaux: "Nacelle", date: "2026-11-25", statut: "prevue" }, { chantier: "Autre opération", materiaux: "Hors périmètre" }] };
 const F = {}, FI = {}, RG = {}, H = [], REG = {}, AV = [];
@@ -40,11 +40,11 @@ assert.ok(Object.entries(chef.droits).filter(([k]) => k.startsWith("an_")).every
 const FICHE = { formulaire: 2, email: "c@x.test", profil: "conducteur", droits: {} }; // la page actuelle de gestion des comptes
 assert.deepEqual(validerCompte({}, { ...FICHE, portee: { decision: "liste", chantiers: ["c1aaaaaa", "c1aaaaaa", "<script>", 12] } }).exceptions, { _revu: true, _tous_chantiers: false, _chantiers_an: ["c1aaaaaa"] });
 assert.deepEqual(validerCompte({}, { ...FICHE, portee: { decision: "liste", chantiers: [] } }).exceptions, { _revu: true, _tous_chantiers: false, _chantiers_an: [] }, "rien de coché : aucun chantier");
-assert.deepEqual(validerCompte({}, { email: "c@x.test", profil: "conducteur" }).exceptions, {}, "demande sans choix de chantiers : rien n'est décidé");
+assert.throws(() => validerCompte({}, { email: "c@x.test", profil: "conducteur" }), PageAncienne, "sans le numéro de formulaire actuel : refusé");
 assert.deepEqual(validerCompte({}, { ...FICHE, portee: { decision: "tous", chantiers: ["c1aaaaaa"] } }).exceptions, { _revu: true, _tous_chantiers: true });
-assert.deepEqual(validerCompte({}, { email: "c@x.test", profil: "conducteur", tous_chantiers: true, chantiers_an: ["c1aaaaaa"] }).exceptions, {}, "les anciens champs ne sont plus lus : une page restée ouverte n'accorde rien");
-assert.deepEqual(validerCompte({}, { email: "c@x.test", profil: "conducteur", portee: { decision: "tous" } }).exceptions, {}, "un choix envoyé par autre chose que la page actuelle ne décide rien");
-for (const decision of ["oui", true, "TOUS", "", null, 1]) for (const base of [FICHE, { email: "c@x.test", profil: "conducteur" }]) assert.throws(() => validerCompte({}, { ...base, portee: { decision } }), /illisible/, "« tous » doit être un vrai choix : une valeur approximative est refusée, pas devinée");
+assert.throws(() => validerCompte({}, { email: "c@x.test", profil: "conducteur", tous_chantiers: true, chantiers_an: ["c1aaaaaa"] }), PageAncienne, "une page restée ouverte n'accorde rien : elle est refusée");
+assert.throws(() => validerCompte({}, { email: "c@x.test", profil: "conducteur", portee: { decision: "tous" } }), PageAncienne);
+for (const decision of ["oui", true, "TOUS", "", null, 1]) for (const base of [FICHE]) assert.throws(() => validerCompte({}, { ...base, portee: { decision } }), /illisible/, "« tous » doit être un vrai choix : une valeur approximative est refusée, pas devinée");
 for (const portee of [[], "tous", 1, true]) assert.throws(() => validerCompte({}, { ...FICHE, portee }), /illisible/);
 assert.throws(() => validerCompte({}, { ...FICHE }), /manquant/, "la page actuelle doit toujours porter le choix des chantiers d'un conducteur");
 for (const profil of ["chef", "secretaire"]) { const e = validerCompte({}, { formulaire: 2, email: "c@x.test", profil, droits: {}, portee: { decision: "tous", chantiers: ["c1aaaaaa"] } }).exceptions; assert.ok(!("_tous_chantiers" in e) && !("_chantiers_an" in e), profil); }
@@ -223,4 +223,30 @@ assert.ok(vueA.chantiers.every((c) => c.marche === 0) && !JSON.stringify(vueA).i
 // --- seule la suppression accordée supprime
 await agir(dir, { action: "supprimer", id: fFG.id });
 assert.ok(!F[fFG.id]);
+
+// --- « fichier déjà importé » : aucun détail de la facture existante pour qui n'a pas le droit de la voir
+{
+  reponseIA = { lisible: true, type: "facture", fournisseur: "Fournisseur Confidentiel", numero: "CONF-77", date: "2026-11-27", total_ht: 4321, total_ttc: 5185.2, lignes: [{ libelle: "Lot", montant_ht: 4321, chantier: "c2aaaaaa", confiance: "sur", categorie: "Matériaux" }] };
+  const secrete = (await agir(dir, { action: "importer", nom: "confidentiel-chantier-c2.pdf", pdf: pdf(41) })).facture;
+  await agir(dir, { action: "facture", id: secrete.id, valider: true });
+  const importSeul = compte("imp@x.test", "secretaire", { an_import: true }), saisieSeule = compte("sai@x.test", "secretaire", { an_saisie: true, an_import: true });
+  const sansDetail = (e) => e instanceof AnalytiqueRefuse && e.statut === 409 && e.message === "Ce fichier a déjà été importé." && !/Confidentiel|CONF|4321|5185|c2aaaaaa|confidentiel/i.test(e.message);
+  // importation seule (facture d'un autre) et affectation seule (facture validée) : message générique
+  await assert.rejects(agir(importSeul, { action: "importer", nom: "x.pdf", pdf: pdf(41) }), sansDetail);
+  await assert.rejects(agir(saisieSeule, { action: "importer", nom: "x.pdf", pdf: pdf(41) }), sansDetail);
+  // qui voit la facture garde le détail utile
+  await assert.rejects(agir(dir, { action: "importer", nom: "x.pdf", pdf: pdf(41) }), (e) => e.statut === 409 && /Fournisseur Confidentiel, CONF-77/.test(e.message));
+  // même fournisseur, même numéro, même montant dans un autre fichier : le motif de doublon ne nomme pas l'autre facture
+  coffre.anDoublon = (cle, num, t) => Object.values(F).find((f) => f.cle === cle && f.numero === num && Math.abs(f.total_ht - t) < 0.02 && f.etat !== "rejetee") || null;
+  const double = (await agir(importSeul, { action: "importer", nom: "copie.pdf", pdf: pdf(42) })).facture;
+  coffre.anDoublon = () => null;
+  assert.equal(double.etat, "doublon");
+  assert.ok(double.motifs.length && !JSON.stringify(double.motifs).includes("confidentiel-chantier-c2.pdf"), "motif sans le nom du fichier de l'autre facture : " + JSON.stringify(double.motifs));
+  // l'affectation permet d'écarter une facture à traiter ou de la marquer en doublon, pas de la valider
+  const tri = compte("tri@x.test", "secretaire", { an_saisie: true });
+  await agir(tri, { action: "etat", id: double.id, etat: "rejetee" }); assert.equal(F[double.id].etat, "rejetee");
+  await agir(tri, { action: "etat", id: double.id, etat: "doublon" }); assert.equal(F[double.id].etat, "doublon");
+  await assert.rejects(agir(tri, { action: "etat", id: double.id, etat: "validee" }), (e) => e instanceof AnalytiqueRefuse);
+  assert.equal(F[double.id].etat, "doublon");
+}
 console.log("analytique : droits par profil et circuit de validation conformes");
