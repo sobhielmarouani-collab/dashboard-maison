@@ -749,3 +749,21 @@ Relevés faits par le propriétaire avec le contrôleur indépendant, sans aucun
   - confirmer l'absence de `BASE_ESSAI` ;
   - actualiser l'état de référence au 8 décembre (le passage programmé du matin a pu écrire un briefing) ;
   - confirmer la sauvegarde chiffrée.
+
+## 8 décembre, 20 h 35 — Contrôles préalables au n° 7 : terminés
+
+Relevés par le propriétaire avec le contrôleur indépendant (avis favorable de ce dernier). Aucun paramètre modifié.
+
+- **Cloudflare, SIGMA TEST** : **absence de `BASE_ESSAI` confirmée** ; quatre secrets présents et chiffrés ; `MODE_TEST` = 1 ; origine autorisée conforme ; Durable Object `COFFRE` = classe `sigma-test_Coffre`.
+- **Nouvel état de référence avant le n° 7** : 8 décembre, 19 h 29 min 11 s UTC.
+  - Base `principal`, identifiant et structure inchangés ; 24 tables, **51 lignes**, 6 index ; contrôles d'intégrité à zéro.
+  - Par rapport au 7 décembre (47 lignes), 21 tables sont strictement identiques ; trois ont changé : `briefings` +1, `conso` +2, `reglages` +1, soit +4.
+  - Ces trois changements sont ceux du passage programmé du matin du 8 décembre (un briefing, la consommation de l'IA correspondante, le journal du passage). `partage` est inchangée depuis le 7 décembre.
+  - Comparaison faite par le contrôleur indépendant ; le texte de l'état n'a pas été transmis à l'agent de développement.
+  - C'est cet état qui servira de comparaison après le n° 7.
+- **Sauvegarde chiffrée** : créée le 8 décembre à 19 h 33 min 06 s UTC (24 tables, 51 lignes).
+  - Vérification dans le navigateur : lisible et complète ; 20 tables contrôlées ligne à ligne ; 4 tables volontairement non exportées en entier.
+  - Les empreintes SHA-256 sont identiques à la création et à la vérification.
+  - Fichier et phrase secrète conservés hors du dépôt.
+- **Réserve maintenue** : l'origine exacte de la modification de `partage` entre le 6 et le 7 décembre n'est pas démontrée. Le n° 7 ne touche pas cette table.
+- **Statut** : tous les contrôles préalables au n° 7 sont conformes. Demande d'autorisation présentée au propriétaire. Aucun déploiement effectué.
