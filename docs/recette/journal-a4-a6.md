@@ -781,3 +781,19 @@ Relevés par le propriétaire avec le contrôleur indépendant (avis favorable d
 - **À relever par le propriétaire** :
   - dans Cloudflare : nouveau déploiement de `sigma-test`, secrets, `MODE_TEST`, `BASE_ESSAI`, Durable Object ; production non redéployée ;
   - l'état de la base (« Outils : version 8 », comparaison avec la référence de 51 lignes).
+
+### Clôture du n° 7 (8 décembre, 20 h 46) et préparation du n° 8
+
+- **Relevés du propriétaire, avec avis favorable du contrôleur indépendant** (rapport `f04ae75` dans `controle-independant.md`, relu) :
+  - Cloudflare : déploiement `1aba51e4` du 8 décembre à 20 h 37 min 43 s (heure de Paris) ; quatre secrets de type Secret ; `MODE_TEST` = 1 ; `BASE_ESSAI` absent ; origine conforme ; liaison `COFFRE` = `sigma-test_Coffre` ; production toujours sur le déploiement `41f5441f`.
+  - État après le n° 7 (19 h 44 min 43 s UTC) : « Outils : version 8 » ; base `principal`, identifiant et structure inchangés ; 24 tables, 51 lignes, 6 index ; **les 24 empreintes sont identiques à la référence**, sessions comprises ; numérotation et contrôles inchangés.
+- **Le n° 7 est clos, validé par le propriétaire.** Réserves maintenues :
+  - aucun test réel de restauration ;
+  - aucun test négatif de P11 en service ;
+  - origine de la modification de `partage` (6–7 décembre) non démontrée.
+- **Version préparée pour le n° 8** : `a61bead`, locale et non envoyée. Elle suit `bb3d53b`, tête de `sigma-test`. Son arbre `34c6a6c` est identique à celui de `4dcd225` ; 63 fichiers comparés après extraction, aucune différence.
+  - Test : 1 sur 1.
+  - Configuration construite : `MODE_TEST` = 1, `BASE_ESSAI` = `recette-a5`, `BASE_EXIGEE` = `"recette-a5"` dans le code construit.
+  - Elle ne change, par rapport au n° 7, que la valeur `BASE_ESSAI` et le code de l'application (celui de la production).
+  - Erreur corrigée avant toute suite : une première préparation (`6aa43df`) suivait `b19ce34`, faute d'avoir relu la tête distante de `sigma-test` ; elle a été remplacée sans avoir été envoyée.
+- Contrôle des trois agents sur `a61bead` : en cours.
