@@ -873,3 +873,13 @@ Relevés par le propriétaire avec le contrôleur indépendant (avis favorable d
 - **N° 8, étape A (relevés Cloudflare, 21 h 02, avis indépendant favorable)** :
   - SIGMA TEST : déploiement `3b58cc60` du 8 décembre à 20 h 56 min 59 s, « Ready », branche `sigma-test` ; quatre secrets chiffrés ; `MODE_TEST` = 1 ; **`BASE_ESSAI` = `recette-a5`** ; origine conforme ; `COFFRE` = `sigma-test_Coffre`.
   - Production : `41f5441f` du 1er décembre à 19 h 27 min 06 s, inchangée.
+- **N° 8, étape B — écart signalé par le propriétaire et le contrôleur indépendant (21 h 04), arrêt appliqué.**
+  - Premier état de `recette-a5` (20 h 04 min 14 s UTC) : identifiant `769a994b…`, structure `16f3797b` (celle du code de production), 20 tables, 2 index, contrôles à zéro ; **3 lignes au lieu d'1** : `sessions` 1, `conso` 1, `demandes` 1.
+  - Aucun chargement, aucun compte créé, aucune ligne supprimée.
+  - **Analyse des trois agents** :
+    - `demandes` ne s'écrit que par POST /assistant, avant l'appel à l'IA ; `conso` (type très probablement `sigma`) seulement après la réponse : **une question posée à l'assistant, à laquelle l'IA a répondu**, sur la clé de SIGMA TEST.
+    - Rejeu sur serveur local (Qualité) : ni l'accueil, ni la reconnexion, ni la voix, ni la page d'état ne posent de question d'eux-mêmes. L'absence de `briefings`, `reglages` et `partage` montre que l'accueil n'est pas resté ouvert. Cause la plus probable : le bouton « Tester » des réglages de connexion, comme au n° 2 ; autre possibilité, une phrase dite à Sigma après un geste.
+    - Sécurité : seule une adresse de `ADRESSES_AUTORISEES` connectée par Google a pu le faire ; ce qui a pu partir vers le modèle se limite à la phrase, à l'état local de la page sur l'adresse de SIGMA TEST (valeurs par défaut fictives) et à des outils vides ou neutralisés. Aucune autre base lisible. Aucune raison de sécurité d'arrêter.
+    - Maintenance : la recette reste exploitable sans rien supprimer ; aucun effet sur le n° 9 ; comparer **table par table** et non plus en total.
+  - **Constat de Qualité, utile pour la suite (I1)** : ouvrir l'accueil avec une session fait partir d'eux-mêmes `GET /briefing` (préparation du briefing du jour par l'IA, écriture de `briefings` et `reglages`) et `POST /partage` (écriture des listes partagées). L'étape D passe par l'accueil pour atteindre « Gérer les comptes » : elle fera donc un appel à l'IA non prévu au n° 8, qui doit être annoncé et accepté.
+  - **Lien probable avec la réserve sur `partage` dans `principal`** (6 → 7 décembre) : une simple ouverture de l'accueil avec une session suffit à réécrire les listes partagées. Explication compatible, non démontrée.

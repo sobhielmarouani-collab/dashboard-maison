@@ -69,6 +69,13 @@ Deux lectures, avant tout autre geste et sans ouvrir l'accueil (avec un réglage
 
 ## Déploiement n° 8 — base neuve, comptes anciens
 
+**Avant tout geste aux n° 8 et n° 9** : ne pas cliquer sur « Tester » dans les réglages de connexion ; ne poser aucune question à Sigma, ni au clavier ni à la voix ; couper le micro ou fermer l'accueil quand on ne s'en sert pas. Chacun de ces gestes est un appel à l'IA et ajoute des lignes dans `demandes` et `conso` (écart constaté au n° 2 et au n° 8). Ouvrir l'accueil avec une session prépare le briefing du jour (un appel à l'IA) et réécrit les listes partagées.
+
+**Comparaison des états : table par table**, et non par total.
+- Tables suivies : `comptes`, `journal`, `taches`, `partage`, et toutes les tables qui doivent rester vides.
+- Tables notées sans être comparées : `sessions`, `demandes`, `conso`, `briefings`, `avis`, `reglages`.
+- Les totaux sont seulement indicatifs. Après l'écart du 8 décembre : 3 lignes au premier état, environ 11 après le chargement, environ 23 à la fin, davantage si l'accueil prépare un briefing.
+
 1. Page de sauvegarde (`/sauvegarde.html`), ouverte directement : « Lire l'état de la base », puis « Copier l'état » et transmettre. Attendu : « Outils : version 8 », base `recette-a5`, 20 tables, 2 index, « 1 lignes ». Puis section 1 « Créer et télécharger la sauvegarde chiffrée » (phrase secrète d'au moins 12 caractères, saisie deux fois, conservée dans le coffre de mots de passe) ; section 2 « Vérifier » sur le fichier obtenu.
 2. Section 5 « Données fictives d'essai » : cliquer **une seule fois** sur « Charger les données fictives d'essai » (refusé tant que l'état n'a pas été lu). Une fenêtre de confirmation s'ouvre : « … Les listes partagées existantes de cette base seront remplacées. » — confirmer (la base est neuve). Attendu : « Données fictives chargées dans la base : recette-a5 ». Relire l'état : 9 lignes ; seules `journal`, `partage` et `taches` ont changé ; **la table `comptes` reste vide** (le chargement ne crée aucun compte). Ne pas utiliser la section 4 « Ajouter le conducteur et la facture fictifs ».
 3. Réglages → « Gérer les comptes et les profils » : créer, un à la fois, les **trois** comptes « Page » de la grille (secrétaire, conducteur, chef). Chaque création affiche « Compte enregistré. ».
