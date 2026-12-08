@@ -845,3 +845,18 @@ Relevés par le propriétaire avec le contrôleur indépendant (avis favorable d
   - D10 : dépendances numérotées.
   - D11 : section déplacée.
   - D12 : critères à compléter au découpage.
+
+## 8 décembre, 20 h 55 — Déploiement n° 8 (autorisé par écrit : « version a61bead, contenu identique à 4dcd225, exclusivement sur la branche sigma-test, sous réserve d'une dernière vérification de cette identité avant envoi »)
+
+- Contrôle indépendant préalable (ChatGPT) : avis favorable sur `essai-recette.js` et `wrangler.test.jsonc` de `4dcd225`. Limite horaire de **2 h (heure de Paris)** validée par le propriétaire pour le retour sur `principal`. Vérification d'empreinte de la commande adaptée à PowerShell (Windows).
+- **Dernière vérification avant l'envoi** :
+  - `sigma-test` = `bb3d53b`, `main` = `4d3aba7` ;
+  - `a61bead` : parent `bb3d53b`, même arbre que `4dcd225` (`34c6a6c0…`), 63 fichiers comparés après extraction, aucune différence ; l'envoi ne contient que ce commit ;
+  - production : pages en ligne identiques à `4d3aba7`, Worker de production inchangé ;
+  - SIGMA TEST servait la page d'état du n° 7 (`7f2ec896…`).
+- **Envoi** à 19 h 56 min 00 s UTC : `bb3d53b..a61bead` sur `sigma-test`, et seulement là. Construction « Workers Builds: sigma-test » réussie à 19 h 57 min 07 s UTC.
+- **Quelle version répond** : `/urgence` répond « Introuvable » ; la page d'état servie a l'empreinte `75f2c585…`, celle de la page construite depuis `4dcd225`. C'est bien le n° 8.
+- **Production après l'envoi** : `main` = `4d3aba7` ; pages en ligne identiques à `4d3aba7` ; Worker de production inchangé.
+- **À faire par le propriétaire** :
+  - relevés Cloudflare ;
+  - procédure du n° 8, avec les états attendus de 1, puis 9, puis 21 lignes, la sauvegarde avant le chargement, un seul chargement et cinq comptes fictifs.

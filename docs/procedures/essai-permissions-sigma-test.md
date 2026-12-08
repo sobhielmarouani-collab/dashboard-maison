@@ -53,7 +53,7 @@ Deux lectures, avant tout autre geste et sans ouvrir l'accueil (avec un réglage
    - ne poser aucune question à l'assistant et ne pas utiliser le bouton « Tester ».
 
    Au n° 9, l'écran de la Direction prépare un briefing, donc un appel à l'IA sur la clé de test : cet appel est couvert par l'accord du n° 9.
-4. **Horaire** : limite fixée par le propriétaire, **3 h (heure de Paris)** pour être revenu sur `principal`, soit 2 h UTC ; limite technique, 4 h (heure de Paris), premier passage du traitement programmé (toutes les 5 minutes de 3 h à 8 h 55 UTC). Règle : si le n° 10 ne peut pas être en service avant **2 h (heure de Paris)**, construction comprise, arrêt et envoi immédiat de la version de retour (contenu de `e6e97c2`), la recette reprenant un autre soir avec `recette-a5` en l'état.
+4. **Horaire** : limite fixée par le propriétaire, **3 h (heure de Paris)** pour être revenu sur `principal`, soit 2 h UTC ; limite technique, 4 h (heure de Paris), premier passage du traitement programmé (toutes les 5 minutes de 3 h à 8 h 55 UTC). Règle : si le n° 10 ne peut pas être en service avant **2 h (heure de Paris), limite validée par le propriétaire le 8 décembre**, construction comprise, arrêt et envoi immédiat de la version de retour (contenu de `e6e97c2`), la recette reprenant un autre soir avec `recette-a5` en l'état.
    - Faire les n° 8, 9 et 10 d'une traite, le soir.
    - En dehors de ce créneau, à partir du n° 9, le traitement programmé préparerait un briefing pour chaque compte actif de `recette-a5` : six appels à l'IA par matin.
    - En dehors de la soirée : retour immédiat (règle des 2 h ci-dessus).
@@ -74,7 +74,7 @@ Deux lectures, avant tout autre geste et sans ouvrir l'accueil (avec un réglage
 3. Réglages → « Gérer les comptes et les profils » : créer, un à la fois, les **trois** comptes « Page » de la grille (secrétaire, conducteur, chef). Chaque création affiche « Compte enregistré. ».
 4. Comptes « finances » (option B) :
    - télécharger le fichier `docs/recette/commande-comptes-finances-a5.js` de la branche `recette-sigma-test` (bouton « Download raw file » sur GitHub) ;
-   - vérifier son empreinte dans le Terminal du Mac : `shasum -a 256 ~/Downloads/commande-comptes-finances-a5.js` doit afficher `c2b22722fae83b274ef662e5edc483e39ec5b1bfbb0109552770dd44b6d92146` ; sinon, arrêt ;
+   - vérifier son empreinte dans PowerShell (Windows) : `Get-FileHash -Algorithm SHA256 "$HOME\Downloads\commande-comptes-finances-a5.js"` doit afficher `C2B22722FAE83B274EF662E5EDC483E39EC5B1BFBB0109552770DD44B6D92146` (même valeur, en majuscules) ; sinon, arrêt ;
    - ouvrir le fichier, en copier tout le contenu ;
    - la coller dans la console du navigateur, **dans l'onglet SIGMA TEST seulement**, et **une seule fois**.
 
