@@ -56,7 +56,7 @@ Deux lectures, avant tout autre geste et sans ouvrir l'accueil (avec un réglage
 4. **Horaire** : limite fixée par le propriétaire, **3 h (heure de Paris)** pour être revenu sur `principal`, soit 2 h UTC ; limite technique, 4 h (heure de Paris), premier passage du traitement programmé (toutes les 5 minutes de 3 h à 8 h 55 UTC). Règle : si le n° 10 ne peut pas être en service avant **2 h (heure de Paris)**, construction comprise, arrêt et envoi immédiat de la version de retour (contenu de `e6e97c2`), la recette reprenant un autre soir avec `recette-a5` en l'état.
    - Faire les n° 8, 9 et 10 d'une traite, le soir.
    - En dehors de ce créneau, à partir du n° 9, le traitement programmé préparerait un briefing pour chaque compte actif de `recette-a5` : six appels à l'IA par matin.
-   - Si le n° 10 ne peut pas être fait avant 3 h UTC : arrêt et retour immédiat.
+   - En dehors de la soirée : retour immédiat (règle des 2 h ci-dessus).
    - `recette-a5` ne doit jamais rester en service le matin.
 5. **Bases préservées** :
    - aux n° 8 et n° 9, `recette-a4` et `principal` ne sont ni ouvertes ni modifiées, car le code n'admet que `recette-a5` ;
