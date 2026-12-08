@@ -59,7 +59,7 @@ Elles s'ajoutent aux règles permanentes du projet (`CLAUDE.md`), sans en retire
   - la limite par chantier n'est pas encore étendue aux fonctions existantes et à l'assistant (tâche 1.15), ce qui est un préalable à toute synthèse par chantier ;
   - les finances par chantier n'ont pas encore de permission distincte (tâche 1.16) ;
   - la connexion des chefs de chantier hors organisation est bloquée (tâche 1.8), ce qui empêche la transmission au terrain ;
-  - l'accès au Drive personne par personne est décidé (4.14), mais son raccordement à SIGMA n'est pas encore une tâche ; seule la variante « compte dédié » est en réserve ;
+  - l'accès au Drive personne par personne est décidé (4.14), son raccordement à SIGMA est la tâche 6.18 ; seule la variante « compte dédié » est en réserve ;
   - le coût de l'IA et de la voix doit être mesuré avant tout ajout d'appels (Skill `controle-des-couts`) ;
   - « l'avancement validé par le conducteur » n'existe pas encore : tâche 6.17 ;
   - la transmission et les accusés réutiliseront les circuits prévus (3.8, 3.9, 4.10), sans en créer un second.

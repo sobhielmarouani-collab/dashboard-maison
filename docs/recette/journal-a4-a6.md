@@ -860,3 +860,13 @@ Relevés par le propriétaire avec le contrôleur indépendant (avis favorable d
 - **À faire par le propriétaire** :
   - relevés Cloudflare ;
   - procédure du n° 8, avec les états attendus de 1, puis 9, puis 21 lignes, la sauvegarde avant le chargement, un seul chargement et cinq comptes fictifs.
+
+### Vision SIGMA BRAIN validée (8 décembre, 20 h 58)
+
+- Contrôle indépendant (ChatGPT, commit `cc2637e`) favorable ; vision validée par le propriétaire, sans autorisation d'étude technique ni de développement de l'axe 6.
+- Quatre compléments documentaires intégrés :
+  - **6.18** : raccordement technique du Drive ;
+  - **6.8** : reconnaissance de texte (OCR) des PDF numérisés, avec ses limites signalées ;
+  - **6.6** : critères pour un changement de personne ou de chantier ;
+  - **6.15** : critères de réussite de l'expérimentation.
+- Priorités 1 à 5 inchangées (vérifié ligne à ligne). La recette A5 et la sécurisation restent prioritaires.
