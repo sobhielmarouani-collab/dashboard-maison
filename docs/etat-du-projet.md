@@ -45,6 +45,10 @@ Le détail tâche par tâche est dans `suivi-des-taches.md`. Consignes : pas de 
 - Google Drive : accès personne par personne validé ; aucune autorisation Google nouvelle sans accord.
 - Modèles de compte prorata à transmettre.
 
+## Orientation stratégique (8 décembre 2026)
+
+Vision « copilote » (nom de travail SIGMA BRAIN) : voir `vision-sigma-brain.md` et l'axe 6 du tableau de suivi. Elle passe après la recette A5 et la sécurisation. Aucun développement n'est autorisé.
+
 ## Hors de l'ordre des priorités, non planifié
 
 Sauvegarde indépendante des données (priorité technique reconnue, non planifiée) · centre de maintenance · R2 · Google Drive. Ils ne démarrent que sur décision du propriétaire ; consigne en cours : aucun développement technique non indispensable aux priorités.
