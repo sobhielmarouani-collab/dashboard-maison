@@ -50,8 +50,14 @@
 <button id="etat-copier" type="button" hidden>Copier l'état</button>
 </section>
 <section>
-<h2 style="margin-top:0">4. Données fictives d'essai</h2>
-<p>Charge les données fictives d'essai (chantiers, tâches, listes, toutes marquées [ESSAI]) dans la base en service, sans passer par l'accueil : aucun briefing n'est préparé, aucun appel à l'IA. Lisez d'abord l'état pour vérifier le nom de la base. Les listes partagées existantes sont remplacées.</p>
+<h2 style="margin-top:0">4. Recette de migration : jeu de données à l'ancien format</h2>
+<p>Seulement dans la base de recette, une seule fois : ajoute un conducteur fictif (adresse en example.com) et une facture fictive avec son fichier. Refusé dans la base de test d'origine.</p>
+<button id="jeu" type="button">Ajouter le conducteur et la facture fictifs</button>
+<pre id="jeu-texte" hidden></pre>
+</section>
+<section>
+<h2 style="margin-top:0">5. Données fictives d'essai</h2>
+<p>Charge les données fictives d'essai (chantiers, tâches, listes, toutes marquées [ESSAI]) dans la base que l'état vient de nommer, et dans aucune autre, sans passer par l'accueil : aucun briefing n'est préparé, aucun appel à l'IA. Lisez d'abord l'état. Les listes partagées existantes de cette base sont remplacées.</p>
 <button id="fictives" type="button">Charger les données fictives d'essai</button>
 <pre id="fictives-texte" hidden></pre>
 </section>
@@ -114,9 +120,18 @@
     if(!baseLue) return dire('fictives-texte','Lisez d\'abord l\'état de la base (bouton « Lire l\'état de la base ») : le chargement se fait dans la base que l\'état nomme, et dans aucune autre.','ko');
     if(!confirm('Charger les données fictives d\'essai dans la base « '+baseLue+' » ? Les listes partagées existantes de cette base seront remplacées.')) return;
     b.disabled=true;
-    fetch('/essai',{method:'POST',cache:'no-store',headers:{Authorization:'Bearer '+s.jeton,'Content-Type':'application/json'},body:JSON.stringify({base:baseLue})}).then(function(r){ return r.json().catch(function(){ return null; }).then(function(j){ if(!r.ok) throw new Error(refus(r.status,j)); dire('fictives-texte','Données fictives chargées dans la base : '+((j&&j.base)||'non indiquée')+'\nRelisez l\'état pour le constater.','ok'); }); }).catch(function(e){ dire('fictives-texte','Chargement impossible : '+(e.message||e),'ko'); }).then(function(){ b.disabled=false; });
+    fetch('/essai',{method:'POST',cache:'no-store',headers:{Authorization:'Bearer '+s.jeton,'Content-Type':'application/json'},body:JSON.stringify({base:baseLue})}).then(function(r){ return r.json().catch(function(){ return null; }).then(function(j){ if(!r.ok) throw new Error(refus(r.status,j)); dire('fictives-texte','Données fictives chargées dans la base : '+((j&&j.base)||'non indiquée')+'\nRelisez l\'état pour le constater.','ok'); }); })
+    .catch(function(e){ dire('fictives-texte','Chargement impossible : '+(e.message||e),'ko'); }).then(function(){ b.disabled=false; });
   };
   $('etat-copier').onclick=function(){ navigator.clipboard.writeText($('etat-texte').textContent); this.textContent='État copié'; };
+
+  $('jeu').onclick=function(){
+    var b=this, s=session();
+    if(!s) return dire('jeu-texte','Aucune session valide : connectez-vous d\'abord à SIGMA TEST dans ce navigateur, puis revenez sur cette page.','ko');
+    b.disabled=true;
+    fetch('/essai/jeu-ancien',{method:'POST',cache:'no-store',headers:{Authorization:'Bearer '+s.jeton,'Content-Type':'application/json'},body:'{}'}).then(function(r){ return r.json().catch(function(){ return null; }).then(function(j){ if(!r.ok) throw new Error(refus(r.status,j)); dire('jeu-texte','Conducteur et facture fictifs ajoutés à la base de recette.','ok'); }); })
+    .catch(function(e){ dire('jeu-texte','Ajout impossible : '+(e.message||e),'ko'); b.disabled=false; });
+  };
 
   $('verifier').onclick=function(){
     var f=$('f').files[0], p=$('p3').value, b=this, eFichier;

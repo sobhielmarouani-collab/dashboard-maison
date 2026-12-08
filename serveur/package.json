@@ -4,9 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "wrangler dev",
-    "deploy": "wrangler deploy",
-    "test": "node tests/lancer.mjs",
-    "construire": "wrangler deploy --dry-run --outdir /tmp/sigma-construction"
+    "deploy": "wrangler deploy"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.13.0",

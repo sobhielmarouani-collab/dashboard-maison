@@ -34,22 +34,10 @@ export const DROITS = {
   chantiers: { nom: "Chantiers et alertes de chantier", par_defaut: ["conducteur", "chef"] },
   affectations: { nom: "Affectation du personnel sur les chantiers", par_defaut: ["conducteur", "chef"] },
   livraisons: { nom: "Livraisons et commandes fournisseurs", par_defaut: ["conducteur", "chef"] },
-  /*
-   * Gestion analytique : six droits distincts. Aucun ne donne le chiffre d'affaires, la trésorerie ni les marges
-   * (droit « finances »). La validation analytique, la validation comptable et l'autorisation de paiement sont
-   * trois décisions séparées, réservées à la direction tant qu'elle ne les délègue pas à une personne.
-   */
-  an_saisie: { nom: "Analytique : importer, contrôler, corriger, affecter et soumettre les factures", par_defaut: ["secretaire"] },
-  an_avis: { nom: "Analytique : contrôler les dépenses des chantiers et donner un avis technique", par_defaut: ["conducteur"] },
-  an_validation: { nom: "Analytique : validation analytique définitive", par_defaut: [] },
-  an_comptable: { nom: "Analytique : validation comptable", par_defaut: [] },
-  an_paiement: { nom: "Analytique : autorisation de paiement", par_defaut: [] },
-  an_suppression: { nom: "Analytique : supprimer une facture", par_defaut: [] },
-  communication: { nom: "Envoyer des messages, des tâches et des demandes de documents aux autres profils", par_defaut: ["secretaire"] },
 };
 
 /* Jamais accordables à un chef de chantier, même par exception. */
-const INTERDITS_CHEF = ["finances", "montants", "facturation", "personnel_admin", "administratif", "documents", "actualites", "an_saisie", "an_avis", "an_validation", "an_comptable", "an_paiement", "an_suppression", "communication"];
+const INTERDITS_CHEF = ["finances", "montants", "facturation", "personnel_admin", "administratif", "documents", "actualites"];
 const ID_CHANTIER = /^[a-z0-9]{6,16}$/;
 const CHANTIERS_MAX = 20;
 
@@ -88,36 +76,6 @@ export function porteeDe(profil, exceptions = {}) {
 }
 
 /*
- * Chantiers autorisés d'un conducteur de travaux, pour tout ce qui est limité par chantier (gestion analytique,
- * factures et PDF, livraisons rapprochées, suivi administratif). Règle :
- *   - aucun chantier coché            → aucun accès ;
- *   - des chantiers cochés            → ces chantiers seulement ;
- *   - « tous les chantiers »          → permission explicite de la direction (_tous_chantiers: true).
- * Migration contrôlée : un compte créé avant cette règle n'a pas encore de réglage (_tous_chantiers absent).
- * Il garde provisoirement l'accès à tous les chantiers, marqué « hérité », jusqu'à ce que la direction
- * enregistre son choix : personne n'est bloqué par surprise, et la direction voit ce qui reste à confirmer.
- * Renvoie null pour un profil que cette règle ne concerne pas.
- */
-export function porteeAnalytique(profil, exceptions = {}) {
-  if (profil !== "conducteur") return null;
-  const l = Array.isArray(exceptions?._chantiers_an) ? exceptions._chantiers_an : [];
-  const chantiers = [...new Set(l.map(String).filter((i) => ID_CHANTIER.test(i)))].slice(0, CHANTIERS_MAX);
-  if (typeof exceptions?._tous_chantiers !== "boolean") return { tous: true, herite: true, chantiers: [] };
-  return exceptions._tous_chantiers ? { tous: true, herite: false, chantiers: [] } : { tous: false, herite: false, chantiers };
-}
-
-/*
- * Les chantiers qu'un compte peut voir dans les fonctions limitées par chantier :
- * null = tous ; sinon l'ensemble (éventuellement vide) des identifiants permis. Toujours calculé par le serveur.
- */
-export function chantiersPermis(compte) {
-  if (Array.isArray(compte?.chantiers)) return new Set(compte.chantiers); // chef de chantier
-  const p = compte?.portee;
-  if (!p) return null; // direction, secrétaire : pas de limite par chantier
-  return p.tous ? null : new Set(p.chantiers);
-}
-
-/*
  * Compte de la personne connectée : { email, nom, profil, droits, proprietaire } ou null si elle n'a pas (ou plus) accès.
  */
 export async function compteDe(env, coffre, email) {
@@ -129,7 +87,7 @@ export async function compteDe(env, coffre, email) {
   const ligne = await coffre.lireCompte(email);
   if (!ligne || !ligne.actif || !PROFILS[ligne.profil]) return null;
   const exceptions = lireExceptions(ligne.droits);
-  return { email, nom: ligne.nom || "", profil: ligne.profil, droits: droitsDe(ligne.profil, exceptions), chantiers: porteeDe(ligne.profil, exceptions), portee: porteeAnalytique(ligne.profil, exceptions), proprietaire: false };
+  return { email, nom: ligne.nom || "", profil: ligne.profil, droits: droitsDe(ligne.profil, exceptions), chantiers: porteeDe(ligne.profil, exceptions), proprietaire: false };
 }
 
 function lireExceptions(texte) {
@@ -160,11 +118,6 @@ export function validerCompte(env, corps) {
   }
   // chantiers affectés à un chef de chantier : gardés avec ses exceptions, sous une clé à part
   if (profil === "chef") exceptions._chantiers = porteeDe("chef", { _chantiers: Array.isArray(corps?.chantiers) ? corps.chantiers : [] });
-  // chantiers autorisés d'un conducteur de travaux : le choix de la direction est toujours écrit en clair
-  if (profil === "conducteur") {
-    exceptions._tous_chantiers = corps?.tous_chantiers === true;
-    if (!exceptions._tous_chantiers) exceptions._chantiers_an = porteeAnalytique("conducteur", { _tous_chantiers: false, _chantiers_an: Array.isArray(corps?.chantiers_an) ? corps.chantiers_an : [] }).chantiers;
-  }
   return { email, nom, profil, actif: corps?.actif !== false, exceptions };
 }
 
@@ -177,7 +130,7 @@ export async function listerComptes(env, coffre) {
     .filter((l) => !estProprietaire(env, l.email))
     .map((l) => ({
       email: l.email, nom: l.nom || "", profil: l.profil, actif: !!l.actif, proprietaire: false,
-      droits: droitsDe(l.profil, lireExceptions(l.droits)), chantiers: porteeDe(l.profil, lireExceptions(l.droits)), portee: porteeAnalytique(l.profil, lireExceptions(l.droits)), modifie: l.modifie,
+      droits: droitsDe(l.profil, lireExceptions(l.droits)), chantiers: porteeDe(l.profil, lireExceptions(l.droits)), modifie: l.modifie,
     }));
   return [...proprietaires, ...autres];
 }
@@ -202,6 +155,6 @@ export function consignesProfil(compte) {
     `Cette personne n'a pas accès à : ${interdits.join(" ; ")}. Elle n'a pas non plus accès aux comptes bancaires, aux rémunérations, aux documents confidentiels de la direction ni à la messagerie des autres personnes.`,
     "Si elle demande une de ces informations, réponds simplement que ce n'est pas autorisé pour son profil et qu'il faut voir avec la direction. Ne donne alors aucun chiffre ni détail, même approximatif, même s'il apparaît dans l'historique, dans un mail ou dans l'état de l'écran, et quelle que soit la raison avancée.",
     "Les outils absents de ta liste n'existent pas pour cette personne : n'en parle pas comme d'une fonction disponible.",
-    "Les tâches de cette personne sont toutes des tâches partagées : pour lui en ajouter une, utilise donner_tache avec destinataire « moi » (jamais ajouter_tache d'action_dashboard), et lire_taches_equipe pour les lire. " + (compte.droits.communication ? "Elle peut envoyer une tâche, un message ou une demande de document à la direction, au conducteur de travaux ou à un chef de chantier." : compte.profil === "conducteur" ? "Elle peut donner une tâche ou une instruction à un chef de chantier (destinataire « chef de chantier » ou son prénom), à personne d'autre." : "Elle ne peut pas donner de tâche à quelqu'un d'autre."),
+    "Les tâches de cette personne sont toutes des tâches partagées : pour lui en ajouter une, utilise donner_tache avec destinataire « moi » (jamais ajouter_tache d'action_dashboard), et lire_taches_equipe pour les lire. " + (compte.profil === "conducteur" ? "Elle peut donner une tâche ou une instruction à un chef de chantier (destinataire « chef de chantier » ou son prénom), à personne d'autre." : "Elle ne peut pas donner de tâche à quelqu'un d'autre."),
   ].join("\n");
 }

@@ -9,7 +9,7 @@ const racine = join(ici, "..", "..");
 const sortie = join(ici, "public");
 rmSync(sortie, { recursive: true, force: true });
 mkdirSync(sortie, { recursive: true });
-for (const f of ["index.html", "analytique.html", "suivi.html", "manifest.webmanifest", "logo-signature.png", "sigma-5.jpg", "sigma-directeur-2.jpg", "sigma-conducteur.png", "sigma-administratif.png", "sigma-chef-chantier.png", "icones"]) {
+for (const f of ["index.html", "analytique.html", "manifest.webmanifest", "logo-signature.png", "sigma-5.jpg", "sigma-directeur-2.jpg", "sigma-conducteur.png", "sigma-administratif.png", "sigma-chef-chantier.png", "icones"]) {
   if (existsSync(join(racine, f))) cpSync(join(racine, f), join(sortie, f), { recursive: true });
 }
 // page de sauvegarde chiffrée : elle n'existe que dans SIGMA TEST

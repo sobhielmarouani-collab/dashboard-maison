@@ -46,22 +46,6 @@ export async function remplirEssai(env, coffre, compte) {
   for (const [cle, lignes] of Object.entries(listes)) await coffre.ecrirePartage(cle, JSON.stringify(lignes), compte.email);
   await coffre.creerTache("[ESSAI] Vérifier les réservations avant le coulage", compte.email, compte.email, 2, decaler(j, 1));
   await coffre.creerTache("[ESSAI] Relancer le fournisseur B", compte.email, compte.email, 1, decaler(j, -1));
-  // suivi administratif : des pièces à chaque stade, pour voir naître des alertes de chaque niveau (montants inventés)
-  const t = Date.now();
-  const piece = (n, chantier, type, libelle, tiers, etat, plus = {}) => ({ id: `essaifff${String(n).padStart(4, "0")}`, chantier, type, libelle: `[ESSAI] ${libelle}`, tiers: tiers ? `[ESSAI] ${tiers}` : "", etat, date: "", echeance: "", prevue: "", effective: "", lien: "", drive_id: "", note: "", cree: t, modifie: t, par: compte.email, ...plus });
-  const pieces = [
-    piece(1, "essaiaaa0001", "marche", "Marché signé", "Maître d'ouvrage A", "recu", { date: decaler(j, -120) }),
-    piece(2, "essaiaaa0001", "attestation", "Attestation de vigilance", "Sous-traitant A", "recu", { echeance: decaler(j, -2) }),
-    piece(3, "essaiaaa0001", "attestation", "Attestation de vigilance", "Sous-traitant B", "recu", { echeance: decaler(j, 1) }),
-    piece(4, "essaiaaa0001", "assurance", "Assurance décennale", "Sous-traitant A", "recu", { echeance: decaler(j, 14) }),
-    piece(5, "essaiaaa0002", "assurance", "Assurance décennale", "Sous-traitant C", "recu", { echeance: decaler(j, 29) }),
-    piece(6, "essaiaaa0002", "agrement", "Agrément de sous-traitance", "Sous-traitant C", "manquant"),
-    piece(7, "essaiaaa0002", "ppsps", "PPSPS", "Sous-traitant C", "demande"),
-    piece(8, "essaiaaa0003", "reception", "Réception et procès-verbal", "Maître d'ouvrage B", "recu", { date: decaler(j, -360) }),
-    piece(9, "essaiaaa0003", "retenue", "Retenue de garantie", "Maître d'ouvrage B", "demande", { prevue: decaler(j, 5) }),
-  ];
-  for (const p of pieces) { await coffre.suiviEcrire(p); await coffre.suiviNoter(p.id, p.chantier, compte.email, "Créée", "donnée d'essai"); }
-  await coffre.suiviRetenue("essaifff0009", JSON.stringify({ montant: 12500, reception: decaler(j, -360), restitutions: [{ date: decaler(j, -30), montant: 5000, note: "[ESSAI] restitution partielle" }], relances: [], justificatifs: [] }));
-  await coffre.noter(compte.email, "Données d'essai chargées", "chantiers, alertes, planning, livraisons, équipes, tâches, pièces administratives");
+  await coffre.noter(compte.email, "Données d'essai chargées", "chantiers, alertes, planning, livraisons, équipes, tâches");
   return { ok: true };
 }

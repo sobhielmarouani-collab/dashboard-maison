@@ -2,15 +2,7 @@
  * Gestion analytique : factures fournisseurs affectées aux chantiers, ligne par ligne.
  *
  * Principes :
- *   - chaque action a son droit, vérifié ici et pas seulement dans la page :
- *       an_saisie      importer, contrôler, corriger, affecter, ventiler, soumettre à validation ;
- *       an_avis        sur ses chantiers autorisés : consulter les factures, rapprocher les livraisons, donner un avis,
- *                      signaler une erreur ou une contestation, proposer une correction d'affectation (jamais appliquée d'office) ;
- *       an_validation  validation analytique définitive, retour pour correction ;
- *       an_comptable   validation comptable ;      an_paiement  autorisation de paiement ;
- *       an_suppression supprimer une facture ;     finances     marchés, budgets, paramètres, règles, synthèse pour Sigma.
- *     Ces trois validations sont trois décisions distinctes, jamais déduites l'une de l'autre ;
- *   - sans le droit « finances », ni marché ni budget ne sortent du serveur ;
+ *   - module réservé aux comptes qui ont le droit « finances » (vérifié ici, pas seulement dans la page) ;
  *   - l'IA lit le PDF et propose : fournisseur, numéro, date, lignes HT, chantier et catégorie de chaque ligne ;
  *   - tout le reste est calculé par règles fixes : concordance des totaux, doublons, avoirs, règles mémorisées ;
  *   - ce qui est incertain attend une validation ; seules les affectations validées comptent dans les totaux et pour Sigma ;
@@ -19,13 +11,8 @@
  */
 import Anthropic from "@anthropic-ai/sdk";
 import { aujourdhuiParis } from "./agenda.js";
-import { listerComptes, chantiersPermis } from "./comptes.js";
 
 export const DROIT = "finances";
-/* Les droits qui ouvrent le module, et ce que chacun permet. « finances » garde la lecture d'ensemble. */
-export const DROITS_ANALYTIQUE = ["an_saisie", "an_avis", "an_validation", "an_comptable", "an_paiement", "an_suppression", "finances"];
-const AVIS = ["favorable", "reserve", "defavorable", "contestation"];
-const NOM_AVIS = { favorable: "favorable", reserve: "avec réserve", defavorable: "défavorable", contestation: "erreur ou contestation signalée" };
 const MODELE = "claude-haiku-5-5";
 const PDF_MAX = 5_600_000; // caractères en base64, soit un PDF d'environ 4 Mo
 const LIGNES_MAX = 80;
@@ -46,46 +33,9 @@ const cleDe = (t) => String(t ?? "").toLowerCase().normalize("NFD").replace(/[̀
 const jourValide = (j) => (/^\d{4}-\d{2}-\d{2}$/.test(String(j)) ? String(j) : "");
 const nouvelId = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => b.toString(36).padStart(2, "0")).join("").slice(0, 10);
 
-const REFUS = "Accès non autorisé pour ce profil.";
-const a = (compte, droit) => !!compte?.droits?.[droit];
-/* Entrée dans le module : au moins un des droits analytiques. */
-function exigerAcces(compte) {
-  if (!DROITS_ANALYTIQUE.some((d) => a(compte, d))) throw new AnalytiqueRefuse(REFUS, 403);
+function exiger(compte) {
+  if (!compte?.droits?.[DROIT]) throw new AnalytiqueRefuse("Accès non autorisé pour ce profil.", 403);
 }
-/* Une action précise : le droit nommé, et lui seul. */
-function exiger(compte, droit = DROIT) {
-  if (!a(compte, droit)) throw new AnalytiqueRefuse(REFUS, 403);
-}
-/* Qui voit toutes les factures : celles et ceux qui les saisissent, les valident, les comptabilisent ou les règlent. */
-const voitTout = (compte) => ["an_saisie", "an_validation", "an_comptable", "an_paiement", "an_suppression", "finances"].some((d) => a(compte, d));
-/* Ce que la page peut proposer ; le serveur revérifie chaque action. */
-const droitsPage = (compte) => ({ saisie: a(compte, "an_saisie"), avis: a(compte, "an_avis"), validation: a(compte, "an_validation"), comptable: a(compte, "an_comptable"), paiement: a(compte, "an_paiement"), suppression: a(compte, "an_suppression"), finances: a(compte, "finances") });
-
-/*
- * Avis technique seul (conducteur de travaux) : seulement les lignes rattachées à un chantier, jamais les frais
- * généraux ni les factures qui ne concernent aucun chantier, et seulement ses chantiers autorisés (aucun chantier
- * autorisé = aucune facture). Chaque ligne garde son rang d'origine (n) pour une proposition.
- * Ce qui pourrait révéler le reste de la facture est retiré : montant total, remarque, motif d'un retour.
- */
-const porteeAvis = (compte) => chantiersPermis(compte);
-function limiterAvis(compte, factures) {
-  const portee = porteeAvis(compte);
-  const visible = (l) => l.chantier && l.chantier !== FG && (!portee || portee.has(l.chantier));
-  return factures
-    .map((f) => ({ f, lignes: f.lignes.map((l, n) => ({ ...l, n })).filter(visible) }))
-    .filter((x) => x.lignes.length)
-    .map(({ f, lignes }) => {
-      // entière : toutes les lignes de la facture sont sur ses chantiers ; alors seulement le PDF d'origine lui est ouvert
-      const entiere = lignes.length === f.lignes.length;
-      const s = f.suivi || {};
-      return {
-        ...f, lignes, motifs: [], remarque: "", partielle: !entiere, pdf: entiere,
-        total_ht: Math.round(lignes.reduce((t, l) => t + l.ht, 0) * 100) / 100, total_ttc: entiere ? f.total_ttc : 0,
-        suivi: { soumise: s.soumise ? { quand: s.soumise.quand } : null, validee: s.validee ? { quand: s.validee.quand } : null, avis: (s.avis || []).filter((x) => x.qui === compte.email), proposition: s.proposition && s.proposition.qui === compte.email ? { ...s.proposition, lignes: (s.proposition.lignes || []).filter((x) => lignes.some((l) => l.n === x.n)) } : null },
-      };
-    });
-}
-const lireSuivi = (l) => { try { const o = JSON.parse(l?.suivi || "{}"); return o && typeof o === "object" && !Array.isArray(o) ? o : {}; } catch { return {}; } };
 
 /* ---------- chantiers : la liste du tableau de bord, complétée par une fiche analytique ---------- */
 
@@ -208,71 +158,35 @@ function controler(f) {
 const presenter = (l) => {
   let lignes = [], motifs = [];
   try { lignes = JSON.parse(l.lignes || "[]"); motifs = JSON.parse(l.motifs || "[]"); } catch {}
-  return { id: l.id, fichier: l.fichier, taille: l.taille, fournisseur: l.fournisseur, numero: l.numero, date: l.date, type: l.type, total_ht: l.total_ht, total_ttc: l.total_ttc, etat: l.etat, auto: !!l.auto, motifs, lignes, cree: l.cree, maj: l.maj, par: l.par, remarque: l.remarque || "", suivi: lireSuivi(l) };
+  return { id: l.id, fichier: l.fichier, taille: l.taille, fournisseur: l.fournisseur, numero: l.numero, date: l.date, type: l.type, total_ht: l.total_ht, total_ttc: l.total_ttc, etat: l.etat, auto: !!l.auto, motifs, lignes, cree: l.cree, maj: l.maj, par: l.par, remarque: l.remarque || "" };
 };
 
 /* ---------- lecture d'ensemble ---------- */
 
 export async function lireAnalytique(coffre, compte) {
-  exigerAcces(compte);
-  const fin = a(compte, "finances");
-  const [tous, p] = await Promise.all([listeChantiers(coffre), parametres(coffre)]);
-  // marché et budgets : chiffre d'affaires et marges du chantier, réservés au droit « finances »
-  let chantiers = fin ? tous : tous.map((c) => ({ ...c, marche: 0, budgets: {} }));
-  let factures = (await coffre.anListerFactures()).map(presenter);
-  const limite = !voitTout(compte);
-  let livraisons;
-  if (limite) {
-    factures = limiterAvis(compte, factures);
-    const portee = porteeAvis(compte);
-    if (portee) chantiers = chantiers.filter((c) => portee.has(c.id));
-    // livraisons connues des chantiers visibles : pour rapprocher ce qui est facturé de ce qui a été livré
-    if (a(compte, "livraisons")) {
-      const noms = new Map(chantiers.map((c) => [cleDe(c.nom), c.id]));
-      let l = [];
-      try { l = JSON.parse((await coffre.lirePartage("livraisons"))?.valeur || "[]"); } catch {}
-      livraisons = (Array.isArray(l) ? l : []).filter((x) => noms.has(cleDe(x.chantier))).slice(0, 200).map((x) => ({ chantier: noms.get(cleDe(x.chantier)), materiaux: String(x.materiaux || "").slice(0, 120), fournisseur: String(x.fournisseur || "").slice(0, 60), date: String(x.date || "").slice(0, 10), statut: String(x.statut || "").slice(0, 20) }));
-    }
-  }
+  exiger(compte);
+  const [chantiers, p] = await Promise.all([listeChantiers(coffre), parametres(coffre)]);
   return {
-    droits: droitsPage(compte),
-    ...(livraisons ? { livraisons } : {}),
     chantiers,
     categories: p.categories,
     auto: p.auto,
-    factures,
-    regles: a(compte, "an_saisie") || fin ? (await coffre.anListerRegles()).map((r) => ({ cle: r.cle, fournisseur: r.fournisseur, chantier: r.chantier, categorie: r.categorie })) : [],
+    factures: (await coffre.anListerFactures()).map(presenter),
+    regles: (await coffre.anListerRegles()).map((r) => ({ cle: r.cle, fournisseur: r.fournisseur, chantier: r.chantier, categorie: r.categorie })),
   };
 }
 
-/* La facture demandée, si la personne a le droit de la voir (un avis technique ne voit que ses chantiers). */
-async function factureVisible(coffre, compte, id) {
-  exigerAcces(compte);
+export async function lireOriginal(coffre, compte, id) {
+  exiger(compte);
   const f = await coffre.anLireFacture(String(id || ""));
   if (!f) throw new AnalytiqueRefuse("Facture introuvable.", 404);
-  if (!voitTout(compte) && !limiterAvis(compte, [presenter(f)]).length) throw new AnalytiqueRefuse(REFUS, 403);
-  return f;
-}
-
-/*
- * Le PDF d'origine montre toute la facture : les autres chantiers, les frais généraux, les totaux.
- * Une personne limitée à certains chantiers ne l'obtient donc que si la facture entière est sur ses chantiers.
- * Sinon elle consulte les lignes autorisées, extraites par le serveur, et rien d'autre.
- */
-const REFUS_PDF = "Cette facture concerne aussi d'autres chantiers ou des frais généraux : son PDF d'origine ne vous est pas ouvert. Les lignes de vos chantiers sont affichées dans la fiche.";
-export async function lireOriginal(coffre, compte, id) {
-  const f = await factureVisible(coffre, compte, id);
-  if (!voitTout(compte) && !limiterAvis(compte, [presenter(f)])[0]?.pdf) throw new AnalytiqueRefuse(REFUS_PDF, 403);
   const pdf = await coffre.anLireFichier(f.hash);
   if (!pdf) throw new AnalytiqueRefuse("Le PDF d'origine n'est plus disponible.", 404);
   return { nom: f.fichier, pdf };
 }
 
 export async function lireHistorique(coffre, compte, id) {
-  const f = await factureVisible(coffre, compte, id);
-  const h = await coffre.anLireHistorique(f.id);
-  // personne limitée à certains chantiers : le détail des autres peut citer ce qu'elle ne doit pas voir
-  return { historique: voitTout(compte) ? h : h.map((x) => (x.qui === compte.email ? x : { quand: x.quand, qui: "", action: x.action, detail: "" })) };
+  exiger(compte);
+  return { historique: await coffre.anLireHistorique(String(id || "")) };
 }
 
 /* ---------- actions ---------- */
@@ -310,12 +224,10 @@ async function importer(env, coffre, compte, corps) {
   }
   const motifs = controler(f);
   const doublon = cle && f.numero ? await coffre.anDoublon(cle, f.numero, f.total_ht) : null;
-  // la validation automatique est une validation analytique : elle n'existe que si la personne qui importe a ce droit
-  const etat = doublon ? "doublon" : motifs.length || !p.auto || !a(compte, "an_validation") ? "a_valider" : "validee";
+  const etat = doublon ? "doublon" : motifs.length || !p.auto ? "a_valider" : "validee";
   if (doublon) motifs.unshift(`même fournisseur, même numéro et même montant qu'une facture déjà importée (${doublon.fichier})`);
   await coffre.anEcrireFichier(hash, pdf);
   await coffre.anEcrireFacture({ ...f, cle, etat, auto: etat === "validee" ? 1 : 0, motifs: JSON.stringify(motifs), lignes: JSON.stringify(f.lignes), par: compte.email });
-  if (etat === "validee") await coffre.anSuivi(f.id, JSON.stringify({ validee: { qui: compte.email, quand: Date.now(), auto: true } }));
   await coffre.anNoter(f.id, compte.email, "Importée", etat === "validee" ? "affectation validée automatiquement" : motifs.join(" ; "));
   return { facture: presenter(await coffre.anLireFacture(f.id)) };
 }
@@ -323,13 +235,6 @@ async function importer(env, coffre, compte, corps) {
 async function modifierFacture(coffre, compte, corps) {
   const f = await coffre.anLireFacture(String(corps.id || ""));
   if (!f) throw new AnalytiqueRefuse("Facture introuvable.", 404);
-  const valideur = a(compte, "an_validation"), suivi = lireSuivi(f);
-  if (corps.valider) exiger(compte, "an_validation");
-  else if (!valideur) {
-    exiger(compte, "an_saisie");
-    if (f.etat === "validee") throw new AnalytiqueRefuse("Cette facture est validée : seule une personne habilitée à valider peut la modifier.", 409);
-    if (suivi.soumise) throw new AnalytiqueRefuse("Cette facture est soumise à validation. Reprenez-la d'abord pour la corriger.", 409);
-  }
   const [chantiers, p] = await Promise.all([listeChantiers(coffre), parametres(coffre)]);
   const type = corps.type === "avoir" || corps.type === "facture" ? corps.type : f.type;
   const n = {
@@ -350,12 +255,6 @@ async function modifierFacture(coffre, compte, corps) {
     etat = "validee"; motifs = [];
   } else if (f.etat === "validee") etat = motifs.length ? "a_valider" : "validee";
   await coffre.anEcrireFacture({ ...n, etat, auto: 0, motifs: JSON.stringify(motifs), lignes: JSON.stringify(n.lignes), par: compte.email });
-  // le circuit suit l'état : une validation clôt la soumission ; une facture qui n'est plus validée perd ses validations suivantes
-  if (corps.valider) await coffre.anSuivi(f.id, JSON.stringify({ ...suivi, soumise: null, retour: null, validee: { qui: compte.email, quand: Date.now() } }));
-  else if (f.etat === "validee" && etat !== "validee") {
-    await coffre.anSuivi(f.id, JSON.stringify({ ...suivi, validee: null, comptable: null, paiement: null }));
-    if (suivi.comptable || suivi.paiement) await coffre.anNoter(f.id, compte.email, "Validations annulées", "la facture a été modifiée : validation comptable et autorisation de paiement à refaire");
-  }
   const avant = JSON.parse(f.lignes || "[]"), change = JSON.stringify(avant) !== JSON.stringify(n.lignes);
   await coffre.anNoter(f.id, compte.email, corps.valider ? "Validée" : "Modifiée", [change ? `affectations modifiées (${n.lignes.length} ligne${n.lignes.length > 1 ? "s" : ""})` : "", n.total_ht !== f.total_ht ? `total HT ${f.total_ht} → ${n.total_ht}` : "", n.fournisseur !== f.fournisseur ? `fournisseur « ${f.fournisseur} » → « ${n.fournisseur} »` : ""].filter(Boolean).join(" ; "));
   // règle mémorisée : valable seulement si toute la facture va au même endroit
@@ -393,146 +292,29 @@ async function enregistrerChantier(coffre, compte, corps) {
   await coffre.noter(compte.email, existant ? "Chantier modifié (analytique)" : "Chantier créé (analytique)", nom);
 }
 
-const BLOQUANTS = /différent du total|sans chantier|aucune ligne/;
-
-/* Circuit de validation : soumettre, reprendre, retourner, avis technique, validation comptable, autorisation de paiement. */
-/* Prévenir celles et ceux qui traitent les factures : la direction et les personnes qui les saisissent ou les valident. */
-async function prevenir(env, coffre, compte, texte) {
-  try {
-    const l = (await listerComptes(env, coffre)).filter((c) => c.actif && c.email !== compte.email && (c.profil === "direction" || c.droits.an_saisie || c.droits.an_validation));
-    for (const c of l.slice(0, 20)) await coffre.creerAvis(c.email, texte.slice(0, 300));
-  } catch {}
-}
-
-async function circuit(env, coffre, compte, action, corps) {
-  const f = action === "avis" || action === "proposer" ? await factureVisible(coffre, compte, corps.id) : await coffre.anLireFacture(String(corps.id || ""));
-  if (!f) throw new AnalytiqueRefuse("Facture introuvable.", 404);
-  const suivi = lireSuivi(f), moi = { qui: compte.email, quand: Date.now() };
-  const ecrire = (s) => coffre.anSuivi(f.id, JSON.stringify(s));
-  if (action === "soumettre") {
-    exiger(compte, "an_saisie");
-    if (f.etat !== "a_valider") throw new AnalytiqueRefuse("Seule une facture en cours de contrôle peut être soumise à validation.", 409);
-    if (suivi.soumise) throw new AnalytiqueRefuse("Cette facture est déjà soumise à validation.", 409);
-    let lignes = [];
-    try { lignes = JSON.parse(f.lignes || "[]"); } catch {}
-    const bloquants = controler({ ...f, lignes }).filter((m) => BLOQUANTS.test(m));
-    if (bloquants.length) throw new AnalytiqueRefuse(`Soumission impossible : ${bloquants.join(" ; ")}.`);
-    await ecrire({ ...suivi, soumise: moi, retour: null });
-    await coffre.anNoter(f.id, compte.email, "Soumise à validation", propre(corps.note, 200));
-  } else if (action === "reprendre") {
-    exiger(compte, "an_saisie");
-    if (!suivi.soumise) throw new AnalytiqueRefuse("Cette facture n'est pas soumise à validation.", 409);
-    await ecrire({ ...suivi, soumise: null });
-    await coffre.anNoter(f.id, compte.email, "Reprise pour correction", "");
-  } else if (action === "retourner") {
-    exiger(compte, "an_validation");
-    const motif = propre(corps.motif, 300);
-    if (!motif) throw new AnalytiqueRefuse("Indiquez ce qui doit être corrigé.");
-    if (f.etat === "validee") throw new AnalytiqueRefuse("Cette facture est déjà validée : remettez-la d'abord à valider.", 409);
-    await ecrire({ ...suivi, soumise: null, retour: { ...moi, motif } });
-    await coffre.anNoter(f.id, compte.email, "Retournée pour correction", motif);
-  } else if (action === "avis") {
-    exiger(compte, "an_avis");
-    if (!AVIS.includes(corps.sens)) throw new AnalytiqueRefuse("Avis inconnu.");
-    const texte = propre(corps.texte, 300);
-    if (corps.sens !== "favorable" && !texte) throw new AnalytiqueRefuse(corps.sens === "contestation" ? "Décrivez l'erreur ou la contestation en quelques mots." : "Expliquez votre réserve en quelques mots.");
-    const avis = [...(Array.isArray(suivi.avis) ? suivi.avis : []), { ...moi, sens: corps.sens, texte }].slice(-10);
-    await ecrire({ ...suivi, avis });
-    await coffre.anNoter(f.id, compte.email, corps.sens === "contestation" ? "Erreur ou contestation signalée" : "Avis technique", `${NOM_AVIS[corps.sens]}${texte ? ` : ${texte}` : ""}`);
-    // les observations vont à la secrétaire et à la direction
-    if (corps.sens !== "favorable") await prevenir(env, coffre, compte, `Facture ${f.fournisseur} ${f.numero} : ${NOM_AVIS[corps.sens]}${texte ? ` — ${texte}` : ""}`);
-  } else if (action === "proposer") {
-    // proposition d'affectation : elle n'est jamais appliquée d'office, la saisie ou la validation en décide
-    exiger(compte, "an_avis");
-    if (f.etat === "validee") throw new AnalytiqueRefuse("Cette facture est déjà validée. Signalez plutôt une erreur ou une contestation.", 409);
-    const [tous, p] = await Promise.all([listeChantiers(coffre), parametres(coffre)]);
-    const portee = porteeAvis(compte);
-    const permis = new Set(tous.filter((c) => !portee || portee.has(c.id)).map((c) => c.id));
-    let lignes = [];
-    try { lignes = JSON.parse(f.lignes || "[]"); } catch {}
-    const visibles = new Set(limiterAvis(compte, [presenter(f)])[0]?.lignes.map((l) => l.n) || []);
-    const prop = (Array.isArray(corps.lignes) ? corps.lignes : []).slice(0, 80).map((x) => ({ n: Number(x?.n), chantier: String(x?.chantier || ""), categorie: p.categories.includes(x?.categorie) ? x.categorie : "" }))
-      .filter((x) => Number.isInteger(x.n) && visibles.has(x.n) && permis.has(x.chantier) && (x.chantier !== lignes[x.n].chantier || (x.categorie && x.categorie !== lignes[x.n].categorie)));
-    if (!prop.length) throw new AnalytiqueRefuse("Aucune correction proposée : choisissez un autre chantier ou une autre catégorie pour au moins une ligne de vos chantiers.");
-    const texte = propre(corps.texte, 300);
-    await ecrire({ ...suivi, proposition: { ...moi, texte, lignes: prop } });
-    await coffre.anNoter(f.id, compte.email, "Affectation proposée", `${prop.length} ligne${prop.length > 1 ? "s" : ""}${texte ? ` : ${texte}` : ""}`);
-    await prevenir(env, coffre, compte, `Facture ${f.fournisseur} ${f.numero} : une correction d'affectation est proposée${texte ? ` — ${texte}` : ""}`);
-  } else if (action === "appliquer" || action === "ecarter") {
-    if (!a(compte, "an_validation")) exiger(compte, "an_saisie");
-    if (!suivi.proposition) throw new AnalytiqueRefuse("Aucune proposition en attente sur cette facture.", 409);
-    if (action === "ecarter") {
-      await ecrire({ ...suivi, proposition: null });
-      await coffre.anNoter(f.id, compte.email, "Proposition écartée", propre(corps.motif, 200));
-    } else {
-      if (f.etat === "validee" && !a(compte, "an_validation")) throw new AnalytiqueRefuse("Cette facture est validée : seule une personne habilitée à valider peut la modifier.", 409);
-      if (suivi.soumise && !a(compte, "an_validation")) throw new AnalytiqueRefuse("Cette facture est soumise à validation. Reprenez-la d'abord pour la corriger.", 409);
-      const tous = await listeChantiers(coffre);
-      let lignes = [];
-      try { lignes = JSON.parse(f.lignes || "[]"); } catch {}
-      let n = 0;
-      for (const x of suivi.proposition.lignes || []) {
-        if (!lignes[x.n] || !tous.some((c) => c.id === x.chantier)) continue;
-        lignes[x.n] = { ...lignes[x.n], chantier: x.chantier, ...(x.categorie ? { categorie: x.categorie } : {}), confiance: "sur", indice: "proposé par le conducteur de travaux" };
-        n++;
-      }
-      const motifs = controler({ ...f, lignes });
-      // une affectation modifiée n'est plus une affectation validée
-      const etat = f.etat === "validee" ? "a_valider" : f.etat;
-      await coffre.anEcrireFacture({ ...f, lignes: JSON.stringify(lignes), motifs: JSON.stringify(motifs), etat, auto: 0, par: compte.email });
-      await ecrire({ ...suivi, proposition: null, ...(etat !== f.etat ? { validee: null, comptable: null, paiement: null } : {}) });
-      await coffre.anNoter(f.id, compte.email, "Proposition appliquée", `${n} ligne${n > 1 ? "s" : ""} réaffectée${n > 1 ? "s" : ""}, proposée${n > 1 ? "s" : ""} par ${suivi.proposition.qui}`);
-    }
-  } else if (action === "comptable") {
-    exiger(compte, "an_comptable");
-    if (f.etat !== "validee") throw new AnalytiqueRefuse("La validation comptable vient après la validation analytique.", 409);
-    const retirer = corps.retirer === true;
-    if (retirer && suivi.paiement) throw new AnalytiqueRefuse("Le paiement est déjà autorisé : retirez d'abord cette autorisation.", 409);
-    await ecrire({ ...suivi, comptable: retirer ? null : moi });
-    await coffre.anNoter(f.id, compte.email, retirer ? "Validation comptable retirée" : "Validation comptable", "");
-  } else if (action === "paiement") {
-    exiger(compte, "an_paiement");
-    const retirer = corps.retirer === true;
-    if (!retirer && (f.etat !== "validee" || !suivi.comptable)) throw new AnalytiqueRefuse("L'autorisation de paiement vient après la validation analytique et la validation comptable.", 409);
-    await ecrire({ ...suivi, paiement: retirer ? null : moi });
-    // SIGMA n'exécute aucun règlement : cette autorisation est une décision consignée, rien de plus
-    await coffre.anNoter(f.id, compte.email, retirer ? "Autorisation de paiement retirée" : "Paiement autorisé", "");
-  }
-  return {};
-}
-
 export async function agirAnalytique(env, coffre, compte, corps) {
-  exigerAcces(compte);
+  exiger(compte);
   const action = String(corps?.action || "");
-  if (action === "importer") { exiger(compte, "an_saisie"); return importer(env, coffre, compte, corps); }
+  if (action === "importer") return importer(env, coffre, compte, corps);
   if (action === "facture") { await modifierFacture(coffre, compte, corps); return {}; }
-  if (["soumettre", "reprendre", "retourner", "avis", "proposer", "appliquer", "ecarter", "comptable", "paiement"].includes(action)) return circuit(env, coffre, compte, action, corps || {});
   if (action === "etat") {
     const f = await coffre.anLireFacture(String(corps.id || ""));
     if (!f) throw new AnalytiqueRefuse("Facture introuvable.", 404);
     if (!["a_valider", "doublon", "rejetee"].includes(corps.etat)) throw new AnalytiqueRefuse("État inconnu.");
-    // défaire une validation analytique est une décision de validation ; le reste relève de la saisie
-    if (f.etat === "validee") exiger(compte, "an_validation");
-    else if (!a(compte, "an_validation")) exiger(compte, "an_saisie");
     await coffre.anEtat(f.id, corps.etat);
-    const suivi = lireSuivi(f);
-    await coffre.anSuivi(f.id, JSON.stringify({ ...suivi, soumise: null, validee: null, comptable: null, paiement: null }));
-    await coffre.anNoter(f.id, compte.email, { a_valider: "Remise à valider", doublon: "Marquée comme doublon", rejetee: "Écartée" }[corps.etat], suivi.comptable || suivi.paiement ? "validation comptable et autorisation de paiement annulées" : "");
+    await coffre.anNoter(f.id, compte.email, { a_valider: "Remise à valider", doublon: "Marquée comme doublon", rejetee: "Écartée" }[corps.etat], "");
     return {};
   }
   if (action === "supprimer") {
-    exiger(compte, "an_suppression");
     const f = await coffre.anLireFacture(String(corps.id || ""));
     if (!f) throw new AnalytiqueRefuse("Facture introuvable.", 404);
     await coffre.anSupprimerFacture(f.id, f.hash);
     await coffre.noter(compte.email, "Facture supprimée (analytique)", `${f.fournisseur} ${f.numero}`.trim());
     return {};
   }
-  // marchés, budgets, règles mémorisées et paramètres : réglages financiers, réservés au droit « finances »
-  if (action === "chantier") { exiger(compte, "finances"); await enregistrerChantier(coffre, compte, corps); return {}; }
-  if (action === "regle_supprimer") { exiger(compte, "finances"); await coffre.anSupprimerRegle(String(corps.cle || "")); return {}; }
+  if (action === "chantier") { await enregistrerChantier(coffre, compte, corps); return {}; }
+  if (action === "regle_supprimer") { await coffre.anSupprimerRegle(String(corps.cle || "")); return {}; }
   if (action === "parametres") {
-    exiger(compte, "finances");
     const categories = (Array.isArray(corps.categories) ? corps.categories : []).map((c) => propre(c, 30)).filter(Boolean).slice(0, 20);
     await coffre.ecrireReglage("analytique:parametres", JSON.stringify({ categories: categories.length ? [...new Set(categories)] : CATEGORIES, auto: corps.auto !== false }));
     return {};
@@ -543,7 +325,7 @@ export async function agirAnalytique(env, coffre, compte, corps) {
 /* ---------- pour Sigma : seulement les affectations validées ---------- */
 
 export async function analytiquePourSigma(coffre, compte) {
-  exiger(compte, "finances");
+  exiger(compte);
   const { chantiers, factures } = await lireAnalytique(coffre, compte);
   const valides = factures.filter((f) => f.etat === "validee");
   if (!valides.length) return "Aucune facture fournisseur validée dans la gestion analytique pour le moment.";
