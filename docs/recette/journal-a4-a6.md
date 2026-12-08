@@ -729,3 +729,23 @@ Autorisation du propriétaire (7 décembre, 20 h 22) : corrections V1, V2, prote
 - **Réserve — table `partage`** : son empreinte a changé entre le 6 décembre, 20 h 01, et le 7 décembre, 19 h 50 (5 lignes avant et après ; valeurs et dates changées ; auteur inchangé). Le code n'écrit cette table que sur un geste d'un compte connecté, mais **l'origine exacte de la modification n'est pas démontrée** : les empreintes ne disent ni quelle liste, ni quand, ni par quelle page. Réserve maintenue ; pas d'incidence sur le n° 7, qui ne touche pas cette table.
 - **Version du n° 7** : `bb3d53b`, créée à la suite de `b19ce34` (tête distante de `sigma-test`), **non envoyée**. Même arbre Git que `e6e97c2` (`135d3782…`) et contenu comparé fichier par fichier après extraction : 135 fichiers, aucune différence.
 - **Production** : `main` = `4d3aba7` ; dernière publication GitHub Pages `4d3aba7` (1er décembre) ; aucune Pull Request fusionnée ; `index.html` et `analytique.html` en ligne identiques octet pour octet à `4d3aba7`. Date du dernier déploiement du Worker de production et secrets de SIGMA TEST : relevés par le propriétaire dans Cloudflare, à consigner.
+
+## 8 décembre, 20 h 26 — Relevés Cloudflare avant le déploiement n° 7
+
+Relevés faits par le propriétaire avec le contrôleur indépendant, sans aucune modification dans Cloudflare.
+
+- **SIGMA TEST** (Worker `sigma-test`) :
+  - les quatre secrets sont présents, de type Secret et chiffrés ;
+  - `MODE_TEST` = 1 ;
+  - origine autorisée conforme ;
+  - dernier déploiement : 6 décembre 2026 à 20 h 36 min 27 s (heure de Paris), version Cloudflare `338d8c69` — c'est le retour à `b19ce34` ;
+  - `BASE_ESSAI` : absent de la capture ; **absence complète à confirmer**. Rappel : la configuration de SIGMA TEST ne déclare pas `keep_vars`, si bien qu'un déploiement remplace les variables du tableau de bord par celles du fichier ; `e6e97c2` n'en contient aucune. Une variable `BASE_ESSAI` présente aujourd'hui serait donc retirée par le n° 7, mais elle doit être relevée avant.
+- **SIGMA PRODUCTION** (Worker `assistant-dashboard-travail`) : version active `41f5441f`, branche `main`, 100 % du trafic, dernier déploiement le 1er décembre 2026 à 19 h 27 min 06 s (heure de Paris). C'est cohérent avec GitHub, relu le 8 décembre au soir :
+  - `main` = `4d3aba7` ;
+  - dernière publication de l'interface : `4d3aba7`, le 1er décembre à 19 h 27 ;
+  - aucune Pull Request fusionnée (5 ouvertes).
+- **Branches relues le 8 décembre** : `sigma-test` = `b19ce34`. Versions inchangées : `e6e97c2`, `4dcd225`, `b6ca048`, `6f2f534`, `03d8600`. La version préparée `bb3d53b` reste valable : elle suit directement `b19ce34`.
+- **Restent avant l'autorisation** :
+  - confirmer l'absence de `BASE_ESSAI` ;
+  - actualiser l'état de référence au 8 décembre (le passage programmé du matin a pu écrire un briefing) ;
+  - confirmer la sauvegarde chiffrée.
