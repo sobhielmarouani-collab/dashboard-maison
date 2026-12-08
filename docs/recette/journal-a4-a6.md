@@ -767,3 +767,17 @@ Relevés par le propriétaire avec le contrôleur indépendant (avis favorable d
   - Fichier et phrase secrète conservés hors du dépôt.
 - **Réserve maintenue** : l'origine exacte de la modification de `partage` entre le 6 et le 7 décembre n'est pas démontrée. Le n° 7 ne touche pas cette table.
 - **Statut** : tous les contrôles préalables au n° 7 sont conformes. Demande d'autorisation présentée au propriétaire. Aucun déploiement effectué.
+
+## 8 décembre, 20 h 36 — Déploiement n° 7 (autorisé par écrit : « version bb3d53b, contenu identique à e6e97c2, exclusivement sur la branche sigma-test »)
+
+- **Avant l'envoi** (20 h 36, heure de Paris) : `main` = `4d3aba7`, `sigma-test` = `b19ce34` ; page d'état servie par SIGMA TEST : empreinte `c75384b0…` (version `b19ce34`).
+- **Envoi** à 19 h 36 min 58 s UTC : `b19ce34..bb3d53b` sur `sigma-test`, et seulement là. Contenu de `bb3d53b` identique à `e6e97c2` (même arbre `135d3782…`).
+- **Contrôles GitHub** : « Tests de non-régression » réussis à 19 h 37 min 29 s UTC ; « Workers Builds: sigma-test » réussi à 19 h 37 min 51 s UTC.
+- **Quelle version répond** : `/urgence` répond « Introuvable » ; la page d'état servie a l'empreinte `7f2ec896…`, celle de la page construite depuis `e6e97c2`. C'est bien le n° 7.
+- **Production après l'envoi** :
+  - `main` = `4d3aba7` ; dernière publication GitHub Pages toujours `4d3aba7` (1er décembre) ; aucune Pull Request fusionnée ;
+  - `index.html` et `analytique.html` en ligne identiques octet pour octet à `4d3aba7` ;
+  - le Worker de production répond comme avant (`/urgence` « Introuvable »).
+- **À relever par le propriétaire** :
+  - dans Cloudflare : nouveau déploiement de `sigma-test`, secrets, `MODE_TEST`, `BASE_ESSAI`, Durable Object ; production non redéployée ;
+  - l'état de la base (« Outils : version 8 », comparaison avec la référence de 51 lignes).
