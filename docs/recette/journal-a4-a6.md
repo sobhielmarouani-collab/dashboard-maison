@@ -870,3 +870,6 @@ Relevés par le propriétaire avec le contrôleur indépendant (avis favorable d
   - **6.6** : critères pour un changement de personne ou de chantier ;
   - **6.15** : critères de réussite de l'expérimentation.
 - Priorités 1 à 5 inchangées (vérifié ligne à ligne). La recette A5 et la sécurisation restent prioritaires.
+- **N° 8, étape A (relevés Cloudflare, 21 h 02, avis indépendant favorable)** :
+  - SIGMA TEST : déploiement `3b58cc60` du 8 décembre à 20 h 56 min 59 s, « Ready », branche `sigma-test` ; quatre secrets chiffrés ; `MODE_TEST` = 1 ; **`BASE_ESSAI` = `recette-a5`** ; origine conforme ; `COFFRE` = `sigma-test_Coffre`.
+  - Production : `41f5441f` du 1er décembre à 19 h 27 min 06 s, inchangée.
