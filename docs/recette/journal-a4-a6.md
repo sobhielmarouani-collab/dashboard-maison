@@ -797,3 +797,24 @@ Relevés par le propriétaire avec le contrôleur indépendant (avis favorable d
   - Elle ne change, par rapport au n° 7, que la valeur `BASE_ESSAI` et le code de l'application (celui de la production).
   - Erreur corrigée avant toute suite : une première préparation (`6aa43df`) suivait `b19ce34`, faute d'avoir relu la tête distante de `sigma-test` ; elle a été remplacée sans avoir été envoyée.
 - Contrôle des trois agents sur `a61bead` : en cours.
+
+### Contrôles des trois agents sur `a61bead` (n° 8), 8 décembre au soir
+
+- **Maintenance : favorable.**
+  - Même arbre que `4dcd225`, parent `bb3d53b`, configuration construite conforme (`recette-a5`, `COFFRE` → `Coffre`, Worker `sigma-test`, déclencheur inchangé, pas de `keep_vars`).
+  - Aucune ouverture de `principal` ni de `recette-a4` ; `recette-a5` naît à 20 tables.
+  - Retour possible à tout moment.
+  - Points traités : T1 (horaire : limite de 3 h fixée par le propriétaire, et limite technique de 4 h, toutes deux à Paris), T2 (version de retour préparée : `625f034`, parent `a61bead`, arbre identique à `e6e97c2`, non envoyée).
+  - Règle ajoutée : si le n° 10 ne peut pas être en service avant 2 h (heure de Paris), retour immédiat.
+- **Sécurité : favorable.**
+  - Paquet conforme, aucun secret.
+  - Rappels : au n° 8, code de production, donc **uniquement des comptes fictifs `@example.com`** ; pas de page d'urgence ; le traitement programmé écrirait dans `recette-a5` après 4 h (heure de Paris).
+  - Tête distante de `sigma-test` relue (`bb3d53b`) : l'envoi ne contiendra que `a61bead`.
+- **Qualité : favorable pour le code ; procédure à corriger (H1 bloquant), corrigée.**
+  - Répétition sur base neuve : 1 ligne, puis 9 après chargement, puis 21 lignes, et les cinq fiches conformes à la grille.
+  - H1 : le chargement ne crée aucun compte. `conducteur.essai@example.com` (CONDUCTEUR ESSAI) se crée donc par la page, ce qui fait trois comptes par la page et deux par la commande.
+  - H2 : l'« export » est la sauvegarde chiffrée. Le contenu des fiches est prouvé par les messages, la répétition et l'écran du n° 9.
+  - H3 et H4 : libellés réels des boutons et de la fenêtre de confirmation.
+  - H5 : nombres de lignes attendus.
+  - Vérification de l'empreinte de la commande par `shasum -a 256`.
+  - Temps humain estimé : 20 à 25 minutes.

@@ -9,7 +9,7 @@ Procédure réécrite le 7 décembre 2026 au soir, après les décisions 71 à 7
 | 7 | `e6e97c2` | `essai-base-stricte` | `principal` | Version en service dans SIGMA TEST (`b19ce34`) + arrêt sur base non reconnue (P11) + chargeur limité. **Sans** ligne `BASE_ESSAI` : elle ouvre `principal` ; `"principal"` écrit en toutes lettres y est refusé |
 | 8 | `4dcd225` | `essai-ancienne-p11` | `recette-a5` seule, inscrite dans le code | Code de production (`coffre.js` et `comptes.js` identiques à `4d3aba7`) + outils de SIGMA TEST + chargement des données fictives depuis la page d'état |
 | 9 | `b6ca048` | `essai-candidat-a5` | `recette-a5` seule, inscrite dans le code | Version finale `6f2f534` + deux valeurs (`BASE_EXIGEE` et `BASE_ESSAI` = `recette-a5`) |
-| 10 | `e6e97c2` | `essai-base-stricte` | `principal` | Retour à la version du n° 7. La version finale n'est pas mise en service sur la base principale avant validation de la recette |
+| 10 | `e6e97c2` (envoyée comme `625f034`, préparée à la suite du n° 8) | `essai-base-stricte` | `principal` | Retour à la version du n° 7. La version finale n'est pas mise en service sur la base principale avant validation de la recette |
 
 Version finale générale : `6f2f534` (branche `essai-candidat`) = SIGMA TEST + P11 + permissions (lot `03d8600`). Elle n'exige aucune base et reste utilisable sur `principal` après la recette.
 
@@ -53,7 +53,8 @@ Deux lectures, avant tout autre geste et sans ouvrir l'accueil (avec un réglage
    - ne poser aucune question à l'assistant et ne pas utiliser le bouton « Tester ».
 
    Au n° 9, l'écran de la Direction prépare un briefing, donc un appel à l'IA sur la clé de test : cet appel est couvert par l'accord du n° 9.
-4. **Créneau impératif** : faire les n° 8, 9 et 10 d'une traite, entre 9 h 00 et 3 h 00 UTC (10 h – 4 h, heure de Paris).
+4. **Horaire** : limite fixée par le propriétaire, **3 h (heure de Paris)** pour être revenu sur `principal`, soit 2 h UTC ; limite technique, 4 h (heure de Paris), premier passage du traitement programmé (toutes les 5 minutes de 3 h à 8 h 55 UTC). Règle : si le n° 10 ne peut pas être en service avant **2 h (heure de Paris)**, construction comprise, arrêt et envoi immédiat de la version de retour (contenu de `e6e97c2`), la recette reprenant un autre soir avec `recette-a5` en l'état.
+   - Faire les n° 8, 9 et 10 d'une traite, le soir.
    - En dehors de ce créneau, à partir du n° 9, le traitement programmé préparerait un briefing pour chaque compte actif de `recette-a5` : six appels à l'IA par matin.
    - Si le n° 10 ne peut pas être fait avant 3 h UTC : arrêt et retour immédiat.
    - `recette-a5` ne doit jamais rester en service le matin.
@@ -68,22 +69,23 @@ Deux lectures, avant tout autre geste et sans ouvrir l'accueil (avec un réglage
 
 ## Déploiement n° 8 — base neuve, comptes anciens
 
-1. Page de sauvegarde, ouverte directement : **lire l'état**. Attendu : « Outils : version 8 », base `recette-a5`, 20 tables, 1 ligne. Exporter et transmettre.
-2. Section 5 « Données fictives d'essai » : cliquer **une seule fois** sur « Charger ». Le chargement est refusé tant que l'état n'a pas été lu. Attendu : « Données fictives chargées dans la base : recette-a5 ». Relire l'état : seules `journal`, `partage` et `taches` ont changé.
-3. Réglages → Gérer les comptes : créer les trois comptes de la grille, un à la fois.
+1. Page de sauvegarde (`/sauvegarde.html`), ouverte directement : « Lire l'état de la base », puis « Copier l'état » et transmettre. Attendu : « Outils : version 8 », base `recette-a5`, 20 tables, 2 index, « 1 lignes ». Puis section 1 « Créer et télécharger la sauvegarde chiffrée » (phrase secrète d'au moins 12 caractères, saisie deux fois, conservée dans le coffre de mots de passe) ; section 2 « Vérifier » sur le fichier obtenu.
+2. Section 5 « Données fictives d'essai » : cliquer **une seule fois** sur « Charger les données fictives d'essai » (refusé tant que l'état n'a pas été lu). Une fenêtre de confirmation s'ouvre : « … Les listes partagées existantes de cette base seront remplacées. » — confirmer (la base est neuve). Attendu : « Données fictives chargées dans la base : recette-a5 ». Relire l'état : 9 lignes ; seules `journal`, `partage` et `taches` ont changé ; **la table `comptes` reste vide** (le chargement ne crée aucun compte). Ne pas utiliser la section 4 « Ajouter le conducteur et la facture fictifs ».
+3. Réglages → « Gérer les comptes et les profils » : créer, un à la fois, les **trois** comptes « Page » de la grille (secrétaire, conducteur, chef). Chaque création affiche « Compte enregistré. ».
 4. Comptes « finances » (option B) :
-   - copier depuis le dépôt le contenu de `docs/recette/commande-comptes-finances-a5.js` ;
-   - vérifier d'abord son empreinte SHA-256 : `c2b22722fae83b274ef662e5edc483e39ec5b1bfbb0109552770dd44b6d92146` ;
+   - télécharger le fichier `docs/recette/commande-comptes-finances-a5.js` de la branche `recette-sigma-test` (bouton « Download raw file » sur GitHub) ;
+   - vérifier son empreinte dans le Terminal du Mac : `shasum -a 256 ~/Downloads/commande-comptes-finances-a5.js` doit afficher `c2b22722fae83b274ef662e5edc483e39ec5b1bfbb0109552770dd44b6d92146` ; sinon, arrêt ;
+   - ouvrir le fichier, en copier tout le contenu ;
    - la coller dans la console du navigateur, **dans l'onglet SIGMA TEST seulement**, et **une seule fois**.
 
    La commande s'arrête d'elle-même au premier écart : adresse, version, base, outils, ou comptes déjà présents. Ne jamais rouvrir ni enregistrer ces deux fiches avec la page ancienne : elle les remettrait à `{}`.
-5. Lire l'état, exporter, transmettre. Contrôle par export : colonne `droits` de `comptes` contre la grille, et rien d'autre.
+5. Lire l'état, « Copier l'état », transmettre. Attendu : 21 lignes, dont 5 dans `comptes` ; seules `comptes`, `journal` et `sessions` ont changé depuis l'étape 2. Créer une nouvelle sauvegarde chiffrée et la vérifier. Le contenu exact des fiches (colonne `droits`) ne se lit pas dans l'état (empreintes seulement) : il est prouvé par les messages de la page et de la commande, par la répétition de l'agent Qualité sur le même code, puis par l'écran du n° 9 (étapes L2 et L5 à L9), qui l'affiche avant toute décision.
 
 ### Grille
 
 | Adresse | Nom | Profil | Moyen | Fiche attendue |
 |---|---|---|---|---|
-| `conducteur.essai@example.com` | (créé par le chargement, ne pas l'ouvrir) | Conducteur | Chargement | `{}` |
+| `conducteur.essai@example.com` | CONDUCTEUR ESSAI | Conducteur | Page, aucun chantier coché | `{}` |
 | `secretaire.essai@example.com` | SECRETAIRE ESSAI | Secrétaire | Page | `{}` |
 | `chef.essai@example.com` | CHEF ESSAI | Chef de chantier | Page, premier chantier coché | `{"_chantiers":["…"]}` |
 | `secretaire.finances.essai@example.com` | SECRETAIRE FINANCES ESSAI | Secrétaire | Commande | `{"finances":true}` |
