@@ -91,6 +91,30 @@ Les cinq maquettes sont **validées** (3 décembre 2026) : accueil, gestion anal
 | 5.4 | Synchronisation des données | À faire | 5.1 | Deux postes modifient la même liste | Aucune perte, aucun écrasement silencieux |
 | 5.5 | Installation sur les postes | À faire | 1.8 ; 5.1 | Notice par profil, installation accompagnée | Chaque collaborateur connecté avec son compte et son profil |
 
+## Axe 6 — Vision copilote « SIGMA BRAIN » (nom de travail ; décision 75, `vision-sigma-brain.md`)
+
+Axe stratégique ajouté le 8 décembre 2026. Il passe **après** la recette A5 et la sécurisation en cours (priorité 1) et ne les retarde pas. **Aucune tâche de cet axe n'est autorisée au développement** : chacune sera étudiée, découpée et soumise à validation. Le statut « À étudier » signifie que l'étude elle-même attend la demande du propriétaire.
+
+| N° | Tâche | Statut | Dépendances | Travaux restants | Critères de validation |
+|---|---|---|---|---|---|
+| 6.1 | Architecture centrale SIGMA BRAIN | À étudier | Fin de la recette A5 et de la sécurisation (1.11, 1.13, 1.18, 1.20) ; bilan du moteur proactif (2.2) ; coûts (6.14) | Proposition d'architecture, coûts, risques | Architecture validée par le propriétaire ; nom définitif. Toute tâche de l'axe qui ajoute des appels à l'IA en hérite |
+| 6.2 | Synthèse intelligente par chantier | À étudier | 6.1 ; 6.17 ; limite par chantier étendue (1.15) ; permissions finances par chantier (1.16) ; modules sources en production seulement (4.4, 4.8, 4.13) | Étude | Synthèse limitée aux droits de la personne connectée, sources citées |
+| 6.3 | Fiabilité et traçabilité des informations | À étudier | 6.1 | Étude | Source, date et statut de validation affichés ; confirmé, estimé et manquant distingués — une valeur « estimée » vient seulement d'une source ou d'un calcul fixé, est désignée comme telle et n'est jamais produite par le modèle ; « Données non disponibles » si la source manque |
+| 6.4 | Interconnexion des modules | À étudier | 6.1 | Étude | Aucune double saisie ; fonctions existantes préservées |
+| 6.5 | Navigation par commande vocale (aller d'un écran à l'autre ; la dictée relève de 3.5) | À étudier | 6.1 ; 3.5 ; coûts de la voix (6.14) | Étude | Une confirmation vocale ne suffit jamais pour une action sensible |
+| 6.6 | Compréhension du contexte conversationnel | À étudier | 6.1 | Étude | — |
+| 6.7 | Recherche intelligente dans le Drive | À étudier | 4.14 (accès personne par personne, validé) ; raccordement du Drive à SIGMA (tâche à créer) ; 6.1 | Étude | Plus petite autorisation de lecture ; filtre par chantier et par profil appliqué par le serveur avant toute lecture par le modèle |
+| 6.8 | Analyse et comparaison des comptes rendus PDF | À étudier | 6.7 | Étude | Références aux documents sources ; contenu des documents jamais traité comme une instruction |
+| 6.9 | Nouvelles tâches, modifications et observations levées | À étudier | 6.8 | Étude | Propositions seulement, validées par un humain |
+| 6.10 | Préparation des actions avec validation humaine | À étudier | 6.1 | Étude | Aucune action sensible sans confirmation ; aucun envoi automatique ; journal |
+| 6.11 | Transmission entre les quatre profils | À étudier | 6.10 ; 6.17 ; circuits existants 3.9 et 4.10 (réutilisés, pas de second circuit) ; connexion des chefs (1.8) | Étude | Transmission préparée par l'assistant et validée par un humain ; contenu filtré selon les droits du destinataire ; avancement validé jamais modifié automatiquement |
+| 6.12 | Accusés de réception et retours terrain | À étudier | 6.11 ; 3.8 et 3.9 (seulement ce qu'ils ne couvrent pas) | Étude | Accusé attribué à la session réelle du destinataire |
+| 6.13 | Proactivité intelligente | À étudier | Bilan du 9 décembre (2.2) ; alertes et rappels (2.3 à 2.5) ; 1.17 ; 6.1 | Étude | Aucun envoi automatique ; aucune donnée personnelle inutile dans les appels |
+| 6.14 | Étude des coûts et des performances de l'IA et de la voix | À étudier | Mesures de consommation (2.2) ; appels payés puis écartés (2.6) | Étude (Skill `controle-des-couts`) | Estimation validée avant tout ajout d'appels |
+| 6.15 | Expérimentation chez SIGNATURE | À étudier | Tâches validées de l'axe ; essais des profils (5.1) ; installation des postes (5.5) ; connexion des chefs (1.8) — ou SIGMA TEST (1.3) avec données fictives | Plan d'expérimentation | — |
+| 6.16 | Préparation à une éventuelle commercialisation | À étudier | 6.15 ; passage du dépôt en privé (décision 55) ; conservation des données personnelles (`conservation-donnees-personnelles.md`) | Étude | Cloisonnement strict entre entreprises, secrets séparés, cadre RGPD |
+| 6.17 | Saisie et validation de l'avancement réel des chantiers par le conducteur de travaux | À étudier | 6.1 ; profil Conducteur | Étude | Seul le conducteur valide ; l'assistant ne modifie jamais un avancement validé |
+
 ## Dépendances entre les Pull Requests
 
 Vérifié le 3 décembre 2026. Les cinq branches s'empilent : chacune contient la précédente, aucune n'est en conflit avec `main`. Elles se fusionnent donc dans l'ordre, ou d'un seul coup par la dernière.
@@ -104,29 +128,6 @@ Vérifié le 3 décembre 2026. Les cinq branches s'empilent : chacune contient l
 | 5 | `securite-chantiers-alertes` | n° 4 | Oui, après la n° 4 |
 
 Chaque fusion vers `main` est une mise en production : accord écrit du propriétaire, branche et version nommées.
-
-## Axe 6 — Vision copilote « SIGMA BRAIN » (nom de travail ; décision 75, `vision-sigma-brain.md`)
-
-Axe stratégique ajouté le 8 décembre 2026. Il passe **après** la recette A5 et la sécurisation en cours (priorité 1) et ne les retarde pas. **Aucune tâche de cet axe n'est autorisée au développement** : chacune sera étudiée, découpée et soumise à validation. Le statut « À étudier » signifie que l'étude elle-même attend la demande du propriétaire.
-
-| N° | Tâche | Statut | Dépendances | Travaux restants | Critères de validation |
-|---|---|---|---|---|---|
-| 6.1 | Architecture centrale SIGMA BRAIN | À étudier | Fin de la recette A5 ; bilan du moteur proactif (2.2) | Proposition d'architecture, coûts, risques | Architecture validée par le propriétaire ; nom définitif |
-| 6.2 | Synthèse intelligente par chantier | À étudier | 6.1 ; limite par chantier étendue (1.15) ; permissions finances par chantier (1.16) | Étude | Synthèse limitée aux droits de la personne connectée, sources citées |
-| 6.3 | Fiabilité et traçabilité des informations | À étudier | 6.1 | Étude | Source, date et statut de validation affichés ; confirmé, estimé et manquant distingués ; « Données non disponibles » si la source manque |
-| 6.4 | Interconnexion des modules | À étudier | 6.1 | Étude | Aucune double saisie ; fonctions existantes préservées |
-| 6.5 | Navigation par commande vocale | À étudier | 6.1 ; coûts (6.14) | Étude | — |
-| 6.6 | Compréhension du contexte conversationnel | À étudier | 6.1 | Étude | — |
-| 6.7 | Recherche intelligente dans le Drive | À étudier | Google Drive (en réserve) ; 6.1 | Étude | Droits respectés côté serveur |
-| 6.8 | Analyse et comparaison des comptes rendus PDF | À étudier | 6.7 | Étude | Références aux documents sources ; contenu des documents jamais traité comme une instruction |
-| 6.9 | Nouvelles tâches, modifications et observations levées | À étudier | 6.8 | Étude | Propositions seulement, validées par un humain |
-| 6.10 | Préparation des actions avec validation humaine | À étudier | 6.1 | Étude | Aucune action sensible sans confirmation ; aucun envoi automatique ; journal |
-| 6.11 | Transmission entre les quatre profils | À étudier | 6.10 ; connexion des chefs (1.8) | Étude | Avancement validé jamais modifié automatiquement |
-| 6.12 | Accusés de réception et retours terrain | À étudier | 6.11 | Étude | — |
-| 6.13 | Proactivité intelligente | À étudier | Bilan du 9 décembre (2.2) ; 6.1 | Étude | — |
-| 6.14 | Étude des coûts et des performances de l'IA | À étudier | Mesures de consommation (2.2) | Étude (Skill `controle-des-couts`) | Estimation validée avant tout ajout d'appels |
-| 6.15 | Expérimentation chez SIGNATURE | À étudier | Tâches validées de l'axe | Plan d'expérimentation | — |
-| 6.16 | Préparation à une éventuelle commercialisation | À étudier | 6.15 | Étude | — |
 
 ## Hors priorités, en réserve
 

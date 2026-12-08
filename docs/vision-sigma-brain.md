@@ -29,8 +29,8 @@ Un chantier réel de SIGNATURE sert d'exemple fonctionnel. Son nom n'est pas éc
 5. Comparaison des observations concernant le gros œuvre.
 6. Restitution orale et écrite, avec les références des documents sources.
 7. Proposition de nouvelles tâches.
-8. Validation humaine avant transmission.
-9. Transmission au chef de chantier.
+8. Validation humaine avant transmission : la transmission suit la même règle que les envois, préparée par l'assistant, validée par un humain.
+9. Transmission au chef de chantier, filtrée selon ses droits à lui.
 10. Accusé de réception et suivi de l'exécution.
 11. Remontée des informations au conducteur et à la Direction.
 
@@ -40,7 +40,7 @@ Elles s'ajoutent aux règles permanentes du projet (`CLAUDE.md`), sans en retire
 
 - Ne pas multiplier les saisies.
 - Identifier la source, la date et le statut de validation de chaque information.
-- Distinguer les données confirmées, estimées et manquantes ; afficher « Données non disponibles » quand la source manque.
+- Distinguer les données confirmées, estimées et manquantes ; afficher « Données non disponibles » quand la source manque. Une donnée « estimée » vient seulement d'une source ou d'un calcul fixé, elle est désignée comme telle, et elle n'est jamais produite par le modèle.
 - Respecter les permissions côté serveur : l'assistant n'a jamais plus de droits que la personne connectée.
 - Ne jamais inventer une information manquante.
 - Ne jamais modifier automatiquement un avancement validé.
@@ -59,5 +59,16 @@ Elles s'ajoutent aux règles permanentes du projet (`CLAUDE.md`), sans en retire
   - la limite par chantier n'est pas encore étendue aux fonctions existantes et à l'assistant (tâche 1.15), ce qui est un préalable à toute synthèse par chantier ;
   - les finances par chantier n'ont pas encore de permission distincte (tâche 1.16) ;
   - la connexion des chefs de chantier hors organisation est bloquée (tâche 1.8), ce qui empêche la transmission au terrain ;
-  - Google Drive est en réserve (« Hors priorités ») ;
-  - le coût de l'IA et de la voix doit être mesuré avant tout ajout d'appels (Skill `controle-des-couts`).
+  - l'accès au Drive personne par personne est décidé (4.14), mais son raccordement à SIGMA n'est pas encore une tâche ; seule la variante « compte dédié » est en réserve ;
+  - le coût de l'IA et de la voix doit être mesuré avant tout ajout d'appels (Skill `controle-des-couts`) ;
+  - « l'avancement validé par le conducteur » n'existe pas encore : tâche 6.17 ;
+  - la transmission et les accusés réutiliseront les circuits prévus (3.8, 3.9, 4.10), sans en créer un second.
+
+## 6. Risques de sécurité à traiter dans les études (contrôle Sécurité du 8 décembre)
+
+- **Drive** : nouvelle autorisation Google sur accord du propriétaire, la plus petite autorisation de lecture possible ; les partages Drive ne sont pas les droits SIGMA : filtre par chantier et par profil appliqué par le serveur avant toute lecture par le modèle ; durée de conservation à décider pour toute copie ou index.
+- **PDF et comptes rendus** : consignes cachées dans un document (le contenu reste une donnée, la validation humaine est obligatoire, la source est tracée) ; fichiers piégés ou très lourds (limites de taille et de coût) ; un compte rendu peut mêler plusieurs chantiers : les extraits cités ne dépassent pas les droits de la personne.
+- **Voix** : sur un écran partagé, la voix n'identifie pas la personne ; une confirmation vocale ne suffit jamais pour une action sensible ; pas de lecture à voix haute d'informations confidentielles devant des tiers ; erreurs de transcription sur les noms et les chiffres ; le service de synthèse vocale est externe ; l'historique de conversation fourni par la page ne porte ni droit ni confirmation et se vide à chaque changement de personne.
+- **Transmission entre profils** : filtrage selon les droits du destinataire, jamais ceux de l'auteur ; accusés de réception attribués à la session réelle du destinataire.
+- **Proactivité et coûts** : chaque appel au modèle fait sortir des données et coûte ; aucune donnée personnelle inutile.
+- **Commercialisation** : cloisonnement strict entre entreprises, séparation des secrets, cadre RGPD — un chantier de sécurité à part entière.

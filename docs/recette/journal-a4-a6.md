@@ -818,3 +818,30 @@ Relevés par le propriétaire avec le contrôleur indépendant (avis favorable d
   - H5 : nombres de lignes attendus.
   - Vérification de l'empreinte de la commande par `shasum -a 256`.
   - Temps humain estimé : 20 à 25 minutes.
+
+## 8 décembre, soir — Feuille de route : vision copilote « SIGMA BRAIN » (documentation seulement)
+
+- Autorisation du propriétaire : intégration documentaire seulement ; aucun développement, aucune modification du code, aucune migration, aucun déploiement, aucune modification de SIGMA PRODUCTION. La recette A5 reste prioritaire.
+- Commits `95327f6` (intégration) et suivant (corrections des contrôles) sur `recette-sigma-test` :
+  - `docs/vision-sigma-brain.md` ;
+  - axe 6 de `docs/suivi-des-taches.md` : 17 tâches « À étudier », placées après la priorité 5 ;
+  - décision 75 ;
+  - renvoi dans `docs/etat-du-projet.md`.
+- Les tâches existantes (1.x à 5.x) sont strictement identiques, vérifié par comparaison ligne à ligne. Le chantier pris comme cas d'usage n'est pas nommé, parce que le dépôt est public.
+- **Sécurité : favorable.** Aucune donnée réelle, aucune règle affaiblie. Deux précisions intégrées :
+  - une valeur « estimée » ne vient jamais du modèle ;
+  - une transmission est préparée par l'assistant puis validée par un humain, et filtrée selon les droits du destinataire.
+
+  Les risques Drive, PDF, voix, transmission, proactivité et commercialisation sont consignés dans la vision (§ 6).
+- **Maintenance : favorable avec corrections, toutes intégrées.**
+  - D1 : le Drive dépend de 4.14, qui est validé ; son raccordement à SIGMA est une tâche encore à créer.
+  - D2 : coûts — 6.14 dépend de 2.2 et 2.6, et 6.1 dépend de 6.14.
+  - D3 : réutiliser 3.8, 3.9 et 4.10, sans créer un second circuit.
+  - D4 : 6.13 dépend de 2.3 à 2.5 et de 1.17.
+  - D5 : nouvelle tâche 6.17, « avancement validé par le conducteur ».
+  - D6 : modules sources en production seulement.
+  - D7 : 6.5 porte sur la navigation ; la dictée relève de 3.5.
+  - D8 et D9 : dépendances de l'expérimentation et de la commercialisation ajoutées.
+  - D10 : dépendances numérotées.
+  - D11 : section déplacée.
+  - D12 : critères à compléter au découpage.
