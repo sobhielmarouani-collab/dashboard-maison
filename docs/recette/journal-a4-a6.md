@@ -883,3 +883,16 @@ Relevés par le propriétaire avec le contrôleur indépendant (avis favorable d
     - Maintenance : la recette reste exploitable sans rien supprimer ; aucun effet sur le n° 9 ; comparer **table par table** et non plus en total.
   - **Constat de Qualité, utile pour la suite (I1)** : ouvrir l'accueil avec une session fait partir d'eux-mêmes `GET /briefing` (préparation du briefing du jour par l'IA, écriture de `briefings` et `reglages`) et `POST /partage` (écriture des listes partagées). L'étape D passe par l'accueil pour atteindre « Gérer les comptes » : elle fera donc un appel à l'IA non prévu au n° 8, qui doit être annoncé et accepté.
   - **Lien probable avec la réserve sur `partage` dans `principal`** (6 → 7 décembre) : une simple ouverture de l'accueil avec une session suffit à réécrire les listes partagées. Explication compatible, non démontrée.
+
+## 8 décembre, 21 h 11 — Recette suspendue : données réelles envoyées à l'IA (incident 20)
+
+- Le propriétaire confirme : il a cliqué sur « Tester » à la reconnexion, et de vraies données de SIGNATURE avaient été saisies dans la page de SIGMA TEST sur son ordinateur. Le contrôleur indépendant recommande de suspendre ; la recette est suspendue. Rien n'est supprimé, chargé ni déployé sans accord.
+- **Analyse des trois agents** (code identique dans `b19ce34`, `bb3d53b`, `e6e97c2` et `a61bead`) :
+  - **Qualité** : « Tester » envoie au modèle l'état local de la page, tel quel (`etatPourAssistant` → `decrireEtat` = `JSON.stringify`). Cela comprend les tâches, les chantiers et leur avancement, les rendez-vous du jour, la liste « famille / salariés », le prénom, la ville et la météo. Les chiffres de la page Finances, le planning et les échéances locaux ne partent pas.
+  - **Qualité, réenregistrement automatique** : la seule écriture en base sans geste est `POST /partage` pour la liste `chantiers`. Elle a lieu à la première ouverture de l'accueil en Direction sur un navigateur (repère `dashboard-chantiers-repris` absent) : les chantiers de l'appareil sont **ajoutés** à la liste de la base en service. Ensuite, toute modification locale renvoie la liste entière. L'accueil prépare aussi de lui-même un briefing.
+  - **Sécurité** : incident de confidentialité réel mais limité. Même fournisseur et même modèle que la production ; il faut que le propriétaire vérifie que la clé de SIGMA TEST appartient à la même organisation. Mesures et garde-fous proposés. RGPD : à apprécier par le propriétaire, sans affirmation juridique.
+  - **Maintenance** :
+    - `recette-a5` : 3 lignes techniques, aucune donnée de SIGNATURE ; à garder.
+    - `principal` de SIGMA TEST : à vérifier par les empreintes après retour. Son contenu réel éventuel dans `partage.chantiers` ne se tranche qu'avec une sauvegarde déchiffrée, lue par le propriétaire seul.
+    - Recommandation : option B, retour maintenant sur `principal` (`625f034`), nettoyage, vérification, puis reprise un autre soir.
+- Incident 20 inscrit dans `docs/incidents.md`, sans les données. Tâche 1.21 « À proposer » ajoutée au tableau de suivi, sans développement.
