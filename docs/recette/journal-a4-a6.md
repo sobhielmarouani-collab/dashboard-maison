@@ -896,3 +896,20 @@ Relevés par le propriétaire avec le contrôleur indépendant (avis favorable d
     - `principal` de SIGMA TEST : à vérifier par les empreintes après retour. Son contenu réel éventuel dans `partage.chantiers` ne se tranche qu'avec une sauvegarde déchiffrée, lue par le propriétaire seul.
     - Recommandation : option B, retour maintenant sur `principal` (`625f034`), nettoyage, vérification, puis reprise un autre soir.
 - Incident 20 inscrit dans `docs/incidents.md`, sans les données. Tâche 1.21 « À proposer » ajoutée au tableau de suivi, sans développement.
+
+## 8 décembre, 21 h 16 — Retour sur `principal` (option B, autorisé par écrit : « version 625f034, contenu identique à e6e97c2, exclusivement sur la branche sigma-test »)
+
+- **Avant l'envoi** : les trois agents sont favorables.
+  - Maintenance : parent `a61bead`, arbre `135d378` = `e6e97c2`, aucune variable `BASE_ESSAI`, aucune migration, `recette-a5` et `recette-a4` non ouvertes.
+  - Sécurité : nettoyer le navigateur avant toute reconnexion.
+  - Qualité : 20 tests sur 20. Le nettoyage par « Effacer les données du site » est limité à l'adresse de SIGMA TEST. La page de sauvegarde ne recrée aucune clé, mais **elle ne permet pas de se connecter**. Après un nettoyage, la connexion par l'accueil ajouterait « Chantier A, B, C » à `principal` et préparerait un briefing (appel à l'IA). Deux clés posées avant la connexion évitent l'un et l'autre (mesuré en local).
+  - `sigma-test` = `a61bead` et `main` = `4d3aba7`, relus juste avant l'envoi.
+- **Envoi** à 20 h 18 min 11 s UTC : `a61bead..625f034` sur `sigma-test`, et seulement là. Tests de non-régression réussis à 20 h 18 min 44 s ; construction « Workers Builds: sigma-test » réussie à 20 h 19 min 15 s UTC.
+- **Quelle version répond** : `/urgence` répond « Introuvable » ; la page d'état servie a l'empreinte `7f2ec896…`, celle de `e6e97c2`. SIGMA TEST est revenu à la version du n° 7.
+- **Production** : `main` = `4d3aba7` ; pages en ligne identiques à `4d3aba7` ; Worker de production inchangé.
+- **Restent à faire** :
+  - relevés Cloudflare (`BASE_ESSAI` absent) ;
+  - nettoyage du navigateur et reconnexion protégée, par le propriétaire ;
+  - état de `principal`, comparé table par table à la référence du n° 7 (51 lignes, 24 empreintes) ;
+  - contrôle indépendant.
+- `recette-a5` reste conservée telle quelle (3 lignes) ; elle n'est plus ouverte.
