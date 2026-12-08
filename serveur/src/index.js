@@ -32,12 +32,18 @@
  *   POST /taches             (session) { action: creer|cocher|modifier|supprimer|importer|lu, … } → liste à jour
  *   GET  /partage            (session) ?cles=chantiers,alertes… → { listes, refuses }   listes partagées, selon les droits
  *   POST /partage            (session) { cle, lignes } → remplace une liste (droit vérifié, lignes nettoyées)
- *   GET  /analytique         (session, droit finances) → chantiers, factures fournisseurs, règles, catégories
- *   POST /analytique         (session, droit finances) { action: importer | facture | etat | supprimer | chantier | regle_supprimer | parametres, … }
- *   GET  /analytique/pdf     (session, droit finances) ?id= → le PDF d'origine
- *   GET  /analytique/historique (session, droit finances) ?id= → modifications d'une facture
+ *   GET  /analytique         (session, un droit analytique) → chantiers, factures, règles, catégories, selon les droits
+ *   POST /analytique         (session, le droit de l'action) { action: importer | facture | soumettre | reprendre | retourner | avis | comptable | paiement | etat | supprimer | chantier | regle_supprimer | parametres, … }
+ *   GET  /analytique/pdf     (session, un droit analytique) ?id= → le PDF d'origine
+ *   GET  /analytique/historique (session, un droit analytique) ?id= → modifications et validations d'une facture
  *   GET  /briefing           (session) ?ville= → briefing du jour de la personne, préparé à la première demande de la journée
  *   POST /briefing           (session) { action: lu | refaire } → même réponse
+ *   GET  /alertes            (session) → les alertes et rappels de la personne connectée (jamais celles des autres)
+ *   POST /alertes            (session) { action: lue|traitee|reporter|cloturer|rouvrir, cle } ; { action: regles } (droit administration)
+ *   GET  /alertes/historique (session) ?cle= → historique d'une de ses alertes
+ *   GET  /suivi              (session, droit administratif) → suivi administratif des chantiers : pièces, états, échéances
+ *   POST /suivi              (session, droit administratif) { action: initialiser|creer|modifier|supprimer|modele, … } → même réponse
+ *   GET  /suivi/historique   (session, droit administratif) ?id= → historique d'une pièce
  *   GET  /idees              (session) → { idees, gestion, nouvelles }   boîte à idées : les siennes, ou toutes pour la direction
  *   POST /idees              (session) { action: creer|etat|supprimer, … } → même réponse
  *   GET  /photos             (session) ?ids=a,b → { photos: { id: image } }   images des chantiers (droit « chantiers »)
@@ -60,6 +66,8 @@ import { lireRubriques, enregistrerRubriques, validerRubriques, trouverRubrique,
 import { compteDe, validerCompte, listerComptes, PROFILS, DROITS } from "./comptes.js";
 import { lireTaches, agirTache, TacheRefusee } from "./taches.js";
 import { listerIdees, agirIdee, IdeeRefusee } from "./idees.js";
+import { lireSuivi, agirSuivi, lireHistoriqueSuivi, SuiviRefuse } from "./suivi.js";
+import { lireAlertes, agirAlerte, lireHistoriqueAlerte, AlerteRefusee } from "./alertes.js";
 import { briefingDuJour, traitementProgramme, ProactifRefuse } from "./proactif.js";
 import { lireConsommation, reglerSeuil } from "./conso.js";
 import { aujourdhuiParis } from "./agenda.js";
@@ -154,6 +162,8 @@ const DROIT_EXIGE = {
   "/essai/etat": "administration",
   "/essai/export": "administration",
   "/essai/jeu-ancien": "administration",
+  "/suivi": "administratif",
+  "/suivi/historique": "administratif",
 };
 
 /* Renvoie { email, empreinte, compte } si la session est valide et le compte toujours actif, sinon null. */
@@ -456,6 +466,10 @@ const ROUTES = {
   "/partage": ["GET", "POST"],
   "/photos": ["GET", "POST"],
   "/idees": ["GET", "POST"],
+  "/suivi": ["GET", "POST"],
+  "/alertes": ["GET", "POST"],
+  "/alertes/historique": ["GET"],
+  "/suivi/historique": ["GET"],
   "/briefing": ["GET", "POST"],
   "/analytique": ["GET", "POST"],
   "/analytique/pdf": ["GET"],
@@ -479,7 +493,7 @@ export default {
     try { nomBase(env); } catch (e) {
       if (!(e instanceof BaseEssaiInconnue)) throw e;
       console.error("SIGMA TEST arrêté :", e.message);
-      return json({ erreur: "SIGMA TEST est arrêté : le réglage BASE_ESSAI est absent ou n'est pas reconnu. Aucune base n'a été ouverte. " + e.message }, 503, autorisee);
+      return json({ erreur: "SIGMA TEST est arrêté : le réglage BASE_ESSAI n'est pas reconnu. Aucune base n'a été ouverte." }, 503, autorisee);
     }
 
     // SIGMA TEST sert lui-même son interface : la racine mène à la page d'accueil (les pages ne répondent qu'à leur adresse exacte)
@@ -647,6 +661,47 @@ export default {
         return json({ erreur: "Consommation indisponible pour le moment." }, 500, autorisee);
       }
     }
+    if (chemin === "/alertes" || chemin === "/alertes/historique") {
+      const c = coffre(env);
+      try {
+        if (chemin === "/alertes/historique") return json(await lireHistoriqueAlerte(c, compte, new URL(requete.url).searchParams.get("cle")), 200, autorisee);
+        if (requete.method === "POST") {
+          let corps;
+          try {
+            corps = await lireCorps(requete);
+          } catch {
+            return json({ erreur: "Corps JSON invalide." }, 400, autorisee);
+          }
+          await agirAlerte(env, c, compte, corps);
+        }
+        return json(await lireAlertes(env, c, compte), 200, autorisee);
+      } catch (e) {
+        if (e instanceof AlerteRefusee) return json({ erreur: e.message }, e.statut, autorisee);
+        console.error("Alertes :", e?.message || e);
+        return json({ erreur: "Alertes indisponibles." }, 500, autorisee);
+      }
+    }
+    if (chemin === "/suivi" || chemin === "/suivi/historique") {
+      const c = coffre(env);
+      try {
+        if (chemin === "/suivi/historique") return json(await lireHistoriqueSuivi(c, compte, new URL(requete.url).searchParams.get("id")), 200, autorisee);
+        let fait = {};
+        if (requete.method === "POST") {
+          let corps;
+          try {
+            corps = await lireCorps(requete);
+          } catch {
+            return json({ erreur: "Corps JSON invalide." }, 400, autorisee);
+          }
+          fait = await agirSuivi(c, compte, corps);
+        }
+        return json({ ...fait, ...(await lireSuivi(c, compte)) }, 200, autorisee);
+      } catch (e) {
+        if (e instanceof SuiviRefuse) return json({ erreur: e.message }, e.statut, autorisee);
+        console.error("Suivi administratif :", e?.message || e);
+        return json({ erreur: "Suivi administratif indisponible." }, 500, autorisee);
+      }
+    }
     if (chemin === "/idees") {
       const c = coffre(env);
       try {
@@ -754,13 +809,8 @@ export default {
   async scheduled(evenement, envRecu, ctx) {
     const env = verrouEssai(envRecu);
     // réglage de base non reconnu : le passage échoue ici, visiblement, sans ouvrir de base ni appeler l'IA
-    let base;
-    try { base = coffre(env); } catch (e) {
-      if (e instanceof BaseEssaiInconnue) console.error("Programmé : SIGMA TEST est arrêté, aucun traitement lancé.", e.message);
-      throw e;
-    }
     ctx.waitUntil(
-      traitementProgramme(env, base).then(
+      traitementProgramme(env, coffre(env)).then(
         (l) => l && console.log("Programmé :", l.pour, l.etat, l.ms ?? ""),
         (e) => console.error("Programmé :", e?.message || e),
       ),
