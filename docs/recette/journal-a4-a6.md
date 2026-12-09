@@ -1037,3 +1037,14 @@ Relevés par le propriétaire avec le contrôleur indépendant (avis favorable d
 - Corrections faites : lignes R1.3 (`COFFRE` et `ASSETS`), R1.9 (journaux et écritures techniques distingués), R6.9 (onze critères).
 - Points de vigilance V1 à V5 ajoutés au plan et à la correspondance : prévisualisations de la production, retour arrière sans garde, plafond cumulé sur plusieurs séances, demandes expirées après un arrêt, journaux.
 - Non autorisés : déploiement, fusion vers `main`, appel réel, reprise de A5. Production intacte. Incident 20 à part.
+
+## 9 décembre, 18 h 51 — L0 suspendu : Preview URLs de la production activées
+
+- Relevé du propriétaire (étape 1, lecture seule) : version active de la production inchangée à 100 %, branche `main`, constructions de branches désactivées, workers.dev activée, **Preview URLs activées**, aucun domaine personnalisé. Aucun réglage modifié.
+- Analyse des trois agents :
+  - anciennes versions de la production joignables avec la base et les secrets de production, sans journal ;
+  - même exposition pour SIGMA TEST, sans garde, avec `recette-a4` et la clé d'IA ;
+  - aucune dépendance de SIGMA à ces adresses ;
+  - avec wrangler 4.167.0, une coupure dans le tableau de bord peut être annulée au prochain déploiement.
+- Procédure préparée : `procedures/coupure-preview-urls.md`. Elle comprend une coupure immédiate dans le tableau de bord, puis le réglage inscrit dans la configuration (essai en L1 ; production à la prochaine publication).
+- En attente de l'accord écrit du propriétaire. Aucune modification, aucun déploiement.
