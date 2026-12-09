@@ -920,3 +920,8 @@ Relevés par le propriétaire avec le contrôleur indépendant (avis favorable d
 - Le propriétaire valide le maintien du moteur proactif en production et de l'offre gratuite de Cloudflare.
 - Neuf exigences de conception sont inscrites pour le futur centre de maintenance (CM.1 à CM.9, en réserve, sans développement).
 - Prochaine étape : le propriétaire consulte les journaux Cloudflare pour établir pourquoi les réponses de l'IA sont inutilisables (tâche 2.6). Aucun changement de code ni de réglage, aucun déploiement. La recette A5 reste suspendue.
+
+## 9 décembre, 11 h 41 — Briefings automatiques : cause établie, pause proposée
+
+- Cause des briefings vides établie (voir le complément du bilan du moteur proactif) ; protocole de correction prêt (`protocole-briefing-ia.md`).
+- Décision du propriétaire : mettre en pause les briefings automatiques par le réglage existant, sans modification du code ; conserver le moteur, les horaires, les historiques et les briefings à la demande ; reporter la correction (2.6) jusqu'à SIGMA BRAIN. Procédure de pause présentée ; aucune intervention avant son accord.

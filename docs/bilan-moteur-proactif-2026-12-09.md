@@ -110,3 +110,16 @@ Elles sont inscrites au tableau de suivi :
 - 2.10 : essais d'échec et de reprise dans SIGMA TEST, avec l'IA simulée ;
 - 2.11 : défaut d'affichage de « Consommation et coûts » et accord grammatical ;
 - 2.12 : réduire les données envoyées à l'IA.
+
+## Complément du 9 décembre, 11 h 40 — cause établie et suite décidée
+
+- **Relevés du propriétaire** :
+  - journaux Cloudflare de la production : les 4 passages du 9 décembre (06 h 00, 06 h 15, 06 h 30, 07 h 30) ont le même motif, « Briefing : rédaction par règles — réponse vide » ;
+  - console Anthropic, clé de production, journée du 9 décembre : 7 296 unités en entrée et **2 800 en sortie, soit 700 par briefing**.
+- **Cause** : Claude Haiku 5.5 réfléchit par défaut, et sa réflexion compte dans `max_tokens`, fixé à 700 pour les briefings. La limite est atteinte avant tout texte. La documentation d'Anthropic décrit ce cas.
+  - Restent à prouver : le motif d'arrêt (`stop_reason`) et les types de blocs, que SIGMA ne journalise pas.
+- **Étude de correction** : `protocole-briefing-ia.md`. Option A (réflexion désactivée) recommandée, option D (effort « low », 2 048) en repli ; protocole de 8 appels réels sur des bases fictives dédiées.
+- **Décision du propriétaire** :
+  - les briefings automatiques ne sont pas indispensables : **pause** par le réglage existant, sans modification du code (tâche 2.13) ;
+  - le moteur, les horaires, les historiques et les briefings à la demande sont conservés ;
+  - la correction est reportée et sera reprise avec SIGMA BRAIN.
