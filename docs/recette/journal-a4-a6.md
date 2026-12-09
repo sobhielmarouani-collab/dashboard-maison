@@ -979,3 +979,16 @@ Relevés par le propriétaire avec le contrôleur indépendant (avis favorable d
   - Nouvelles versions E′, A′ et B′ à recontrôler.
   - Estimation : 3 à 4 jours ouvrés.
 - Aucun développement autorisé. La recette A5 reste suspendue.
+
+## 9 décembre, soir — Plan de sécurisation de SIGMA TEST proposé
+
+- Orientations du propriétaire : IA simulée dynamique, double protection pour un appel réel, clé absente par défaut, espace de travail Anthropic dédié, recette A5 suspendue.
+- Plan définitif : `plan-securisation-sigma-test.md`. Il comprend :
+  - une garde réseau à l'entrée du Worker de test, avec une liste blanche d'hôtes, qui couvre aussi les usages futurs ;
+  - les fichiers de la production qui appellent l'IA inchangés ;
+  - un simulateur fidèle aux échecs de la production ;
+  - un compteur atomique ;
+  - une liste stricte contrôlée sur la requête sortante ;
+  - les lots L0 à L8, pour 8 à 10 jours ouvrés ;
+  - les points d'arrêt P0 à P5, PR et PA5.
+- Aucun développement autorisé : en attente de l'accord P0, après contrôle indépendant.
