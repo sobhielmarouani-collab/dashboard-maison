@@ -925,3 +925,10 @@ Relevés par le propriétaire avec le contrôleur indépendant (avis favorable d
 
 - Cause des briefings vides établie (voir le complément du bilan du moteur proactif) ; protocole de correction prêt (`protocole-briefing-ia.md`).
 - Décision du propriétaire : mettre en pause les briefings automatiques par le réglage existant, sans modification du code ; conserver le moteur, les horaires, les historiques et les briefings à la demande ; reporter la correction (2.6) jusqu'à SIGMA BRAIN. Procédure de pause présentée ; aucune intervention avant son accord.
+
+## 9 décembre, 11 h 44 — Briefings automatiques en pause (production)
+
+- Le propriétaire a désactivé le traitement programmé dans SIGMA PRODUCTION par le réglage existant. Le bouton affiche « Arrêté · remettre en marche ». Aucune modification du code, aucun déploiement, aucune donnée supprimée.
+- Effet attendu, d'après le code `4d3aba7` : le déclencheur passe encore, mais s'arrête aussitôt, sans écrire en base. En production, il ne portait que les briefings : aucune autre fonction n'en dépend. Les briefings à la demande restent disponibles.
+- Vérification par le propriétaire le 10 décembre après 8 h. Un faux signalement « briefings prévus non préparés » peut s'afficher jusqu'au 16 décembre ; c'est un effet d'affichage connu.
+- La correction des briefings par l'IA (2.6) est reportée jusqu'à SIGMA BRAIN. Priorités suivantes : clôture de l'incident 20, sécurisation de SIGMA TEST (1.21 à 1.26), reprise de la recette A5.
