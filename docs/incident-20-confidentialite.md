@@ -102,3 +102,17 @@ Points sensibles à confirmer explicitement : données de santé ou d'absence, d
   - la confirmation du « Tester » du 6 décembre ;
   - le point du 7 décembre ;
   - l'inscription au registre interne avec la décision motivée.
+
+## Vérifications réalisées (état au 9 décembre, 18 h 09)
+
+| Vérification | Résultat | Preuve |
+|---|---|---|
+| Ancien profil Chrome nettoyé, pour SIGMA TEST uniquement | Fait : stockage local à 0 octet, mémoire locale vide | Relevé du propriétaire, contrôlé par le contrôleur indépendant |
+| Nouveau profil Chrome dédié à SIGMA TEST | En place, sans synchronisation | Relevé du propriétaire |
+| Organisation des clés d'IA | Clés `sigma-test` et `dashboard-maison` : même organisation, même compte, même espace de travail « Default » | Console Anthropic |
+| Conservation chez le fournisseur | 30 jours par défaut ; espace de travail aux États-Unis | Console Anthropic |
+| Contenu de `partage` dans `principal` | 6 chantiers fictifs (3 « [ESSAI] », 3 « Chantier A, B, C ») ; aucun chantier réel | Lecture à l'écran par le propriétaire, état inchangé |
+| Traitement programmé de SIGMA TEST | Arrêté le 9 décembre | Bouton « Arrêté · remettre en marche » ; ligne « désactivé » au journal |
+| Référence de `principal` | 24 tables, 59 lignes, contrôles à zéro | État du 9 décembre, 17 h 42 |
+
+Restent : catégories sensibles (réponse du propriétaire), confirmation du « Tester » du 6 décembre, point du 7 décembre, registre interne.
