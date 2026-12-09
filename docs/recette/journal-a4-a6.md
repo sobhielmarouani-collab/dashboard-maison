@@ -992,3 +992,19 @@ Relevés par le propriétaire avec le contrôleur indépendant (avis favorable d
   - les lots L0 à L8, pour 8 à 10 jours ouvrés ;
   - les points d'arrêt P0 à P5, PR et PA5.
 - Aucun développement autorisé : en attente de l'accord P0, après contrôle indépendant.
+
+## 9 décembre, soir — Plan de sécurisation révisé (réserves R1 à R6)
+
+- Décision du propriétaire (18 h 16) : architecture de `a8fddfa` validée, accord P0 refusé tant que les réserves R1 à R6 du contrôle indépendant ne sont pas levées. Seule la mise à jour documentaire est autorisée.
+- Trois agents en lecture seule : Développeur (Maintenance), Sécurité, Contrôleur (Qualité).
+- Plan révisé : `plan-securisation-sigma-test.md`. Correspondance réserves → solutions → tests → critères : `recette/correspondance-r1-r6.md`.
+- Principaux changements :
+  - garde importée en premier et figée, liste fine (méthode, chemin, paramètres), redirections et WebSocket refusés, liaisons limitées à `COFFRE`, journal persistant ; CSP et micro bloqué sur la copie servie ;
+  - matrice de 10 configurations invalides, chacune donnant 503 ;
+  - appel réel : demande en attente, confirmation, relecture par le serveur, transaction unique, aucune nouvelle tentative non comptée ;
+  - jeux synthétiques approuvés par empreinte, inventaire des routes d'écriture ;
+  - « voir comme » obligatoire, en lecture pure par liste blanche ;
+  - dix critères de L8 mesurables, tolérance 0 ;
+  - estimation : 13 à 16 jours ouvrés (au lieu de 8 à 10).
+- Deux choix laissés au propriétaire à P0 : refus ou masquage d'une clé d'IA présente hors séance ; trace de « voir comme ».
+- À soumettre au contrôle indépendant avant P0. Aucun développement, aucun déploiement. Recette A5 suspendue ; incident 20 traité à part.
