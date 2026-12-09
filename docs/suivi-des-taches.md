@@ -144,6 +144,22 @@ Chaque fusion vers `main` est une mise en production : accord écrit du proprié
 
 ## Hors priorités, en réserve
 
+### Centre de maintenance — exigences de conception (bilan du 9 décembre, incident 20)
+
+Le centre de maintenance reste **en réserve** : aucune étude ni aucun développement ne démarre sans demande du propriétaire. Les exigences ci-dessous, validées par le propriétaire le 9 décembre, devront être reprises dans sa conception.
+
+| N° | Exigence | Statut | Origine |
+|---|---|---|---|
+| CM.1 | Distinguer la réussite technique (passage fait) et la réussite fonctionnelle (service rendu, par exemple un briefing réellement rédigé par l'IA) | Exigence, en réserve | Bilan du 9 décembre, tâche 2.6 |
+| CM.2 | Taux de rédaction effective par l'IA, par jour et par profil | Exigence, en réserve | Bilan du 9 décembre |
+| CM.3 | Nombre de passages en mode de secours (rédaction par règles) | Exigence, en réserve | Bilan du 9 décembre |
+| CM.4 | Motifs des échecs de l'IA (réponse vide, refus, erreur d'appel, délai, absence de clé), sans contenu personnel | Exigence, en réserve | Bilan du 9 décembre |
+| CM.5 | Coût des appels à l'IA sans résultat exploitable | Exigence, en réserve | Bilan du 9 décembre |
+| CM.6 | Détection des incidents de confidentialité (par exemple : données réelles envoyées depuis SIGMA TEST, données locales envoyées à l'IA) | Exigence, en réserve | Incident 20 ; tâches 1.21 à 1.26 |
+| CM.7 | Alerte automatique en cas d'anomalie répétée (par exemple : plusieurs passages de suite en mode de secours), à la Direction, sans envoi externe automatique | Exigence, en réserve | Bilan du 9 décembre |
+| CM.8 | Historique des incidents et des corrections, relié au registre `docs/incidents.md` | Exigence, en réserve | Bilan du 9 décembre |
+| CM.9 | Distinction affichée entre données réelles, fictives (SIGMA TEST) et indisponibles (« Données non disponibles ») | Exigence, en réserve | Bilan du 9 décembre ; règle permanente n° 5 |
+
 Centre de maintenance · Google Drive (compte dédié) · migration des factures vers R2 · localisation européenne. Aucun ne démarre sans demande du propriétaire.
 
 ## Défauts connus à traiter au passage

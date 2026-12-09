@@ -913,3 +913,10 @@ Relevés par le propriétaire avec le contrôleur indépendant (avis favorable d
   - état de `principal`, comparé table par table à la référence du n° 7 (51 lignes, 24 empreintes) ;
   - contrôle indépendant.
 - `recette-a5` reste conservée telle quelle (3 lignes) ; elle n'est plus ouverte.
+
+## 9 décembre, 11 h 24 — Bilan du moteur proactif validé
+
+- Contrôle indépendant favorable avec réserves (commit `8224e22`).
+- Le propriétaire valide le maintien du moteur proactif en production et de l'offre gratuite de Cloudflare.
+- Neuf exigences de conception sont inscrites pour le futur centre de maintenance (CM.1 à CM.9, en réserve, sans développement).
+- Prochaine étape : le propriétaire consulte les journaux Cloudflare pour établir pourquoi les réponses de l'IA sont inutilisables (tâche 2.6). Aucun changement de code ni de réglage, aucun déploiement. La recette A5 reste suspendue.
