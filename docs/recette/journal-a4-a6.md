@@ -958,3 +958,14 @@ Relevés par le propriétaire avec le contrôleur indépendant (avis favorable d
   - vérifier le contenu de `partage` sans transmettre de donnée ;
   - remise au propre éventuelle, sur accord ;
   - analyse de confidentialité (1.26).
+
+## 9 décembre, 17 h 42 — Vérification de `partage`, référence de 59 lignes, analyse 1.26
+
+- **Vue Chantiers** lue à l'écran par le propriétaire, avec les réglages protecteurs : 3 chantiers « [ESSAI] », 3 « Chantier A, B, C » et **aucun chantier réel**. Avis indépendant favorable.
+- **État de 17 h 42** : 59 lignes ; seule `sessions` change (+1, reconnexion).
+  - Maintenance confirme d'après le code : `creerSession` ajoute une ligne ; avec les deux réglages, l'accueil et la vue Chantiers n'écrivent rien (`refleter` n'enregistre que sur l'appareil ; `garder` n'envoie rien sans changement ; briefing automatique arrêté).
+  - **Nouvelle référence de SIGMA TEST : 9 décembre, 17 h 42, 59 lignes.**
+- **Réserve du 6–7 décembre sur `partage` levée** : la reprise automatique a ajouté à la liste les exemples « Chantier A, B, C » à la première ouverture de l'accueil en Direction. C'est conforme au code et aux six chantiers observés. Les briefings de SIGMA TEST sur `principal` n'ont donc envoyé que des chantiers fictifs.
+- **Point de vigilance (Z1)** : effacer les données du site réarme cette reprise. Les réglages protecteurs doivent être reposés après chaque effacement, avant toute ouverture de l'accueil ; la consigne est inscrite dans la procédure.
+- **Analyse 1.26 rédigée** (`incident-20-confidentialite.md`). Clôture subordonnée à quatre conditions : ancien profil nettoyé ; organisation de la clé de test et ses conditions ; envois dénombrés, n° 2 confirmé, `principal` confirmé fictif ; registre interne et décision motivée.
+- **Conditions de reprise de la recette A5** (Maintenance) : aucun développement n'est indispensable. La reprise se fait par consignes et réglages ; les versions n° 8 (`a61bead`) et n° 9 (`b6ca048`) restent valables. Les tâches 1.21 à 1.24 sont souhaitables, mais pas préalables ; c'est une décision du propriétaire.

@@ -2,6 +2,19 @@
 
 Procédure réécrite le 7 décembre 2026 au soir, après les décisions 71 à 74. **Rien n'est autorisé : chaque déploiement exige l'accord écrit du propriétaire, nommant la branche et la version.** Les contrôles des trois agents précèdent chaque déploiement. `recette-a4` et la base principale de SIGMA TEST ne sont jamais ouvertes par les versions n° 8 et n° 9. SIGMA PRODUCTION n'est touchée à aucune étape.
 
+## Consignes de séance depuis l'incident 20 (obligatoires)
+
+1. **Profil Chrome « SIGMA TEST »**, sans synchronisation, réservé à SIGMA TEST. Vérifier en début de séance que sa mémoire locale est vide.
+2. **Avant toute ouverture de l'accueil**, et après chaque effacement des données du site, poser ces réglages depuis la console de `/sauvegarde.html`, puis les vérifier :
+   ```
+   localStorage.setItem('dashboard-chantiers-repris','1');localStorage.setItem('dashboard-briefing','non');localStorage.setItem('dashboard-mains-libres','0')
+   ```
+   Sans le premier réglage, l'accueil réécrit les exemples « Chantier A, B, C » dans la base en service. Sans le deuxième, il prépare un briefing, donc fait un appel à l'IA. Le troisième coupe l'écoute du micro.
+3. **Ni « Tester », ni micro, ni question à Sigma, ni « Refaire »** ; aucune saisie libre hors des comptes de la grille.
+4. **Au début du n° 8**, arrêter le traitement programmé de `recette-a5` dans « Consommation et coûts SIGMA » (« Arrêté · remettre en marche »). Cela écrit une ligne dans `reglages`. L'arrêt reste valable au n° 9.
+5. **Comparer les états table par table**, jamais en total. Point de départ de `recette-a5` : `sessions` 1, `conso` 1, `demandes` 1.
+6. **En fin de séance**, effacer les données du site dans ce profil.
+
 ## Versions exactes
 
 | N° | Version | Branche | Base | Contenu |
