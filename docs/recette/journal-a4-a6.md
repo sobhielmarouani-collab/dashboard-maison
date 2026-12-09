@@ -932,3 +932,29 @@ Relevés par le propriétaire avec le contrôleur indépendant (avis favorable d
 - Effet attendu, d'après le code `4d3aba7` : le déclencheur passe encore, mais s'arrête aussitôt, sans écrire en base. En production, il ne portait que les briefings : aucune autre fonction n'en dépend. Les briefings à la demande restent disponibles.
 - Vérification par le propriétaire le 10 décembre après 8 h. Un faux signalement « briefings prévus non préparés » peut s'afficher jusqu'au 16 décembre ; c'est un effet d'affichage connu.
 - La correction des briefings par l'IA (2.6) est reportée jusqu'à SIGMA BRAIN. Priorités suivantes : clôture de l'incident 20, sécurisation de SIGMA TEST (1.21 à 1.26), reprise de la recette A5.
+
+## 9 décembre, 17 h — Clôture de l'incident 20 : retour vérifié, briefings de SIGMA TEST arrêtés
+
+- **Relevés Cloudflare** (propriétaire, avec le contrôleur indépendant) :
+  - SIGMA TEST : dernier déploiement `28f3efa6`, du 8 décembre à 21 h 19 min 10 s, à 100 % du trafic ;
+  - quatre secrets présents, `BASE_ESSAI` absent ;
+  - classe `sigma-test_Coffre` ; bases `principal` et `recette-a5` présentes.
+- **Navigateur** :
+  - profil Chrome dédié « SIGMA TEST », sans synchronisation, mémoire locale vide au départ ;
+  - deux réglages protecteurs posés et vérifiés (`['1', 'non']`) avant la reconnexion.
+- **État de `principal`, 17 h 03 min 35 s**, comparé à la référence du n° 7 (51 lignes) :
+  - identifiant, structure, index, contrôles et numérotation identiques ;
+  - 56 lignes, `partage`, `comptes`, `taches` et `journal` identiques ;
+  - quatre écarts, tous expliqués par le code de `e6e97c2` :
+    - `sessions` +1 : la reconnexion ;
+    - `briefings` +1, `conso` +2 et `reglages` +1 : le passage programmé du 9 décembre à 6 h, sur la base `principal` de SIGMA TEST — un briefing, les lignes « passage » et « briefing » du jour, et la clé `proactif:programme:essais:2026-12-09`.
+  - Aucun appel à l'IA par la reconnexion : réglage `dashboard-briefing` = `non`, briefing du jour déjà présent et simplement relu, `demandes` inchangée.
+- **Briefings programmés de SIGMA TEST arrêtés** par le propriétaire avec le réglage existant (« Arrêté · remettre en marche »). Motif : chaque matin, ce traitement envoyait à l'IA le contenu de `principal`, dont la table `partage` n'est pas encore vérifiée.
+- **État de 17 h 22 min 08 s**, comparé à 17 h 03 : 58 lignes, 22 tables identiques, deux écarts conformes au code :
+  - `reglages` +1 : première écriture de la clé `proactif:programme:reglages` ; elle n'existait pas, les valeurs par défaut s'appliquaient (`reglerProgramme`) ;
+  - `journal` +1 : la ligne « Traitement programmé réglé — désactivé », écrite par la route /conso (`noter`).
+- **Nouvelle référence de SIGMA TEST** : l'état du 9 décembre, 17 h 22 min 08 s (58 lignes).
+- **Reste à faire pour clore l'incident 20** :
+  - vérifier le contenu de `partage` sans transmettre de donnée ;
+  - remise au propre éventuelle, sur accord ;
+  - analyse de confidentialité (1.26).
