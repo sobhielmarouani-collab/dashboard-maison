@@ -70,3 +70,35 @@ Points sensibles à confirmer explicitement : données de santé ou d'absence, d
 - **Avis d'un conseil** : en cas de doute sur l'un de ces points.
 - **Calendrier** : la connaissance date du 8 ou du 9 décembre.
 - **Information des personnes** : seulement si un risque élevé était retenu.
+
+## Complément du 9 décembre, 18 h — rapprochement des consommations
+
+- **Faits relevés par le propriétaire.**
+  - L'ancien profil Chrome est nettoyé pour SIGMA TEST seulement : 0 octet.
+  - Les clés de SIGMA TEST et de la production appartiennent à la **même organisation, au même compte et au même espace de travail**.
+  - Conservation des données : 30 jours ; espace de travail aux États-Unis, inférence mondiale.
+- **Consommation de la seule clé de SIGMA TEST** (agrégée, arrêtée le 9 décembre à 17 h) :
+
+  | Jour | Entrée | Sortie | Créneaux |
+  |---|---|---|---|
+  | 6 décembre | 10 668 | 714 | 1 |
+  | 8 décembre | 12 079 | 714 | 2 |
+  | 9 décembre | 2 297 | 700 | 1 |
+
+- **Lecture.** Un briefing produit 700 unités de sortie (défaut connu) ; un « Tester » en produit environ 14. Un « Tester » coûte environ 6 300 à 7 300 unités d'entrée avec un état de page par défaut, mesuré en local.
+  - **6 décembre** : un briefing demandé par l'accueil à son ouverture, et un « Tester ».
+  - **8 décembre** : le briefing programmé de 6 h, et un « Tester » vers 21 h.
+  - **9 décembre** : le seul briefing programmé.
+  - Les entrées des deux « Tester » dépassent l'état par défaut, ce qui est cohérent avec un état local réel plus fourni.
+- **Envois de données réelles : vraisemblablement 2**, les 6 et 8 décembre, par « Tester ». Les briefings n'ont envoyé que le contenu des bases de test, qui est fictif.
+- **Cadre.** Il n'y a ni nouveau destinataire ni nouveau cadre contractuel par rapport à la production. L'écart tient à l'usage : des données réelles dans un environnement de test. L'hébergement hors de l'Union européenne est le même que pour tout l'usage de SIGMA et doit être noté au registre. L'effacement chez le fournisseur est attendu vers le 5 et le 7 janvier, sous réserve de ses conditions.
+- **Point ouvert, le 7 décembre.** L'état de `principal` montrait un briefing ce jour-là, mais la console n'indique aucune consommation. Deux explications sont possibles :
+  - rédaction par règles avant tout appel, par exemple une erreur d'appel, auquel cas rien n'est compté ;
+  - un défaut d'affichage de la console.
+
+  À trancher par l'export de `principal` (tables `conso`, `briefings` et journal du programme, du 6 au 8 décembre) ou par les journaux Cloudflare de `sigma-test`, s'ils sont encore conservés.
+- **Restent, pour clore :**
+  - la réponse du propriétaire sur les catégories sensibles (santé ou absences, mineurs, coordonnées, montants). C'est **le point qui décide entre la clôture et l'avis d'un conseil** ;
+  - la confirmation du « Tester » du 6 décembre ;
+  - le point du 7 décembre ;
+  - l'inscription au registre interne avec la décision motivée.
