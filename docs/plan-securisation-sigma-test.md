@@ -369,9 +369,19 @@ Abréviations : **TA** = test automatique ; **C** = Chrome vierge ; **ST** = SIG
 
 Avant chaque point : contrôles des trois agents, puis contrôle indépendant.
 
-## Choix restant au propriétaire à P0
+## Accord P0 (9 décembre 2026, 18 h 43)
 
-- **Météo en essai** : simulée, proposée ici ; ou quelques prévisions réelles à coordonnées fixes, sans géocodage.
+- Plan validé par le propriétaire après avis favorable du contrôle indépendant sur la version `dbcf010`.
+- Météo et actualités **entièrement simulées** dans SIGMA TEST.
+- Développement autorisé dans le seul périmètre de SIGMA TEST, en commençant par L0.
+- **Ne sont pas autorisés** : déploiement, fusion vers `main`, appel réel à l'IA, reprise de la recette A5. Chaque point d'arrêt reste soumis au contrôle indépendant puis à l'accord écrit.
+
+**Points de vigilance ajoutés** (détail : correspondance, V1 à V5)
+1. **Prévisualisations de la production** : relevé en L0, sans modification.
+2. **Retour vers une ancienne version TEST sans garde** : interdit avec une clé d'IA présente ; contrôle inscrit à la procédure de retour arrière.
+3. **Plafond sur plusieurs séances** : plafond cumulé par jour et par mois, indépendant de la séance ; une seule séance ouverte à la fois.
+4. **Demandes expirées après un arrêt** : jamais envoyables ; purgées en tête de la première requête valide après la reprise.
+5. **Journaux** : échantillonnage à 100 % et conservation relevés en L0, archive chaque soir.
 
 ## Risques résiduels
 

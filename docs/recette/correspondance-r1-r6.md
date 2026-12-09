@@ -12,13 +12,13 @@ Abréviations : **TA** = test automatique ; **C** = Chrome vierge ; **ST** = SIG
 |---|---|---|---|
 | R1.1 Tous les points d'entrée | `garde-essai.js` importé en premier ; garde posée pour les routes, `scheduled`, `waitUntil` et le constructeur de `Coffre` | TA : une sortie depuis chaque point d'entrée | 4 sur 4 interceptées ; 0 sortie non journalisée |
 | R1.2 Copie de `fetch` gardée | Garde fermée par défaut, puis propriété figée | TA : module témoin qui capture `fetch` à l'import ; TA : tentative de réaffectation | Refus ; réaffectation sans effet |
-| R1.3 Autres mécanismes | `cloudflare:sockets`, `caches` interdits ; `Upgrade` et `WebSocket` refusés ; liaisons limitées à `COFFRE` | TA statique sur le fichier et la configuration construits ; TA dynamique | 0 import interdit ; 0 liaison hors `COFFRE` ; WebSocket refusé |
+| R1.3 Autres mécanismes | `cloudflare:sockets`, `caches` interdits ; `Upgrade` et `WebSocket` refusés ; liaisons limitées à `COFFRE` et `ASSETS` | TA statique sur le fichier et la configuration construits ; TA dynamique | 0 import interdit ; 0 liaison hors `COFFRE` et `ASSETS` ; WebSocket refusé |
 | R1.4 Forme de l'adresse | Analyse par `URL`, hôte exact | TA négatifs : `hôte@autre`, majuscules, point final, IDN, IP, port, `http:`, `Request`, `URL`, `//` | 100 % refusés, motif journalisé |
 | R1.5 Redirections | `redirect: "manual"` ; 3xx refusée | TA : hôte autorisé simulé qui redirige | Refus ; 0 requête vers la cible |
 | R1.6 Méthode, chemin, paramètres, corps | Liste blanche réduite à Google `certs` (adresse exacte) ; météo et actualités simulées en essai (C1) | TA : chaque écart | Refusé |
 | R1.7 Usages futurs | Le lanceur remplace `fetch` en test ; contrôle statique des adresses | TA témoin vers `hote-inconnu.invalid` | Échec attendu ; toute adresse nouvelle fait échouer le contrôle |
 | R1.8 Navigateur | CSP complète (C1), `Permissions-Policy`, `Referrer-Policy`, copie nettoyée, pas de `sw.js` ; rapports CSP comptés | C : capture réseau, rapports CSP ; TA sur les en-têtes servis | Hôtes joints dans la liste ; 0 violation en usage normal ; micro jamais demandé |
-| R1.9 Preuve durable | Journal persistant de la garde dans `reglages` | TA : compteur égal aux sorties du faux réseau | Égalité exacte |
+| R1.9 Preuve durable | Sorties admises : une ligne de journal Cloudflare par sortie, sans écriture en base. Refus et événements de séance : écritures techniques dans `reglages` (`essai:*`) | TA : lignes de journal et refus comptés, égaux aux sorties et aux refus du faux réseau ; ouverture de l'accueil sans écriture | Égalité exacte ; `essai:*` +0 en usage normal |
 
 ## R2 — Mode TEST « fail closed »
 
@@ -83,7 +83,7 @@ Abréviations : **TA** = test automatique ; **C** = Chrome vierge ; **ST** = SIG
 | R6.6 Cibles fictives | `@example.com`, hors Direction | TA : cible réelle | Refus |
 | R6.7 Pas de substitution | Tests directs conservés | TA : même série en direct et en « voir comme » | Résultats égaux ; 0 test direct retiré |
 | R6.8 Trace | Ligne de journal Cloudflare par requête, archivée | TA ; export en L8 | 1 ligne par requête |
-| R6.9 Critères L8 | Dix critères mesurables (plan, protocole) | Relevés de chaque soirée | Les 10 critères conformes, tolérance 0 |
+| R6.9 Critères L8 | Onze critères mesurables (plan, protocole) | Relevés de chaque soirée | Les 11 critères conformes, tolérance 0 |
 
 ## Compléments C1 à C5 (second contrôle indépendant)
 
@@ -144,3 +144,13 @@ Abréviations : **TA** = test automatique ; **C** = Chrome vierge ; **ST** = SIG
 | R6.11 Ouverture de l'accueil | Connexion avant la mesure | ST : 12 minutes × 4 profils | Empreinte métier identique ; `sessions`, `conso`, `demandes`, `essai:*` : +0 |
 | R6.12 Sources de preuve | Garde, Miniflare, journaux Cloudflare, console Anthropic (nombres et unités seulement), état de la base, capture Chrome | Table « prouve / ne prouve pas » du plan | Aucune preuve d'empreinte attribuée à la console |
 | R6.13 Exhaustivité et archivage | Suivi en direct capturé, export le soir même, rapprochement avec le manifeste du banc et la capture Chrome | ST, chaque soirée | 0 trou ; horodatage, nombre de lignes et SHA-256 au dépôt ; fichier chez le propriétaire, hors du dépôt |
+
+## Points de vigilance de l'accord P0
+
+| Exigence | Solution retenue | Test | Critère d'acceptation |
+|---|---|---|---|
+| V1 Prévisualisations de la production | Aucune version de prévisualisation ni construction de branche autre que `main` pour `assistant-dashboard-travail` | Prop. en L0 : relevé des réglages, sans modification | Conforme, ou écart signalé avant P1 (toute correction de la production demande un accord distinct) |
+| V2 Retour vers une ancienne version TEST | Toute version de SIGMA TEST antérieure à la garde n'est admise qu'avec la clé d'IA absente ; contrôle inscrit à la procédure de retour arrière ; clé révoquée en L0 | Contrôle avant tout retour arrière : noms des secrets relevés | Aucune clé d'IA présente lors d'un retour vers une version sans garde |
+| V3 Plafond sur plusieurs séances | Plafond cumulé en plus du plafond par séance : nombre d'appels par jour et par mois dans `reglages` (`essai:plafond:*`), indépendant de l'identifiant de séance ; une seule séance ouverte à la fois ; plafond de dépense de l'espace dédié | TA : séances successives qui cherchent à dépasser le plafond cumulé ; deux séances simultanées | Refus au-delà du plafond cumulé ; seconde séance refusée |
+| V4 Demandes expirées après un arrêt | Une demande expirée n'est jamais envoyable (échéance vérifiée à l'envoi) ; purge en tête de la première requête valide après la reprise, avant toute autre action | TA : arrêt (503) avec des demandes en attente, puis reprise après l'échéance | 0 demande en attente après la première requête ; 0 envoi |
+| V5 Journaux | Critère L8-11 ; conservation et échantillonnage relevés en L0 (échantillonnage à 100 % exigé) | Prop. en L0 ; ST chaque soirée | Échantillonnage 100 % ; archive du soir avant la fin de la conservation ; 0 trou |

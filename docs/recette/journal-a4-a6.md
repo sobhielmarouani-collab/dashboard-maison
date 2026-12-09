@@ -1029,3 +1029,11 @@ Relevés par le propriétaire avec le contrôleur indépendant (avis favorable d
   - l'exhaustivité est prouvée par rapprochement avec le banc et la capture Chrome.
 - Estimation : 14 à 18 jours ouvrés. Choix restant à P0 : météo simulée ou prévisions réelles à coordonnées fixes.
 - Aucun développement, aucun déploiement. Recette A5 suspendue ; incident 20 à part.
+
+## 9 décembre, 18 h 43 — Accord P0, début du lot L0
+
+- Contrôle indépendant final sur `dbcf010` : avis favorable P0. Le propriétaire valide le plan et autorise le développement dans le seul périmètre de SIGMA TEST, en commençant par L0.
+- Décisions confirmées : IA simulée de niveau 2 ; météo et actualités entièrement simulées ; espace de travail Anthropic dédié ; clé absente par défaut ; arrêt si une clé reste présente hors séance ; double autorisation ; tout appel envoyé compté ; PJ ; L5b obligatoire et journalisé dans Cloudflare ; 14 à 18 jours ouvrés.
+- Corrections faites : lignes R1.3 (`COFFRE` et `ASSETS`), R1.9 (journaux et écritures techniques distingués), R6.9 (onze critères).
+- Points de vigilance V1 à V5 ajoutés au plan et à la correspondance : prévisualisations de la production, retour arrière sans garde, plafond cumulé sur plusieurs séances, demandes expirées après un arrêt, journaux.
+- Non autorisés : déploiement, fusion vers `main`, appel réel, reprise de A5. Production intacte. Incident 20 à part.
