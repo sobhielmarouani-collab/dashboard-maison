@@ -116,3 +116,45 @@ Points sensibles à confirmer explicitement : données de santé ou d'absence, d
 | Référence de `principal` | 24 tables, 59 lignes, contrôles à zéro | État du 9 décembre, 17 h 42 |
 
 Restent : catégories sensibles (réponse du propriétaire), confirmation du « Tester » du 6 décembre, point du 7 décembre, registre interne.
+
+## Finalisation du 9 décembre, 18 h 15
+
+**Réponses du propriétaire** :
+- santé, mineurs, coordonnées : non ;
+- montants financiers de SIGNATURE : présents sur le tableau de bord ;
+- noms et prénoms de salariés : présents ;
+- « Tester » le 6 décembre : non mémorisé.
+
+**Montants.** La fonction `etatPourAssistant()` est identique dans toutes les versions en service les 6 et 8 décembre (`c1bad0b`, `50725eb`, `8f37c7e`, `8feeaa0`, `b19ce34`, `a61bead`).
+- La page Finances (`dashboard-gestion-v1`, `dashboard-finances-plus-v1`) n'est jamais transmise.
+- ProGBat est neutralisé, et les bases d'essai sont fictives.
+- Un montant n'a pu partir que s'il avait été tapé dans un champ transmis : tâche, rendez-vous ou nom de chantier.
+
+**Présent ou transmis.**
+
+| Donnée | Situation |
+|---|---|
+| Tâches, chantiers (nom et avancement), rendez-vous du jour saisis sur l'appareil, liste « famille / salariés » avec la présence, météo, prénom | **Transmis** |
+| Page Finances, chiffres ProGBat, agenda et mails | **Non transmis** |
+
+**Risque pour les personnes : faible.**
+- Identité et présence au travail, sans donnée sensible.
+- 2 envois au plus.
+- Même destinataire et même cadre que la production.
+- Conservation de 30 jours aux États-Unis.
+- Aucun accès d'un tiers.
+
+**RGPD (lecture proposée, non définitive).**
+- Incident à documenter en interne (article 33).
+- Notification à la CNIL non requise si le risque est jugé improbable.
+- Pas d'information individuelle (article 34) sans risque élevé.
+- Décision du propriétaire ; avis d'un conseil en cas de doute.
+- Bonne pratique : une information générale des salariés sur l'usage d'outils d'IA.
+
+**Texte pour le registre interne** : remis au propriétaire dans la conversation, sans aucune donnée personnelle.
+
+**Avant clôture** :
+- journaux Cloudflare de `sigma-test` des 6, 7 et 8 décembre ;
+- comptage des lignes `conso` de type `sigma` par jour dans les bases d'essai ;
+- précision du propriétaire sur d'éventuels montants tapés, sans les citer ;
+- décision signée au registre.
