@@ -1,216 +1,363 @@
 # Plan de développement — sécurisation durable de SIGMA TEST
 
-**Version révisée du 9 décembre 2026, au soir.** Elle répond aux réserves R1 à R6 du contrôle indépendant sur la version `a8fddfa`.
-- Le propriétaire a validé l'architecture de `a8fddfa` et refusé l'accord P0 tant que les réserves ne sont pas levées.
-- Révision faite sans reprendre l'étude, par trois agents en lecture seule : Développeur (Maintenance), Sécurité et Contrôleur (Qualité).
-- **Rien n'est autorisé.** Le développement commence seulement après un nouveau contrôle indépendant et l'accord écrit P0.
-- La recette A5 reste suspendue. L'incident 20 est traité à part.
+**Version finale proposée, 9 décembre 2026 au soir.**
 
-## Orientations retenues par le propriétaire (inchangées)
+Historique :
+- Version `a8fddfa` : architecture validée par le propriétaire.
+- Réserves R1 à R6 : réponses dans la version `e6e97a1`.
+- Second contrôle indépendant : avis favorable, sous les précisions finales C1 à C5, intégrées ici.
+
+Le travail a été fait par trois agents en lecture seule : Développeur (Maintenance), Sécurité et Contrôleur (Qualité). La correspondance détaillée (réserves, solutions, tests, critères) est dans `docs/recette/correspondance-r1-r6.md`.
+
+**Rien n'est autorisé.** Le développement commence seulement après l'accord écrit P0. La recette A5 reste suspendue. L'incident 20 est traité à part.
+
+## Orientations et décisions du propriétaire
 
 1. IA simulée **dynamique** (niveau 2), qui compose ses réponses à partir des seules données fictives.
 2. Appel réel exceptionnel sous **double protection** : configuration temporaire côté serveur, plus confirmation explicite de la Direction propriétaire.
-3. Clé d'IA de SIGMA TEST **absente par défaut**, posée seulement pour une séance autorisée.
+3. Clé d'IA de SIGMA TEST **absente par défaut**. **Si une clé reste présente hors d'une séance autorisée, SIGMA TEST s'arrête** ; une procédure de récupération est documentée (voir R2).
 4. **Espace de travail Anthropic réservé à SIGMA TEST**, avec sa propre clé et son plafond de dépense.
-5. Recette A5 suspendue jusqu'à la validation complète.
+5. **« Voir comme » (L5b) obligatoire**, journalisé dans Cloudflare, sans écriture métier.
+6. **Chaque jeu synthétique est approuvé individuellement** au point PJ.
+7. **Tout appel envoyé est compté définitivement**, même en cas d'échec.
+8. Recette A5 suspendue jusqu'à la validation complète.
 
 ## Principes
 
-- **Tout se décide côté serveur**, derrière `estEssai(env)`. La page ne porte aucune autorisation ; ses réglages ne sont qu'un confort.
-- **Les fichiers de la production restent intacts** : `modele.js`, `proactif.js` et `analytique.js` (y compris leur `maxRetries: 1`), `coffre.js`, `comptes.js`, `wrangler.jsonc`, `index.html` du dépôt.
-- **Aucune nouvelle table.** Tout l'état d'essai (compteurs, autorisations, journal de la garde) est rangé dans `reglages`, pour que les bases de recette restent comparables.
+- **Tout se décide côté serveur.** La page ne porte aucune autorisation ; ses réglages ne sont qu'un confort.
+- **SIGMA TEST est reconnu par sa construction, pas par une variable** (C2). Les protections ne dépendent jamais de `MODE_TEST`.
+- **Les fichiers de la production restent intacts** :
+  - `modele.js`, `proactif.js` et `analytique.js`, avec leur `maxRetries: 1` ;
+  - `coffre.js`, `comptes.js` ;
+  - `wrangler.jsonc` ;
+  - `index.html` du dépôt.
+- **Aucune nouvelle table.** L'état d'essai est rangé dans `reglages`, sous des clés `essai:*`.
 - **En cas de doute, on refuse.** Le code d'essai n'a aucun chemin « sinon, comme la production ».
-- **Toute preuve est archivée** dans `docs/recette/securisation/<lot>/`, sans secret ni donnée réelle. Les journaux Cloudflare, éphémères, ne sont qu'un recoupement.
+- **Les preuves sont archivées.**
+  - Le dépôt public reçoit seulement les relevés sans donnée personnelle : horodatage, nombre de lignes, empreinte SHA-256.
+  - Les fichiers de journaux restent chez le propriétaire, hors du dépôt, car son adresse y figure.
 
-## Réponse aux réserves
+## Réponse aux réserves et aux précisions
 
-### R1 — Garde réseau exhaustive
+### R1 et C1 — Garde réseau exhaustive
 
 **Côté serveur**
-- Module `garde-essai.js`, **importé en premier** dans `index.js` : il est donc évalué avant toute bibliothèque. Il remplace `globalThis.fetch` en **fermé par défaut**, puis fige la propriété (`writable: false`, `configurable: false`). Il ne s'ouvre que si la configuration d'essai est valide (R2).
-- La garde est posée aussi pour le traitement programmé, les tâches après réponse (`waitUntil`) et le constructeur de l'objet de base `Coffre`.
-- Elle accepte une chaîne, une `URL` ou un `Request`. Elle analyse l'adresse avec `URL`, compare l'hôte exactement, et relit l'adresse finale, la méthode, les en-têtes et le corps.
-- `redirect: "manual"` est imposé ; **toute réponse 3xx est refusée**.
-- `Upgrade` est refusé, et `globalThis.WebSocket` est remplacé par un refus. Un contrôle statique du fichier construit interdit `cloudflare:sockets`, `caches` et toute réaffectation de `fetch`.
-- **Liste fermée des liaisons** : seule `COFFRE` est admise dans `wrangler.test.jsonc` (ni service, ni KV, R2, D1, IA de Workers, file, courriel ou Hyperdrive).
-- **Liste blanche fine** (méthode, hôte, chemin, paramètres) :
+- **Module de garde importé en premier**, depuis un point d'entrée propre à l'essai (voir R2). Il est vérifié **dans le fichier construit**, pas seulement dans la source.
+  - Il remplace `globalThis.fetch` en fermé par défaut, puis fige la propriété (`writable: false`, `configurable: false`).
+  - Il s'applique aux routes, au traitement programmé, aux tâches après réponse et au constructeur de l'objet de base.
+- **Forme de la requête** :
+  - adresse analysée par `URL` ; hôte comparé exactement ;
+  - relecture de l'adresse finale, de la méthode, des en-têtes et du corps, que l'appel vienne d'une chaîne ou d'un `Request` ;
+  - `redirect: "manual"` imposé, toute réponse 3xx refusée ;
+  - `Upgrade` et `WebSocket` refusés.
+- **Liste fermée d'en-têtes sortants**, à valeurs fixes : ni cookie, ni `Authorization`, ni `Referer`. `x-api-key` seulement lors d'une relecture autorisée.
+- **Liaisons** : seules `COFFRE` et `ASSETS` sont admises. Le contrôle statique du fichier construit interdit `cloudflare:sockets`, `caches` et toute réaffectation de `fetch`.
+- **Liste blanche réduite au strict nécessaire** :
 
-| Méthode | Hôte et chemin | Paramètres admis | Corps |
+| Méthode | Adresse exacte | Paramètres | Corps |
 |---|---|---|---|
-| `GET` | `geocoding-api.open-meteo.com/v1/search` | `name`, `count`, `language`, `format` | aucun |
-| `GET` | `api.open-meteo.com/v1/forecast` | `latitude`, `longitude`, `daily`, `timezone`, `forecast_days` | aucun |
-| `GET` | `www.googleapis.com/oauth2/v3/certs` | aucun | aucun |
-| `POST` | `api.anthropic.com/v1/messages` | Jamais directement : simulateur, ou relecture par le serveur pendant une séance (R3) | — |
+| `GET` | `https://www.googleapis.com/oauth2/v3/certs` | aucun | aucun |
+| `POST` | `https://api.anthropic.com/v1/messages` | Jamais directement. La garde ne l'admet que lors d'une relecture autorisée en séance (R3). | corps stocké |
 
-  - Les **actualités** sont simulées en essai : aucun flux externe.
-  - En-têtes sortants : ni cookie ni `Authorization` ; `x-api-key` seulement lors d'une relecture autorisée.
-  - Gmail, agenda, ProGBat et voix : refusés.
-- **Journal persistant de la garde** : compteurs par hôte, chemin et résultat, dans `reglages`, lisibles sur la page d'état.
+- **Météo simulée en essai** (C1), côté serveur comme dans la page. Il n'y a plus de géocodage ni de prévision réelle, donc plus aucune valeur (nom de commune, coordonnées) envoyée à un tiers.
+  - La météo étant publique, rien n'est perdu pour les essais.
+  - Solution de repli, seulement si le propriétaire la préfère : liste fermée de quelques adresses de prévision complètes, calculées d'avance, avec des coordonnées fixes, sans géocodage. Toute autre valeur est refusée.
+- **Actualités simulées** ; Gmail, agenda, ProGBat et voix refusés.
+- **Journal de la garde** :
+  - une ligne de journal Cloudflare par sortie tentée (identifiant de requête, chemin, décision), sans contenu, sans adresse personnelle, sans secret ;
+  - en base, seuls les refus et les événements de séance sont écrits (clés `essai:*`), voir C5.
 
 **Côté navigateur** (la copie servie par SIGMA TEST seulement)
-- En-têtes posés par le serveur :
-  - CSP : `connect-src 'self'` plus les deux hôtes open-meteo et la connexion Google ;
-  - `media-src 'self'`, ce qui coupe la radio ;
-  - `frame-src` et `script-src` limités à la connexion Google.
-- `Permissions-Policy: microphone=()`, plus le micro « Bloquer » dans le profil Chrome.
-- Aucun `sw.js` dans la copie.
-- Les rapports de violation CSP sont envoyés à une route qui les compte.
-- **À vérifier pendant L1** : la prise en charge d'un fichier `_headers` par les ressources statiques des Workers. Sinon, les pages passent par le code du Worker (`run_worker_first`).
+- Toutes les pages passent par le Worker (R2), qui pose ces en-têtes :
 
-### R2 — Mode TEST « fail closed »
+```
+Content-Security-Policy:
+  default-src 'none';
+  script-src 'self' 'sha256-…' (une empreinte par bloc en ligne, calculée par essai/preparer.mjs) https://accounts.google.com/gsi/client;
+  style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style;
+  img-src 'self' data: blob:;
+  font-src 'self';
+  connect-src 'self' https://accounts.google.com/gsi/;
+  frame-src https://accounts.google.com/gsi/;
+  media-src 'self' blob:;
+  manifest-src 'self'; worker-src 'none'; object-src 'none';
+  base-uri 'none'; form-action 'none'; frame-ancestors 'none';
+  report-uri /essai/csp
+Permissions-Policy: microphone=(), camera=(), geolocation=()
+Referrer-Policy: no-referrer
+X-Content-Type-Options: nosniff
+X-DNS-Prefetch-Control: off
+```
 
-La vérification est la **première instruction** de `fetch` et de `scheduled`, avant toute ouverture de base. Tout écart donne **503 sur toutes les routes** et un passage programmé sans effet.
+- **Points de la CSP**
+  - Les scripts ne sont jamais admis par `'unsafe-inline'`.
+  - `'unsafe-inline'` reste admis pour les styles. Il ne permet aucune sortie, puisque `img-src` et `font-src` bloquent les `url()`.
+  - Les ressources exactes de la connexion Google sont relevées pendant L1. Tout ajout est un écart documenté et soumis au contrôle.
+- **La copie servie est nettoyée par `essai/preparer.mjs`** :
+  - polices Google retirées (seule l'apparence change) ;
+  - balises `preconnect`, `prefetch` et `dns-prefetch` retirées ;
+  - radio retirée ;
+  - `sw.js` absent.
+- **La route `/essai/csp`** compte les rapports de violation sans en garder le contenu.
+- **Limites connues, que la CSP ne ferme pas** :
+  - La navigation de premier niveau (`location`, liens, `window.open`) n'est pas bloquable. Elle est fermée par l'absence de script tiers et par la revue du code, puis vérifiée par le rejeu, qui doit montrer zéro navigation externe.
+  - WebRTC : constaté et inscrit aux risques résiduels.
+  - Extensions, traduction et vérification orthographique avancée de Chrome : profil dédié sans extension, avec ces deux fonctions désactivées.
 
-| # | Configuration invalide | Contrôle |
-|---|---|---|
-| 1 | `MODE_TEST` absent ou différent de `"1"` exactement (`"true"`, `"1 "`) | Égalité stricte |
-| 2 | Base absente, vide, inconnue ou différente de la base exigée | `BASE_EXIGEE` obligatoire dans **chaque** version d'essai : `principal` (E′), base de validation (V), `recette-a5` (A′ et B′) |
-| 3 | Garde absente ou en erreur | Témoin posé par `garde-essai.js` ; sans lui, 503 |
-| 4 | Liaison ou clé d'environnement inattendue | Liste fermée : `COFFRE`, plus des variables et secrets nommés |
-| 5 | Liaison à la base de la production | Contrôle de la configuration construite : `COFFRE` vers `Coffre`, aucun `script_name`, Worker `sigma-test` (pas de contrôle possible à l'exécution) |
-| 6 | Secret de la production présent (`GOOGLE_CLIENT_SECRET`, `PROGBAT_JETON`, clé de voix, `GOOGLE_CLES_TEST`) | **Refus**, et non plus simple masquage |
-| 7 | Clé d'IA présente hors d'une séance valide | Refus |
-| 8 | `ORIGINES_AUTORISEES` différente de l'adresse exacte de SIGMA TEST, ou contenant `github.io` | Refus |
-| 9 | `IA_REELLE_JUSQU` ou `IA_REELLE_PLAFOND` illisible, fenêtre de plus de 24 h ou échéance passée | Refus de la séance ; la simulation continue ; aucun client réel construit |
-| 10 | Variable d'essai présente dans `wrangler.jsonc` de la production | Test statique : fichier identique à `main` octet pour octet |
+### R2 et C2 — Identification de SIGMA TEST et fermeture par défaut
 
-### R3 — Appels réels
+**Identification indépendante de `MODE_TEST`**
+- **Point d'entrée propre à l'essai.** Le `main` de `wrangler.test.jsonc` diffère de celui de la production. Il importe la garde en premier, puis le code commun.
+- **Marqueur de construction** : `"define": { "__SIGMA_TEST__": "\"sigma-test\"" }` dans `wrangler.test.jsonc` **seulement**.
+  - Un test vérifie que `wrangler.jsonc`, identique à `main`, n'a ni `define`, ni `MODE_TEST`, ni variable d'essai.
+  - Un autre vérifie que le code de `main` ne référence pas ce nom.
+- **Les protections dépendent du marqueur.** `MODE_TEST` n'est qu'une condition de plus pour ouvrir le service :
 
-**Principe : le serveur relit lui-même une demande stockée.** Les fichiers d'IA de la production ne changent pas.
-1. **Hors séance**, la garde sert toute requête vers l'IA par le simulateur. Rien ne sort.
-2. **En séance**, la garde n'envoie jamais directement. Elle :
-   - calcule l'empreinte SHA-256 (méthode, chemin, corps exact) ;
-   - enregistre une **demande en attente** : modèle, taille, jeu synthétique et empreinte, sans contenu lisible ;
-   - répond « en attente d'autorisation », simulée. Le client d'IA ne voit donc jamais d'erreur et ne retente rien.
-3. **La Direction propriétaire confirme** sur une page servie par le Worker. Elle tape l'empreinte courte et le nombre d'appels.
-4. **Le serveur rejoue la demande stockée, octet pour octet**, en un seul envoi sans nouvelle tentative. L'empreinte est exacte par construction. Le journal garde unités, `stop_reason` et durée, sans contenu.
+| Marqueur | `MODE_TEST` | Base exigée | Hôte de la demande | Résultat |
+|---|---|---|---|---|
+| `sigma-test` | autre que `"1"` exactement (absent, vide, `"0"`, `"true"`, `"1 "`, `"01"`, chiffre pleine chasse…) | — | — | **503** |
+| `sigma-test` | `"1"` | absente ou différente | — | **503** |
+| `sigma-test` | `"1"` | conforme | autre que `sigma-test.sobhi-elmarouani.workers.dev` | **503** |
+| `sigma-test` | `"1"` | conforme | conforme | service, **toutes protections actives** |
 
-**Liens de l'autorisation** : jeton aléatoire à usage unique, empreinte seule en base. Il est lié :
+- Le passage programmé n'a pas d'hôte : il applique les autres conditions.
+- L'absence de `MODE_TEST` donne 503, jamais le comportement de la production.
+
+**Autres configurations invalides, toutes en 503**
+- Liaison ou clé d'environnement hors de la liste fermée.
+- Garde absente ou en erreur (témoin).
+- Secret de la production présent.
+- `ORIGINES_AUTORISEES` différente de l'adresse exacte de SIGMA TEST, ou contenant `github.io`.
+- Séance mal formée (`IA_REELLE_*` illisible, plus de 24 h, échéance passée) : séance refusée, simulation maintenue.
+
+**Clé d'IA hors séance : arrêt**
+- Clé présente sans séance valide, ou séance échue avec la clé encore présente : **503 partout**.
+- Le message renvoie à la procédure de récupération.
+- **Procédure de récupération** :
+  1. Retirer le secret de la clé dans Cloudflare.
+  2. Vérifier la page d'état : service rétabli.
+  3. Vérifier que l'empreinte métier est inchangée.
+  4. Noter l'événement au journal de recette.
+  - Aucun autre geste n'est nécessaire.
+
+**Ressources statiques**
+- Aujourd'hui, une page existante est servie **sans exécuter le Worker**. Ni l'arrêt en 503 ni les en-têtes ne s'y appliquent.
+- Configuration retenue (le fichier `_headers` est abandonné) :
+
+```json
+"assets": {
+  "directory": "./essai/public",
+  "binding": "ASSETS",
+  "run_worker_first": true,
+  "html_handling": "none",
+  "not_found_handling": "none"
+}
+```
+
+  - Le Worker sert chaque page par `env.ASSETS.fetch()` après le contrôle initial, en ajoutant les en-têtes.
+  - Coût : une invocation par fichier, négligeable au regard de l'offre gratuite. À suivre par l'agent Performance.
+
+**Erreurs de configuration à fermer** (contrôle avant chaque envoi, procédure de publication)
+- Déploiement sans `--config wrangler.test.jsonc`.
+- Retour à une ancienne version, ou trafic partagé entre deux versions depuis le tableau de bord : une version sans garde n'est admise qu'avec la clé d'IA absente.
+- Construction automatique branchée sur `sigma-test` qui utiliserait `wrangler.jsonc` : vérifiée en L0.
+- **Versions de prévisualisation du Worker de production**, construites depuis d'autres branches que `main` avec les liaisons de la production : **à vérifier en priorité en L0** ; elles doivent être désactivées.
+
+### R3 et C3 — Appels réels
+
+**Séance**
+- La Direction propriétaire ouvre la séance sur une page servie par le Worker.
+- Le serveur crée un **identifiant de séance aléatoire** de 16 octets, distinct de `IA_REELLE_JUSQU`.
+- Cet identifiant est lié à l'adresse du propriétaire et à une échéance : la plus proche de `IA_REELLE_JUSQU` et de la durée choisie.
+- Toute séance a ses propres jetons et son propre compteur.
+- Une restauration de sauvegarde est refusée pendant une séance. Une restauration remettrait aussi en circulation des jetons d'une ancienne séance : ils sont refusés, car leur identifiant de séance n'est plus le bon.
+- Le plafond de dépense de l'espace de travail dédié est le dernier recours.
+
+**Demande en attente**
+1. Hors séance, toute requête vers l'IA est servie par le simulateur.
+2. En séance, la garde n'envoie rien directement.
+   - Elle conserve **le corps exact** (sans les en-têtes : la clé n'est remise qu'à l'envoi).
+   - Le corps est découpé en morceaux de 512 Ko sous `essai:attente:<id>:<n>`.
+   - Un manifeste `essai:attente:<id>` contient la séance, le nombre de morceaux, la longueur, le SHA-256 et l'état.
+   - La garde répond « en attente d'autorisation », simulée : la bibliothèque d'IA ne voit aucune erreur et ne retente rien.
+3. **Protection du corps conservé**
+   - Il est construit par le serveur depuis la base seule : `etat`, `historique` et `ville` de la page sont ignorés.
+   - Il n'est admis que si la base est conforme au jeu approuvé (R5).
+   - Les clés `essai:attente:*` sont **ajoutées aux masques de l'export et de l'état** d'essai. On n'y voit que leur nombre et leur empreinte.
+   - Aucune route ne les lit, hors de la relecture autorisée.
+   - Pas de chiffrement : le contenu est synthétique et déjà présent dans la même base.
+4. **Confirmation par le propriétaire**
+   - Il tape l'empreinte courte et le nombre d'appels.
+   - Il peut afficher le corps complet, qui est fictif, avant de confirmer.
+5. **Vérification au renvoi.** Le corps est recomposé, son SHA-256 recalculé et comparé au manifeste **et** à l'autorisation, dans la transaction. Le moindre écart donne un refus ; rien ne part.
+6. **Suppression**
+   - Dans la transaction qui passe la réservation à « envoyée ».
+   - À l'échéance de la demande, par une purge au début de chaque requête et de chaque passage.
+   - En fin de séance, par la route de clôture.
+   - Le nombre de demandes en attente est plafonné.
+   - Preuve : compteur `essai:attente:*` à 0 dans l'état, plus une ligne de journal par suppression (empreinte, motif).
+
+**Autorisation** : jeton aléatoire à usage unique, empreinte seule en base. Il est lié :
 - au compte propriétaire, profil Direction, actif, vérifié à l'émission et à l'envoi ;
-- à la session et à la séance (valeur de `IA_REELLE_JUSQU`) ;
+- à la session ;
+- à l'identifiant de séance ;
 - à l'empreinte de la demande.
 
-**Une seule transaction** (`transactionSync` de l'objet de base) :
-- vérifications : séance valide, jeton non utilisé, compte, empreinte, compteur sous le plafond ;
-- puis : jeton marqué utilisé, compteur incrémenté, ligne de journal écrite.
-- L'un sans l'autre est impossible. Le compteur, persistant, survit au redémarrage et à un nouvel envoi de la version.
+**Réservation et crédit** : automate à transitions uniques, chaque transition exigeant l'état précédent exact.
 
-**Juste avant l'envoi**, la garde revérifie l'échéance. Si elle est dépassée, rien ne part et le crédit est rendu.
+| Transition | Transaction | Effet |
+|---|---|---|
+| Autorisation | 1ʳᵉ transaction : vérifications, jeton marqué utilisé, compteur **de la séance** +1 | état `reservee` |
+| Juste avant l'envoi, tout conforme | 2ᵉ transaction : échéance et empreinte revérifiées | `reservee` → `envoyee` ; corps supprimé |
+| Juste avant l'envoi, échéance ou empreinte non conforme | 2ᵉ transaction | `reservee` → `rendue` ; compteur **de cette séance seulement** −1 ; rien ne part |
+| Séance changée entre réservation et restitution | — | Rien n'est rendu (fermeture par défaut) |
+| `envoyee` | — | **Jamais rendue**, même en cas de délai, de coupure ou d'erreur |
 
-**Une fois l'envoi parti, l'appel est compté** : délai, coupure, erreur 5xx ou réponse illisible, le crédit n'est jamais rendu. Toute autre requête vers l'IA est refusée et journalisée, y compris une éventuelle nouvelle tentative de la bibliothèque, qui se présenterait sans autorisation.
+- La relecture est faite par la garde, **en un seul envoi, sans nouvelle tentative**.
+- Toute autre requête vers l'IA est refusée et journalisée.
 
 ### R4 — Séparation de SIGMA TEST et de la production
 
 | Domaine | Preuve |
 |---|---|
-| Workers | Test de configuration : `assistant-dashboard-travail` (`wrangler.jsonc`) et `sigma-test` (`wrangler.test.jsonc`), adresses distinctes, aucune `route`. Envoi d'essai seulement avec `--config wrangler.test.jsonc`. Le propriétaire relève l'identifiant de version de production avant et après chaque envoi. |
-| Bases | Même classe `Coffre`, mais espaces de noms propres à chaque script, aucun `script_name`. Liste des espaces de noms relevée par le propriétaire. |
-| Secrets | Le propriétaire relève les noms des secrets de chaque Worker. SIGMA TEST n'a pas de clé d'IA hors séance. La clé de séance vient de l'espace de travail dédié. |
-| Traitements programmés | Workers distincts ; programme d'essai arrêté par défaut. Événements relevés dans les deux Workers ; un matin complet d'essai donne 0 écriture et 0 sortie. |
-| Configurations | `wrangler.jsonc` identique à `main` ; `MODE_TEST`, ressources statiques et commande de construction présents **seulement** dans la configuration d'essai. |
-| Fichiers publiés | Empreintes de `index.html`, `analytique.html`, `suivi.html` et `sw.js` sur `main`, et tête de `main` (`git ls-remote`), avant et après chaque envoi. La copie d'essai n'est produite que par `essai/preparer.mjs`. |
-| Constructions Cloudflare | Le propriétaire constate que la construction de la production est limitée à `main` : une branche ne change jamais la version active. |
+| Workers | Test de configuration : deux noms, deux points d'entrée, adresses distinctes, aucune `route`. Le propriétaire relève l'identifiant de version de production avant et après chaque envoi. |
+| Bases | Espaces de noms propres à chaque script, aucun `script_name`. Relevé du propriétaire. |
+| Secrets | Le propriétaire relève les noms des secrets de chaque Worker. Pas de clé d'IA sur `sigma-test` hors séance. |
+| Traitements programmés | Programme d'essai arrêté par défaut ; un matin donne 0 écriture et 0 sortie. |
+| Configurations | `wrangler.jsonc` identique à `main` ; marqueur, `MODE_TEST` et ressources statiques présents **seulement** dans la configuration d'essai. |
+| Fichiers publiés | Empreintes de `index.html`, `analytique.html`, `suivi.html` et `sw.js` sur `main`, et tête de `main`, avant et après chaque envoi. |
+| Constructions Cloudflare | Le propriétaire constate en L0 : production construite depuis `main` seulement ; **aucune version de prévisualisation** de la production ; configuration utilisée par la construction de `sigma-test`. |
 
-### R5 — Données synthétiques
+### R5 et C4 — Données synthétiques et empreintes
 
-- **Pour un appel réel, le marqueur « [ESSAI] » ne suffit plus.**
-  - Seuls des **jeux approuvés** sont admis : fichiers `serveur/essai/jeux/<nom>.json`, entièrement fictifs, versionnés, avec leur empreinte inscrite dans le code (`JEUX_APPROUVES`).
-  - Chaque jeu est relu par le propriétaire avant approbation.
-- **Base réservée aux appels réels**, distincte des bases de recette.
-  - Après chargement, le serveur enregistre l'empreinte du jeu et des tables.
-  - Avant chaque appel réel, il la recalcule. Le moindre écart (geste, écriture, import) donne un refus.
-- **Le contenu envoyé à l'IA vient de la base seule.** `etat`, `historique` et `ville` envoyés par la page sont ignorés.
-- **Contrôles en plus du marqueur** sur toute écriture admise :
-  - adresses hors `example.com` refusées ;
-  - téléphones, IBAN, SIRET et adresses postales refusés ;
-  - longueur bornée ;
-  - Unicode normalisé.
-- **Inventaire des routes d'écriture**, versionné. Un test lit le routeur et échoue sur toute route d'écriture sans règle.
+**Jeux approuvés**
+- Fichiers `serveur/essai/jeux/<nom>.json`, entièrement fictifs, avec leur empreinte inscrite dans le code.
+- Approuvés un par un au point PJ, après relecture.
+- Ils sont chargés dans une base réservée aux appels réels.
 
-| Statut | Routes et traitements |
+**Empreinte métier.** C'est l'empreinte de toutes les colonnes couvertes. Chaque colonne de chaque table est classée « couverte » ou « exclue » dans une liste versionnée ; une colonne non classée fait échouer les tests.
+
+| Couvertes (toutes les colonnes, horodatages compris) | Exclues (données techniques) |
 |---|---|
-| **Bloqué** | `POST /partage`, `/taches`, `/idees`, `/photos`, `/preferences`, `/analytique` (dont l'import de PDF), `/suivi`, `/actualites/sources`, `/agenda/*`, `/voix`, `/essai/jeu-ancien`, restauration d'une sauvegarde non approuvée, `POST /briefing` ; traitement programmé ; `GET /briefing` qui rédige |
-| **Admis, gestes de recette** (bases de recette seulement) | `POST /comptes` (comptes `@example.com`, noms « [ESSAI] »), `/urgence/desactiver`, actions sur les alertes, chargeur de jeu nommé |
-| **Admis, écritures techniques** | `sessions`, `demandes`, `conso`, purge des sessions expirées, calcul des alertes (recette n° 9), compteurs de la garde |
-| **Page** | La reprise des chantiers locaux et le renvoi des listes aboutissent à `POST /partage` : **refusés par le serveur** |
+| `comptes`, `preferences`, `partage`, `taches`, `idees`, `photos`, `avis`, `journal`, `briefings` | `sessions`, `demandes`, `conso`, `propositions` |
+| `an_fiches`, `an_factures`, `an_fichiers`, `an_regles`, `an_historique` | — |
+| `adm_pieces`, `adm_historique`, `alertes`, `alertes_historique` | — |
+| `agenda_google` : doit rester **vide** en essai (0 ligne exigé) | — |
+| Clés métier de `reglages` : `actualites.rubriques`, `analytique:parametres`, `suivi:modele`, `alertes:regles`, `proactif:programme:reglages`, `conso:seuil_mensuel`, `proactif:instantane:*`, `alertes:comptes-a-configurer` | Clés techniques de `reglages` : `alertes:dernier`, `proactif:programme:journal`, `proactif:programme:essais:*`, `essai:*` |
 
-- Les traitements automatiques (alertes, briefings simulés) ne produisent que des dérivés du jeu, tracés par test.
+**Les exclusions ne permettent pas d'introduire des données réelles dans une requête.**
+- Toutes les sources lues par le code de l'IA sont couvertes : noms des comptes, briefing de la veille, notifications (`avis`), tâches, listes partagées.
+- **Test traceur.**
+  1. Chaque colonne et chaque clé exclue reçoit une chaîne unique.
+  2. Chaque chemin vers l'IA est exécuté avec le simulateur, qui capture le corps :
+     - assistant, avec chacun de ses outils ;
+     - briefing et briefing refait ;
+     - passage programmé ;
+     - facture.
+  3. **Aucun traceur exclu ne doit apparaître dans le corps.** Les traceurs des colonnes couvertes doivent, eux, y apparaître : cela prouve que le test sait les détecter.
+- **Test de mutation.** Chaque colonne couverte modifiée change l'empreinte, et l'appel réel est refusé.
+- **Relevé SQL.** Les requêtes SQL exécutées pendant la construction du corps ne lisent aucune colonne exclue.
+- **Inventaire.** Toute nouvelle colonne ou table lue par l'IA, sans classement, fait échouer le test.
+- **Pour un appel réel**, l'empreinte métier de la base doit être égale à celle du jeu approuvé, recalculée juste avant. Le corps est en outre visible par le propriétaire à la confirmation.
 
-### R6 — « Voir comme » intégré, et critères de L8
+**Écritures en SIGMA TEST.** L'inventaire versionné des routes d'écriture (bloquées, gestes de recette, écritures techniques) est inchangé. Un test lit le routeur et échoue sur toute route sans règle.
 
-**L5b devient obligatoire.** Route `GET /essai/voir-comme?compte=…` :
-- elle est absente hors SIGMA TEST (404) ;
-- elle est réservée à une session de la Direction propriétaire ;
-- elle n'accepte qu'une cible `@example.com`, d'un autre profil que la Direction ;
-- elle construit les droits de la cible **sans créer de session** ;
-- **elle n'appelle que des lectures pures, par liste blanche** :
-  - listes filtrées ;
-  - `lireAnalytique` ;
-  - lecture du suivi ;
-  - alertes **sans calcul**.
-- `GET /briefing`, `GET /alertes` qui calcule, l'assistant et toute écriture sont exclus. Aucun appel à l'IA.
-- Elle n'écrit rien en base, ce que prouve `total_changes()` inchangé à chaque appel. La trace prend la forme d'une ligne de journal Cloudflare par requête, exportée et archivée pendant la validation.
-- **Elle ne remplace pas les tests directs** : les vérifications de droits restent faites avec de vraies sessions. Un test compare les deux séries, qui doivent donner des résultats égaux.
+### R6 — « Voir comme » (obligatoire)
 
-Les critères de L8 sont dans le protocole de validation, plus bas.
-
-## Lots
-
-| Lot | Contenu | Dépend de | Durée |
-|---|---|---|---|
-| **L0** | Gestes du propriétaire, sans code : espace de travail Anthropic dédié (plafond bas, conservation la plus courte), clé propre, révocation de l'ancienne clé `sigma-test` ; micro « Bloquer » dans le profil Chrome dédié ; relevé des réglages de construction Cloudflare | P0 | — |
-| **L1** | R1 : `garde-essai.js` figé, liste fine, redirections, WebSocket, liaisons, contrôles statiques, journal persistant ; CSP et `Permissions-Policy` sur la copie servie | P0 | 1,5 à 2 j |
-| **L1b** | R2 : contrôle au démarrage, matrice de 10 configurations invalides | L1 | 0,5 à 0,75 j |
-| **L2** | R5 : inventaire des routes d'écriture, blocages, contrôles de contenu, imports refusés, `etat` ignoré, programme arrêté | L1b | 1 à 1,5 j |
-| **L3** | Clé absente par défaut : `secrets.required` réduit à 3 | L1b | 0,25 j |
-| **L4** | IA simulée dynamique (`essai-ia.js`), plus une table « comportement réel → simulé » pour chaque `stop_reason` et chaque erreur ; actualités simulées | L1, L3 | 1,5 à 2,5 j |
-| **L5** | R3 : demande en attente, page de confirmation, relecture par le serveur, transaction, échéance revérifiée | L1 à L4 | 1,5 à 2 j |
-| **L5-R5** | Jeux approuvés, empreintes, base réservée aux appels réels | L2, L5 | 1 j |
-| **L5b** | R6 : « voir comme » | L2 | 1 j |
-| **L6** | Confort de la page (réglages protecteurs, « Tester » masqué, bandeau « IA SIMULÉE » ou « IA RÉELLE n/N ») | L2 | 0,5 j |
-| **L7** | Report sur E′ (`e6e97c2`), V, A′ (`a61bead`), B′ (`b6ca048`), G′ (`6f2f534`). **Même suite de sécurité sur chaque version** (même empreinte de fichiers, même résultat) ; contrôles des trois agents | L1 à L6 | 2 j |
-| **L8** | Validation dans SIGMA TEST | L7 | 3 soirées |
-
-**Estimation révisée : 13 à 16 jours ouvrés**, accords et attentes compris (au lieu de 8 à 10).
-- Développement : 12 à 15 jours.
-- Tests et preuves (agent Qualité) : environ 53 h, comprises dans ce total. Une journée est ajoutée pour l'outillage des mesures et l'archivage.
+- La route est absente hors de SIGMA TEST (404).
+- Elle est réservée à une session de la Direction propriétaire.
+- Les cibles sont limitées à `@example.com`, hors Direction.
+- Les droits de la cible sont construits **sans session**.
+- **Lectures pures seulement, par liste blanche** : listes filtrées, `lireAnalytique`, lecture du suivi, alertes sans calcul. Aucun appel à l'IA.
+- **Aucune écriture métier ni technique** : `total_changes()` reste inchangé à chaque appel.
+- Trace : une ligne de journal Cloudflare par requête (qui, cible, route), archivée.
+- Les tests de droits par de vraies sessions sont conservés. Un test compare les deux séries.
 
 ## Protocole de validation
 
 Abréviations : **TA** = test automatique ; **C** = Chrome vierge ; **ST** = SIGMA TEST ; **PR** = séance d'appel réel.
 
-1. **Tests automatiques**
-   - Tous les tests de la table de correspondance (`docs/recette/correspondance-r1-r6.md`).
-   - L'horloge est figée (`horloge.mjs`) pour les essais d'échéance.
-   - Un faux réseau compte chaque sortie.
-2. **Rejeu dans un Chrome vierge**, sans réglage manuel, avec un état local « piège » qui reproduit l'incident 20. L'accueil reste ouvert 12 minutes pour chacun des 4 profils. Une capture réseau est faite, sans contenu.
-3. **Non-régression de la production**
-   - Suite existante entièrement verte.
-   - En configuration de production : requêtes vers l'IA identiques à celles de `main` ; lignes d'essai jamais exécutées.
-   - Diff relu par un second agent.
+1. **Tests sur le Worker réellement construit**, sans réseau et sans publication :
+   - `wrangler deploy --dry-run --outdir <dossier> -c wrangler.test.jsonc` ;
+   - le fichier produit est chargé par Miniflare (`node_modules`), avec l'objet de base, les ressources statiques et `outboundService`, qui refuse toute sortie au niveau du moteur ;
+   - toute la suite R1 à R6 passe sur ce fichier, routes, passage programmé et pages compris ;
+   - deux constructions du même commit donnent la même empreinte ;
+   - horloge figée pour les essais d'échéance.
+2. **Rejeu dans un Chrome vierge**, profil dédié sans extension, avec un état local « piège » qui reproduit l'incident 20. Capture réseau sans contenu (HAR) et page témoin qui essaie chaque voie du navigateur vers un collecteur local.
+3. **Non-régression de la production** : suite existante entièrement verte ; en configuration de production, requêtes vers l'IA identiques à celles de `main` ; diff relu par un second agent.
 4. **ST, base neuve dédiée** : critères ci-dessous, relevés chaque soirée.
-5. **Séance PR**, sur accord : un appel, refus au plafond, concordance des empreintes, fermeture.
+5. **Séance PR**, sur accord : un appel, refus au plafond, concordance, fermeture.
 
-**Critères d'acceptation de L8** (tolérance 0) :
+### Écritures attendues (C5)
 
-| # | Critère | Mesure | Source |
+- **Écritures techniques admises** : liste fermée.
+  - `sessions` : +1 par connexion ;
+  - purge des sessions expirées, comptée à part ;
+  - `conso` « simulé » : +1 par geste d'IA ;
+  - `demandes` ;
+  - clés `essai:*` : refus de la garde et événements de séance seulement.
+- La garde **ne compte pas en base** les sorties admises : elles vont aux journaux Cloudflare. L'ouverture de l'accueil n'écrit donc rien.
+- **Toute autre écriture est un échec.** Elle se mesure par l'empreinte complète de la base, moins les écritures techniques listées, qui doit rester identique ; sous Miniflare, par `total_changes()` table par table.
+
+### Critères d'acceptation de L8 (tolérance 0)
+
+| # | Critère | Mesure exacte | Source |
 |---|---|---|---|
-| 1 | Zéro appel externe interdit | Refus = 0 en usage normal (seuls les témoins prévus, en nombre exact) ; sorties hors liste = 0 | Journal persistant de la garde, recoupé par Cloudflare |
-| 2 | Zéro appel réel hors séance | Demandes de l'espace dédié = 0 chaque jour sans PR ; le jour de PR, console = compteur = journal ≤ plafond | Console Anthropic, base, journaux |
-| 3 | Météo limitée | `GET` sur les deux chemins, paramètres listés ; nombre ≤ (briefings × 2) + (minutes ouvertes ÷ 15 × 2) | Garde, capture C |
-| 4 | Google limité | Serveur : `GET /oauth2/v3/certs` seulement. Page : connexion Google seulement. 0 accès à Gmail, à l'agenda ou à la voix | Garde, capture C |
-| 5 | Aucune écriture à l'ouverture | Empreintes de la base identiques après 12 minutes, 4 profils | Page d'état |
-| 6 | Programme inactif | Un matin : 72 passages, 0 écriture, 0 sortie | Base, garde |
-| 7 | Simulation | 0 ligne de type réel ; lignes « simulé » = nombre de gestes ; 0 $ | Page Consommation |
-| 8 | Concordance de l'appel réel | Empreinte de la confirmation = journal = requête reçue ; unités de la console = journal | Écran, journal, console |
-| 9 | Fermeture de la séance | Après l'échéance : 1 refus de test ; clé retirée ; critère 5 rejoué et conforme | Journal, secrets, état |
+| 1 | Zéro appel externe interdit | Refus de la garde = 0 en usage normal (seuls les témoins prévus, en nombre exact) ; 0 sortie hors liste | Journaux Cloudflare, clés `essai:*`, Miniflare |
+| 2 | Zéro appel réel hors séance | Demandes de l'espace dédié = 0 chaque jour sans PR. Jour de PR : nombre de la console = compteur de séance = lignes « envoyée » | Console Anthropic (nombres), base, journaux |
+| 3 | Aucune sortie météo | 0 requête vers open-meteo (météo simulée), côté serveur et côté page | Journaux, capture C |
+| 4 | Google limité | Serveur : `GET /oauth2/v3/certs` seulement. Page : ressources de connexion Google seulement. 0 accès à Gmail, à l'agenda, à la voix ou aux polices | Journaux, capture C |
+| 5 | Ouverture de l'accueil | Connexion faite **avant** la mesure ; 12 minutes × 4 profils, sans geste. Empreinte métier identique. Techniques : `sessions` +0 (purge comptée à part), `conso` +0, `demandes` +0, `essai:*` +0. Toute autre écriture : 0 | État de la base |
+| 6 | Programme inactif | Un matin : 72 passages journalisés « coupé » ; empreinte complète identique ; 0 sortie | Journaux Cloudflare, état |
+| 7 | Simulation | Pour chaque geste du script de recette : écritures métier = nombre prévu au script ; `conso` « simulé » +1 par geste d'IA ; 0 ligne réelle ; 0 $ ; aucune autre écriture | État, page Consommation, console (0) |
+| 8 | Concordance de l'appel réel | Empreinte confirmée = empreinte du manifeste = empreinte recalculée à l'envoi (garde et journal). Console : **seulement** le nombre de requêtes et les unités, égaux au journal | Journal de séance, console |
+| 9 | Fermeture de la séance | Après l'échéance : 1 refus de test ; 0 demande en attente ; clé encore présente : 503 partout ; clé retirée : service rétabli ; critère 5 rejoué conforme | Journaux, état, noms des secrets |
 | 10 | Production intacte | Identifiant de version de production et empreintes Pages inchangés | Relevés du propriétaire |
+| 11 | Exhaustivité et archivage des journaux | Relevé de toute la fenêtre de recette (heures de début et de fin en UTC) ; chaque requête du banc ou de la capture C a sa ligne de journal (identifiant de requête) ; 0 trou | Manifeste du banc, HAR, journaux |
+
+### Ce que chaque source prouve (C5)
+
+| Source | Ce qu'elle prouve | Ce qu'elle ne prouve pas |
+|---|---|---|
+| Garde (journaux et clés `essai:*`) | Les sorties tentées par le code d'essai : chemin, décision | Ce qui la contournerait, et le trafic du navigateur. Elle vient du code contrôlé ; une restauration peut remettre ses compteurs à zéro |
+| Miniflare (`outboundService`) | Aucune sortie du Worker construit, au niveau du moteur, indépendamment de la garde | Le comportement réel de Cloudflare en ligne |
+| Journaux Cloudflare | Requêtes reçues et passages programmés, horodatés, hors de la base | L'exhaustivité seule : échantillonnage et plafond possibles, conservation courte sur l'offre gratuite (durée relevée en L0). Ils ne montrent que ce que le code écrit |
+| Console Anthropic | Nombre de requêtes et d'unités par jour pour l'espace dédié, **indépendamment de notre code** | Ni contenu, ni empreinte, ni appel par appel ; agrégation différée |
+| État de la base | Empreinte métier et technique, compteurs de séance, demandes en attente | Ce qui est sorti par le réseau ; les écritures annulées entre deux relevés |
+| Capture Chrome (HAR) et collecteur local | Le trafic réel du navigateur | Le trafic du serveur |
+
+**Archivage des journaux**
+- Pendant chaque fenêtre de validation :
+  - suivi en direct capturé en continu (JSON), puis export du tableau de bord le soir même, avant la fin de la conservation ;
+  - manifeste du banc, rapproché ligne à ligne.
+- Pour chaque archive : horodatage UTC, nombre de lignes, SHA-256.
+- Le fichier reste chez le propriétaire, sur un support maîtrisé.
+- Le dépôt reçoit seulement ces trois valeurs, dans `docs/recette/securisation/L8/<date>.md`.
+
+## Lots
+
+| Lot | Contenu | Dépend de | Durée |
+|---|---|---|---|
+| **L0** | Gestes du propriétaire, sans code : espace de travail Anthropic dédié, clé propre, révocation de l'ancienne clé `sigma-test` ; profil Chrome dédié (micro bloqué, sans extension, traduction et orthographe avancée désactivées) ; relevé des réglages de construction (**pas de prévisualisation de la production**) et de la conservation des journaux | P0 | — |
+| **L1** | Garde, point d'entrée d'essai, liste blanche, météo et actualités simulées, CSP par empreintes, copie nettoyée ; banc Miniflare sur le fichier construit | P0 | 2 à 3 j |
+| **L1b** | Marqueur, hôte, `run_worker_first` et `ASSETS`, matrice de fermeture, arrêt si clé présente, procédure de récupération | L1 | 1 à 1,25 j |
+| **L2** | Inventaire des écritures, blocages, contrôles de contenu, imports refusés, `etat` ignoré, programme arrêté | L1b | 1 à 1,5 j |
+| **L3** | Clé absente par défaut | L1b | 0,25 j |
+| **L4** | IA simulée dynamique, table « comportement réel → simulé » par `stop_reason` et par erreur | L1, L3 | 1,5 à 2,5 j |
+| **L5** | Séance, demande en attente découpée et masquée, confirmation, relecture, automate de réservation, purges | L1 à L4 | 2 à 2,5 j |
+| **L5-R5** | Jeux approuvés, classement des colonnes, empreinte métier, traceur, mutations, relevé SQL | L2, L5 | 1,5 j |
+| **L5b** | « Voir comme » | L2 | 1 j |
+| **L6** | Confort de la page (bandeau « IA SIMULÉE » ou « IA RÉELLE n/N », « Tester » masqué) | L2 | 0,5 j |
+| **L7** | Report sur E′ (`e6e97c2`), V, A′ (`a61bead`), B′ (`b6ca048`), G′ (`6f2f534`) ; même suite de sécurité sur chaque fichier construit ; contrôles des trois agents | L1 à L6 | 2 j |
+| **L8** | Validation dans SIGMA TEST, avec archivage | L7 | 3 soirées |
+
+**Estimation révisée : 14 à 18 jours ouvrés**, accords et attentes compris, au lieu de 13 à 16. Les tests et preuves de l'agent Qualité représentent environ 68 h de ce total.
 
 ## Points d'arrêt (accord écrit du propriétaire, après contrôle indépendant)
 
 | N° | Moment |
 |---|---|
-| **P0** | Validation du plan révisé : levée des réserves R1 à R6. Avant tout développement |
+| **P0** | Validation du plan final. Avant tout développement |
 | **P1** | Envoi de E′ sur `principal` |
 | **P2** | Envoi de la version de validation sur une base neuve dédiée |
 | **P3** | Envoi de A′ sur `recette-a5` |
@@ -222,15 +369,15 @@ Abréviations : **TA** = test automatique ; **C** = Chrome vierge ; **ST** = SIG
 
 Avant chaque point : contrôles des trois agents, puis contrôle indépendant.
 
-## Choix laissés au propriétaire à P0
+## Choix restant au propriétaire à P0
 
-1. **Clé d'IA présente hors séance** : refus du service, proposé ici, ou simple masquage. Le refus oblige à retirer la clé après chaque séance.
-2. **Trace de « voir comme »** : journal Cloudflare archivé, proposé ici pour ne rien écrire en base, ou compteur en base, qui casserait le critère « 0 écriture ».
+- **Météo en essai** : simulée, proposée ici ; ou quelques prévisions réelles à coordonnées fixes, sans géocodage.
 
 ## Risques résiduels
 
-1. **Une donnée réelle placée volontairement dans un jeu approuvé** est hors de portée du code. La relecture PJ y répond.
+1. **Une donnée réelle placée volontairement dans un jeu approuvé** reste hors de portée du code. La relecture PJ y répond.
 2. **La base de la production** ne peut être exclue que par la configuration, la construction et le relevé du propriétaire, pas par un contrôle à l'exécution.
-3. **Les en-têtes de la copie servie** dépendent de `_headers`, qui reste à vérifier ; une solution de repli est prévue.
-4. **Les exports de la base de test** sur le poste.
-5. **La divergence durable entre `sigma-test` et `main`**, qui oblige à porter chaque nouvelle version.
+3. **Navigation de premier niveau et WebRTC** dans le navigateur, que la CSP ne bloque pas. Ils sont fermés par la revue du code et vérifiés au rejeu.
+4. **Les journaux Cloudflare ne sont pas garantis exhaustifs.** Le rapprochement avec le banc et la capture Chrome en tient lieu.
+5. **Les exports de la base de test** sur le poste.
+6. **La divergence durable entre `sigma-test` et `main`**, qui oblige à porter chaque nouvelle version.

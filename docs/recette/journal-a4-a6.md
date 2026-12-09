@@ -1008,3 +1008,24 @@ Relevés par le propriétaire avec le contrôleur indépendant (avis favorable d
   - estimation : 13 à 16 jours ouvrés (au lieu de 8 à 10).
 - Deux choix laissés au propriétaire à P0 : refus ou masquage d'une clé d'IA présente hors séance ; trace de « voir comme ».
 - À soumettre au contrôle indépendant avant P0. Aucun développement, aucun déploiement. Recette A5 suspendue ; incident 20 traité à part.
+
+## 9 décembre, 18 h 30 et suite — Précisions finales C1 à C5
+
+- Second contrôle indépendant : architecture validée, avis favorable sous réserves documentaires finales C1 à C5.
+- Décisions du propriétaire :
+  - arrêt de SIGMA TEST si une clé d'IA reste présente hors séance, avec une procédure de récupération ;
+  - « voir comme » journalisé dans Cloudflare, sans écriture métier ;
+  - L5b obligatoire ;
+  - approbation des jeux au point PJ ;
+  - tout appel envoyé compté définitivement.
+- Réponses intégrées au plan et à la table de correspondance :
+  - **C1** : météo simulée en essai (plus de géocodage ni de valeur envoyée à un tiers), liste blanche réduite à Google `certs`, CSP complète avec empreintes de scripts, copie nettoyée, tests sur le Worker construit sous Miniflare sans réseau ;
+  - **C2** : point d'entrée propre à l'essai et marqueur de construction, indépendants de `MODE_TEST`. Constat : les pages étaient servies sans passer par le Worker ; corrigé par `run_worker_first` et `ASSETS`. Prévisualisations de la production à vérifier en L0 ;
+  - **C3** : corps exact conservé en morceaux masqués, vérifié, supprimé ; identifiant de séance aléatoire ; automate de réservation, restitution unique et limitée à la séance ;
+  - **C4** : classement de chaque colonne, test traceur, mutations, relevé SQL ;
+  - **C5** : écritures techniques en liste fermée, critères réécrits, table des sources de preuve, archivage des journaux hors du dépôt.
+- Arbitrages entre agents :
+  - les sorties admises sont comptées dans les journaux, pas en base, pour que l'ouverture de l'accueil n'écrive rien ;
+  - l'exhaustivité est prouvée par rapprochement avec le banc et la capture Chrome.
+- Estimation : 14 à 18 jours ouvrés. Choix restant à P0 : météo simulée ou prévisions réelles à coordonnées fixes.
+- Aucun développement, aucun déploiement. Recette A5 suspendue ; incident 20 à part.
