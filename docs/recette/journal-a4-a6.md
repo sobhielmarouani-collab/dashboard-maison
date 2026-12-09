@@ -969,3 +969,13 @@ Relevés par le propriétaire avec le contrôleur indépendant (avis favorable d
 - **Point de vigilance (Z1)** : effacer les données du site réarme cette reprise. Les réglages protecteurs doivent être reposés après chaque effacement, avant toute ouverture de l'accueil ; la consigne est inscrite dans la procédure.
 - **Analyse 1.26 rédigée** (`incident-20-confidentialite.md`). Clôture subordonnée à quatre conditions : ancien profil nettoyé ; organisation de la clé de test et ses conditions ; envois dénombrés, n° 2 confirmé, `principal` confirmé fictif ; registre interne et décision motivée.
 - **Conditions de reprise de la recette A5** (Maintenance) : aucun développement n'est indispensable. La reprise se fait par consignes et réglages ; les versions n° 8 (`a61bead`) et n° 9 (`b6ca048`) restent valables. Les tâches 1.21 à 1.24 sont souhaitables, mais pas préalables ; c'est une décision du propriétaire.
+
+## 9 décembre, soir — Étude de la sécurisation durable de SIGMA TEST (1.21 à 1.24)
+
+- À la demande du propriétaire, après avis du contrôleur indépendant : sécuriser SIGMA TEST sans dépendre de manipulations dans la console avant de reprendre la recette A5.
+- Synthèse des trois agents : `etude-securisation-sigma-test.md`.
+  - Défense côté serveur derrière `estEssai(env)` : clé d'IA et clé de voix masquées par le verrou d'essai, réponses simulées, `etat` de la page ignoré, programme et briefing automatiques coupés, écritures sans « [ESSAI] » refusées, autorisation exceptionnelle datée dans la configuration.
+  - Confort côté page, injecté seulement dans la copie servie par SIGMA TEST ; `index.html` du dépôt inchangé.
+  - Nouvelles versions E′, A′ et B′ à recontrôler.
+  - Estimation : 3 à 4 jours ouvrés.
+- Aucun développement autorisé. La recette A5 reste suspendue.
