@@ -1139,3 +1139,9 @@ Relevés par le propriétaire avec le contrôleur indépendant (avis favorable d
     - étudier en L1 une configuration d'essai qui fasse taire cet avertissement sans toucher au fichier de la production (par exemple un répertoire de construction propre à l'essai) ;
     - protéger `main` (proposition déjà faite).
 - Aucune modification de configuration, de code, de secret ni de déploiement.
+- Compléments du relevé (contrôle avec ChatGPT, lecture seule) :
+  - « Persist logs to the Workers dashboard » activé ; durée de conservation non affichée ; offre Workers Free ; Logpush non vérifié séparément ;
+  - Build command : aucune ; « Disable builds » désactivé ; aucun Deploy Hook ;
+  - texte exact de l'avertissement : « Update serveur/wrangler.jsonc in your repo to keep settings consistent. On Wrangler v3.109.0+, we will auto-generate a PR to fix this after the build ».
+  - La version de wrangler utilisée (4.167.0) est concernée : **une demande de fusion automatique peut apparaître après le prochain envoi sur `sigma-test`**, sans doute contre la branche `sigma-test`.
+  - Elle ne sera jamais acceptée. Les demandes ouvertes seront vérifiées après chaque envoi (P1 et suivants), et toute demande de ce type sera fermée sans fusion, sur accord du propriétaire.
