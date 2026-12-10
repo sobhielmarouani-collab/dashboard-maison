@@ -174,10 +174,10 @@ Conception et maquettes à données fictives seulement. Ni code, ni fusion, ni d
 
 | N° | Tâche | Statut | Étape | Dépend de | Jalon bloquant pour l'essai |
 |---|---|---|---|---|---|
-| 7.1 | Centre de maintenance : fiche fonctionnelle, phases (phase 1 en lecture seule), sources Cloudflare, GitHub, Anthropic | En cours (étude) | Conception | CM.1 à CM.9 | L8 ; accès en lecture seule à décider |
-| 7.2 | Centre de maintenance : espace de contrôle indépendant (rapports de ChatGPT, réserves, validations, autorisations) | En cours (étude) | Conception | 7.1 | L8 |
+| 7.1 | Centre de maintenance : fiche fonctionnelle, phases (phase 1 en lecture seule), sources Cloudflare, GitHub, Anthropic | Fiche rédigée (`axe2/centre-maintenance-fiche.md`) ; décisions attendues | Conception | CM.1 à CM.9 | L8 ; accès en lecture seule à décider |
+| 7.2 | Centre de maintenance : espace de contrôle indépendant (rapports de ChatGPT, réserves, validations, autorisations) | Conçu (même fiche) | Conception | 7.1 | L8 |
 | 7.3 | Centre de maintenance : maquettes à données fictives (à partir de la maquette existante) | À faire | Maquette | 7.1, 7.2 | — |
-| 7.4 | Chef de chantier : fiche de besoins pointage, photos, rapport journalier vocal (3.4, 3.5, 3.6) | En cours (étude) | Conception | 1.8 (connexion des chefs) | L2, L4, L8 |
+| 7.4 | Chef de chantier : fiche de besoins pointage, photos, rapport journalier vocal (3.4, 3.5, 3.6) | Fiche rédigée (`axe2/chef-chantier-fiche.md`) ; 10 décisions attendues | Conception | 1.8 (connexion des chefs) | L2, L4, L8 |
 | 7.5 | Chef de chantier : tableau des droits et maquettes à données fictives | À faire | Maquette | 7.4 | — |
-| 7.6 | Vérification de la branche de départ `03d8600` : dépendances et conflits avec les lots de sécurisation | En cours (étude) | — | Plan de sécurisation | — |
+| 7.6 | Vérification de la branche de départ `03d8600` : dépendances et conflits avec les lots de sécurisation | Favorable : base commune `f09cd93`, seul conflit dans `serveur/src/index.js`, aucune table ajoutée par la sécurisation. La couche d'essai est reportée sur le produit et ne va jamais dans `main`. **Ne jamais fusionner `a61bead` ni `c897564`** (contenu antérieur au lot A) | — | Plan de sécurisation | — |
 | 7.7 | Conducteur, Secrétaire, Direction, SIGMA BRAIN : fiches, droits et maquettes, dans cet ordre | À faire | Conception | 7.1 à 7.5 | L8 |

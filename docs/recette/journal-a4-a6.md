@@ -1073,3 +1073,9 @@ Relevés par le propriétaire avec le contrôleur indépendant (avis favorable d
 - Autorisé : conception, fiches de besoins, tableau des droits, maquettes avec des données exclusivement fictives, dès maintenant.
 - Branche de départ `03d8600` : accord de principe sous réserve de vérification (tâche 7.6).
 - Non autorisés : code, fusion, déploiement, données réelles. Recette A5 suspendue.
+
+## 10 décembre, matin — Axe 2 : fiches de conception
+
+- Fiches rédigées par les trois agents (lecture seule) : `axe2/centre-maintenance-fiche.md` (7.1, 7.2) et `axe2/chef-chantier-fiche.md` (7.4).
+- 7.6 : `03d8600` confirmée comme base de l'axe 2. Seul conflit avec la sécurisation : `serveur/src/index.js`. Les versions `a61bead` et `c897564` ne doivent jamais être fusionnées.
+- Décisions attendues du propriétaire sur les deux fiches. Ni code, ni déploiement, ni données réelles.
