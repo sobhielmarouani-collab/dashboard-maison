@@ -118,3 +118,14 @@ Réserve : les adresses témoins étaient déjà inaccessibles avant la coupure.
 - proposition d'enregistrement des mots de passe et connexion automatique désactivées.
 
 Réserve : le contrôle ne garantit pas une isolation complète des communications réseau du navigateur. Les protections côté serveur et les en-têtes de la page (lots L1 et L1b) restent nécessaires.
+
+## Contrôle indépendant — espace de travail Anthropic SIGMA TEST (L0, étape 5) — 2026-12-10
+
+**Validé** sur captures d'écran et confirmations du propriétaire.
+- Avant : un seul espace « Default », avec 2 clés ; plafond de l'organisation : 500 $ par mois.
+- Après :
+  - espace « SIGMA TEST » créé (orange) ; plafond propre de 5 $ par mois ; consommation de 0,00 $ ;
+  - 0 clé ; aucun membre ajouté ni invité ;
+  - conservation propre à l'espace non proposée (30 jours par défaut) ; États-Unis ; routage mondial ; limites de débit inchangées ;
+  - « Default » toujours présent avec ses 2 clés.
+- Écart : le plafond de l'organisation a été mis à 5 $ par erreur, puis remis à 500 $.
