@@ -158,3 +158,13 @@ Restent : catégories sensibles (réponse du propriétaire), confirmation du « 
 - comptage des lignes `conso` de type `sigma` par jour dans les bases d'essai ;
 - précision du propriétaire sur d'éventuels montants tapés, sans les citer ;
 - décision signée au registre.
+
+## Complément du 10 décembre 2026 — consommation de la clé de SIGMA TEST
+
+- Relevé de la console Anthropic (L0, étape 6) : la clé de SIGMA TEST a servi les 3, 4, 6, **7**, 8 et **9** décembre, pour 70 588 unités en entrée et 4 276 en sortie au total.
+- Cela contredit le constat « aucune consommation le 7 décembre » écrit plus haut. Ce point reste ouvert.
+- À établir :
+  - les envois des 7 et 9 décembre (programme du matin de SIGMA TEST, briefing ouvert, autre geste) ;
+  - la base servie et les données envoyées ;
+  - le fuseau des dates de la console.
+- La décision sur le registre doit en tenir compte.

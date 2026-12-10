@@ -1190,3 +1190,14 @@ Relevés par le propriétaire avec le contrôleur indépendant (avis favorable d
     - Ajouté aux points ouverts de l'incident 20.
 - Procédure préparée : `procedures/revocation-cle-ia-sigma-test.md`. Désactivation réversible d'abord, observation de 24 à 48 h, puis suppression définitive sur accord distinct après P1.
 - Aucune révocation, aucun retrait de secret, aucune création de clé.
+- Détail des relevés (extraits de clés conservés hors du dépôt) :
+  - **clé sigma-test** : créée le 3 décembre, expire le 2 janvier 2027 ; utilisée les **3, 4, 6, 7, 8 et 9 décembre** ; 70 588 unités en entrée, 4 276 en sortie ; 0,01 $ affiché ; dernière utilisation le 9 décembre ;
+  - **clé dashboard-maison** : créée le 24 novembre, expire le 1er décembre 2027 ; utilisée les 1, 2, 3, 4, 7, 8, 9 et 10 décembre ; 98 000 unités en entrée, 20 549 en sortie ; 0,02 $ affiché ; dernière utilisation le 10 décembre ;
+  - espace « SIGMA TEST » : aucune consommation, aucune clé ;
+  - Cloudflare `sigma-test` : 4 secrets, dont la clé d'IA ; `MODE_TEST` = 1 ; origine propre à l'essai ; ni secret ProGBat, ni clé de voix, ni secret client Google ;
+  - Cloudflare production : 6 secrets, dont la clé d'IA ; pas de `MODE_TEST` ; origine propre à la production.
+- **Nouveau pour l'incident 20** : la clé sigma-test a servi aussi les **7 et 9 décembre**, et les 3 et 4 décembre.
+  - L'analyse de l'incident indiquait « aucune consommation le 7 décembre » : ce point est contredit et doit être revu.
+  - Piste : le programme du matin de SIGMA TEST (de 3 h à 8 h UTC), actif jusqu'à son arrêt le 9 décembre vers 17 h 22.
+  - Question à résoudre : quelle base et quelles données étaient servies ces matins-là.
+  - Les dates de la console sont à confirmer en UTC.
