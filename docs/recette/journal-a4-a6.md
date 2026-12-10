@@ -1176,3 +1176,17 @@ Relevés par le propriétaire avec le contrôleur indépendant (avis favorable d
   - Pendant ce court intervalle, un appel de la production à l'IA aurait pu être refusé si la dépense du mois dépassait 5 $ (les briefings automatiques sont en pause ; l'assistant reste utilisable).
   - À vérifier en lecture seule lors du contrôle du 11 décembre : aucune erreur de refus dans la console Anthropic ni dans les journaux de la production autour de 15 h 30.
   - Ce n'est pas un incident tant qu'aucun refus n'est constaté.
+
+## 10 décembre, 15 h 42 — L0, étape 6 : identification de l'ancienne clé (lecture seule)
+
+- Relevés du propriétaire, contrôlés par le contrôleur indépendant sur captures Anthropic et Cloudflare :
+  - les noms, dates de création et historiques de consommation concordent avec l'affectation attendue : clé **sigma-test** pour SIGMA TEST, clé **dashboard-maison** pour la production ;
+  - Cloudflare : 4 secrets pour `sigma-test`, 6 pour la production ; origines autorisées distinctes.
+- Réserves :
+  - valeurs et dates de modification des secrets invisibles dans Cloudflare ;
+  - affectation fortement probable, non démontrée formellement ;
+  - **consommation sur la clé sigma-test le 7 décembre**, à rapprocher de l'incident 20, qui retenait deux envois probables, les 6 et 8 décembre.
+    - Piste à vérifier : le programme du matin de SIGMA TEST (de 3 h à 8 h UTC) tournait encore le 7 décembre, avant son arrêt le 9.
+    - Ajouté aux points ouverts de l'incident 20.
+- Procédure préparée : `procedures/revocation-cle-ia-sigma-test.md`. Désactivation réversible d'abord, observation de 24 à 48 h, puis suppression définitive sur accord distinct après P1.
+- Aucune révocation, aucun retrait de secret, aucune création de clé.
