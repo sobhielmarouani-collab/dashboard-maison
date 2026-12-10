@@ -1163,3 +1163,16 @@ Relevés par le propriétaire avec le contrôleur indépendant (avis favorable d
   - aucune exception pour le micro, la caméra ni la position ;
   - statistiques d'utilisation et rapports d'erreur désactivés, tout comme l'amélioration de la navigation ;
   - connexion automatique du gestionnaire de mots de passe désactivée.
+
+## 10 décembre, 15 h 33 — L0, étape 5 : espace de travail Anthropic SIGMA TEST
+
+- Espace « SIGMA TEST » créé par le propriétaire (couleur orange). Contrôlé par le contrôleur indépendant sur captures.
+  - Plafond mensuel : 5 $. Consommation : 0,00 $.
+  - **Aucune clé créée**, aucun membre ajouté ni invité.
+  - Conservation des données : 30 jours, sans réglage propre à l'espace ; zone géographique États-Unis ; inférence en routage mondial ; limites de débit inchangées.
+- Espace « Default » toujours présent, avec ses deux clés. Aucune clé révoquée.
+- Plafond de l'organisation : 500 $.
+- **Écart de manipulation** : le plafond de **l'organisation** a été mis à 5 $ par erreur, puis remis à sa valeur initiale de 500 $. Le plafond de 5 $ a ensuite été appliqué au seul espace SIGMA TEST.
+  - Pendant ce court intervalle, un appel de la production à l'IA aurait pu être refusé si la dépense du mois dépassait 5 $ (les briefings automatiques sont en pause ; l'assistant reste utilisable).
+  - À vérifier en lecture seule lors du contrôle du 11 décembre : aucune erreur de refus dans la console Anthropic ni dans les journaux de la production autour de 15 h 30.
+  - Ce n'est pas un incident tant qu'aucun refus n'est constaté.
