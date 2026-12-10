@@ -1201,3 +1201,14 @@ Relevés par le propriétaire avec le contrôleur indépendant (avis favorable d
   - Piste : le programme du matin de SIGMA TEST (de 3 h à 8 h UTC), actif jusqu'à son arrêt le 9 décembre vers 17 h 22.
   - Question à résoudre : quelle base et quelles données étaient servies ces matins-là.
   - Les dates de la console sont à confirmer en UTC.
+
+## 10 décembre, fin d'après-midi — Revue de la procédure de révocation par les trois agents
+
+- **Sécurité** : désactivation réversible possible dès maintenant ; attendre P1 n'apporte aucune sécurité. Ajouts : concordance des unités, contrôle des 4 derniers caractères à la confirmation, usage normal de la production nécessaire comme preuve, un seul geste à la fois.
+- **Développeur** :
+  - usages de la clé sigma-test expliqués jour par jour ; les 7 et 9 décembre correspondent au programme du matin sur `principal`, avec des données fictives ;
+  - désactivation : une seule tentative, sans boucle ni ligne de consommation ;
+  - aucun effet sur la production ;
+  - ne pas relancer le programme de SIGMA TEST tant que le secret reste en place.
+- **Contrôleur** : plan de contrôle avant, après, à 24 h et à 48 h ; preuve par un usage naturel de la production ; erreurs d'authentification de `sigma-test` comme signal ; historique de la clé à garder avant la suppression ; **export urgent des journaux de `sigma-test`** (7 jours de conservation).
+- Procédure mise à jour : `procedures/revocation-cle-ia-sigma-test.md`. Incident 20 complété. Aucun geste fait.

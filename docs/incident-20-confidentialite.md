@@ -168,3 +168,14 @@ Restent : catégories sensibles (réponse du propriétaire), confirmation du « 
   - la base servie et les données envoyées ;
   - le fuseau des dates de la console.
 - La décision sur le registre doit en tenir compte.
+- **Analyse du 10 décembre (agent Développeur, d'après le journal et les états de base)** :
+  - les usages des 7 et 9 décembre s'expliquent, de façon probable et concordante avec la base, par le **programme du matin de SIGMA TEST** sur `principal` (vers 5 h UTC), pour la Direction seule ;
+  - les données envoyées sont des données fictives et d'exemple : chantiers « [ESSAI] » et « Chantier A, B, C », tâches, météo, briefing de la veille ;
+  - ce ne sont pas de nouvelles données réelles ;
+  - le 8 décembre au soir (« Tester ») reste le seul envoi de l'état local réel ;
+  - le 3 et le 4 décembre : mise en service, attribution probable.
+- **À vérifier pour clore** (lecture seule) :
+  - export immédiat des journaux de `sigma-test`, conservés 7 jours seulement ;
+  - fuseau des dates de la console ;
+  - contenu des briefings de ces jours-là, par les sauvegardes chiffrées ouvertes en local, notamment ce qu'ils contiennent de l'identité du propriétaire.
+  - Ce qui ne peut être rattaché est écrit « non rattaché », jamais supposé.
