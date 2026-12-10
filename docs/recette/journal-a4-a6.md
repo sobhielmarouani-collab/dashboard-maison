@@ -1267,3 +1267,18 @@ Relevés par le propriétaire avec le contrôleur indépendant (avis favorable d
   - confirmer la possibilité de réactiver une clé avant toute désactivation.
 - L'outil PowerShell reste soumis à un contrôle indépendant avant exécution.
 - Non autorisés : modification de la production, déploiement, appel à l'IA, désactivation.
+
+## 10 décembre, 18 h 08 — Outil d'analyse des journaux : version 2 préparée
+
+- La version 1 a fait l'objet d'un audit statique indépendant (empreinte conforme, aucune transmission, aucune modification). Elle n'est **pas autorisée** à l'exécution et reste au dépôt pour la traçabilité.
+- Version 2 : `recette/outils/analyse-journaux-v2.ps1`, SHA-256 `aed65637aa53e9dfe785be53063a25a99c8c0c955a72a13b787d00c891ce0e20`.
+  - Dossiers et listes de fichiers explicites et séparés pour TEST et PROD (6 fichiers JSON attendus) ; arrêt si un fichier manque ou si les dossiers se confondent.
+  - Jours UTC (comme la console Anthropic) et heures de Paris ; export partiel signalé ; comparaison aux compteurs de Cloudflare (432 et 711).
+  - Distinction des déclenchements programmés, des requêtes, des tentatives d'appel à l'IA (assistant, briefing, analytique) et des échecs constatés (rédaction par règles, erreurs de l'API). Les appels confirmés relèvent de la console Anthropic.
+  - Liste blanche des routes ; aucun texte de message, aucune adresse, aucun identifiant dans le rapport ; erreurs de la production décrites par l'heure, la route, le statut, la classe d'erreur et le motif.
+  - Doublons détectés par l'identifiant d'événement, ou à défaut par l'empreinte de l'événement ; champs utilisés indiqués dans le rapport.
+  - Rapport jamais écrit par-dessus un fichier existant.
+  - Écrite pour Windows PowerShell 5.1 (ASCII), avec un lecteur de secours pour les gros fichiers JSON.
+  - Mode `-Test` sur données exclusivement synthétiques, avec 13 vérifications automatiques ; le dossier temporaire est supprimé à la fin.
+- Limite : la version 2 n'a pas pu être exécutée dans l'environnement de travail de Claude (PowerShell indisponible). Le mode `-Test` est la première exécution prévue, après contrôle indépendant.
+- Rappel : la concordance des jours disjoints est un indice, pas une preuve certaine si les journaux sont incomplets ou si un autre programme utilise ces clés.
