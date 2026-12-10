@@ -1254,3 +1254,16 @@ Relevés par le propriétaire avec le contrôleur indépendant (avis favorable d
 - Méthode proposée : « jours disjoints » (6 et 10 décembre), en lecture seule. On croise l'usage par clé dans la console avec les appels à l'IA visibles dans les journaux de chaque Worker. Les journaux de la production du 6 décembre sont à exporter avant le 13 environ.
 - Alternatives si la méthode ne conclut pas : attendre P1 (retrait du secret, puis observation), ou désactivation réversible sur accord distinct.
 - Aucune action ; validation du propriétaire attendue.
+
+## 10 décembre, 17 h 57 — Méthode des jours disjoints validée ; M3 seule autorisée
+
+- Le propriétaire valide la méthode et autorise **uniquement M3** : consultation et export local, en lecture seule, des journaux de la production des 6 et 10 décembre.
+- Réserves du contrôle indépendant :
+  - vérifier la couverture et l'exhaustivité des journaux ;
+  - harmoniser les fuseaux d'Anthropic et de Cloudflare ;
+  - distinguer appels à l'IA réussis, tentatives et briefings rédigés par règles ;
+  - privilégier le rapprochement des horaires et des unités ;
+  - 48 h sans consommation ne suffisent pas, seules, comme preuve ;
+  - confirmer la possibilité de réactiver une clé avant toute désactivation.
+- L'outil PowerShell reste soumis à un contrôle indépendant avant exécution.
+- Non autorisés : modification de la production, déploiement, appel à l'IA, désactivation.
