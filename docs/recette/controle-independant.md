@@ -106,3 +106,15 @@ Réserves :
 Rappel pour la production (même jour, 10 h 52 min 46 s) : adresse principale activée et accessible, Preview URLs désactivées, version réf. PROD-1 inchangée à 100 %, 15 versions, aucune nouvelle version.
 
 Réserve : les adresses témoins étaient déjà inaccessibles avant la coupure. La désactivation est confirmée par les captures des réglages, mais aucune différence d'accessibilité entre avant et après ne peut être démontrée.
+
+## Contrôle indépendant — profil Chrome réservé à SIGMA TEST (L0, étape 4) — 2026-12-10
+
+**Conforme pour les paramètres visibles.** Contrôle sur captures d'écran :
+- profil « SIGMA TEST » avec un thème distinct, sans connexion à Chrome ;
+- extensions : les deux extensions Google ont été supprimées, la liste est vide, le mode développeur est désactivé ;
+- micro, caméra et position bloqués, sans exception ;
+- Google Traduction désactivé ; correcteur orthographique de base conservé, correcteur amélioré désactivé ;
+- suggestions de recherche, amélioration de la navigation, statistiques d'utilisation et rapports d'erreur désactivés ;
+- proposition d'enregistrement des mots de passe et connexion automatique désactivées.
+
+Réserve : le contrôle ne garantit pas une isolation complète des communications réseau du navigateur. Les protections côté serveur et les en-têtes de la page (lots L1 et L1b) restent nécessaires.

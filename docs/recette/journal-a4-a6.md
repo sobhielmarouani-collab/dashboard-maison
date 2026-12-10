@@ -1157,3 +1157,9 @@ Relevés par le propriétaire avec le contrôleur indépendant (avis favorable d
   - ce profil ne sert qu'à SIGMA TEST, et SIGMA TEST ne s'ouvre que dans ce profil ;
   - aucune donnée réelle ;
   - réglages protecteurs reposés après tout effacement des données du site.
+- Compléments du contrôle :
+  - thème de couleur distinct, aucune connexion à Chrome, connexion automatique à Chrome désactivée ;
+  - mode développeur des extensions désactivé ;
+  - aucune exception pour le micro, la caméra ni la position ;
+  - statistiques d'utilisation et rapports d'erreur désactivés, tout comme l'amélioration de la navigation ;
+  - connexion automatique du gestionnaire de mots de passe désactivée.
