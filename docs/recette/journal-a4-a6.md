@@ -738,9 +738,9 @@ Relevés faits par le propriétaire avec le contrôleur indépendant, sans aucun
   - les quatre secrets sont présents, de type Secret et chiffrés ;
   - `MODE_TEST` = 1 ;
   - origine autorisée conforme ;
-  - dernier déploiement : 6 décembre 2026 à 20 h 36 min 27 s (heure de Paris), version Cloudflare `338d8c69` — c'est le retour à `b19ce34` ;
+  - dernier déploiement : 6 décembre 2026 à 20 h 36 min 27 s (heure de Paris), version Cloudflare réf. TEST-A — c'est le retour à `b19ce34` ;
   - `BASE_ESSAI` : absent de la capture ; **absence complète à confirmer**. Rappel : la configuration de SIGMA TEST ne déclare pas `keep_vars`, si bien qu'un déploiement remplace les variables du tableau de bord par celles du fichier ; `e6e97c2` n'en contient aucune. Une variable `BASE_ESSAI` présente aujourd'hui serait donc retirée par le n° 7, mais elle doit être relevée avant.
-- **SIGMA PRODUCTION** (Worker `assistant-dashboard-travail`) : version active `41f5441f`, branche `main`, 100 % du trafic, dernier déploiement le 1er décembre 2026 à 19 h 27 min 06 s (heure de Paris). C'est cohérent avec GitHub, relu le 8 décembre au soir :
+- **SIGMA PRODUCTION** (Worker `assistant-dashboard-travail`) : version active réf. PROD-1, branche `main`, 100 % du trafic, dernier déploiement le 1er décembre 2026 à 19 h 27 min 06 s (heure de Paris). C'est cohérent avec GitHub, relu le 8 décembre au soir :
   - `main` = `4d3aba7` ;
   - dernière publication de l'interface : `4d3aba7`, le 1er décembre à 19 h 27 ;
   - aucune Pull Request fusionnée (5 ouvertes).
@@ -785,7 +785,7 @@ Relevés par le propriétaire avec le contrôleur indépendant (avis favorable d
 ### Clôture du n° 7 (8 décembre, 20 h 46) et préparation du n° 8
 
 - **Relevés du propriétaire, avec avis favorable du contrôleur indépendant** (rapport `f04ae75` dans `controle-independant.md`, relu) :
-  - Cloudflare : déploiement `1aba51e4` du 8 décembre à 20 h 37 min 43 s (heure de Paris) ; quatre secrets de type Secret ; `MODE_TEST` = 1 ; `BASE_ESSAI` absent ; origine conforme ; liaison `COFFRE` = `sigma-test_Coffre` ; production toujours sur le déploiement `41f5441f`.
+  - Cloudflare : déploiement réf. TEST-B du 8 décembre à 20 h 37 min 43 s (heure de Paris) ; quatre secrets de type Secret ; `MODE_TEST` = 1 ; `BASE_ESSAI` absent ; origine conforme ; liaison `COFFRE` = `sigma-test_Coffre` ; production toujours sur le déploiement réf. PROD-1.
   - État après le n° 7 (19 h 44 min 43 s UTC) : « Outils : version 8 » ; base `principal`, identifiant et structure inchangés ; 24 tables, 51 lignes, 6 index ; **les 24 empreintes sont identiques à la référence**, sessions comprises ; numérotation et contrôles inchangés.
 - **Le n° 7 est clos, validé par le propriétaire.** Réserves maintenues :
   - aucun test réel de restauration ;
@@ -871,8 +871,8 @@ Relevés par le propriétaire avec le contrôleur indépendant (avis favorable d
   - **6.15** : critères de réussite de l'expérimentation.
 - Priorités 1 à 5 inchangées (vérifié ligne à ligne). La recette A5 et la sécurisation restent prioritaires.
 - **N° 8, étape A (relevés Cloudflare, 21 h 02, avis indépendant favorable)** :
-  - SIGMA TEST : déploiement `3b58cc60` du 8 décembre à 20 h 56 min 59 s, « Ready », branche `sigma-test` ; quatre secrets chiffrés ; `MODE_TEST` = 1 ; **`BASE_ESSAI` = `recette-a5`** ; origine conforme ; `COFFRE` = `sigma-test_Coffre`.
-  - Production : `41f5441f` du 1er décembre à 19 h 27 min 06 s, inchangée.
+  - SIGMA TEST : déploiement réf. TEST-C du 8 décembre à 20 h 56 min 59 s, « Ready », branche `sigma-test` ; quatre secrets chiffrés ; `MODE_TEST` = 1 ; **`BASE_ESSAI` = `recette-a5`** ; origine conforme ; `COFFRE` = `sigma-test_Coffre`.
+  - Production : réf. PROD-1 du 1er décembre à 19 h 27 min 06 s, inchangée.
 - **N° 8, étape B — écart signalé par le propriétaire et le contrôleur indépendant (21 h 04), arrêt appliqué.**
   - Premier état de `recette-a5` (20 h 04 min 14 s UTC) : identifiant `769a994b…`, structure `16f3797b` (celle du code de production), 20 tables, 2 index, contrôles à zéro ; **3 lignes au lieu d'1** : `sessions` 1, `conso` 1, `demandes` 1.
   - Aucun chargement, aucun compte créé, aucune ligne supprimée.
@@ -936,7 +936,7 @@ Relevés par le propriétaire avec le contrôleur indépendant (avis favorable d
 ## 9 décembre, 17 h — Clôture de l'incident 20 : retour vérifié, briefings de SIGMA TEST arrêtés
 
 - **Relevés Cloudflare** (propriétaire, avec le contrôleur indépendant) :
-  - SIGMA TEST : dernier déploiement `28f3efa6`, du 8 décembre à 21 h 19 min 10 s, à 100 % du trafic ;
+  - SIGMA TEST : dernier déploiement réf. TEST-D, du 8 décembre à 21 h 19 min 10 s, à 100 % du trafic ;
   - quatre secrets présents, `BASE_ESSAI` absent ;
   - classe `sigma-test_Coffre` ; bases `principal` et `recette-a5` présentes.
 - **Navigateur** :
@@ -1048,3 +1048,9 @@ Relevés par le propriétaire avec le contrôleur indépendant (avis favorable d
   - avec wrangler 4.167.0, une coupure dans le tableau de bord peut être annulée au prochain déploiement.
 - Procédure préparée : `procedures/coupure-preview-urls.md`. Elle comprend une coupure immédiate dans le tableau de bord, puis le réglage inscrit dans la configuration (essai en L1 ; production à la prochaine publication).
 - En attente de l'accord écrit du propriétaire. Aucune modification, aucun déploiement.
+
+## 10 décembre, matin — Accord pour la coupure des Preview URLs ; identifiants neutralisés
+
+- Accord écrit du propriétaire (8 h 51) : désactivation des Preview URLs dans le tableau de bord Cloudflare, d'abord pour `assistant-dashboard-travail`, puis pour `sigma-test` après validation complète de la première intervention. L'accord est limité à `procedures/coupure-preview-urls.md`.
+  - Conditions : workers.dev maintenu ; aucun autre réglage, aucun secret, aucun déploiement ; ni base ni donnée modifiée ; moteur proactif inchangé ; anciennes adresses testées sans connexion, sans écriture ni appel à l'IA ; versions actives relevées avant et après ; après 10 h ; contrôle indépendant après chaque serveur.
+- Identifiants des versions Cloudflare remplacés dans la documentation publique par des références neutres : PROD-1 (production, 1er décembre) ; TEST-A (6 décembre) ; TEST-B, TEST-C et TEST-D (8 décembre). Historique GitHub non réécrit ; aucune de ces valeurs ne figure sur `main`.
