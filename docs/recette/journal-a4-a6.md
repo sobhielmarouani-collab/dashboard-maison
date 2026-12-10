@@ -1212,3 +1212,14 @@ Relevés par le propriétaire avec le contrôleur indépendant (avis favorable d
   - ne pas relancer le programme de SIGMA TEST tant que le secret reste en place.
 - **Contrôleur** : plan de contrôle avant, après, à 24 h et à 48 h ; preuve par un usage naturel de la production ; erreurs d'authentification de `sigma-test` comme signal ; historique de la clé à garder avant la suppression ; **export urgent des journaux de `sigma-test`** (7 jours de conservation).
 - Procédure mise à jour : `procedures/revocation-cle-ia-sigma-test.md`. Incident 20 complété. Aucun geste fait.
+
+## 10 décembre, fin d'après-midi — Axe 2 : Conducteur de travaux
+
+- Fiche de conception (`axe2/conducteur-fiche.md`).
+  - Constat important : les listes du conducteur couvrent toute l'entreprise. La limite par chantier côté serveur (1.15) est un préalable.
+- Cadre commun des maquettes (`axe2/cadre-maquettes.md`) : grille de 10 critères, jeu de données commun, calendrier de validation, dossier de validation.
+- Maquettes du Conducteur publiées (données fictives du jeu commun) :
+  - téléphone : accueil « mes chantiers » et visite avec validation de l'avancement ;
+  - tablette : contrôle des pointages ;
+  - ordinateur : bureau.
+- Ni code, ni déploiement.
