@@ -166,3 +166,18 @@ Centre de maintenance · Google Drive (compte dédié) · migration des factures
 ## Défauts connus à traiter au passage
 
 Voir `points-a-traiter.md`. À traiter avec la tâche qui les touche : S1 et S2 avec 4.4 ; P3 avec 2.4 ; D1 (PDF effacé avec la facture) dès que possible, sur décision.
+
+
+## Axe 2 — Conception des tableaux de bord (décision du 10 décembre 2026)
+
+Conception et maquettes à données fictives seulement. Ni code, ni fusion, ni déploiement, ni données réelles. L'axe 1 (sécurisation) reste prioritaire. Organisation : `organisation-deux-axes.md`.
+
+| N° | Tâche | Statut | Étape | Dépend de | Jalon bloquant pour l'essai |
+|---|---|---|---|---|---|
+| 7.1 | Centre de maintenance : fiche fonctionnelle, phases (phase 1 en lecture seule), sources Cloudflare, GitHub, Anthropic | En cours (étude) | Conception | CM.1 à CM.9 | L8 ; accès en lecture seule à décider |
+| 7.2 | Centre de maintenance : espace de contrôle indépendant (rapports de ChatGPT, réserves, validations, autorisations) | En cours (étude) | Conception | 7.1 | L8 |
+| 7.3 | Centre de maintenance : maquettes à données fictives (à partir de la maquette existante) | À faire | Maquette | 7.1, 7.2 | — |
+| 7.4 | Chef de chantier : fiche de besoins pointage, photos, rapport journalier vocal (3.4, 3.5, 3.6) | En cours (étude) | Conception | 1.8 (connexion des chefs) | L2, L4, L8 |
+| 7.5 | Chef de chantier : tableau des droits et maquettes à données fictives | À faire | Maquette | 7.4 | — |
+| 7.6 | Vérification de la branche de départ `03d8600` : dépendances et conflits avec les lots de sécurisation | En cours (étude) | — | Plan de sécurisation | — |
+| 7.7 | Conducteur, Secrétaire, Direction, SIGMA BRAIN : fiches, droits et maquettes, dans cet ordre | À faire | Conception | 7.1 à 7.5 | L8 |

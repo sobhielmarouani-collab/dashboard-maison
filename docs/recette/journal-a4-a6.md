@@ -1065,3 +1065,11 @@ Relevés par le propriétaire avec le contrôleur indépendant (avis favorable d
   - Définitions de prêt et de terminé.
   - Planning sur 5 semaines avec un rendez-vous hebdomadaire du propriétaire.
 - Aucune décision prise ; aucun développement, aucune fusion, aucun déploiement.
+
+## 10 décembre, 9 h 35 — Deux axes validés ; priorités de l'axe 2
+
+- Principe des deux axes validé ; sécurisation prioritaire, sans retard.
+- Priorités de l'axe 2 : centre de maintenance (phase 1 en lecture seule, plus un espace de contrôle indépendant), puis le Chef de chantier (pointage, photos, rapport vocal), le Conducteur, la Secrétaire, la Direction et SIGMA BRAIN.
+- Autorisé : conception, fiches de besoins, tableau des droits, maquettes avec des données exclusivement fictives, dès maintenant.
+- Branche de départ `03d8600` : accord de principe sous réserve de vérification (tâche 7.6).
+- Non autorisés : code, fusion, déploiement, données réelles. Recette A5 suspendue.

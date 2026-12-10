@@ -138,9 +138,22 @@ Un seul **rendez-vous hebdomadaire du propriétaire** (environ 1 h), qui regroup
   - gestes en attente du propriétaire ;
   - indicateurs de sécurité : appels externes interdits (0), appels réels hors séance (0), Preview URLs coupées.
 
-## Décisions attendues du propriétaire
+## Décisions du propriétaire (10 décembre, 9 h 35)
 
-1. Priorités de l'axe 2 : quel tableau de bord en premier.
-2. Base de départ des branches de l'axe 2 : `03d8600` (proposée).
-3. Jour du rendez-vous hebdomadaire.
-4. Autorisation de la conception et des maquettes (aucun code) dès maintenant.
+- **Principe des deux axes validé.** La sécurisation reste prioritaire et ne doit subir aucun retard.
+- **Ordre de priorité de l'axe 2** :
+  1. Centre de maintenance SIGMA.
+  2. Tableau de bord du Chef de chantier, d'abord le pointage du personnel, les photos et le rapport journalier vocal.
+  3. Conducteur de travaux.
+  4. Secrétaire de direction.
+  5. Direction.
+  6. SIGMA BRAIN.
+- **Centre de maintenance** :
+  - conçu en plusieurs phases, la première en lecture seule ;
+  - il centralise progressivement les contrôles faits aujourd'hui à la main dans Cloudflare, GitHub et Anthropic ;
+  - il prévoit un **espace de contrôle indépendant** : rapports de ChatGPT, réserves, validations et autorisations de la Direction ;
+  - point de départ : la maquette existante (`Centre de maintenance SIGMA`, données fictives).
+- **Autorisé dès maintenant, sans attendre le 21 décembre**, si cela ne ralentit pas la sécurisation : conception fonctionnelle, fiches de besoins, tableau des droits, maquettes avec des données **exclusivement fictives**.
+- **Branche de départ `03d8600`** : accord de principe, sous réserve d'une vérification des dépendances et des risques de conflit avec les lots de sécurisation.
+- **Rendez-vous hebdomadaire de synthèse** conservé, sans empêcher les validations ponctuelles.
+- **Non autorisés pour l'axe 2** : développement de code, fusion, déploiement, données réelles. La recette A5 reste suspendue.
