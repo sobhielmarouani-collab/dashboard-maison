@@ -1114,3 +1114,28 @@ Relevés par le propriétaire avec le contrôleur indépendant (avis favorable d
 - À faire :
   - contrôle de maintien sur les deux environnements le 11 décembre après 10 h ;
   - `"preview_urls": false` à inscrire dans `wrangler.test.jsonc` en L1, avant P1, et dans `wrangler.jsonc` à la prochaine publication de la production.
+
+## 10 décembre, 15 h 13 — L0, étapes 2 et 3 : relevés de SIGMA TEST (lecture seule)
+
+- **Journaux** :
+  - Workers Logs et journaux d'exécution activés ;
+  - échantillonnage à 100 % ;
+  - historique consultable sur 7 jours (événements visibles depuis le 3 décembre) ;
+  - quota de 0,5 Go par jour ;
+  - Traces et Issues désactivées ; aucun export externe.
+  - Conséquence pour L8 : l'archivage doit se faire au plus tard 7 jours après chaque soirée ; le plan prévoit un export le soir même.
+- **Construction** :
+  - branche `sigma-test` ; constructions des branches de prévisualisation désactivées ;
+  - commande `npx wrangler deploy --config wrangler.test.jsonc` ; répertoire `serveur` ;
+  - déclencheur programmé présent.
+- **Avertissement de Cloudflare** : il propose de renommer `sigma-test` le Worker décrit dans `serveur/wrangler.jsonc`.
+  - Origine : la fonction de correction automatique de Workers Builds compare le nom du Worker dans le tableau de bord avec le champ `name` du fichier de configuration du répertoire. Elle lit `serveur/wrangler.jsonc` (le fichier de la production, nom `assistant-dashboard-travail`) et non le fichier passé par `--config`. Le déploiement d'essai n'en est pas gêné : il utilise `wrangler.test.jsonc`.
+  - Risque : Workers Builds peut ouvrir une demande de fusion qui change ce nom. Si elle était acceptée puis portée sur `main`, les publications de la production viseraient le Worker `sigma-test`.
+  - Constat du 10 décembre (API GitHub, lecture seule) : aucune demande de fusion de Cloudflare n'existe ; seules les 5 du propriétaire sont ouvertes.
+  - Décision du contrôleur indépendant, reprise : **ne pas appliquer cette correction.**
+  - Parades :
+    - ne jamais accepter une demande de fusion de `cloudflare-workers-and-pages[bot]` ;
+    - vérifier les demandes ouvertes à chaque contrôle ;
+    - étudier en L1 une configuration d'essai qui fasse taire cet avertissement sans toucher au fichier de la production (par exemple un répertoire de construction propre à l'essai) ;
+    - protéger `main` (proposition déjà faite).
+- Aucune modification de configuration, de code, de secret ni de déploiement.
