@@ -105,3 +105,14 @@ L = lire, S = saisir, C = corriger, V = valider, E = exporter. ✗ = refus côt�
 8. Accès de la Secrétaire aux rapports et aux photos.
 9. Étendue du fonctionnement hors connexion.
 10. Démarches d'information : salariés, CSE, registre.
+
+## Décisions du propriétaire (10 décembre, 9 h 40)
+
+1. Pointage collectif, avec modification individuelle des heures et des absences.
+2. Un salarié peut être affecté à plusieurs chantiers dans une même journée, sans double comptage.
+3. Contrôle par le Conducteur, centralisation par la Secrétaire, validation définitive par la Direction.
+4. Photos autorisées, en évitant les personnes identifiables, avec possibilité de floutage ; métadonnées GPS supprimées ; stockage privé.
+5. Dictée par le clavier du téléphone envisageable, sous réserve de vérifier les traitements externes de la voix.
+6. Objectif maintenu d'une dictée directe à SIGMA, à sécuriser ultérieurement.
+7. Mise en forme du rapport par l'IA autorisable à terme, avec relecture et validation humaine avant transmission.
+8. Maquettes adaptées au téléphone, à la tablette et à l'ordinateur ; interface simple pour le personnel de chantier.

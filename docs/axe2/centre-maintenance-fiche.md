@@ -77,3 +77,22 @@ Centraliser progressivement les contrôles faits aujourd'hui à la main dans Clo
 2. Worker distinct pour les phases 2 et 3.
 3. Consommation Anthropic saisie à la main.
 4. Liste des actions jamais déclenchables depuis le centre.
+
+## Décisions du propriétaire (10 décembre, 9 h 40)
+
+1. Phase 1 en lecture seule, réservée au propriétaire, sans accès automatique aux fournisseurs.
+2. Serveur indépendant de SIGMA PROD pour les phases suivantes.
+3. Consommation Anthropic relevée à la main ; aucune clé d'administration.
+4. Aucune action critique depuis le centre dans les phases autorisées. Les interventions depuis le centre ne sont pas interdites définitivement : une phase ultérieure pourra les étudier, avec des mécanismes de sécurité et d'autorisation propres.
+
+**Contenu demandé dans les maquettes** :
+- état de SIGMA PROD et de SIGMA TEST ;
+- les huit modules ;
+- incidents et anomalies ;
+- validations de la Direction ;
+- rapports des trois agents et du contrôleur indépendant ;
+- suivi des tâches et des réserves ;
+- mémoire technique ;
+- date et source de chaque information ;
+- distinction entre données vérifiées, manuelles, indisponibles et fonctions à venir.
+- Aucune sauvegarde vérifiée ni aucun test réussi affiché sans preuve réelle.

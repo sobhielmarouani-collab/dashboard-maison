@@ -1079,3 +1079,11 @@ Relevés par le propriétaire avec le contrôleur indépendant (avis favorable d
 - Fiches rédigées par les trois agents (lecture seule) : `axe2/centre-maintenance-fiche.md` (7.1, 7.2) et `axe2/chef-chantier-fiche.md` (7.4).
 - 7.6 : `03d8600` confirmée comme base de l'axe 2. Seul conflit avec la sécurisation : `serveur/src/index.js`. Les versions `a61bead` et `c897564` ne doivent jamais être fusionnées.
 - Décisions attendues du propriétaire sur les deux fiches. Ni code, ni déploiement, ni données réelles.
+
+## 10 décembre, 9 h 40 — Décisions sur les fiches ; maquettes à données fictives
+
+- Décisions du propriétaire inscrites dans les deux fiches (`axe2/`).
+- Maquettes publiées, données exclusivement fictives :
+  - centre de maintenance : phase 1 en lecture seule (vue d'ensemble et contrôle sur ordinateur, téléphone), ajoutée sur la maquette existante, dont l'original du 1er décembre est conservé ;
+  - Chef de chantier : accueil, pointage, photo et rapport sur téléphone ; pointage sur tablette ; semaine sur ordinateur.
+- Ni code, ni fusion, ni déploiement, ni appel réel à l'IA, ni modification des environnements.
