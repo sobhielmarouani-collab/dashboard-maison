@@ -59,14 +59,26 @@ Si l'identification était fausse, la production perdrait l'accès à l'IA (assi
   - le signe d'une tentative, c'est une **erreur d'authentification** dans les journaux de `sigma-test`. À signaler si elle apparaît.
 - **Preuve d'identification** : un usage réussi de la production pendant que la clé sigma-test est désactivée.
 
-## Arrêt et retour arrière
+## Arrêt et retour arrière (corrigé selon la réserve R5 du contrôle indépendant)
 
-| Constat | Action |
-|---|---|
-| Erreur d'IA en production, ou clé dashboard-maison inactive | **Réactiver aussitôt la clé sigma-test** dans la console ; prévenir ; ouvrir un incident |
-| Doute sur la clé visée au moment du geste | Ne rien faire ; reprendre l'identification |
-| Erreur d'authentification dans les journaux de `sigma-test` | Pas de retour arrière : signaler et rechercher l'appelant |
-| Aucun usage normal de la production en 48 h | Prolonger l'observation ; aucune conclusion |
+**Déclencheurs** : une erreur d'IA en production (assistant, lecture de factures), ou une clé dashboard-maison trouvée inactive.
+
+**D'abord, établir quelle clé a été désactivée** : relire dans la console le statut des deux clés.
+
+| Situation constatée | Cause | Action |
+|---|---|---|
+| sigma-test inactive, dashboard-maison active, et la production en erreur | La bonne clé a été désactivée, mais la production en dépend : l'identification était fausse | Réactiver sigma-test ; reprendre entièrement l'identification ; ouvrir un incident |
+| dashboard-maison inactive (sigma-test active ou non) | La clé de la production a été désactivée par erreur | **Réactiver la clé effectivement désactivée, dashboard-maison** ; ne pas toucher à sigma-test ; ouvrir un incident |
+| Les deux clés actives, et la production en erreur | Autre cause, sans lien avec la clé | Ne rien réactiver ni désactiver ; analyser (journaux de la production, plafond, fournisseur) |
+| Doute sur la clé visée au moment du geste | — | Ne rien faire ; reprendre l'identification |
+| Erreur d'authentification dans les journaux de `sigma-test` | Un chemin de SIGMA TEST appelle encore l'IA | Pas de retour arrière : signaler et rechercher l'appelant |
+| Aucun usage normal de la production en 48 h | — | Prolonger l'observation ; aucune conclusion |
+
+**Contrôles après une réactivation**
+1. La clé réactivée est de nouveau « Active » dans la console ; en particulier, sigma-test revient à l'état actif quand c'est elle qui a été réactivée.
+2. dashboard-maison est toujours, ou de nouveau, « Active ».
+3. La fonction de production touchée est rétablie, constaté par un usage normal réussi et l'absence d'erreur dans la page Consommation et les journaux.
+4. Au journal de recette : l'heure du constat, l'heure de la réactivation, la clé réactivée (par son nom), la cause retenue et le résultat des contrôles 1 à 3.
 
 ## Suppression définitive (accord distinct)
 

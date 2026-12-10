@@ -1223,3 +1223,23 @@ Relevés par le propriétaire avec le contrôleur indépendant (avis favorable d
   - tablette : contrôle des pointages ;
   - ordinateur : bureau.
 - Ni code, ni déploiement.
+
+## 10 décembre, 16 h 27 — Conservation des journaux de SIGMA TEST (L0, condition 1)
+
+- Exports faits en direct par le propriétaire, sous le contrôle indépendant. Cloudflare limite chaque téléchargement à 2 000 événements : 4 exports, chacun en JSON et en CSV.
+
+| Période | Succès | Erreurs | Total |
+|---|---:|---:|---:|
+| 3 et 4 décembre | 883 | 23 | 906 |
+| 5 et 6 décembre | 1 461 | 16 | 1 477 |
+| 7 et 8 décembre | 1 147 | 8 | 1 155 |
+| 9 et 10 décembre (jusqu'à 16 h 20) | 1 095 | 58 | 1 153 |
+| **Total** | **4 586** | **105** | **4 691** |
+
+- Les 8 fichiers sont conservés dans un dossier privé du propriétaire, consacré à l'incident 20. **Aucun journal brut n'est publié.**
+- Réserves :
+  - le relevé initial affichait 4 832 événements, soit un écart de 141 (expiration progressive possible, non démontrée) ;
+  - le nombre réel d'événements dans chaque fichier, la date du plus ancien et les empreintes SHA-256 restent à établir localement.
+- Méthode d'analyse locale préparée : `recette/outils/analyse-journaux-sigma-test.ps1`. Elle ne produit que des comptages, masque les adresses et n'envoie rien.
+- Procédure de révocation : retour arrière corrigé selon la réserve R5. On établit d'abord quelle clé a été désactivée, on traite séparément l'erreur d'identification et la désactivation de la clé de production, et on fait les contrôles après réactivation.
+- Incident 20 ouvert, y compris l'hypothèse d'un envoi de données réelles le 6 décembre. Aucune clé désactivée, aucune configuration modifiée.

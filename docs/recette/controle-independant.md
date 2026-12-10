@@ -129,3 +129,24 @@ Réserve : le contrôle ne garantit pas une isolation complète des communicatio
   - conservation propre à l'espace non proposée (30 jours par défaut) ; États-Unis ; routage mondial ; limites de débit inchangées ;
   - « Default » toujours présent avec ses 2 clés.
 - Écart : le plafond de l'organisation a été mis à 5 $ par erreur, puis remis à 500 $.
+
+## Contrôle indépendant — conservation des journaux de SIGMA TEST — 2026-12-10
+
+**Exports constatés en direct**, sur captures : 4 exports (limite de 2 000 événements par téléchargement), en JSON et en CSV. Les 8 fichiers sont présents chez le propriétaire, avec leurs extensions et leurs tailles.
+- Comptes affichés par Cloudflare : 906, 1 477, 1 155 et 1 153 événements, soit 4 691 au total (4 586 succès, 105 erreurs).
+- Réserves :
+  - écart de 141 événements avec le relevé initial de 4 832 ;
+  - nombre réel d'événements par fichier et empreintes encore à établir localement ;
+  - aucun journal brut ne doit être publié.
+
+## Contrôle indépendant — procédure de désactivation de la clé d'IA de SIGMA TEST — 2026-12-10
+
+**Favorable, avec réserves suspensives.** Six conditions avant toute désactivation :
+1. conserver les journaux Cloudflare encore disponibles ;
+2. vérifier les éventuels refus d'IA en production pendant le changement temporaire du plafond ;
+3. reconfirmer l'identité et l'état des deux clés ;
+4. vérifier que la clé désactivée pourra être réactivée ;
+5. vérifier l'état des programmes automatiques des deux Workers ;
+6. présenter une demande d'autorisation strictement limitée à la désactivation (Disable).
+
+Réserve R5 (retour arrière) : distinguer la désactivation de la bonne clé dont dépendrait la production, et la désactivation par erreur de la clé de la production ; contrôler après toute réactivation. Corrigé dans la procédure le 10 décembre.
