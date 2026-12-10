@@ -1145,3 +1145,15 @@ Relevés par le propriétaire avec le contrôleur indépendant (avis favorable d
   - texte exact de l'avertissement : « Update serveur/wrangler.jsonc in your repo to keep settings consistent. On Wrangler v3.109.0+, we will auto-generate a PR to fix this after the build ».
   - La version de wrangler utilisée (4.167.0) est concernée : **une demande de fusion automatique peut apparaître après le prochain envoi sur `sigma-test`**, sans doute contre la branche `sigma-test`.
   - Elle ne sera jamais acceptée. Les demandes ouvertes seront vérifiées après chaque envoi (P1 et suivants), et toute demande de ce type sera fermée sans fusion, sur accord du propriétaire.
+
+## 10 décembre, 15 h 25 — L0, étape 4 : profil Chrome réservé à SIGMA TEST
+
+- Profil « SIGMA TEST » configuré par le propriétaire ; réglages vérifiés par le contrôleur indépendant sur captures.
+  - Les deux extensions Google présentes ont été supprimées ; aucune extension.
+  - Micro, caméra et position : non autorisés.
+  - Traduction automatique, connexion automatique, suggestions de recherche et enregistrement des mots de passe : désactivés.
+  - Correcteur orthographique de base conservé (jamais le correcteur amélioré).
+- Règles d'usage :
+  - ce profil ne sert qu'à SIGMA TEST, et SIGMA TEST ne s'ouvre que dans ce profil ;
+  - aucune donnée réelle ;
+  - réglages protecteurs reposés après tout effacement des données du site.
