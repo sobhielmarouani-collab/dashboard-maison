@@ -1087,3 +1087,17 @@ Relevés par le propriétaire avec le contrôleur indépendant (avis favorable d
   - centre de maintenance : phase 1 en lecture seule (vue d'ensemble et contrôle sur ordinateur, téléphone), ajoutée sur la maquette existante, dont l'original du 1er décembre est conservé ;
   - Chef de chantier : accueil, pointage, photo et rapport sur téléphone ; pointage sur tablette ; semaine sur ordinateur.
 - Ni code, ni fusion, ni déploiement, ni appel réel à l'IA, ni modification des environnements.
+
+## 10 décembre, 10 h 52 — Preview URLs de la production coupées (L0, V1)
+
+- Geste du propriétaire dans le tableau de bord Cloudflare, selon `procedures/coupure-preview-urls.md`, à 10 h 52 min 46 s. Aucun autre réglage, secret, déploiement ni donnée modifié.
+- Relevés avant et après :
+  - version active réf. PROD-1 inchangée, à 100 % ; 15 versions affichées avant et après ;
+  - Production URL activée ; Preview URLs désactivées ;
+  - adresse principale : réponse JSON « Introuvable » avant et après.
+- Contrôle indépendant favorable (`controle-independant.md`). Réserves : le témoin était déjà inaccessible avant la coupure, la preuve repose donc sur le réglage ; pas de test fonctionnel complet ni de contrôle d'intégrité de la base de production.
+- À faire :
+  - contrôle de maintien du réglage le 11 décembre après 10 h ;
+  - réglage à inscrire dans `wrangler.jsonc` lors de la prochaine publication de la production ;
+  - revérification après chaque déploiement.
+- Suite : coupure sur `sigma-test`, avec les mêmes précautions.

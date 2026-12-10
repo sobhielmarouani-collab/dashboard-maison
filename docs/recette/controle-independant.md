@@ -80,3 +80,17 @@ Comparaison GitHub ae9ce4a...5d64322 : six fichiers modifiés/ajoutés. Lecture 
 ## Contrôle indépendant — déploiement n° 7 — 2026-12-08
 
 **Avis favorable sur la conservation des données et la configuration observée.** Référence 19:29:11 UTC, relevé après déploiement 19:44:43 UTC. Outils 6 → 8, base principal, identifiant 79e543bc…, structure a22e3d62… inchangés. 24 tables, 51 lignes, 6 index avant et après ; 24 empreintes de tables identiques, numérotation identique, contrôles et repère à zéro, sessions comprises. Sauvegarde créée à 19:33:06 UTC et vérifiée par l'utilisateur : 20 tables contrôlées ligne à ligne, quatre exclusions partielles prévues, empreintes de création et vérification concordantes. Captures Cloudflare : déploiement TEST réf. TEST-B à 19:37:43 UTC, quatre secrets de type Secret, MODE_TEST=1, BASE_ESSAI absent, origine TEST et liaison COFFRE TEST conformes ; dernier déploiement production réf. PROD-1 inchangé. Version bb3d53b et tests réussis selon rapport Claude. Limites : pas d'accès direct Cloudflare, pas de test réel de restauration ni de test négatif en service de P11 ; réserve historique partage maintenue. Aucun écart nouveau. Clôture du n°7 favorable, n°8 soumis à autorisation distincte et contrôles préalables. Aucun déploiement autorisé par ce rapport.
+
+## Contrôle indépendant — coupure des Preview URLs de la production — 2026-12-10
+
+**Avis favorable.** Coupure à 10 h 52 min 46 s (heure de Paris) sur `assistant-dashboard-travail`. Constats sur les captures Cloudflare prises avant et après :
+- Production URL maintenue activée ; Preview URLs désactivées ;
+- version active réf. PROD-1 inchangée, à 100 % du trafic ; 15 versions affichées avant et après ; aucun nouveau déploiement visible ;
+- adresse principale : réponse JSON « Introuvable » avant et après ; adresse de prévisualisation témoin : « There is nothing here yet » avant et après ;
+- constructions des branches secondaires désactivées ; branche de production `main`.
+
+Aucun impact visible sur la disponibilité du serveur principal.
+
+Réserves :
+- le témoin était déjà inaccessible avant la coupure, donc la preuve repose sur le réglage Cloudflare ;
+- aucun test fonctionnel complet ni contrôle d'intégrité de la base de production n'a été fait.
