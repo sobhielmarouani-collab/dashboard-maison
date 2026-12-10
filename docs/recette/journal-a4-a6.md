@@ -1054,3 +1054,14 @@ Relevés par le propriétaire avec le contrôleur indépendant (avis favorable d
 - Accord écrit du propriétaire (8 h 51) : désactivation des Preview URLs dans le tableau de bord Cloudflare, d'abord pour `assistant-dashboard-travail`, puis pour `sigma-test` après validation complète de la première intervention. L'accord est limité à `procedures/coupure-preview-urls.md`.
   - Conditions : workers.dev maintenu ; aucun autre réglage, aucun secret, aucun déploiement ; ni base ni donnée modifiée ; moteur proactif inchangé ; anciennes adresses testées sans connexion, sans écriture ni appel à l'IA ; versions actives relevées avant et après ; après 10 h ; contrôle indépendant après chaque serveur.
 - Identifiants des versions Cloudflare remplacés dans la documentation publique par des références neutres : PROD-1 (production, 1er décembre) ; TEST-A (6 décembre) ; TEST-B, TEST-C et TEST-D (8 décembre). Historique GitHub non réécrit ; aucune de ces valeurs ne figure sur `main`.
+
+## 10 décembre, 9 h 07 — Étude d'organisation en deux axes
+
+- Demande du propriétaire : avancer les tableaux de bord et SIGMA BRAIN (axe 2) en parallèle de la sécurisation (axe 1, prioritaire). Étude seulement.
+- Synthèse des trois agents : `organisation-deux-axes.md`.
+  - État des lieux : une chaîne de 25 versions contrôlées, non déployées (jusqu'au lot A `03d8600`).
+  - Dépendances avec les lots de sécurisation ; seul fichier commun : `serveur/src/index.js`.
+  - Branches de l'axe 2 à partir de `03d8600`.
+  - Définitions de prêt et de terminé.
+  - Planning sur 5 semaines avec un rendez-vous hebdomadaire du propriétaire.
+- Aucune décision prise ; aucun développement, aucune fusion, aucun déploiement.
