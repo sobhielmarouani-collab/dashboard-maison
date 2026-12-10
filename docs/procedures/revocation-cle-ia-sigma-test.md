@@ -39,6 +39,43 @@ Si l'identification était fausse, la production perdrait l'accès à l'IA (assi
 | V10 | Plafond de l'organisation | 500 $ ; aucune erreur de refus en production autour du 10 décembre, 15 h 30 |
 | V11 | Journaux de `sigma-test` | Exportés par le propriétaire (conservés 7 jours seulement) avant le geste |
 
+## Vérification complémentaire de l'identification (proposée le 10 décembre, à valider)
+
+**Constat** (contrôle indépendant du 10 décembre) :
+- clé `sigma-test` créée le 3 décembre ; Worker `sigma-test` créé le même jour à 13 h 33 ; clé `dashboard-maison` créée le 24 novembre ;
+- historiques distincts ;
+- secrets chiffrés et illisibles ;
+- journaux d'audit de Cloudflare sans référence exploitable.
+- Conclusion : forte présomption, pas de preuve formelle.
+
+**Méthode des « jours disjoints »** : lecture seule, sans secret, sans appel à Anthropic, sans changement en production.
+
+Principe : un jour où **un seul** des deux Workers a appelé l'IA, et où **une seule** clé a consommé, désigne la clé de ce Worker. Deux jours de ce type, un pour chaque sens, établissent la correspondance.
+
+Les relevés déjà faits désignent deux jours candidats :
+- **6 décembre** : clé `sigma-test` utilisée, `dashboard-maison` non utilisée ;
+- **10 décembre** : `dashboard-maison` utilisée, `sigma-test` non utilisée.
+
+| Étape | Relevé (lecture seule) | Attendu |
+|---|---|---|
+| M1 | Console Anthropic, Usage par clé, les 6 et 10 décembre (par heure si la console le permet) : unités d'entrée et de sortie | 6 décembre : seulement `sigma-test` ; 10 décembre : seulement `dashboard-maison` |
+| M2 | Journaux de `sigma-test`, déjà exportés : requêtes qui appellent l'IA (`/assistant`, briefing préparé ou programmé) les 6 et 10 décembre, comptées par l'outil local | 6 décembre : au moins une ; 10 décembre : aucune |
+| M3 | Journaux de la production : **export en lecture seule** des 6 et 10 décembre, conservé chez le propriétaire comme ceux de SIGMA TEST. Le 6 décembre expire vers le 13 | 6 décembre : aucun appel à l'IA ; 10 décembre : au moins un |
+| M4 (renfort) | Unités par appel enregistrées par SIGMA (lignes de consommation des deux bases) comparées aux unités de la console pour ces jours | Égalité, ou écart explicable |
+
+- **Conclusion attendue** : si M1, M2 et M3 sont conformes, la clé `sigma-test` est celle du Worker `sigma-test`, et `dashboard-maison` celle de la production.
+- **Hypothèse restante** : aucun autre programme n'utilise ces clés. Elle est cohérente avec les historiques, puisque seules ces deux clés existent dans l'organisation.
+- **Si un relevé contredit l'attendu** : arrêt ; aucune désactivation ; nouvelle analyse.
+
+**Limites et parades**
+- Les journaux de Cloudflare ne montrent que ce que le code écrit. Un appel à l'IA se reconnaît à sa route et au message de rédaction ; il faut donc compter les routes plutôt que chercher une trace explicite de l'appel.
+- Si la console ne détaille pas par heure, la preuve repose sur les jours, ce qui suffit pour des jours disjoints.
+- Pour les clés futures, on notera dès leur création le nom, l'espace de travail et les 4 derniers caractères, hors du dépôt. La séparation sera alors prouvée dès l'origine.
+
+**Si cette méthode ne pouvait pas conclure** (journaux insuffisants, console sans détail) :
+- **Alternative A**, sans aucun geste : attendre le point P1. Le secret est alors retiré de `sigma-test`, puis on observe 48 h. Si `sigma-test` ne consomme plus du tout pendant que la production consomme, la correspondance est démontrée. On désactive seulement après.
+- **Alternative B** : la désactivation réversible elle-même, décrite plus bas, sert de preuve, avec le retour arrière corrigé (R5). Elle demande un accord préalable distinct.
+
 ## Gestes
 
 | Étape | Geste | Contrôle juste après |

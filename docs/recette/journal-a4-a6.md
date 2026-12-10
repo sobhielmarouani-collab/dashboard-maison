@@ -1243,3 +1243,14 @@ Relevés par le propriétaire avec le contrôleur indépendant (avis favorable d
 - Méthode d'analyse locale préparée : `recette/outils/analyse-journaux-sigma-test.ps1`. Elle ne produit que des comptages, masque les adresses et n'envoie rien.
 - Procédure de révocation : retour arrière corrigé selon la réserve R5. On établit d'abord quelle clé a été désactivée, on traite séparément l'erreur d'identification et la désactivation de la clé de production, et on fait les contrôles après réactivation.
 - Incident 20 ouvert, y compris l'hypothèse d'un envoi de données réelles le 6 décembre. Aucune clé désactivée, aucune configuration modifiée.
+
+## 10 décembre, 17 h 53 — Identification des clés : contrôle complémentaire, méthode proposée
+
+- Contrôle indépendant :
+  - clé `sigma-test` créée le 3 décembre ; Worker `sigma-test` créé le 3 décembre à 13 h 33 min 20 s ; clé `dashboard-maison` créée le 24 novembre ;
+  - historiques distincts et cohérents ; `ANTHROPIC_API_KEY` présente dans les deux Workers, valeurs illisibles ;
+  - journaux d'audit consultés, sans référence exploitable.
+  - Conclusion : forte présomption, pas de preuve formelle.
+- Méthode proposée : « jours disjoints » (6 et 10 décembre), en lecture seule. On croise l'usage par clé dans la console avec les appels à l'IA visibles dans les journaux de chaque Worker. Les journaux de la production du 6 décembre sont à exporter avant le 13 environ.
+- Alternatives si la méthode ne conclut pas : attendre P1 (retrait du secret, puis observation), ou désactivation réversible sur accord distinct.
+- Aucune action ; validation du propriétaire attendue.
