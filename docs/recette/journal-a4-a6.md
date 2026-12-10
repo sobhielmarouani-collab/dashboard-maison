@@ -1101,3 +1101,16 @@ Relevés par le propriétaire avec le contrôleur indépendant (avis favorable d
   - réglage à inscrire dans `wrangler.jsonc` lors de la prochaine publication de la production ;
   - revérification après chaque déploiement.
 - Suite : coupure sur `sigma-test`, avec les mêmes précautions.
+
+## 10 décembre, 14 h 59 — Preview URLs de SIGMA TEST coupées (L0, V2)
+
+- Geste du propriétaire dans le tableau de bord, selon `procedures/coupure-preview-urls.md`. Aucun autre réglage, secret, déploiement ni donnée modifié ; clé d'IA laissée en place, à traiter avec un accord distinct.
+- Relevés avant et après :
+  - version active réf. TEST-D inchangée, à 100 % ; 15 versions ; taux d'erreur de 0 % ;
+  - Production URL activée ; Preview URLs désactivées ;
+  - constructions des branches secondaires désactivées ; branche `sigma-test` ; déclencheur programmé inchangé.
+- Avertissement de Cloudflare sur le fichier de configuration : à examiner plus tard (probablement l'écart entre le réglage coupé et une configuration qui ne le précise pas), sans correction automatique.
+- Contrôle indépendant favorable. Réserve : témoins déjà inaccessibles avant la coupure, preuve par les réglages seulement.
+- À faire :
+  - contrôle de maintien sur les deux environnements le 11 décembre après 10 h ;
+  - `"preview_urls": false` à inscrire dans `wrangler.test.jsonc` en L1, avant P1, et dans `wrangler.jsonc` à la prochaine publication de la production.

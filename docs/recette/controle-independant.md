@@ -94,3 +94,15 @@ Aucun impact visible sur la disponibilité du serveur principal.
 Réserves :
 - le témoin était déjà inaccessible avant la coupure, donc la preuve repose sur le réglage Cloudflare ;
 - aucun test fonctionnel complet ni contrôle d'intégrité de la base de production n'a été fait.
+
+## Contrôle indépendant — coupure des Preview URLs de SIGMA TEST — 2026-12-10
+
+**Avis favorable sur l'intervention réalisée, dans le périmètre des contrôles effectués.** Coupure à 14 h 59 min 32 s (heure de Paris) sur `sigma-test`. Constats sur les captures Cloudflare :
+- Production URL activée et accessible ; Preview URLs désactivées ;
+- version active réf. TEST-D inchangée, à 100 % du trafic ; 15 versions affichées, aucune nouvelle version visible ; taux d'erreur affiché : 0 % ;
+- constructions des branches secondaires désactivées ; branche de déploiement `sigma-test` ; déclencheur programmé toujours configuré, non modifié ;
+- avertissement de Cloudflare concernant le fichier de configuration, à examiner plus tard, sans appliquer de correction automatique.
+
+Rappel pour la production (même jour, 10 h 52 min 46 s) : adresse principale activée et accessible, Preview URLs désactivées, version réf. PROD-1 inchangée à 100 %, 15 versions, aucune nouvelle version.
+
+Réserve : les adresses témoins étaient déjà inaccessibles avant la coupure. La désactivation est confirmée par les captures des réglages, mais aucune différence d'accessibilité entre avant et après ne peut être démontrée.
