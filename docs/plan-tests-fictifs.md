@@ -59,3 +59,11 @@ Les 10 PDF hybrides sont intègres et leurs montants exacts, mais leur conformit
 ## 8. Version 3 (C5)
 
 Les critères Factur-X (100 % de montants justes) se mesurent sur le **corpus V2 conforme**, après sa validation PDF/A-3 et Schematron par le contrôle indépendant. La V1 reste intacte et sert de témoin : elle montre qu'un PDF non conforme est signalé, jamais accepté en silence.
+
+## 9. Corpus V2 (11 décembre, 23 h 08, décision 106)
+
+Déclaré prêt par le propriétaire : FX-R1 et FX-R2 corrigés sur les 10 PDF hybrides ; 10/10 XML conformes au XSD BASIC ; montants inchangés ; manifestes CSV et JSON actualisés ; 40 empreintes SHA-256 vérifiées ; doublon 02 et 10 conservé ; les 30 autres documents identiques à la V1 ; archive V1 préservée.
+
+- Archive V2 : SHA-256 `3608EB3F6F943382CE49F6A21C6AE1AA20F0ABFB1E98DE09B185B343C5FF2C3D`.
+- Avant tout essai : contrôle indépendant complet (PDF/A-3 et Schematron Factur-X), puis vérification de cette empreinte et des 40 empreintes du manifeste.
+- Le corpus reste hors du dépôt public.

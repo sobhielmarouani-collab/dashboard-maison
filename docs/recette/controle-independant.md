@@ -267,3 +267,17 @@ Réserve R5 (retour arrière) : distinguer la désactivation de la bonne clé do
 - Orientations du propriétaire : analytique à la Secrétaire ; comptable et paiement à la Direction ; pas de synchronisation Google Agenda au lot A ; aucun accès financier pour le terrain, même par exception ; prorata soumis à l'expert-comptable ; sauvegarde chiffrée et restauration avant le lot A.
 - Le contrôleur confirme que `main` contient l'envoi des factures à Anthropic et la validation automatique par défaut. Aucun import de facture réelle dans l'analytique de production avant la levée de R11.
 - Suite : V3 documentaire (`levee-reserves-conception-v3.md`) soumise à un nouveau contrôle.
+
+## 11 décembre 2026, 23 h 08 · Corpus V2 déclaré prêt, en attente de contrôle
+
+- Déclaration du propriétaire : FX-R1 (identifiant fiscal fictif du fournisseur) et FX-R2 (clé `/UF`) sont corrigés sur les 10 PDF hybrides.
+- Vérifications faites par le propriétaire :
+  - 10/10 XML conformes au XSD BASIC ;
+  - montants inchangés ;
+  - manifestes CSV et JSON actualisés ;
+  - 40 empreintes SHA-256 vérifiées ;
+  - doublon 02 et 10 conservé ;
+  - les 30 autres documents sont identiques à la V1 ;
+  - l'archive V1 est préservée.
+- Empreinte SHA-256 de l'archive V2 : `3608EB3F6F943382CE49F6A21C6AE1AA20F0ABFB1E98DE09B185B343C5FF2C3D`.
+- **Statut** : en attente du contrôle indépendant complet (PDF/A-3 et Schematron Factur-X). Aucun essai autorisé avant ce contrôle.
