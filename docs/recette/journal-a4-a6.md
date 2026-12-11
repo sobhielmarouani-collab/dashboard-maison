@@ -1365,3 +1365,11 @@ Relevés par le propriétaire avec le contrôleur indépendant (avis favorable d
 - Point de traçabilité : la V5 complétée (`ABC9E773…`, blob `8820d98c…`, commit c1142cf) traite la première limite. Elle **n'a pas été contrôlée** et n'est couverte par aucun avis.
 - Le test synthétique lui-même n'a jamais été exécuté (PowerShell indisponible dans l'environnement de préparation).
 - Aucune analyse des journaux réels, aucune désactivation de clé, aucune modification de serveur.
+
+## 11 décembre, 14 h 14 — Test synthétique de la V5 complétée : échec ; version 6
+
+- Test synthétique de la V5 complétée (commit c1142cf, SHA-256 `ABC9E773…ED49` vérifié localement), exécuté par le propriétaire sous Windows PowerShell 5.1.26100 : **ÉCHEC, code 1**. Une seule assertion en échec : « nom court (alias) non bloqué ». Tous les autres contrôles sont passés. Dossier temporaire supprimé.
+- Cette révision n'avait pas reçu d'avis indépendant ; l'avis favorable au seul test synthétique portait sur `F1870DC9…`.
+- Cause : sous .NET Framework, `GetFullPath` développe les noms courts avant la comparaison.
+- **Version 6** : SHA-256 `8b5beb8b35ac2daa3cecfdaa211a29d5cdb807b3403253bf40637c7ebe09e5e6`. La détection porte sur le chemin donné, avant normalisation, et des tests ont été ajoutés. Détail : `recette/outils/correspondance-v6.md`.
+- Aucun journal réel traité, aucun serveur ni aucune clé modifiés.

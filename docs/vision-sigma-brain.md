@@ -84,3 +84,4 @@ SIGMA BRAIN et le centre de maintenance afficheront ces verdicts comme des **don
 | 2026-12-11 | Outil d'analyse des journaux, version 3 corrigée (`47DB5EBA…`) | Défavorable à l'exécution (3 défauts bloquants, R4 à finaliser) ; R1 à R3 confirmées | Version 5 soumise au contrôle |
 | 2026-12-11 | Outil d'analyse des journaux, version 4 (`97E4CE0F…`) | Défavorable à toute exécution (3 défauts bloquants non corrigés) ; R1 à R3, périodes TEST et colonne analytique confirmés | Version 5 soumise au contrôle |
 | 2026-12-11 | Outil d'analyse des journaux, version 5 première rédaction (`F1870DC9…`) | Favorable au seul test synthétique ; analyse réelle en attente (fichiers non conformes dans le tableau, identité de l'export partiel, limites du dédoublonnage) | Révision `ABC9E773…` non contrôlée |
+| 2026-12-11 | Test synthétique de la V5 complétée (`ABC9E773…`) | Échec (1 assertion : nom court non bloqué) | Version 6 préparée, à contrôler |
