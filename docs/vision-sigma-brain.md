@@ -106,5 +106,17 @@ Statut : conception documentaire seulement. Aucun code, aucune PR, aucune modifi
 | 11 | Demandes complexes soumises aux protections IA de la procédure de sécurisation |
 | 12 | Contexte local effacé à la déconnexion, au changement de compte, de profil affiché ou de droits |
 
-Restent à décider : les cases « à décider » de la matrice (mails et agenda du chef de chantier, livraisons et briefing côté Direction et Conducteur).
+### Décisions fonctionnelles validées le 11 décembre 2026, 18 h 57 (décision n° 86)
 
+| N° | Décision |
+|---|---|
+| 13 | Matrice validée : Direction, livraisons de tous les chantiers et son briefing ; Conducteur, livraisons de ses chantiers autorisés et son briefing ; Chef de chantier, pas de mails, agenda de ses chantiers en lecture seule, son propre briefing ; Secrétaire, analytique administrative, compte prorata et suivi administratif selon ses droits |
+| 14 | « Ouvre les finances » livrée inactive pour tous les profils dans le lot 1, jusqu'à la résolution du risque des données financières locales (tâche 7.9) ; module Finances actuel de la Direction ni supprimé ni modifié |
+| 15 | Commandes dépendant de droits par chantier absents en production laissées inactives (livraisons du conducteur, agenda du chef) |
+| 16 | Barrière de sécurité placée dans le seul passage vers l'IA, couvrant tous les points d'entrée : toucher, écoute permanente, conversation continue, boutons « Parler », confirmations, secours hors connexion, bouton « Tester » |
+| 17 | Journal des refus en mémoire de session seulement, 50 lignes au plus, sans identifiant tiré de l'adresse mail, vidé à la déconnexion, au changement de compte et au rechargement |
+| 18 | Demandes polies traitées comme des commandes ; vraies questions jamais traitées comme des commandes |
+| 19 | Désactivation ou retour arrière sans contourner P0 ni rétablir d'appels systématiques à Anthropic ; droits individuels prioritaires sur la matrice ; le conducteur garde la responsabilité du planning et de l'avancement |
+| 20 | Révocation définitive de la clé A non autorisée |
+
+Validation limitée à la conception fonctionnelle. Développement du copilote vocal, PR, fusion, appel IA réel et déploiement non autorisés.
