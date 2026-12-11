@@ -121,3 +121,14 @@ Statut : conception documentaire seulement. Aucun code, aucune PR, aucune modifi
 | 20 | Révocation définitive de la clé A non autorisée |
 
 Validation limitée à la conception fonctionnelle. Développement du copilote vocal, PR, fusion, appel IA réel et déploiement non autorisés.
+
+### Réserves techniques à lever avant la validation technique du lot 1 (11 décembre 2026, 19 h 26)
+
+La conception fonctionnelle (version 3.1) est validée et la phase de conception documentaire est close. Restent à traiter avant toute validation technique :
+
+1. Contrôler aussi les chemins locaux, les confirmations et les traitements de secours, indépendamment de la barrière placée dans `demanderServeur()`.
+2. Vérifier le périmètre des droits du conducteur pour toutes les commandes concernées, pas seulement les livraisons.
+3. Distinguer l'absence d'appel à Anthropic de l'absence de toute communication externe, notamment avec Google (reconnaissance vocale du navigateur, synthèse vocale, agenda, Gmail).
+4. Ajouter l'expiration de session au critère V10.
+5. Clarifier la dépendance du développement à la disponibilité de la version sécurisée E′ après L7.
+6. Estimation retenue pour le lot 1 : 4 à 6,5 jours ouvrés.

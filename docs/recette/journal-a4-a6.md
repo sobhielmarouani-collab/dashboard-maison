@@ -1432,3 +1432,9 @@ Points relevés pour la surveillance (constats, non des remises en cause) :
 - Contrôle du propriétaire dans la console Anthropic, sans modification : clé `SIGMA-TEST-C`, espace SIGMA TEST, créée le 11 décembre, expire le 10 janvier 2027, active, jamais utilisée, zéro jeton.
 - Créée pour remplacer A ; valeur non conservée, d'où la création de D ; jamais posée dans Cloudflare ; pas une clé de secours.
 - Conclusion : C est redondante et inutilisée ; D est la seule clé de test utilisée. C reste inchangée pendant la surveillance ; toute consommation de C serait une anomalie.
+
+## 11 décembre, 19 h 26 — Conception du copilote vocal close ; nouvel export de la production du 10 décembre autorisé
+
+- Conception fonctionnelle du copilote vocal validée (version 3.1) ; six réserves techniques inscrites dans SIGMA BRAIN.
+- **Autorisé** : nouvel export, strictement en lecture seule, des journaux de la production du 10 décembre 2026. Conditions : journée complète en UTC ; formats JSON et CSV ; exports précédents conservés sans écrasement ; stockage exclusivement dans le dossier privé de l'incident 20 ; vérification du nombre d'événements et de la couverture horaire ; aucune transmission des journaux bruts à une IA ; aucune modification de la configuration Cloudflare.
+- Restent soumis à autorisation distincte : exécution de l'outil V6, toute action sur la clé A, démarrage de L1. Ni développement du copilote vocal, ni fusion, ni appel réel, ni déploiement.
