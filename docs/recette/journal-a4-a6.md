@@ -1454,3 +1454,9 @@ Contrôle indépendant du propriétaire dans Cloudflare, en lecture seule :
 - SIGMA TEST : version active issue du remplacement autorisé du secret par la clé D, le 11 décembre à 14 h 46 (référence neutre TEST-E) ; aucun déploiement ultérieur.
 - **Verdict favorable : les Preview URLs restent désactivées sur les deux environnements.**
 - Aucune modification de serveur, de configuration ou de clé ; aucun appel à l'IA.
+
+## 11 décembre, 20 h 14 — Nouvel export du 10 décembre, étape 1 : dossier préparé
+
+- Sous-dossier `prod-2026-12-10-export-2` créé, vide, dans le dossier privé de l'incident 20 ; les sept fichiers d'origine sont inchangés.
+- Anciens fichiers du 10 décembre : « complet » et « partiel », 1 366 715 octets chacun, même SHA-256 (`2553EAF7…6811`). Doublon confirmé.
+- Aucun fichier modifié, aucun script exécuté.
