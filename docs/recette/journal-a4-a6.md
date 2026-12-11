@@ -1460,3 +1460,11 @@ Contrôle indépendant du propriétaire dans Cloudflare, en lecture seule :
 - Sous-dossier `prod-2026-12-10-export-2` créé, vide, dans le dossier privé de l'incident 20 ; les sept fichiers d'origine sont inchangés.
 - Anciens fichiers du 10 décembre : « complet » et « partiel », 1 366 715 octets chacun, même SHA-256 (`2553EAF7…6811`). Doublon confirmé.
 - Aucun fichier modifié, aucun script exécuté.
+
+## 11 décembre, 20 h 16 — Nouvel export du 10 décembre, étape 2 : compteur et export JSON
+
+- Compteur Cloudflare de `assistant-dashboard-travail`, journée du 10 décembre en UTC : 711 événements (710 en succès, 1 en erreur), conforme au relevé M3.
+- Export JSON enregistré dans `prod-2026-12-10-export-2` : 1 366 715 octets, SHA-256 `9EDFA5D3…7952`.
+- Même taille que les deux anciens fichiers, empreinte différente : nature de la différence à déterminer (ordre des événements ou champs de même longueur, hypothèses non vérifiées).
+- Fichiers d'origine préservés ; aucun serveur modifié ; outil V6 non exécuté.
+- Restent à relever : fuseau affiché par Cloudflare, heure du premier et du dernier événement ; export CSV.
