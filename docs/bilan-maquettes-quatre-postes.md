@@ -47,4 +47,4 @@ Les droits sont contrôlés par le serveur. Dans le Drive, chacun accède avec s
 - Contrôle indépendant de ce bilan.
 - Puis développement lot par lot, chacun sur sa branche, testé dans SIGMA TEST, avec l'accord écrit du propriétaire à chaque étape.
 
-Ordre proposé, à valider : (A) socle : tâches, notifications, agenda commun ; (B) Chef : pointage, rapport, signalements ; (C) Conducteur : validations, commandes, planning ; (D) documents chantier et création de chantier avec le Drive ; (E) appels d'offres ; (F) Secrétaire : factures et analytique, après les points 2, 3 et 4 ; (G) indicateurs financiers de la Direction, après le point 3.
+Ordre validé le 11 décembre, 22 h 23 (décision 97), sans autorisation de développer : (A) socle : tâches, notifications, agenda commun ; (B) Chef : pointage, rapport, signalements ; (C) Conducteur : validations, commandes, planning ; (D) documents chantier et création de chantier avec le Drive ; (E) appels d'offres ; (F) Secrétaire : factures et analytique, après les points 2, 3 et 4 ; (G) indicateurs financiers de la Direction, après le point 3.

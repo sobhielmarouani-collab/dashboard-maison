@@ -132,3 +132,21 @@ La conception fonctionnelle (version 3.1) est validée et la phase de conception
 4. Ajouter l'expiration de session au critère V10.
 5. Clarifier la dépendance du développement à la disponibilité de la version sécurisée E′ après L7.
 6. Estimation retenue pour le lot 1 : 4 à 6,5 jours ouvrés.
+
+## 9. Quatre postes — conception validée (11 décembre 2026, 22 h 23, décision n° 97)
+
+SIGMA BRAIN s'appuiera sur les quatre tableaux de bord validés (Direction, Conducteur de travaux, Chef de chantier, Secrétaire de direction) et sur les modules communs : agenda partagé, documents chantier, appels d'offres, circuit des factures. Détail : `docs/bilan-maquettes-quatre-postes.md` et décisions 85 à 97.
+
+Ordre de développement validé, chaque lot soumis à une autorisation distincte et à un contrôle indépendant :
+
+| Lot | Contenu | Condition particulière |
+|---|---|---|
+| A | Socle commun : tâches, notifications, agenda | P1 et L8 terminés |
+| B | Chef de chantier : pointages, rapports, signalements | A |
+| C | Conducteur : validations, commandes, planning | B |
+| D | Documents chantier : Google Drive et droits | autorisations Google par personne ; droits préparés par SIGMA, validés par la Direction |
+| E | Appels d'offres : suivi, validations, transformation en chantier | D |
+| F | Factures et analytique, validation exclusive par la Secrétaire | lecture locale des factures choisie ; données financières sur l'appareil (7.9) ; droits du Conducteur retirés de l'analytique en test |
+| G | Direction : indicateurs financiers et pilotage | 7.9 |
+
+Règles que SIGMA BRAIN devra respecter : aucune donnée financière ni facture pour le Conducteur et le Chef ; chacun accède au Drive avec son propre compte Google ; aucune facture réelle transmise à un service externe sans autorisation ; aucune action (commande, envoi, modification de planning, application de droits) sans validation humaine. **Cette validation ne vaut pas autorisation de développer.**
