@@ -89,6 +89,7 @@ SIGMA BRAIN et le centre de maintenance afficheront ces verdicts comme des **don
 | 2026-12-11 | Rotation de la clé d'IA de SIGMA TEST (A → D) | Validée intégralement par le propriétaire : 2 tests réussis (Cloudflare et Anthropic), production inchangée | Bilan validé par le propriétaire le 11 décembre à 19 h 23. Surveillance 24 à 48 h sans appel réel ; A désactivée, non supprimée ; B, C, D inchangées ; affectation de C à documenter |
 | 2026-12-11 | Conception des quatre postes et dossiers techniques | Favorable sous réserves importantes (E1 à E10, R11 à R15) ; aucun accord de développement ni de déploiement | Corrections documentaires (`levee-reserves-conception-v2.md`) soumises à un nouveau contrôle ; envoi des factures à Anthropic et validation automatique constatés dans `sigma-test` et présents aussi dans `main` |
 | 2026-12-11 | Corpus V1 · 10 PDF hybrides Factur-X | Intégrité et montants conformes (10/10 SHA-256, 10/10 XSD BASIC 1.09, 30/30 montants) ; conformité Factur-X complète refusée (FX-R1 règle BR-S-02, FX-R2 PDF/A-3 6.8-2) | V1 conservée sans modification ; V2 à préparer (identifiant fiscal fictif, clé /UF, empreintes et manifestes recalculés, doublon maintenu), puis nouveau contrôle PDF/A-3 et Schematron |
+| 2026-12-11 | Dossier de conception V2 (second contrôle) | Favorable à la poursuite de la conception sous réserves (C1 à C6) ; aucun accord de développement | V3 (`levee-reserves-conception-v3.md`) soumise à un nouveau contrôle ; aucun import de facture réelle dans l'analytique de production avant R11 |
 
 ## 8. Copilote vocal — décisions de conception (11 décembre 2026)
 
@@ -165,3 +166,5 @@ Corpus V1 de 40 factures fictives prêt le 11 décembre à 22 h 50 (décision 10
 Contrôle indépendant du 11 décembre, 22 h 55 (décision 103) : conception favorable sous réserves ; quinze points corrigés dans les documents, en attente d'un nouveau contrôle. SIGMA BRAIN ne traitera aucune facture réelle par l'IA (réserve R11).
 
 Corpus V1 contrôlé le 11 décembre à 23 h 03 (décision 104) : intégrité et montants conformes, conformité Factur-X refusée (FX-R1, FX-R2) ; V1 conservée, V2 à préparer et à recontrôler avant tout banc d'essai sur les Factur-X.
+
+Second contrôle du 11 décembre, 23 h 05 (décision 105) : validation analytique par la Secrétaire, validation comptable et paiement par la Direction, aucun accès financier pour le terrain même par exception ; V3 soumise à un nouveau contrôle.

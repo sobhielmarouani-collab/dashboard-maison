@@ -72,3 +72,8 @@ erDiagram
 - **E3** : `an_factures` garde `drive_fichier_id` et `sha256`. Le contenu du PDF n'est conservé que le temps du classement (`an_fichiers` vidé après confirmation).
 - **E6** : `medias` porte `nettoye_sur_appareil` (vrai obligatoire). Le serveur refuse tout fichier qui contient encore des métadonnées de position.
 - **R15** : table `creations` (cle_demande unique, objet, etape, etat, erreur). Chaque dossier Drive porte la référence du chantier ou de l'appel d'offres, pour être retrouvé à la reprise.
+
+## 5. Corrections de la version 3
+
+- **C1** : catégories `commandes_chiffrees` (07F) et `correspondances_chiffrees` (11F), dans le Drive Administratif et comptabilité ; le champ `contient_prix` est obligatoire au dépôt.
+- **C2** : `validations.type` prend les valeurs analytique (Secrétaire), comptable (Direction), paiement (Direction) ou terrain ; chaque type a son valideur autorisé, contrôlé par le serveur.

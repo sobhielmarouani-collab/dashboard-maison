@@ -55,3 +55,7 @@ Corpus V1 déclaré prêt par le propriétaire le 11 décembre 2026, 22 h 50 (d�
 ## 7. Contrôle du corpus V1 (11 décembre, 23 h 03, décision 104)
 
 Les 10 PDF hybrides sont intègres et leurs montants exacts, mais leur conformité Factur-X complète est refusée (FX-R1 règle BR-S-02 : identifiant fiscal du fournisseur manquant ; FX-R2 PDF/A-3 6.8-2 : clé `/UF` manquante). La V1 est conservée sans modification. La V2 corrige les deux défauts, recalcule les empreintes et les manifestes, garde le doublon volontaire (02 et 10) et repasse un contrôle indépendant complet (PDF/A-3 et Schematron Factur-X). Les essais de lecture des Factur-X attendent cette V2 ; les 30 autres documents ne sont pas concernés par ce verdict.
+
+## 8. Version 3 (C5)
+
+Les critères Factur-X (100 % de montants justes) se mesurent sur le **corpus V2 conforme**, après sa validation PDF/A-3 et Schematron par le contrôle indépendant. La V1 reste intacte et sert de témoin : elle montre qu'un PDF non conforme est signalé, jamais accepté en silence.

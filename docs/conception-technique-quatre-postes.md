@@ -197,3 +197,7 @@ Tous les lots sont testés dans SIGMA TEST, avec des données fictives, pour les
 3. Agenda commun : rester propre à SIGMA, ou se synchroniser avec Google Agenda ?
 4. Validation analytique : la Secrétaire valide les imputations ; la Direction garde-t-elle la validation comptable et l'autorisation de paiement ?
 5. Compte prorata : décision distincte, selon votre convention de répartition.
+
+## 9. Version 3
+
+Arborescence Drive harmonisée (07F, 11F), circuits de validation distincts, options de dépôt du Chef et durées de conservation par catégorie : voir `levee-reserves-conception-v3.md`, qui prévaut sur la section 5 de ce document.

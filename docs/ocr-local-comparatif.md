@@ -43,3 +43,7 @@ Depuis le 1er septembre 2026, toute entreprise doit pouvoir recevoir des facture
 - **E8** : OCRmyPDF 17 n'exige plus Ghostscript. La configuration (avec ou sans Ghostscript) sera choisie lors de l'autorisation d'installation. Si Ghostscript est retenu, il reste en usage interne et n'est jamais redistribué.
 - **R11** : l'actuel envoi des factures à Anthropic (`lireParIA`) sera retiré au lot F. D'ici là, aucune facture réelle n'est importée dans l'analytique.
 - **R14** : critères harmonisés (100 % Factur-X, 95 % PDF et scans, 85 % photos, aucune validation silencieuse).
+
+## 5. Version 3 (C4)
+
+Selon le second contrôle indépendant : depuis OCRmyPDF 17.13, la validation PDF/A est intégrée via pikepdf ; veraPDF reste un outil de **contrôle indépendant**, utile pour la recette, et non une dépendance obligatoire. La version exacte sera vérifiée au moment de l'autorisation d'installation.

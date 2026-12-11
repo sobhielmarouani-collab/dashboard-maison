@@ -253,3 +253,17 @@ Réserve R5 (retour arrière) : distinguer la désactivation de la bonne clé do
   - **FX-R1**, règle BR-S-02 non respectée : ajouter un identifiant fiscal fictif conforme du fournisseur dans le XML ;
   - **FX-R2**, règle PDF/A-3 6.8-2 non respectée : ajouter la clé `/UF` au dictionnaire du fichier XML embarqué.
 - Suite : la V1 est conservée intégralement, sans modification. Une V2 est à préparer : empreintes recalculées, manifestes CSV et JSON mis à jour, doublon volontaire maintenu. Elle passera un nouveau contrôle indépendant, avec validation complète PDF/A-3 et Schematron Factur-X.
+
+## 11 décembre 2026, 23 h 05 · Second contrôle du dossier de conception (V2)
+
+- **Verdict** : avis favorable à la poursuite de la conception, sous réserves. Aucun accord de développement ni de déploiement.
+- Six corrections complémentaires :
+  - C1 : arborescence 07F et isolement des documents chiffrés ;
+  - C2 : validation analytique à la Secrétaire, circuits distincts, retrait des anciennes exceptions financières du Conducteur ;
+  - C3 : vrais droits de dépôt du Chef, `drive.file` ne suffisant pas ;
+  - C4 : OCRmyPDF 17.13, pikepdf et veraPDF ;
+  - C5 : corpus Factur-X V2 dans les critères, V1 intacte ;
+  - C6 : durées de conservation par catégorie, courante et archivage.
+- Orientations du propriétaire : analytique à la Secrétaire ; comptable et paiement à la Direction ; pas de synchronisation Google Agenda au lot A ; aucun accès financier pour le terrain, même par exception ; prorata soumis à l'expert-comptable ; sauvegarde chiffrée et restauration avant le lot A.
+- Le contrôleur confirme que `main` contient l'envoi des factures à Anthropic et la validation automatique par défaut. Aucun import de facture réelle dans l'analytique de production avant la levée de R11.
+- Suite : V3 documentaire (`levee-reserves-conception-v3.md`) soumise à un nouveau contrôle.
