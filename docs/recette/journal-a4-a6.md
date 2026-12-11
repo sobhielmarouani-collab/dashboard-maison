@@ -1373,3 +1373,11 @@ Relevés par le propriétaire avec le contrôleur indépendant (avis favorable d
 - Cause : sous .NET Framework, `GetFullPath` développe les noms courts avant la comparaison.
 - **Version 6** : SHA-256 `8b5beb8b35ac2daa3cecfdaa211a29d5cdb807b3403253bf40637c7ebe09e5e6`. La détection porte sur le chemin donné, avant normalisation, et des tests ont été ajoutés. Détail : `recette/outils/correspondance-v6.md`.
 - Aucun journal réel traité, aucun serveur ni aucune clé modifiés.
+
+## 11 décembre, 14 h 17 — Test synthétique de la V6 : réussi
+
+- Test synthétique indépendant de la V6 (commit 25c0086), sous Windows PowerShell 5.1.26100.10248.
+- SHA-256 vérifié localement : `8B5BEB8B35AC2DAA3CECFDAA211A29D5CDB807B3403253BF40637C7EBE09E5E6`, identique à l'empreinte annoncée.
+- **Résultat : RÉUSSI, code de sortie 0.** Aucune assertion en échec. Défaut des alias Windows corrigé. Dossier temporaire supprimé.
+- Aucun journal réel traité, aucun appel Anthropic, aucun serveur ni aucune clé modifiés.
+- **L'analyse réelle reste soumise à une autorisation distincte**, après vérification des fichiers sélectionnés et de l'identité de l'export partiel.
