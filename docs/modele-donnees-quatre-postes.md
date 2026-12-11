@@ -24,7 +24,7 @@ erDiagram
   agenda_evenements ||--o{ agenda_participants : "invite"
   comptes ||--o{ taches : "reçoit"
   validations }o--|| comptes : "valideur"
-  chantiers ||--o{ doc_dossiers : "12 dossiers"
+  chantiers ||--o{ doc_dossiers : "14 dossiers + dépôts"
   appels_offres ||--o{ doc_dossiers : "11 dossiers"
   doc_dossiers ||--o{ doc_versions : "versions"
   doc_dossiers ||--o{ droits_drive : "droits"

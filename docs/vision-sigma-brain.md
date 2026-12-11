@@ -92,6 +92,7 @@ SIGMA BRAIN et le centre de maintenance afficheront ces verdicts comme des **don
 | 2026-12-11 | Dossier de conception V2 (second contrôle) | Favorable à la poursuite de la conception sous réserves (C1 à C6) ; aucun accord de développement | V3 (`levee-reserves-conception-v3.md`) soumise à un nouveau contrôle ; aucun import de facture réelle dans l'analytique de production avant R11 |
 | 2026-12-11 | Corpus V2 · FX-R1 et FX-R2 corrigés (déclaration du propriétaire) | En attente du contrôle indépendant PDF/A-3 et Schematron ; archive V2 SHA-256 `3608EB3F…2C3D` | Aucun essai avant le contrôle ; V1 conservée |
 | 2026-12-11 | Dossier de conception V3 (troisième contrôle) | Favorable à la poursuite de la conception sous réserves ; aucun accord de développement | Option B validée sous conditions pour le dépôt du Chef ; V4 (`levee-reserves-conception-v4.md`) soumise à un quatrième contrôle |
+| 2026-12-11 | Dossier de conception V4 (quatrième contrôle) | Favorable sous quatre réserves résiduelles (V4-R1 à V4-R4) | V5 (`levee-reserves-conception-v5.md`) soumise au cinquième contrôle ; lot A préparé en local, démarrage sur autorisation |
 
 ## 8. Copilote vocal — décisions de conception (11 décembre 2026)
 
@@ -174,3 +175,5 @@ Second contrôle du 11 décembre, 23 h 05 (décision 105) : validation analytiqu
 Corpus V2 déclaré prêt le 11 décembre à 23 h 08 (décision 106) : défauts FX-R1 et FX-R2 corrigés, archive V2 `3608EB3F6F943382CE49F6A21C6AE1AA20F0ABFB1E98DE09B185B343C5FF2C3D`, en attente du contrôle indépendant complet.
 
 Troisième contrôle du 11 décembre, 23 h 11 (décision 107) : modèle à 14 dossiers, dépôt du Chef selon l'option B, confidentialité étendue aux noms, recherches et liens ; V4 soumise à un quatrième contrôle.
+
+Quatrième contrôle du 11 décembre, 23 h 16 (décision 108) : refus par défaut des documents non classés, espace de dépôt individuel par Chef, modification d'une facture validée = nouvelles validations comptable et de paiement ; lot A (tâches, notifications, agenda, centre de validation) préparé pour un développement local isolé, sur données fictives, sans démarrage avant autorisation.

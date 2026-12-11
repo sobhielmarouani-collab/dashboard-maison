@@ -59,7 +59,7 @@ Les pointages sont des données personnelles. Ils suivent `conservation-donnees-
 
 | Table | Rôle | Colonnes principales |
 |---|---|---|
-| `doc_dossiers` | Les 12 dossiers d'un chantier ou les 11 d'un appel d'offres | id, chantier_id ou ao_id, numero, categorie (technique, terrain, administratif, factures, financier), drive_id, drive_partage |
+| `doc_dossiers` | Les 14 dossiers principaux d'un chantier (et les espaces de dépôt de chaque Chef) ou les 11 d'un appel d'offres | id, chantier_id ou ao_id, numero, categorie (technique, terrain, administratif, factures, financier), drive_id, drive_partage |
 | `doc_versions` | Versions d'un document | id, dossier_id, nom, indice, drive_fichier_id, depose_par, depose_le, etat (en vigueur, remplacé), remplace_id |
 | `droits_drive` | Droits proposés, validés, appliqués | id, dossier_id, compte_id, role_google, etat (proposé, validé, appliqué, refusé), propose_le, valide_par, applique_le |
 | `appels_offres` | Fiche appel d'offres | id, reference (unique), nom, commune, date_limite, statut (0 à 5), responsable_id, valide_par, valide_le, depose_par, depose_le, chantier_id |
@@ -109,7 +109,7 @@ Aucune IA ni aucun service externe sur une facture réelle sans autorisation du 
 3. Tout est effacé de l'écran et de la mémoire à la déconnexion, au changement de compte ou de droits, et à l'expiration de la session.
 4. Un mode « écran partagé » masque les montants (réunion, vidéoprojecteur).
 5. Les consultations financières sont tracées (qui, quand, quel chantier). Les exports sont réservés à la Secrétaire.
-6. Dans le Drive, les dossiers 01, 09 et 10 sont rangés à part, sans accès pour le Conducteur ni pour le Chef (section 5).
+6. Dans le Drive, les dossiers 01, 07F, 09, 10 et 11F sont rangés à part, sans accès pour le Conducteur ni pour le Chef (section 5).
 7. Tests automatiques : pour chaque route, chaque profil non autorisé reçoit un refus et aucun montant.
 
 ## 5. Droits Google Drive
@@ -167,16 +167,17 @@ Tous les lots sont testés dans SIGMA TEST, avec des données fictives, pour les
 - Le Conducteur ne voit aucune facture, aucun budget, aucune marge.
 
 **D · Documents**
-- La création d'un chantier produit 12 dossiers ; le modèle est identique avant et après (comparaison).
+- La création d'un chantier produit 14 dossiers principaux (9 dans le Drive Chantiers, 5 dans le Drive Administratif et comptabilité) et un espace de dépôt par Chef affecté dans 05 et 06 ; les modèles sont identiques avant et après (comparaison).
 - Un doublon de nom ou de référence est refusé.
 - Les droits proposés n'ont aucun effet avant la validation de la Direction.
-- Le Conducteur et le Chef n'ont aucun accès aux dossiers 01, 09 et 10, vérifié **dans Google Drive** avec leurs comptes de test.
+- Le Conducteur et le Chef n'ont aucun accès aux dossiers 01, 07F, 09, 10 et 11F, vérifié **dans Google Drive** avec leurs comptes de test ; chaque Chef n'écrit que dans son propre espace de dépôt ; un document classé n'est plus modifiable par le Chef (permissions héritées et individuelles vérifiées).
+- Un document non classé ou illisible déposé dans un dossier ouvert au terrain reste invisible pour le terrain jusqu'à sa classification par une personne (V4-R1).
 - La recherche ne renvoie rien d'interdit et ne laisse pas deviner son existence.
 
 **E · Appels d'offres**
 - Six statuts ; rappels J-7, J-3 et J-1 dans l'agenda.
 - Seule la Direction valide ; la Secrétaire ne dépose qu'après validation.
-- « Transformer en chantier » crée le chantier et ses 12 dossiers, garde l'appel d'offres et le lien dans les deux sens.
+- « Transformer en chantier » crée le chantier et ses 14 dossiers principaux, garde l'appel d'offres et le lien dans les deux sens.
 
 **F · Factures et analytique**
 - Le banc d'essai de la section 3 est réussi.

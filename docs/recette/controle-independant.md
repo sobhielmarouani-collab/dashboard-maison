@@ -293,3 +293,12 @@ Réserve R5 (retour arrière) : distinguer la désactivation de la bonne clé do
   - corpus V2 en attente de contrôle ;
   - conservation des sauvegardes, exports et Drive.
 - Suite : V4 (`levee-reserves-conception-v4.md`) soumise à un quatrième contrôle.
+
+## 11 décembre 2026, 23 h 16 · Quatrième contrôle du dossier de conception (V4)
+
+- **Verdict** : favorable à la poursuite de la conception, sous quatre réserves résiduelles :
+  - V4-R1 : confidentialité financière, avec refus par défaut ;
+  - V4-R2 : option B améliorée, avec un espace individuel par Chef ;
+  - V4-R3 : harmonisation sur le modèle à 14 dossiers, et annulation des validations comptable et de paiement si une facture est modifiée ;
+  - V4-R4 : chaîne PDF/A et versions à confirmer.
+- Suite : V5 (`levee-reserves-conception-v5.md`) soumise à un cinquième contrôle. Préparation du lot A en local (`preparation-lot-a.md`), démarrage sur autorisation distincte.

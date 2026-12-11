@@ -11,7 +11,7 @@ Rédigé le 11 décembre 2026, après les validations du propriétaire (décisio
 | Agenda commun | Vues Jour, Semaine, Mois ; filtres ; création rapide ; rappels ; conflits détectés sans déplacement automatique ; droits par poste | 90 |
 | Conducteur | Huit décisions : avancement validé, photos, commande en brouillon, planning, aucune donnée financière, renvoi de pointage avec motif, suivi administratif en consultation, briefing 7 h | 88, 91 |
 | Chef de chantier | Tablette et téléphone, mode extérieur ; pointage, rapport avec photos et dictée, avancement proposé, tâches, demandes de matériel, livraisons, signalements, plans, agenda, briefings matin et soir ; chantiers affectés seulement | 91, 94 |
-| Documents chantier | 12 dossiers par chantier, bouton « + Créer un chantier » (Direction, Secrétaire), versions des plans, recherche limitée aux droits, dépôt mobile, traçabilité | 92, 94 |
+| Documents chantier | 14 dossiers principaux par chantier (9 opérationnels, 5 financiers ; décisions 107 et 108), espaces de dépôt individuels du Chef, bouton « + Créer un chantier » (Direction, Secrétaire), versions des plans, recherche limitée aux droits, dépôt mobile, traçabilité | 92, 94 |
 | Appels d'offres | 11 dossiers, suivi à six statuts, rappels J-7 / J-3 / J-1, validation par la Direction, dépôt, renvoi avec motif, « Transformer en chantier » (appel d'offres conservé et lié) | 93, 94, 95 |
 | Secrétaire | Factures : réception, lecture locale, doublons, répartition, validation exclusive, classement Drive, analytique ; personnel ; prorata ; suivi administratif | 95, 96 |
 
