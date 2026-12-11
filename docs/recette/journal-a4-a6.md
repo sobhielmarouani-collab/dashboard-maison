@@ -1336,3 +1336,12 @@ Relevés par le propriétaire avec le contrôleur indépendant (avis favorable d
 - Constat de traçabilité : le contrôle a porté sur la **première** version 3. Une version 3 corrigée (`47db5eba…`, 8 h 13) n'a pas été contrôlée. La version 4 en repart.
 - **Version 4** : `recette/outils/analyse-journaux-v4.ps1`, SHA-256 `97e4ce0fdaa75057b53169243f94bf1280f3f3220daca402ca1c43967e0d0627`. Tableau de correspondance entre réserves et lignes : `recette/outils/correspondance-v4.md`.
 - Versions 1 à 3 conservées. Seule la préparation de la version 4 est autorisée ; aucune exécution.
+
+## 11 décembre, 14 h 03 — Second contrôle de la V3 corrigée ; version 5 préparée
+
+- Second contrôle statique de la V3 corrigée (SHA-256 `47DB5EBA…`, blob `749ac25a…`) : empreinte conforme ; R1, R2 et R3 confirmées pour le fonctionnement normal ; **défavorable à l'exécution**.
+  - Défauts bloquants : assertion du test synthétique (9/8 au lieu de 8/7) ; contrôle du Worker après dédoublonnage et Worker absent non bloqué ; suppression possible d'un dossier non créé.
+  - R4 à finaliser : exclusion obligatoire, jours et compteurs PROD imposés, dates et comptages, sens de CONFORME, analytique et motifs multiples, chemins non locaux et alias, tests ciblés.
+- La version 4 (`97e4ce0f…`, non contrôlée) contenait les mêmes défauts : elle est remplacée, mais conservée.
+- **Version 5** : `recette/outils/analyse-journaux-v5.ps1`, SHA-256 `f1870dc95708bf6ab92e766ad44182849d6e7bfc850179ef65d6f23a33131af2`. Correspondance : `recette/outils/correspondance-v5.md`.
+- Aucune exécution, aucun déploiement, aucune modification des serveurs ni des clés, aucun appel Anthropic avant le prochain avis indépendant.

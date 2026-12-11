@@ -166,3 +166,15 @@ Réserve R5 (retour arrière) : distinguer la désactivation de la bonne clé do
   - mode synthétique sécurisé et tests de régression ;
   - corrections de traçabilité.
 - Suite : version 4 soumise (`analyse-journaux-v4.ps1`, `correspondance-v4.md`).
+
+## Second contrôle statique indépendant — analyse-journaux-v3.ps1 corrigée — 2026-12-11
+
+- Empreinte contrôlée : `47DB5EBABA8585EFA9F1D12E58D4EB4D180F2CEE112446931F50E6C9CA46B2FB` ; blob Git `749ac25a05835eb326eaf92db59f025a076508e2`.
+- R1, R2, R3 confirmées pour le fonctionnement normal prévu.
+- **Verdict : défavorable à l'exécution en l'état.**
+- Défauts bloquants :
+  1. ligne 424, comptages attendus du test synthétique erronés ;
+  2. lignes 202–207, Worker validé après dédoublonnage, Worker absent non bloqué ;
+  3. lignes 381 et 449–455, suppression récursive possible d'un dossier non créé par le programme.
+- R4 à finaliser (exclusion obligatoire, jours et compteurs imposés, dates et comptages, sens de CONFORME, analytique et motifs multiples, chemins non locaux et alias, tests).
+- Suite : version 5 soumise (`analyse-journaux-v5.ps1`, `correspondance-v5.md`).
