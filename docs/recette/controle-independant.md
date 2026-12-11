@@ -222,3 +222,9 @@ Réserve R5 (retour arrière) : distinguer la désactivation de la bonne clé do
 - Organisation 500 $ par mois ; SIGMA TEST 5 $ par mois ; production (espace Default) soumise au plafond global de 500 $.
 - L'erreur du 10 décembre (plafond global à 5 $) est corrigée.
 - **Verdict : favorable, séparation des plafonds conforme.** Lecture seule, aucune modification.
+
+## Tâches programmées des Workers — 2026-12-11, 20 h 34
+
+- Production et SIGMA TEST : déclencheur présent, toutes les 5 minutes, de 03 h 00 à 08 h 59 UTC ; prochain passage le 12 décembre à 04 h 00 (heure de Paris).
+- Relevé en lecture seule, aucune modification.
+- Réserve : SIGMA TEST garde son déclencheur alors que la clé D est active ; un appel réel automatique est possible le 12 décembre au matin.

@@ -1513,3 +1513,16 @@ Contrôle indépendant du propriétaire dans Cloudflare, en lecture seule :
 - **Verdict favorable : la séparation des plafonds est conforme.** Point clos.
 - Lecture seule ; aucune clé ni aucun réglage modifié ; outil V6 non exécuté.
 - Non relevés à cette occasion : dépenses propres à l'espace SIGMA TEST, durée de conservation et région (relevés du 10 décembre : 30 jours, États-Unis) ; à reprendre au bilan de surveillance.
+
+## 11 décembre, 20 h 34 — Tâches programmées des deux Workers (lecture seule)
+
+| Contrôle | Production | SIGMA TEST |
+|---|---|---|
+| Déclencheur programmé | Présent | Présent |
+| Fréquence | Toutes les 5 minutes | Toutes les 5 minutes |
+| Plage UTC | 03 h 00 – 08 h 59 | 03 h 00 – 08 h 59 |
+| Plage heure de Paris | 04 h 00 – 09 h 59 | 04 h 00 – 09 h 59 |
+| Prochain passage | 12 décembre, 04 h 00 | 12 décembre, 04 h 00 |
+
+- Aucune tâche modifiée ou supprimée ; aucune clé touchée ; outil V6 non exécuté.
+- **Point de vigilance** : SIGMA TEST garde son déclencheur programmé et dispose désormais de la clé D active. Les 7 et 9 décembre, ce programme du matin a appelé l'IA (incident 20, données fictives sur `principal`). Dès le 12 décembre entre 04 h 00 et 09 h 59, il peut donc produire un appel réel à l'IA sans geste de quiconque, alors que la surveillance prévoit l'absence de tout nouvel appel réel. Décision du propriétaire requise avant 04 h 00 ; relevé de la consommation de D le 12 décembre après 10 h.
