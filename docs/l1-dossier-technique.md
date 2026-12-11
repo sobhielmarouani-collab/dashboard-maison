@@ -14,7 +14,7 @@ L1 pose la **garde réseau fermée par défaut** de SIGMA TEST et le banc d'essa
 | Empreintes CSP calculées et copie de l'interface nettoyée | Pose effective des en-têtes CSP sur les pages : dépend de `run_worker_first` (**L1b**) |
 | Banc Miniflare sur le fichier construit, sans aucun appel externe réel | Report sur les versions E′, A′, B′, G′ : **L7** ; envoi dans SIGMA TEST : point d'arrêt **P1** |
 
-L1 n'est jamais déployé seul : le premier envoi dans SIGMA TEST est celui de E′ au point P1, après L7 et L8.
+L1 n'est jamais déployé seul : le premier envoi dans SIGMA TEST est celui de E′ au point P1, une fois L1 à L7 terminés hors ligne. L8 n'est pas un préalable à P1 : c'est la phase de validation dans SIGMA TEST, qui commence après P1 (voir la chronologie en section 8).
 
 ## 2. Sorties actuelles de SIGMA TEST et traitement prévu
 
@@ -106,3 +106,22 @@ Commandes prévues : `cd serveur && npm test` (existants et nouveaux), construct
 
 - La clé D est posée dans SIGMA TEST ; le programme du matin y est désactivé dans les réglages pendant la surveillance. Tant que L1, L1b et L3 ne sont pas en service, rien dans le code n'empêche un appel réel si une page de SIGMA TEST est utilisée.
 - Une fois en service, la garde de L1 refusera tout appel à Anthropic hors séance autorisée, même si une clé reste posée.
+
+## 8. Chronologie des lots et des points d'arrêt (précision du 11 décembre)
+
+L8 comprend une validation dans SIGMA TEST ; il exige donc un envoi préalable, autorisé au point P1. L'ordre est le suivant :
+
+| Phase | Contenu | Où | Autorisation |
+|---|---|---|---|
+| A. Développement hors ligne | L1, L1b, L2, L3, L4, L5, L5-R5, L5b, L6 ; banc Miniflare sur le fichier construit ; rejeu dans un Chrome vierge sur une copie locale | Branches dédiées, aucun envoi | Accord de démarrage de chaque lot |
+| B. Report | L7 : report de la sécurisation sur E′, V, A′, B′, G′ ; même suite de sécurité sur chaque fichier construit ; contrôles des trois agents | Branches, aucun envoi | Inclus dans la phase A |
+| C. Premier envoi | **P1** : envoi de E′ dans SIGMA TEST, sur la base `principal`, clé d'IA absente ; premiers relevés (production intacte, garde active, aucune sortie interdite) | SIGMA TEST | Accord écrit P1, après contrôle indépendant |
+| D. Validation | **P2** : envoi de la version de validation sur une base neuve dédiée ; **L8** : critères 1 à 7 et 10 à 11, relevés chaque soirée | SIGMA TEST | Accord écrit P2 |
+| E. Appel réel (facultatif) | Séance **PR** : critères 8 et 9 de L8 | SIGMA TEST | Accord écrit pour la séance (date, plafond, échéance, pose puis retrait de la clé) |
+| F. Versions de recette | **P3** (A′ sur `recette-a5`), **P4** (B′), puis **P5** (retour à E′) | SIGMA TEST | Accord écrit à chaque point |
+| G. Clôture | Archivage des preuves de L8, contrôle indépendant ; ensuite seulement, reprise éventuelle de la recette A5 (**PA5**) | — | Accord écrit PA5 |
+
+Conséquences :
+- « L1 à L8 terminés » n'est jamais une condition d'un premier envoi : la condition de P1 est « L1 à L7 terminés et contrôlés hors ligne ».
+- Les prérequis du lot 1 du copilote vocal pour un envoi dans SIGMA TEST restent : P1 franchi et L8 validé (phases C à D au moins).
+- Tant que P1 n'est pas franchi, SIGMA TEST garde son code actuel, sans garde : la clé D posée et l'interrupteur « Programme » arrêté restent les seules protections, d'où la surveillance en cours.

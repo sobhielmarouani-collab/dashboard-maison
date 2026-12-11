@@ -369,6 +369,8 @@ Abréviations : **TA** = test automatique ; **C** = Chrome vierge ; **ST** = SIG
 
 Avant chaque point : contrôles des trois agents, puis contrôle indépendant.
 
+**Précision de chronologie (11 décembre 2026)** : L8 se déroule **après** P1 et P2 ; il n'en est pas un préalable. La condition de P1 est l'achèvement et le contrôle hors ligne de L1 à L7. Détail : `l1-dossier-technique.md`, section 8.
+
 ## Accord P0 (9 décembre 2026, 18 h 43)
 
 - Plan validé par le propriétaire après avis favorable du contrôle indépendant sur la version `dbcf010`.

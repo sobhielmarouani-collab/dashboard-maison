@@ -1542,3 +1542,9 @@ Contrôle indépendant du propriétaire dans Cloudflare, en lecture seule :
 - Conséquence : le passage programmé de SIGMA TEST s'arrête dès son début et ne prépare aucun briefing, pour aucun compte, tant que l'interrupteur reste sur « Arrêté ».
 - Le propriétaire a quitté SIGMA TEST sans ouvrir l'accueil ni faire d'appel à l'IA. Production, clés et déclencheurs Cloudflare inchangés.
 - Surveillance poursuivie jusqu'au relevé du 12 décembre à 10 h 15.
+
+## 11 décembre, 20 h 43 — Dossier L1 relu ; chronologie L7, P1, L8 précisée
+
+- Le propriétaire a relu le dossier technique de L1 (`b9816d7`) : branche `securisation-l1` et Miniflare comme dépendance de développement jugés appropriés. Aucun développement ni déploiement lancé.
+- Précision demandée et apportée : L8 (validation dans SIGMA TEST) exige un envoi préalable autorisé au point P1. Ordre retenu : L1 à L7 hors ligne, puis P1 (E′ sur `principal`), P2 (base neuve), L8 et séance PR éventuelle, P3 à P5, puis clôture et PA5. Correction dans `l1-dossier-technique.md` (section 1 et nouvelle section 8) et note dans le plan de sécurisation.
+- Interrupteur général du programme de SIGMA TEST confirmé « Arrêté ». Surveillance poursuivie, sans appel réel.
