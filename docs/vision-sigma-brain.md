@@ -86,3 +86,25 @@ SIGMA BRAIN et le centre de maintenance afficheront ces verdicts comme des **don
 | 2026-12-11 | Outil d'analyse des journaux, version 5 première rédaction (`F1870DC9…`) | Favorable au seul test synthétique ; analyse réelle en attente (fichiers non conformes dans le tableau, identité de l'export partiel, limites du dédoublonnage) | Révision `ABC9E773…` non contrôlée |
 | 2026-12-11 | Test synthétique de la V5 complétée (`ABC9E773…`) | Échec (1 assertion : nom court non bloqué) | Version 6 préparée, à contrôler |
 | 2026-12-11 | Test synthétique de la V6 (`8B5BEB8B…`, commit 25c0086) | Réussi (code 0, aucune assertion en échec, dossier temporaire supprimé) | Analyse réelle soumise à autorisation distincte, après vérification des fichiers et de l'export partiel |
+
+## 8. Copilote vocal — décisions de conception (11 décembre 2026)
+
+Statut : conception documentaire seulement. Aucun code, aucune PR, aucune modification serveur, aucun déploiement. Détail : décision n° 85 ; matrice des commandes et critères de recette du lot 1 dans le document de conception privé (il cite des noms de chantiers, donc il reste hors du dépôt public).
+
+| N° | Décision |
+|---|---|
+| 1 | Commandes locales avant Anthropic, pour les quatre profils |
+| 2 | Vocabulaire étendu à tous les modules existants, selon les droits de chaque profil |
+| 3 | Recherche de chantier par nom et par commune |
+| 4 | Messagerie Gmail ou Outlook selon le compte connecté |
+| 5 | Planning autorisé consultable par le chef de chantier, sans modification de l'avancement |
+| 6 | Aucune commande refusée, ambiguë ou hors périmètre transmise automatiquement à Anthropic |
+| 7 | Contrôles d'autorisation côté serveur maintenus, indépendamment du routeur local |
+| 8 | Risque distinct : données financières gardées dans la mémoire de l'appareil (écran gestion), lisibles par tout utilisateur de l'appareil et non effacées à la déconnexion ; à traiter dans un lot de sécurité séparé |
+| 9 | Reconnaissance vocale (service du navigateur), traitement local des commandes et synthèse vocale Google Cloud distingués |
+| 10 | Journal minimal des refus : date, profil, intention, motif codé ; ni phrase, ni nom de chantier, ni donnée confidentielle |
+| 11 | Demandes complexes soumises aux protections IA de la procédure de sécurisation |
+| 12 | Contexte local effacé à la déconnexion, au changement de compte, de profil affiché ou de droits |
+
+Restent à décider : les cases « à décider » de la matrice (mails et agenda du chef de chantier, livraisons et briefing côté Direction et Conducteur).
+
