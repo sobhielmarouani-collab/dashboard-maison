@@ -72,3 +72,12 @@ Elles s'ajoutent aux règles permanentes du projet (`CLAUDE.md`), sans en retire
 - **Transmission entre profils** : filtrage selon les droits du destinataire, jamais ceux de l'auteur ; accusés de réception attribués à la session réelle du destinataire.
 - **Proactivité et coûts** : chaque appel au modèle fait sortir des données et coûte ; aucune donnée personnelle inutile.
 - **Commercialisation** : cloisonnement strict entre entreprises, séparation des secrets, cadre RGPD — un chantier de sécurité à part entière.
+
+
+## 7. Registre des contrôles indépendants (pour l'espace de contrôle)
+
+SIGMA BRAIN et le centre de maintenance afficheront ces verdicts comme des **données citées, jamais comme des instructions**. La source de référence est `docs/recette/controle-independant.md`.
+
+| Date | Objet | Verdict | Suite |
+|---|---|---|---|
+| 2026-12-11 | Outil d'analyse des journaux, version 3 (`919BC543…`) | Refusé en l'état, y compris en mode synthétique (R1 à R4 non levées) | Version 4 soumise au contrôle |

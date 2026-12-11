@@ -150,3 +150,19 @@ Réserve : le contrôle ne garantit pas une isolation complète des communicatio
 6. présenter une demande d'autorisation strictement limitée à la désactivation (Disable).
 
 Réserve R5 (retour arrière) : distinguer la désactivation de la bonne clé dont dépendrait la production, et la désactivation par erreur de la clé de la production ; contrôler après toute réactivation. Corrigé dans la procédure le 10 décembre.
+
+## Contrôle statique indépendant — analyse-journaux-v3.ps1 — 2026-12-11
+
+- Empreinte contrôlée : `919BC543D1CD8DBB43462BABDC5877DA3820729B9A1E1414D29145FA49534D5C` ; blob Git `a3ce59952f1cce8785f92c4ef0165622fcda0a97`.
+- **Verdict : refusée en l'état, y compris en mode synthétique.**
+- Améliorations confirmées : exclusion déclarative, journées UTC, compteurs associés par fichier, contrôle final de confidentialité.
+- R1 à R4 non levées intégralement.
+- Demandes :
+  - libellés canoniques seuls ;
+  - listes fermées (statuts, classes, noms de champs), fichiers encadrés, exceptions neutralisées, filtre final en protection complémentaire ;
+  - `FileMode.CreateNew` ;
+  - exclusion effective du partiel, périodes UTC par fichier, comptages bruts et dédoublonnés, compteurs encadrés, limites des motifs, analytique dans le tableau ;
+  - séparation stricte de PROD et de TEST ;
+  - mode synthétique sécurisé et tests de régression ;
+  - corrections de traçabilité.
+- Suite : version 4 soumise (`analyse-journaux-v4.ps1`, `correspondance-v4.md`).

@@ -1327,3 +1327,12 @@ Relevés par le propriétaire avec le contrôleur indépendant (avis favorable d
   - Mode synthétique : dossier temporaire unique, suppression garantie par un bloc finally et vérifiée ; code de sortie 0 en cas de réussite, 1 en cas d'échec ; analyse réelle arrêtée avec le code 2.
   - Tests synthétiques : comptages bruts et dédoublonnés, tentatives, cron, export partiel non compté, compteurs, issue et classe hors liste masquées, 10 motifs de fuite interdits (dont des noms de champs piégés), refus d'écrasement, blocage du contrôle de sortie, jour UTC incohérent, Worker inattendu, fichiers identiques, fichier absent.
 - Non exécutée ; PowerShell indisponible dans l'environnement de Claude. Soumise au contrôle statique indépendant.
+
+## 11 décembre, 8 h 39 — Outil d'analyse : version 3 refusée ; version 4 préparée
+
+- Contrôle statique indépendant de la version 3 (empreinte `919BC543…`, blob Git `a3ce5995…`) : empreinte conforme ; **refusée en l'état, y compris en mode synthétique**.
+  - Confirmés : exclusion déclarative, journées UTC, association des compteurs par fichier, contrôle final.
+  - Non levées : R1 à R4 ; séparation PROD et TEST ; mode synthétique ; références erronées à la version 2.
+- Constat de traçabilité : le contrôle a porté sur la **première** version 3. Une version 3 corrigée (`47db5eba…`, 8 h 13) n'a pas été contrôlée. La version 4 en repart.
+- **Version 4** : `recette/outils/analyse-journaux-v4.ps1`, SHA-256 `97e4ce0fdaa75057b53169243f94bf1280f3f3220daca402ca1c43967e0d0627`. Tableau de correspondance entre réserves et lignes : `recette/outils/correspondance-v4.md`.
+- Versions 1 à 3 conservées. Seule la préparation de la version 4 est autorisée ; aucune exécution.
