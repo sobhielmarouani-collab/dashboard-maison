@@ -1,6 +1,6 @@
 # Bilan du lot L0 — sécurisation de SIGMA TEST
 
-État au 11 décembre 2026, 20 h 30. Lot L0 : gestes du propriétaire, sans code (plan de sécurisation, accord P0 du 9 décembre à 18 h 43). Aucune modification de la production, aucun déploiement, aucun démarrage de L1 sans autorisation.
+État au 11 décembre 2026, 20 h 32. Lot L0 : gestes du propriétaire, sans code (plan de sécurisation, accord P0 du 9 décembre à 18 h 43). Aucune modification de la production, aucun déploiement, aucun démarrage de L1 sans autorisation.
 
 ## Étapes
 
@@ -12,7 +12,7 @@
 | 2 et 3 | Relevés de SIGMA TEST : journaux, construction, avertissement Cloudflare | Faits | Journal, 10 décembre 15 h 13 |
 | 4 | Profil Chrome réservé à SIGMA TEST | Fait | Journal, 10 décembre 15 h 25 |
 | 5 | Espace de travail Anthropic « SIGMA TEST » (plafond 5 $ par mois) | Créé | Journal, 10 décembre 15 h 33 |
-| 5 bis | Plafond de l'organisation, remis à sa valeur après une erreur | Vérifié le 11 décembre à 20 h 30 : 500 $ par mois, production soumise à ce plafond ; plafond propre à SIGMA TEST (5 $) à revérifier | Journal, 11 décembre 20 h 30 |
+| 5 bis | Plafond de l'organisation, remis à sa valeur après une erreur | Clos le 11 décembre à 20 h 32 : organisation 500 $ par mois, production soumise à ce plafond, SIGMA TEST 5 $ par mois ; contrôle indépendant favorable | Journal, 11 décembre 20 h 30 et 20 h 32 |
 | 6 | Identification de l'ancienne clé (A) | Forte présomption ; preuve par « jours disjoints » non achevée (export du 10 décembre en double) | Journal, 10 décembre 15 h 42 ; 11 décembre 14 h 20 |
 | 7 | Conservation des journaux | Exports faits (SIGMA TEST et production des 6 et 10 décembre) ; nouvel export du 10 décembre fait le 11 décembre (JSON et CSV, 711 événements, couverture vérifiée) ; outil d'analyse V6 validé en mode synthétique ; analyse réelle non autorisée | Journal, 10 et 11 décembre |
 | 8 | Rotation de la clé de SIGMA TEST (A → D) | **Validée par le propriétaire le 11 décembre à 19 h 23** : A désactivée, non supprimée ; D active ; 2 tests réussis (Cloudflare et Anthropic) | Journal, 11 décembre 19 h 21 |
@@ -54,8 +54,7 @@ Relevé du propriétaire, en lecture seule, dans la console Anthropic (aucune cl
 ## Restent à faire avant la clôture de L0
 
 1. Analyse réelle avec l'outil V6 (autorisation distincte), pour établir le contenu du nouvel export et clore la preuve par jours disjoints.
-2. Vérification du plafond propre à l'espace SIGMA TEST (5 $ par mois).
-3. Relevé des tâches programmées des deux Workers.
-4. Fin de la surveillance de 24 à 48 heures.
-5. Décision sur la clé C (désactivation réversible ou maintien), après la surveillance.
-6. Contrôle indépendant de clôture de L0, puis décision du propriétaire sur le démarrage de L1.
+2. Relevé des tâches programmées des deux Workers.
+3. Fin de la surveillance de 24 à 48 heures.
+4. Décision sur la clé C (désactivation réversible ou maintien), après la surveillance.
+5. Contrôle indépendant de clôture de L0, puis décision du propriétaire sur le démarrage de L1.

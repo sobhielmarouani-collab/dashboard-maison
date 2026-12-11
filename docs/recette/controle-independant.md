@@ -216,3 +216,9 @@ Réserve R5 (retour arrière) : distinguer la désactivation de la bonne clé do
 - Production : PROD-1 inchangée depuis le 1er décembre ; adresse principale identique au relevé du 10 décembre.
 - SIGMA TEST : version TEST-E (remplacement autorisé du secret par la clé D, 11 décembre 14 h 46), aucun déploiement ultérieur.
 - **Verdict : favorable.** Contrôle en lecture seule ; aucune modification.
+
+## Plafonds Anthropic — 2026-12-11, 20 h 32
+
+- Organisation 500 $ par mois ; SIGMA TEST 5 $ par mois ; production (espace Default) soumise au plafond global de 500 $.
+- L'erreur du 10 décembre (plafond global à 5 $) est corrigée.
+- **Verdict : favorable, séparation des plafonds conforme.** Lecture seule, aucune modification.

@@ -1506,3 +1506,10 @@ Contrôle indépendant du propriétaire dans Cloudflare, en lecture seule :
 - L'erreur du 10 décembre (plafond global passé à 5 $) est corrigée : plafond rétabli à 500 $.
 - Plafond propre à l'espace « SIGMA TEST » (5 $ par mois) : à revérifier séparément.
 - Aucune clé ni aucun réglage modifié ; outil V6 non exécuté.
+
+## 11 décembre, 20 h 32 — Plafonds Anthropic : séparation conforme (contrôle indépendant)
+
+- Organisation : 500 $ par mois ; espace « SIGMA TEST » : 5 $ par mois ; espace « Default » (production) : plafond global de 500 $ ; réinitialisation le 1er janvier 2027 (UTC).
+- **Verdict favorable : la séparation des plafonds est conforme.** Point clos.
+- Lecture seule ; aucune clé ni aucun réglage modifié ; outil V6 non exécuté.
+- Non relevés à cette occasion : dépenses propres à l'espace SIGMA TEST, durée de conservation et région (relevés du 10 décembre : 30 jours, États-Unis) ; à reprendre au bilan de surveillance.
