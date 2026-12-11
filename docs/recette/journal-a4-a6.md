@@ -1534,3 +1534,11 @@ Contrôle indépendant du propriétaire dans Cloudflare, en lecture seule :
 - Durée : toute la surveillance de 24 à 48 heures ; réactivation soumise à une autorisation distincte.
 - Lecture du code de SIGMA TEST (version en service) : le passage programmé n'exécute que le traitement des briefings, qui s'arrête immédiatement si le réglage général « actif » du programme est coupé. Il continue sinon pour chaque compte dont le briefing est prévu. **À confirmer** : le réglage coupé est bien le réglage général du programme, et non le briefing d'un seul compte.
 - Autre chemin restant ouvert : l'ouverture de l'accueil de SIGMA TEST peut préparer un briefing et l'assistant répond par l'IA ; tant que la clé D est posée, ne pas ouvrir ni utiliser SIGMA TEST pendant la surveillance, sauf autorisation.
+
+## 11 décembre, 20 h 42 — Portée du réglage coupé : programme général déjà arrêté
+
+- Le bouton désactivé à 20 h 38 était la **préférence personnelle** de briefing du propriétaire, pas l'interrupteur général.
+- Contrôle de l'interrupteur général (Consommation et coûts → Programme) : affiche « Arrêté · remettre en marche ». **Le programme général était déjà arrêté** ; aucune modification supplémentaire.
+- Conséquence : le passage programmé de SIGMA TEST s'arrête dès son début et ne prépare aucun briefing, pour aucun compte, tant que l'interrupteur reste sur « Arrêté ».
+- Le propriétaire a quitté SIGMA TEST sans ouvrir l'accueil ni faire d'appel à l'IA. Production, clés et déclencheurs Cloudflare inchangés.
+- Surveillance poursuivie jusqu'au relevé du 12 décembre à 10 h 15.

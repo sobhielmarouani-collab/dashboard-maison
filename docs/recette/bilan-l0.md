@@ -1,6 +1,6 @@
 # Bilan du lot L0 — sécurisation de SIGMA TEST
 
-État au 11 décembre 2026, 20 h 38. Lot L0 : gestes du propriétaire, sans code (plan de sécurisation, accord P0 du 9 décembre à 18 h 43). Aucune modification de la production, aucun déploiement, aucun démarrage de L1 sans autorisation.
+État au 11 décembre 2026, 20 h 42. Lot L0 : gestes du propriétaire, sans code (plan de sécurisation, accord P0 du 9 décembre à 18 h 43). Aucune modification de la production, aucun déploiement, aucun démarrage de L1 sans autorisation.
 
 ## Étapes
 
@@ -18,7 +18,7 @@
 | 8 | Rotation de la clé de SIGMA TEST (A → D) | **Validée par le propriétaire le 11 décembre à 19 h 23** : A désactivée, non supprimée ; D active ; 2 tests réussis (Cloudflare et Anthropic) | Journal, 11 décembre 19 h 21 |
 | 9 | Affectation de la clé C | Documentée le 11 décembre à 19 h 25 : redondante et inutilisée (section ci-dessous) | Journal, 11 décembre 19 h 25 |
 | 10 | Refus éventuels de l'IA en production pendant l'erreur de plafond (10 décembre vers 15 h 30) | Clos : aucune invocation de la production entre 15 h et 16 h, ni après 11 h 16 (métriques Cloudflare) ; aucun refus possible sur ce créneau | Journal, 11 décembre 20 h 27 |
-| 11 | Tâches programmées des deux Workers | Relevées le 11 décembre à 20 h 34 : toutes les 5 minutes de 03 h 00 à 08 h 59 UTC sur les deux Workers ; réserve levée le 11 décembre à 20 h 38 : programme du matin de SIGMA TEST désactivé dans les réglages de l'application (option 2, autorisée), pour toute la surveillance ; déclencheurs Cloudflare inchangés ; portée du réglage (général ou par compte) à confirmer | Journal, 11 décembre 20 h 34 et 20 h 38 |
+| 11 | Tâches programmées des deux Workers | Relevées le 11 décembre à 20 h 34 : toutes les 5 minutes de 03 h 00 à 08 h 59 UTC sur les deux Workers ; réserve levée le 11 décembre à 20 h 38 : interrupteur général du programme de SIGMA TEST vérifié « Arrêté » (déjà arrêté), préférence personnelle de briefing également coupée ; à garder ainsi pendant toute la surveillance ; déclencheurs Cloudflare inchangés | Journal, 11 décembre 20 h 34, 20 h 38 et 20 h 42 |
 | 12 | Surveillance de la rotation | En cours, 24 à 48 heures ; rappels programmés les 12 et 13 décembre à 19 h 20 | — |
 
 ## Clés au 11 décembre, 19 h 23
@@ -54,7 +54,7 @@ Relevé du propriétaire, en lecture seule, dans la console Anthropic (aucune cl
 ## Restent à faire avant la clôture de L0
 
 1. Analyse réelle avec l'outil V6 (autorisation distincte), pour établir le contenu du nouvel export et clore la preuve par jours disjoints.
-2. Confirmer que le réglage coupé est le réglage général du programme ; relevé de la consommation de D le 12 décembre après 10 h. Réactivation du programme soumise à autorisation distincte.
+2. Relevé de la consommation de C et D le 12 décembre après 10 h. Remise en marche du programme soumise à autorisation distincte.
 3. Fin de la surveillance de 24 à 48 heures.
 4. Décision sur la clé C (désactivation réversible ou maintien), après la surveillance.
 5. Contrôle indépendant de clôture de L0, puis décision du propriétaire sur le démarrage de L1.
