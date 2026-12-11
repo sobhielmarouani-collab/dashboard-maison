@@ -1419,3 +1419,10 @@ Points relevés pour la surveillance (constats, non des remises en cause) :
 3. Les deux tests sont des appels réels à l'IA dans SIGMA TEST, réalisés par le propriétaire.
 4. L'identification de A par la méthode des « jours disjoints » n'a pas été achevée (export du 10 décembre en double) ; la désactivation de A a été décidée sans elle. A reste réactivable.
 5. Les coûts sont ceux relevés par le propriétaire ; à rapprocher des montants de la console Anthropic lors du bilan de surveillance.
+
+## 11 décembre, 19 h 23 — Bilan de la rotation validé par le propriétaire
+
+- Le propriétaire valide le bilan de la rotation A → D, sur la base des résultats concordants de Cloudflare et d'Anthropic ; les deux tests sont confirmés, dont le second après désactivation de A.
+- Consignes : A reste désactivée, sans suppression définitive ; B, C et D restent inchangées ; surveillance de 24 à 48 heures sans nouvel appel réel à l'IA ; affectation, nécessité et utilisation de la clé C à documenter sans intervention.
+- Les contrôles restants de L0 se poursuivent pendant la surveillance, une étape à la fois. Bilan : `recette/bilan-l0.md`.
+- Aucune modification de la production, aucun déploiement, aucun démarrage de L1 sans autorisation.
