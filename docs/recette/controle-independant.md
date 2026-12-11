@@ -239,3 +239,17 @@ Réserve R5 (retour arrière) : distinguer la désactivation de la bonne clé do
   - validation automatique possible.
   Ces trois constats ont été vérifiés en lecture seule. La lecture de `main` montre que l'envoi à Anthropic et la validation automatique existent aussi en production.
 - Suite : corrections documentaires dans `levee-reserves-conception-v2.md`, puis soumission du dossier révisé à un nouveau contrôle indépendant.
+
+## 11 décembre 2026, 23 h 03 · Corpus V1, 10 PDF hybrides Factur-X
+
+- **Verdict** : intégrité et montants conformes ; **conformité complète Factur-X refusée**.
+- Résultats :
+  - 10/10 empreintes SHA-256 concordantes ;
+  - 10/10 XML conformes au schéma XSD BASIC 1.09 ;
+  - 30/30 montants HT, TVA et TTC exacts ;
+  - les PDF, les XML et les résultats attendus (CSV, JSON) concordent ;
+  - le doublon volontaire des fichiers 02 et 10 est confirmé.
+- Défauts bloquants :
+  - **FX-R1**, règle BR-S-02 non respectée : ajouter un identifiant fiscal fictif conforme du fournisseur dans le XML ;
+  - **FX-R2**, règle PDF/A-3 6.8-2 non respectée : ajouter la clé `/UF` au dictionnaire du fichier XML embarqué.
+- Suite : la V1 est conservée intégralement, sans modification. Une V2 est à préparer : empreintes recalculées, manifestes CSV et JSON mis à jour, doublon volontaire maintenu. Elle passera un nouveau contrôle indépendant, avec validation complète PDF/A-3 et Schematron Factur-X.
