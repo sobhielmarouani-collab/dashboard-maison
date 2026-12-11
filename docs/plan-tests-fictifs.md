@@ -38,3 +38,7 @@ Les critères des lots A à G sont dans `conception-technique-quatre-postes.md`,
 - La clôture est refusée tant qu'il reste un impayé ou une dépense non rapprochée.
 - La Direction ne voit aucun bouton de saisie, et le serveur refuse toute écriture de sa part.
 - Le Conducteur et le Chef reçoivent un refus sur toutes les routes du module.
+
+## 5. État du corpus de factures
+
+Corpus V1 déclaré prêt par le propriétaire le 11 décembre 2026, 22 h 50 (décision 102) : 40 documents (10 Factur-X hybrides, 10 PDF avec texte, 10 scans, 10 photos), 4 doublons, 3 incohérences, 2 répartitions multi-chantiers, résultats attendus en CSV et JSON, empreintes SHA-256. Restent à faire : contrôle indépendant de la conformité Factur-X des PDF hybrides ; vérification des empreintes avant chaque essai ; aucun essai sans autorisation d'installation. Le corpus est conservé hors du dépôt public.

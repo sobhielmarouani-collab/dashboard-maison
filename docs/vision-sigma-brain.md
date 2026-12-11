@@ -157,3 +157,5 @@ Conception seulement, sans installation ni développement : architecture cible a
 
 
 Compte prorata validé le 11 décembre à 22 h 30 (décision 100) : module de l'Analytique, rattaché au lot F, un compte par chantier selon sa propre convention, géré par la Secrétaire seule, lu par la Direction, sans accès pour le Conducteur et le Chef ; rapprochement avec les factures sans double comptage.
+
+Corpus V1 de 40 factures fictives prêt le 11 décembre à 22 h 50 (décision 102), avec résultats attendus et empreintes SHA-256 ; conformité Factur-X à contrôler ; aucun test de lecture lancé, aucun logiciel installé.
