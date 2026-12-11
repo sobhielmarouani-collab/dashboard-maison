@@ -146,7 +146,7 @@ Ordre de développement validé, chaque lot soumis à une autorisation distincte
 | C | Conducteur : validations, commandes, planning | B |
 | D | Documents chantier : Google Drive et droits | autorisations Google par personne ; droits préparés par SIGMA, validés par la Direction |
 | E | Appels d'offres : suivi, validations, transformation en chantier | D |
-| F | Factures et analytique, validation exclusive par la Secrétaire | lecture locale des factures choisie ; données financières sur l'appareil (7.9) ; droits du Conducteur retirés de l'analytique en test |
+| F | Factures et analytique, validation exclusive par la Secrétaire, **compte prorata** (décision 100) | lecture locale des factures choisie ; données financières sur l'appareil (7.9) ; droits du Conducteur retirés de l'analytique en test |
 | G | Direction : indicateurs financiers et pilotage | 7.9 |
 
 Règles que SIGMA BRAIN devra respecter : aucune donnée financière ni facture pour le Conducteur et le Chef ; chacun accède au Drive avec son propre compte Google ; aucune facture réelle transmise à un service externe sans autorisation ; aucune action (commande, envoi, modification de planning, application de droits) sans validation humaine. **Cette validation ne vaut pas autorisation de développer.**
@@ -154,3 +154,6 @@ Règles que SIGMA BRAIN devra respecter : aucune donnée financière ni facture 
 ## 10. Dossiers techniques préparés pendant L0 (11 décembre 2026, décision n° 99)
 
 Conception seulement, sans installation ni développement : architecture cible avec séparation stricte TEST et PROD (`architecture-cible-quatre-postes.md`), modèle des données et relations (`modele-donnees-quatre-postes.md`), compte prorata par chantier, géré par la Secrétaire, lu par la Direction, règles propres à chaque convention (`compte-prorata-conception.md`), lecture locale des factures avec OCRmyPDF et Tesseract sur le poste administratif, après les factures électroniques structurées (`ocr-local-comparatif.md`), plan de tests sur données fictives et critères par lot (`plan-tests-fictifs.md`). SIGMA BRAIN pourra s'appuyer sur `journal_metier` et sur les validations, jamais pour agir sans validation humaine.
+
+
+Compte prorata validé le 11 décembre à 22 h 30 (décision 100) : module de l'Analytique, rattaché au lot F, un compte par chantier selon sa propre convention, géré par la Secrétaire seule, lu par la Direction, sans accès pour le Conducteur et le Chef ; rapprochement avec les factures sans double comptage.

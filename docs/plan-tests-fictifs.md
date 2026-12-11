@@ -31,7 +31,7 @@
 
 ## 4. Critères de validation de chaque lot
 
-Les critères des lots A à G sont dans `conception-technique-quatre-postes.md`, section 7. Pour le compte prorata (proposé avec le lot F) :
+Les critères des lots A à G sont dans `conception-technique-quatre-postes.md`, section 7. Pour le compte prorata (lot F, décision 100) :
 
 - Les deux conventions d'essai donnent exactement les montants calculés à la main.
 - Changer la base de répartition ne modifie que les dépenses postérieures à la nouvelle version de la convention.

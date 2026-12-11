@@ -1,6 +1,6 @@
 # Compte prorata · conception
 
-11 décembre 2026 · conception seulement (décision 99). Module par chantier, **géré par la Secrétaire de direction**, consultable par la Direction en lecture seule, **sans aucun accès** pour le Conducteur et le Chef de chantier (donnée financière). Maquette interactive : canevas privé, page « Conception technique ». **Aucune règle de répartition n'est fixée ici** : elles seront saisies à partir de la convention réelle de chaque chantier (décision 98).
+11 décembre 2026 · conception seulement (décision 99) · **maquette validée le 11 décembre, 22 h 30, et rattachée au lot F « Factures et analytique » (décision 100)**. Module par chantier, **géré par la Secrétaire de direction**, consultable par la Direction en lecture seule, **sans aucun accès** pour le Conducteur et le Chef de chantier (donnée financière). Maquette interactive : canevas privé, page « Conception technique ». **Aucune règle de répartition n'est fixée ici** : elles seront saisies à partir de la convention réelle de chaque chantier (décision 98).
 
 ## 1. Repères
 
@@ -37,6 +37,9 @@ Le compte prorata sert à répartir les dépenses communes d'un chantier (eau, �
 ## 5. Points à valider avec le propriétaire
 
 - La ou les conventions types de SIGNATURE, et les variantes selon les chantiers.
-- Qui valide une régularisation : la Secrétaire seule, ou avec l'accord de la Direction ?
+- La gestion est réservée à la Secrétaire (décision 100) : la convention réelle dira si une régularisation passe aussi par le comité de contrôle.
 - Le mode participant est-il utile dès le premier lot ?
-- Où placer le module dans l'ordre des lots : proposition, avec le lot F (même circuit de factures).
+
+## 6. Sans double comptage
+
+Une facture fournisseur rapprochée d'une dépense commune n'est imputée qu'une fois : sa part va au compte prorata, et l'analytique du chantier n'enregistre que la quote-part de SIGNATURE et ses imputations directes. Le serveur refuse qu'une même ligne de facture soit à la fois imputée au chantier et portée au compte prorata.
