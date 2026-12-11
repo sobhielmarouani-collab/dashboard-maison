@@ -1381,3 +1381,12 @@ Relevés par le propriétaire avec le contrôleur indépendant (avis favorable d
 - **Résultat : RÉUSSI, code de sortie 0.** Aucune assertion en échec. Défaut des alias Windows corrigé. Dossier temporaire supprimé.
 - Aucun journal réel traité, aucun appel Anthropic, aucun serveur ni aucune clé modifiés.
 - **L'analyse réelle reste soumise à une autorisation distincte**, après vérification des fichiers sélectionnés et de l'identité de l'export partiel.
+
+## 11 décembre, 14 h 20 — Contrôle préalable des exports : export partiel identique à l'export complet
+
+- Contrôle en lecture seule des 7 exports JSON par le propriétaire, sans ouvrir leur contenu.
+- 4 fichiers TEST présents, empreintes distinctes, périodes déclarées du 3 au 10 décembre sans chevauchement.
+- **Blocage** : l'export PROD complet du 10 décembre et l'export partiel du même jour ont **la même taille et le même SHA-256**. Leurs dates de création sont différentes et correspondent aux deux opérations d'export.
+- Conséquence : il n'existe qu'un seul jeu de données pour le 10 décembre, et l'on ne sait pas s'il est complet ou partiel. La V6 bloquerait à juste titre (« un fichier exclu est identique à un fichier compté »).
+- SHA-256 local de la V6 conforme. Les fichiers sont hors OneDrive mais pas encore répartis en dossiers TEST et PROD distincts.
+- Aucun fichier modifié, aucun contenu ouvert, V6 non exécutée. Procédure de traitement en attente de décision.
