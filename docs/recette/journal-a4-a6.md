@@ -1298,3 +1298,32 @@ Relevés par le propriétaire avec le contrôleur indépendant (avis favorable d
   - **contrôle de sortie** qui bloque le rapport, sans rien écrire, s'il contient une adresse, un lien, un motif de clé ou une longue chaîne opaque.
   - Non exécutée ; soumise au contrôle indépendant.
 - Aucune modification de la production, aucun déploiement, aucun appel à l'IA, aucune désactivation.
+
+## 11 décembre, 8 h 13 — Outil d'analyse : version 2 refusée à l'exécution ; version 3 corrigée
+
+- Contrôle statique indépendant de la version 2 : empreinte conforme ; **exécution non autorisée**. Réserves :
+  - R1 : libellés canoniques seulement ;
+  - R2 : aucune divulgation par les noms de champs, les issues, les classes d'erreur, les noms de fichiers ou les messages d'exception ;
+  - R3 : création exclusive et atomique du rapport ;
+  - R4 : export partiel exclu, journées UTC contrôlées, comptages bruts et dédoublonnés, limites des motifs ;
+  - séparation stricte de PROD et de TEST ;
+  - mode synthétique sécurisé ;
+  - tests de confidentialité.
+- La version 2 est conservée pour la traçabilité. Une première version 3 (8 h 10, `919bc543…`) est remplacée avant tout contrôle.
+- **Version 3 corrigée** : `recette/outils/analyse-journaux-v3.ps1`, SHA-256 `47db5ebaba8585efa9f1d12e58d4eb4d180f2cee112446931f50e6c9ca46b2fb`.
+  - R1 et R2 :
+    - routes, issues, classes d'erreur et motifs par listes blanches, toute autre valeur remplacée par un libellé fixe ;
+    - fichiers désignés par TEST-1 à 4, PROD-1 et 2, EXCLU-n ;
+    - noms de champs dynamiques jamais affichés, seulement leur nombre ;
+    - messages d'arrêt réduits aux motifs de blocage ou au type d'erreur ;
+    - contrôle de sortie qui bloque le rapport.
+  - R3 : ouverture en création exclusive (`CreateNew`), refus si le rapport existe.
+  - R4 :
+    - exports partiels déclarés à part, jamais comptés ;
+    - chaque fichier PROD associé à son jour UTC, avec arrêt si un événement en sort ;
+    - comptages bruts et dédoublonnés ;
+    - limites des motifs écrites dans le rapport.
+  - Séparation : exactement 4 fichiers TEST et 2 fichiers PROD ; chemins résolus ; dossiers distincts et non imbriqués ; noms et empreintes en double refusés ; Worker exact (`sigma-test`, `assistant-dashboard-travail`) exigé.
+  - Mode synthétique : dossier temporaire unique, suppression garantie par un bloc finally et vérifiée ; code de sortie 0 en cas de réussite, 1 en cas d'échec ; analyse réelle arrêtée avec le code 2.
+  - Tests synthétiques : comptages bruts et dédoublonnés, tentatives, cron, export partiel non compté, compteurs, issue et classe hors liste masquées, 10 motifs de fuite interdits (dont des noms de champs piégés), refus d'écrasement, blocage du contrôle de sortie, jour UTC incohérent, Worker inattendu, fichiers identiques, fichier absent.
+- Non exécutée ; PowerShell indisponible dans l'environnement de Claude. Soumise au contrôle statique indépendant.
