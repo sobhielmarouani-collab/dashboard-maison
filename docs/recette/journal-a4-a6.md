@@ -1468,3 +1468,11 @@ Contrôle indépendant du propriétaire dans Cloudflare, en lecture seule :
 - Même taille que les deux anciens fichiers, empreinte différente : nature de la différence à déterminer (ordre des événements ou champs de même longueur, hypothèses non vérifiées).
 - Fichiers d'origine préservés ; aucun serveur modifié ; outil V6 non exécuté.
 - Restent à relever : fuseau affiché par Cloudflare, heure du premier et du dernier événement ; export CSV.
+
+## 11 décembre, 20 h 24 — Nouvel export du 10 décembre, étape 3 : export CSV et couverture affichée
+
+- Période : 10 décembre 2026 UTC, journée complète, sans filtre ; fuseau affiché par Cloudflare : heure de France (UTC+1) ; total 711 événements.
+- Liste décroissante : événement le plus récent à 11 h 16 min 00,045 s (heure de France), le plus ancien à 04 h 00 min 07,177 s.
+- Export CSV dans `prod-2026-12-10-export-2` : 529 270 octets, SHA-256 `2CE2D9B3…9567`.
+- Aucun contenu ouvert, aucun original modifié, outil V6 non exécuté.
+- **Point de vigilance sur la couverture** : si ces heures sont bien celles du 10 décembre, les 711 événements ne couvrent qu'environ 03 h 00 à 10 h 16 en UTC (04 h 00 à 11 h 16 en heure de France), et aucun événement n'apparaît pour l'après-midi du 10 décembre, y compris vers 15 h 30. Activité réellement nulle ou journaux incomplets : à vérifier par un relevé indépendant des journaux (métriques de requêtes du Worker) avant toute conclusion.
