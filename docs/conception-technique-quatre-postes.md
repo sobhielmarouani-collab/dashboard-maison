@@ -15,6 +15,8 @@ Références : décisions 85 à 98, `bilan-maquettes-quatre-postes.md`, `archite
 
 ## 2. Tables et relations
 
+> Section complétée et remplacée par `modele-donnees-quatre-postes.md` (décision 99). Voir aussi `architecture-cible-quatre-postes.md`, `compte-prorata-conception.md`, `ocr-local-comparatif.md` et `plan-tests-fictifs.md`.
+
 ### 2.1 Socle (lot A)
 
 | Table | Rôle | Colonnes principales | Liens |

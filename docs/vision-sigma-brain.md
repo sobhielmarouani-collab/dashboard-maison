@@ -150,3 +150,7 @@ Ordre de développement validé, chaque lot soumis à une autorisation distincte
 | G | Direction : indicateurs financiers et pilotage | 7.9 |
 
 Règles que SIGMA BRAIN devra respecter : aucune donnée financière ni facture pour le Conducteur et le Chef ; chacun accède au Drive avec son propre compte Google ; aucune facture réelle transmise à un service externe sans autorisation ; aucune action (commande, envoi, modification de planning, application de droits) sans validation humaine. **Cette validation ne vaut pas autorisation de développer.**
+
+## 10. Dossiers techniques préparés pendant L0 (11 décembre 2026, décision n° 99)
+
+Conception seulement, sans installation ni développement : architecture cible avec séparation stricte TEST et PROD (`architecture-cible-quatre-postes.md`), modèle des données et relations (`modele-donnees-quatre-postes.md`), compte prorata par chantier, géré par la Secrétaire, lu par la Direction, règles propres à chaque convention (`compte-prorata-conception.md`), lecture locale des factures avec OCRmyPDF et Tesseract sur le poste administratif, après les factures électroniques structurées (`ocr-local-comparatif.md`), plan de tests sur données fictives et critères par lot (`plan-tests-fictifs.md`). SIGMA BRAIN pourra s'appuyer sur `journal_metier` et sur les validations, jamais pour agir sans validation humaine.
