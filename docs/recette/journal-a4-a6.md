@@ -1282,3 +1282,19 @@ Relevés par le propriétaire avec le contrôleur indépendant (avis favorable d
   - Mode `-Test` sur données exclusivement synthétiques, avec 13 vérifications automatiques ; le dossier temporaire est supprimé à la fin.
 - Limite : la version 2 n'a pas pu être exécutée dans l'environnement de travail de Claude (PowerShell indisponible). Le mode `-Test` est la première exécution prévue, après contrôle indépendant.
 - Rappel : la concordance des jours disjoints est un indice, pas une preuve certaine si les journaux sont incomplets ou si un autre programme utilise ces clés.
+
+## 11 décembre, 8 h 10 — M3 : journaux de la production exportés (lecture seule)
+
+- Observabilité de la production : journaux et journaux d'invocation activés, conservés dans Cloudflare, échantillonnage à 100 % ; Traces et Issues désactivées ; aucune destination d'export automatique.
+- **6 décembre (UTC)** : 432 événements, 432 succès, 0 erreur ; JSON 521 Ko, CSV 186 Ko.
+- **10 décembre (UTC)** : 711 événements, 710 succès, 1 erreur ; JSON complet 1 335 Ko, CSV complet 517 Ko ; l'export JSON partiel est conservé à part.
+- Fichiers conservés dans le dossier privé de l'incident 20. Aucun contenu publié.
+- À vérifier : exhaustivité des exports ; cause de l'erreur du 10 décembre.
+- Outil d'analyse **version 3** préparé (`recette/outils/analyse-journaux-v3.ps1`, SHA-256 `919bc543d1cd8dbb43462babdc5877da3820729b9a1e1414d29145fa49534d5c`) :
+  - export partiel déclaré à part (`-FichiersExclus`), haché, jamais compté ;
+  - export partiel détecté en heure UTC (correction : la version 2 aurait signalé à tort une journée UTC complète) ;
+  - compteurs attendus indiqués par nom de fichier ;
+  - noms de champs filtrés ;
+  - **contrôle de sortie** qui bloque le rapport, sans rien écrire, s'il contient une adresse, un lien, un motif de clé ou une longue chaîne opaque.
+  - Non exécutée ; soumise au contrôle indépendant.
+- Aucune modification de la production, aucun déploiement, aucun appel à l'IA, aucune désactivation.
