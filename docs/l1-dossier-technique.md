@@ -1,0 +1,108 @@
+# Lot L1 — dossier technique (préparation, rien n'est lancé)
+
+Préparé le 11 décembre 2026, en lecture seule, à partir du plan de sécurisation (`plan-securisation-sigma-test.md`, réserves R1, R2, C1, C2) et du code actuel de la branche `sigma-test`. **Le démarrage de L1 attend l'accord écrit du propriétaire.** Aucun dépôt de code modifié, aucun déploiement, aucune intervention sur les clés.
+
+## 1. Objet et limites
+
+L1 pose la **garde réseau fermée par défaut** de SIGMA TEST et le banc d'essai qui la prouve. Il ne déploie rien.
+
+| Inclus dans L1 | Hors L1 |
+|---|---|
+| Point d'entrée propre à l'essai, garde importée en premier | Marqueur de construction, contrôle de l'hôte, passage du Worker avant les fichiers servis (`run_worker_first`), arrêt si une clé d'IA est présente hors séance : **L1b** |
+| Liste blanche exacte des sorties | Clé d'IA absente par défaut : **L3** |
+| Météo et actualités entièrement simulées (serveur et page) | IA simulée : **L4** ; séance d'appel réel : **L5** |
+| Empreintes CSP calculées et copie de l'interface nettoyée | Pose effective des en-têtes CSP sur les pages : dépend de `run_worker_first` (**L1b**) |
+| Banc Miniflare sur le fichier construit, sans aucun appel externe réel | Report sur les versions E′, A′, B′, G′ : **L7** ; envoi dans SIGMA TEST : point d'arrêt **P1** |
+
+L1 n'est jamais déployé seul : le premier envoi dans SIGMA TEST est celui de E′ au point P1, après L7 et L8.
+
+## 2. Sorties actuelles de SIGMA TEST et traitement prévu
+
+Relevé dans le code de la branche `sigma-test`.
+
+**Côté serveur**
+
+| Service | Fichier | Traitement en L1 |
+|---|---|---|
+| Anthropic (IA) | `modele.js`, `proactif.js`, `analytique.js` (bibliothèque Anthropic) | Refusé par la garde ; admis plus tard seulement en relecture autorisée de séance (L5) |
+| Google, vérification de connexion (`www.googleapis.com/oauth2/v3/certs`) | `google.js` | **Seule sortie admise** : `GET`, adresse exacte, sans paramètre ni corps |
+| Google, jetons et agenda (`oauth2.googleapis.com`, `www.googleapis.com/calendar`) | `agenda.js` | Refusé, message clair |
+| Gmail (`gmail.googleapis.com`) | `gmail.js` | Refusé |
+| Synthèse vocale Google (`texttospeech.googleapis.com`) | `voix.js` | Refusé ; la page garde la voix du navigateur |
+| ProGBat (`api.progbat.com`) | `progbat.js` | Refusé |
+| Météo et géocodage (`api.open-meteo.com`, `geocoding-api.open-meteo.com`) | `proactif.js` | Remplacés par une météo simulée, aucun envoi de commune ni de coordonnées |
+| Actualités (sept sites de presse et Google News) | `actualites.js` | Remplacées par des actualités simulées |
+| Adresses libres saisies (`https://` générique) | `suivi.js`, `actualites.js` | Refusées |
+
+**Côté page (copie servie par SIGMA TEST)**
+
+| Ressource | Traitement en L1 |
+|---|---|
+| Polices Google (`fonts.googleapis.com`), `preconnect`, `prefetch`, `dns-prefetch` | Retirées de la copie par `essai/preparer.mjs` |
+| Radio (`*.api.radio-browser.info`) | Retirée de la copie |
+| Météo dans la page (`api.open-meteo.com`, géocodage) | Remplacée par la météo simulée |
+| Connexion Google (`accounts.google.com/gsi`) | Seule ressource tierce admise ; liste exacte relevée pendant L1 |
+| Liens vers Gmail, Agenda, Drive | Simples liens : la navigation de premier niveau n'est pas bloquable par la CSP ; contrôle par revue et rejeu (limite connue du plan) |
+| `sw.js` | Déjà absent de la copie |
+
+**Point de vigilance du propriétaire, intégré** : la garde couvre aussi les **tâches programmées** (passage `scheduled`), les **tâches après réponse** (`waitUntil`) et le **constructeur de l'objet de base** (`Coffre`), pas seulement les routes ; et elle couvre **tous** les services externes ci-dessus, pas seulement Anthropic.
+
+## 3. Fichiers
+
+| Fichier | Changement | Production touchée ? |
+|---|---|---|
+| `serveur/src/essai/garde.js` | Nouveau : remplace `globalThis.fetch` par une version fermée par défaut, fige la propriété, analyse l'adresse (`URL`, hôte exact), relit méthode, en-têtes et corps (chaîne ou `Request`), impose `redirect: "manual"`, refuse 3xx, `Upgrade` et WebSocket, liste fermée d'en-têtes sortants, une ligne de journal par sortie tentée sans contenu | Non |
+| `serveur/src/entree-essai.js` | Nouveau point d'entrée : importe la garde en premier, puis le code commun | Non |
+| `serveur/src/essai/simulations.js` | Nouveau : météo et actualités simulées, fixes, sans appel | Non |
+| `serveur/wrangler.test.jsonc` | `main` pointe vers `src/entree-essai.js` | Non (fichier propre à SIGMA TEST) |
+| `serveur/essai/preparer.mjs` | Nettoyage de la copie (polices, préchargements, radio, météo de la page), calcul d'une empreinte SHA-256 par bloc de script en ligne pour la CSP | Non |
+| `serveur/src/index.js` | Route `/essai/csp` (comptage des rapports, sans contenu) ; branchement des simulations seulement si la garde est active | Code commun : modification limitée, sans effet en production, prouvée par test |
+| `serveur/tests/garde-*.test.mjs`, `serveur/tests/banc/` | Nouveaux tests et banc Miniflare | Non |
+| `docs/architecture.md`, `docs/decisions.md`, `docs/suivi-des-taches.md`, `docs/dependances-et-versions.md` | Mise à jour dans la même branche | — |
+
+Fichiers de la production **intacts** (principe du plan) : `modele.js`, `proactif.js`, `analytique.js`, `coffre.js`, `comptes.js`, `wrangler.jsonc`, `index.html` du dépôt.
+
+## 4. Banc d'essai et tests
+
+Le banc charge le **fichier construit** de SIGMA TEST (construction sans publication), pas la source, dans Miniflare, sans réseau réel : toute sortie non admise doit être refusée par la garde avant d'atteindre le réseau.
+
+| N° | Test | Attendu |
+|---|---|---|
+| G1 | `fetch` vers une adresse quelconque, depuis une route | Refus, journal d'une ligne |
+| G2 | Même appel depuis le passage programmé | Refus |
+| G3 | Même appel dans une tâche après réponse | Refus |
+| G4 | Même appel dans le constructeur de l'objet de base | Refus |
+| G5 | Appel par un objet `Request` au lieu d'une chaîne | Refus |
+| G6 | Adresse proche de la liste blanche (sous-domaine, majuscules, point final, port, chemin ou paramètre ajouté) | Refus |
+| G7 | `GET` exact vers les certificats Google | Admis, sans cookie, `Authorization` ni `Referer` |
+| G8 | Réponse 3xx | Refusée |
+| G9 | En-tête `Upgrade`, WebSocket | Refusés |
+| G10 | Tentative de réaffecter `fetch` après la garde | Impossible (propriété figée) |
+| G11 | Appel par la bibliothèque Anthropic (clé factice) | Refus par la garde ; aucune requête ne part |
+| G12 | Gmail, agenda, ProGBat, voix | Refus avec message clair |
+| G13 | Météo et actualités | Réponses simulées, aucune sortie |
+| G14 | Contrôle statique du fichier construit | Garde en tête, aucun `cloudflare:sockets`, aucun `caches`, aucune réaffectation de `fetch` |
+| G15 | Copie de l'interface | Sans polices Google, préchargements, radio ni `sw.js` ; une empreinte CSP par bloc de script en ligne, et toutes correspondent |
+| G16 | Journal de la garde | Identifiant, chemin, décision ; ni contenu, ni adresse personnelle, ni secret |
+| G17 | Non-régression de la production | `wrangler.jsonc` identique à `main` ; le code de `main` n'importe ni la garde ni les simulations ; tests serveur existants tous réussis |
+| G18 | Absence d'appel réel pendant toute la suite | Aucune requête sortante observée hors du banc |
+
+Commandes prévues : `cd serveur && npm test` (existants et nouveaux), construction de SIGMA TEST sans publication, `node outils/verifier-interface.mjs`, `node outils/verifier-secrets.mjs`.
+
+## 5. Dépendances et décisions à prendre avant le démarrage
+
+1. **Accord écrit de démarrage de L1**, nommant la branche de travail (proposition : `securisation-l1`, partie de la tête de `sigma-test` au moment du démarrage, empreinte notée).
+2. **Banc Miniflare** : Miniflare est déjà fourni avec Wrangler 4. L'ajouter comme dépendance de développement explicite (gratuite, sans effet en production) demande votre accord et une ligne dans `dependances-et-versions.md`.
+3. **Ressources exactes de la connexion Google** : relevées pendant L1, sur un profil de test ; tout ajout à la liste est un écart documenté.
+4. **Clôture de L0** : non bloquante pour développer L1 hors ligne, mais L1 ne sera reporté nulle part avant la fin de L0 et les points d'arrêt suivants.
+
+## 6. Estimation, contrôles, retour arrière
+
+- **Estimation du plan** : 2 à 3 jours ouvrés pour L1, puis 1 à 1,25 jour pour L1b.
+- **Contrôles** : Maintenance (développement), Sécurité (garde, liste blanche, CSP), Qualité (banc et tests) ; puis contrôle indépendant ; puis votre validation. Aucun envoi dans SIGMA TEST avant P1.
+- **Retour arrière** : le travail reste dans sa branche ; rien n'étant publié, l'abandon consiste à ne pas fusionner la branche. La production n'est jamais concernée.
+
+## 7. Situation actuelle à garder en tête
+
+- La clé D est posée dans SIGMA TEST ; le programme du matin y est désactivé dans les réglages pendant la surveillance. Tant que L1, L1b et L3 ne sont pas en service, rien dans le code n'empêche un appel réel si une page de SIGMA TEST est utilisée.
+- Une fois en service, la garde de L1 refusera tout appel à Anthropic hors séance autorisée, même si une clé reste posée.
