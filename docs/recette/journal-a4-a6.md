@@ -1526,3 +1526,11 @@ Contrôle indépendant du propriétaire dans Cloudflare, en lecture seule :
 
 - Aucune tâche modifiée ou supprimée ; aucune clé touchée ; outil V6 non exécuté.
 - **Point de vigilance** : SIGMA TEST garde son déclencheur programmé et dispose désormais de la clé D active. Les 7 et 9 décembre, ce programme du matin a appelé l'IA (incident 20, données fictives sur `principal`). Dès le 12 décembre entre 04 h 00 et 09 h 59, il peut donc produire un appel réel à l'IA sans geste de quiconque, alors que la surveillance prévoit l'absence de tout nouvel appel réel. Décision du propriétaire requise avant 04 h 00 ; relevé de la consommation de D le 12 décembre après 10 h.
+
+## 11 décembre, 20 h 38 — Programme du matin de SIGMA TEST désactivé (option 2, autorisée par le propriétaire)
+
+- Geste du propriétaire, avec son autorisation : briefing du matin de SIGMA TEST désactivé dans les réglages de l'application ; statut vérifié après rechargement de la page.
+- Inchangés : production, clés A, B, C et D, déclencheurs programmés de Cloudflare. Aucun appel à l'IA.
+- Durée : toute la surveillance de 24 à 48 heures ; réactivation soumise à une autorisation distincte.
+- Lecture du code de SIGMA TEST (version en service) : le passage programmé n'exécute que le traitement des briefings, qui s'arrête immédiatement si le réglage général « actif » du programme est coupé. Il continue sinon pour chaque compte dont le briefing est prévu. **À confirmer** : le réglage coupé est bien le réglage général du programme, et non le briefing d'un seul compte.
+- Autre chemin restant ouvert : l'ouverture de l'accueil de SIGMA TEST peut préparer un briefing et l'assistant répond par l'IA ; tant que la clé D est posée, ne pas ouvrir ni utiliser SIGMA TEST pendant la surveillance, sauf autorisation.
