@@ -1498,3 +1498,11 @@ Contrôle indépendant du propriétaire dans Cloudflare, en lecture seule :
 - Export conforme aux conditions de l'autorisation : journée UTC complète, JSON et CSV, anciens fichiers conservés, dossier privé, nombre d'événements (711) et couverture vérifiés, aucune transmission à une IA, aucune modification de Cloudflare.
 - La différence d'empreinte à taille égale entre l'ancien et le nouveau JSON reste à expliquer ; l'outil V6 la tranchera (nombre brut comparé au compteur 711).
 - L'exécution réelle de l'outil V6 reste soumise à une autorisation distincte.
+
+## 11 décembre, 20 h 30 — Plafond de l'organisation Anthropic : rétabli (lecture seule)
+
+- Plafond mensuel de l'organisation : 500 $ ; dépenses du mois enregistrées : 0,05 $ ; réinitialisation le 1er janvier 2027 (UTC).
+- Espace « Default » (production) : soumis au plafond global de 500 $.
+- L'erreur du 10 décembre (plafond global passé à 5 $) est corrigée : plafond rétabli à 500 $.
+- Plafond propre à l'espace « SIGMA TEST » (5 $ par mois) : à revérifier séparément.
+- Aucune clé ni aucun réglage modifié ; outil V6 non exécuté.
