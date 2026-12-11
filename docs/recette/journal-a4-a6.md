@@ -1390,3 +1390,32 @@ Relevés par le propriétaire avec le contrôleur indépendant (avis favorable d
 - Conséquence : il n'existe qu'un seul jeu de données pour le 10 décembre, et l'on ne sait pas s'il est complet ou partiel. La V6 bloquerait à juste titre (« un fichier exclu est identique à un fichier compté »).
 - SHA-256 local de la V6 conforme. Les fichiers sont hors OneDrive mais pas encore répartis en dossiers TEST et PROD distincts.
 - Aucun fichier modifié, aucun contenu ouvert, V6 non exécutée. Procédure de traitement en attente de décision.
+
+## 11 décembre, 19 h 21 — Rotation de la clé d'IA de SIGMA TEST : bilan du propriétaire
+
+Relevés communiqués par le propriétaire (gestes réalisés par lui dans les consoles ; aucun geste de l'assistant) :
+
+| Clé | Affectation | Statut |
+|---|---|---|
+| A | Ancienne clé TEST | Désactivée, **non supprimée** |
+| B | Production | Active, inchangée |
+| C | SIGMA TEST | Active |
+| D | Nouvelle clé TEST | Active, validée |
+
+| Heure de Paris | Cloudflare | Anthropic, clé D |
+|---|---|---|
+| 15 h 25 min 42 s | Succès | 12 929 jetons |
+| 17 h 43 min 27 s | Succès, HTTP 200 (après désactivation de A) | 9 935 jetons |
+| Total SIGMA TEST | 2 tests réussis | 22 864 jetons |
+
+- Consommation du 11 décembre : SIGMA TEST 22 864 jetons ; production 199 037 jetons ; coût total inférieur à 3 centimes selon le relevé du propriétaire (actualisé à 18 h 58).
+- Production : version PROD-1 inchangée, 100 % du trafic ; clé B active, non modifiée ; aucune intervention.
+- **Verdict du propriétaire : rotation A → D validée intégralement**, confirmée conjointement par Cloudflare et Anthropic. SIGMA TEST fonctionne après désactivation de A.
+- Suite : surveillance de 24 à 48 heures. Ni suppression définitive de A, ni intervention sur une autre clé sans autorisation distincte.
+
+Points relevés pour la surveillance (constats, non des remises en cause) :
+1. Deux clés sont actives pour SIGMA TEST (C et D) : préciser laquelle est posée dans Cloudflare et l'usage de l'autre.
+2. Une clé est désormais présente dans SIGMA TEST alors que les lots L1 (arrêt si clé présente) et L3 (clé absente par défaut) ne sont pas encore développés, et que la tâche programmée de SIGMA TEST existe toujours : toute consommation imprévue de C ou D pendant la surveillance est à signaler.
+3. Les deux tests sont des appels réels à l'IA dans SIGMA TEST, réalisés par le propriétaire.
+4. L'identification de A par la méthode des « jours disjoints » n'a pas été achevée (export du 10 décembre en double) ; la désactivation de A a été décidée sans elle. A reste réactivable.
+5. Les coûts sont ceux relevés par le propriétaire ; à rapprocher des montants de la console Anthropic lors du bilan de surveillance.

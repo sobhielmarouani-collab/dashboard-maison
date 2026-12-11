@@ -86,6 +86,7 @@ SIGMA BRAIN et le centre de maintenance afficheront ces verdicts comme des **don
 | 2026-12-11 | Outil d'analyse des journaux, version 5 première rédaction (`F1870DC9…`) | Favorable au seul test synthétique ; analyse réelle en attente (fichiers non conformes dans le tableau, identité de l'export partiel, limites du dédoublonnage) | Révision `ABC9E773…` non contrôlée |
 | 2026-12-11 | Test synthétique de la V5 complétée (`ABC9E773…`) | Échec (1 assertion : nom court non bloqué) | Version 6 préparée, à contrôler |
 | 2026-12-11 | Test synthétique de la V6 (`8B5BEB8B…`, commit 25c0086) | Réussi (code 0, aucune assertion en échec, dossier temporaire supprimé) | Analyse réelle soumise à autorisation distincte, après vérification des fichiers et de l'export partiel |
+| 2026-12-11 | Rotation de la clé d'IA de SIGMA TEST (A → D) | Validée intégralement par le propriétaire : 2 tests réussis (Cloudflare et Anthropic), production inchangée | Surveillance 24 à 48 h ; A désactivée, non supprimée ; deux clés actives pour TEST à clarifier |
 
 ## 8. Copilote vocal — décisions de conception (11 décembre 2026)
 

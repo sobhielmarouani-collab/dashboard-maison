@@ -198,3 +198,12 @@ Réserve R5 (retour arrière) : distinguer la désactivation de la bonne clé do
   - identité de l'export partiel à confirmer ;
   - limites du dédoublonnage.
 - Révision ultérieure `ABC9E773…` (blob `8820d98c…`) : non contrôlée.
+
+## Rotation de la clé d'IA de SIGMA TEST (A → D) — 2026-12-11
+
+- Bilan établi par le propriétaire à 19 h 21, à partir de Cloudflare et de la console Anthropic (actualisée à 18 h 58).
+- Clé A désactivée, non supprimée ; clé B (production) active et inchangée ; clés C et D actives pour SIGMA TEST.
+- Deux tests réussis avec la clé D (15 h 25 et 17 h 43, le second après désactivation de A) : 22 864 jetons au total.
+- Production : PROD-1 inchangée à 100 %, aucune intervention.
+- **Verdict : rotation A → D validée intégralement.**
+- Réserves de suivi : deux clés actives pour SIGMA TEST ; clé présente avant les lots L1 et L3 ; identification de A par jours disjoints non achevée ; surveillance de 24 à 48 heures ; aucune suppression définitive de A sans autorisation distincte.
