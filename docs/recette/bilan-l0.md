@@ -1,6 +1,6 @@
 # Bilan du lot L0 — sécurisation de SIGMA TEST
 
-État au 11 décembre 2026, 20 h 11. Lot L0 : gestes du propriétaire, sans code (plan de sécurisation, accord P0 du 9 décembre à 18 h 43). Aucune modification de la production, aucun déploiement, aucun démarrage de L1 sans autorisation.
+État au 11 décembre 2026, 20 h 27. Lot L0 : gestes du propriétaire, sans code (plan de sécurisation, accord P0 du 9 décembre à 18 h 43). Aucune modification de la production, aucun déploiement, aucun démarrage de L1 sans autorisation.
 
 ## Étapes
 
@@ -14,10 +14,10 @@
 | 5 | Espace de travail Anthropic « SIGMA TEST » (plafond 5 $ par mois) | Créé | Journal, 10 décembre 15 h 33 |
 | 5 bis | Plafond de l'organisation, remis à sa valeur après une erreur | **À vérifier** | — |
 | 6 | Identification de l'ancienne clé (A) | Forte présomption ; preuve par « jours disjoints » non achevée (export du 10 décembre en double) | Journal, 10 décembre 15 h 42 ; 11 décembre 14 h 20 |
-| 7 | Conservation des journaux | Exports faits (SIGMA TEST et production des 6 et 10 décembre) ; outil d'analyse V6 validé en mode synthétique ; analyse réelle non autorisée | Journal, 10 et 11 décembre |
+| 7 | Conservation des journaux | Exports faits (SIGMA TEST et production des 6 et 10 décembre) ; nouvel export du 10 décembre fait le 11 décembre (JSON et CSV, 711 événements, couverture vérifiée) ; outil d'analyse V6 validé en mode synthétique ; analyse réelle non autorisée | Journal, 10 et 11 décembre |
 | 8 | Rotation de la clé de SIGMA TEST (A → D) | **Validée par le propriétaire le 11 décembre à 19 h 23** : A désactivée, non supprimée ; D active ; 2 tests réussis (Cloudflare et Anthropic) | Journal, 11 décembre 19 h 21 |
 | 9 | Affectation de la clé C | Documentée le 11 décembre à 19 h 25 : redondante et inutilisée (section ci-dessous) | Journal, 11 décembre 19 h 25 |
-| 10 | Refus éventuels de l'IA en production pendant l'erreur de plafond (10 décembre vers 15 h 30) | **À relever** | — |
+| 10 | Refus éventuels de l'IA en production pendant l'erreur de plafond (10 décembre vers 15 h 30) | Clos : aucune invocation de la production entre 15 h et 16 h, ni après 11 h 16 (métriques Cloudflare) ; aucun refus possible sur ce créneau | Journal, 11 décembre 20 h 27 |
 | 11 | Tâches programmées des deux Workers | **À relever** | — |
 | 12 | Surveillance de la rotation | En cours, 24 à 48 heures ; rappels programmés les 12 et 13 décembre à 19 h 20 | — |
 
@@ -53,8 +53,8 @@ Relevé du propriétaire, en lecture seule, dans la console Anthropic (aucune cl
 
 ## Restent à faire avant la clôture de L0
 
-1. Nouvel export de la production du 10 décembre (autorisé le 11 décembre à 19 h 26), puis vérification du nombre d'événements et de la couverture.
-2. Vérification du plafond de l'organisation et des refus éventuels du 10 décembre vers 15 h 30.
+1. Analyse réelle avec l'outil V6 (autorisation distincte), pour établir le contenu du nouvel export et clore la preuve par jours disjoints.
+2. Vérification du plafond de l'organisation (remis à sa valeur).
 3. Relevé des tâches programmées des deux Workers.
 4. Fin de la surveillance de 24 à 48 heures.
 5. Décision sur la clé C (désactivation réversible ou maintien), après la surveillance.

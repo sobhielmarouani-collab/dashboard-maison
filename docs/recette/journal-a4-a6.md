@@ -1476,3 +1476,25 @@ Contrôle indépendant du propriétaire dans Cloudflare, en lecture seule :
 - Export CSV dans `prod-2026-12-10-export-2` : 529 270 octets, SHA-256 `2CE2D9B3…9567`.
 - Aucun contenu ouvert, aucun original modifié, outil V6 non exécuté.
 - **Point de vigilance sur la couverture** : si ces heures sont bien celles du 10 décembre, les 711 événements ne couvrent qu'environ 03 h 00 à 10 h 16 en UTC (04 h 00 à 11 h 16 en heure de France), et aucun événement n'apparaît pour l'après-midi du 10 décembre, y compris vers 15 h 30. Activité réellement nulle ou journaux incomplets : à vérifier par un relevé indépendant des journaux (métriques de requêtes du Worker) avant toute conclusion.
+
+## 11 décembre, 20 h 27 — Nouvel export du 10 décembre, étape 4 : couverture vérifiée par les métriques
+
+- Journaux : événement le plus ancien le 10 décembre à 04:00:07.177, le plus récent le 10 décembre à 11:16:00.045 (heure de France).
+- Métriques du Worker de production, indépendantes des journaux, pour le 10 décembre UTC : 219 invocations, 627 sous-requêtes, 0 erreur d'exécution ; aucune invocation après 11 h 16 ; aucune entre 15 h et 16 h.
+- **Conclusion** : les métriques corroborent l'absence d'activité de la production l'après-midi du 10 décembre ; aucun trou dans les journaux n'est mis en évidence.
+- Conséquence pour l'erreur de plafond : la production n'a reçu aucune requête entre 15 h et 16 h ; elle n'a donc pu adresser aucune demande à l'IA pendant cette période. Aucun refus subi par la production n'est possible sur ce créneau (constat par absence d'activité ; l'existence d'un refus ne peut pas être observée).
+- Remarque : les 711 événements de journal ne se comparent pas directement aux 219 invocations (une invocation peut écrire plusieurs lignes) ; l'événement en erreur des journaux est une ligne écrite par le code, pas une erreur d'exécution.
+- Aucun réglage modifié, aucun nouvel export, aucun fichier ouvert, outil V6 non exécuté.
+
+## 11 décembre, 20 h 27 — Bilan du nouvel export de la production du 10 décembre
+
+| Fichier (dossier privé de l'incident 20) | Taille | SHA-256 | Rôle proposé pour l'analyse |
+|---|---|---|---|
+| `SIGMA-PROD-2026-12-10-UTC.json` (ancien) | 1 366 715 octets | `2553EAF7…6811` | Mis de côté (doublon) |
+| `SIGMA-PROD-2026-12-10-UTC-PARTIEL.json` (ancien) | 1 366 715 octets | `2553EAF7…6811` | Fichier exclu attendu par l'outil |
+| `prod-2026-12-10-export-2/…-EXPORT-2.json` | 1 366 715 octets | `9EDFA5D3…7952` | Fichier complet du 10 décembre (compteur 711) |
+| `prod-2026-12-10-export-2/…-EXPORT-2.csv` | 529 270 octets | `2CE2D9B3…9567` | Contrôle croisé, hors outil |
+
+- Export conforme aux conditions de l'autorisation : journée UTC complète, JSON et CSV, anciens fichiers conservés, dossier privé, nombre d'événements (711) et couverture vérifiés, aucune transmission à une IA, aucune modification de Cloudflare.
+- La différence d'empreinte à taille égale entre l'ancien et le nouveau JSON reste à expliquer ; l'outil V6 la tranchera (nombre brut comparé au compteur 711).
+- L'exécution réelle de l'outil V6 reste soumise à une autorisation distincte.
