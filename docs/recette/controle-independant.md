@@ -178,3 +178,12 @@ Réserve R5 (retour arrière) : distinguer la désactivation de la bonne clé do
   3. lignes 381 et 449–455, suppression récursive possible d'un dossier non créé par le programme.
 - R4 à finaliser (exclusion obligatoire, jours et compteurs imposés, dates et comptages, sens de CONFORME, analytique et motifs multiples, chemins non locaux et alias, tests).
 - Suite : version 5 soumise (`analyse-journaux-v5.ps1`, `correspondance-v5.md`).
+
+## Contrôle statique indépendant — analyse-journaux-v4.ps1 — 2026-12-11
+
+- Empreinte recalculée : `97E4CE0FDAA75057B53169243F94BF1280F3F3220DACA402CA1C43967E0D0627` (identique à l'empreinte annoncée) ; blob Git `8f6af9504bab8e0ab23afdb3f0e707dc3fe707a4`.
+- **Verdict : défavorable à toute exécution en l'état.**
+- Défauts bloquants non corrigés : ligne 450 (comptages attendus) ; lignes 211–216 (Worker après dédoublonnage, Worker absent) ; lignes 402–407 et 482–488 (suppression d'un dossier non possédé).
+- Points restants : exclusion obligatoire du partiel ; dates absentes ou invalides ; jours PROD 6 et 10 décembre ; compteurs 432 et 711 ; exclusion des fichiers non conformes des conclusions ; chemins réseau, liens et jonctions ; motifs et incidents API distincts.
+- Confirmés : R1, R2, R3, périodes TEST obligatoires, colonne analytique.
+- Suite : version 5 soumise (`correspondance-v5.md`).

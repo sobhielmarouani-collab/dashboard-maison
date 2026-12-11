@@ -380,6 +380,7 @@ function Verifier($test, $prod, $jours, $attendus, $periodes, [string]$fuseau) {
 }
 
 function Rapport($test, $prod, $jours) {
+  foreach ($f in $prod) { if (-not $f.ContainsKey("Ecart")) { Bloquer "compteur Cloudflare non verifie : lancer Verifier avant Rapport" } }
   $rt = Analyser $test
   $rp = Analyser $prod
   if ($rt.WorkerInattendu -gt 0) { Bloquer "des evenements TEST viennent d'un autre Worker que celui attendu" }
@@ -417,6 +418,8 @@ function Rapport($test, $prod, $jours) {
       $L.Add(("  {0} UTC : evenements {1} ; requetes {2} ; cron {3} ; tentatives assistant {4} ; briefing {5} ; analytique {6} ; erreurs {7}" -f $jr, (Lire $x "evenements"), (Lire $x "requetes"), (Lire $x "cron"), (Lire $x "tentative_assistant"), (Lire $x "tentative_briefing"), (Lire $x "tentative_analytique"), (Lire $x "erreurs")))
       $mo = $r.MotifsParJourUtc[$jr]
       if ($mo.Count -gt 0) { $L.Add("     motifs : " + (($mo.Keys | Sort-Object | ForEach-Object { "$_=$($mo[$_])" }) -join " ; ")) }
+      $occ = 0; foreach ($m in $MotifsApi) { $occ += (Lire $mo $m) }
+      $L.Add(("     motifs API : {0} occurrences ; {1} evenements API distincts" -f $occ, (Lire $x "echec_api")))
     }
     $L.Add("  Par jour de Paris : " + (($r.ParJourParis.Keys | Sort-Object | ForEach-Object { "$_=$($r.ParJourParis[$_])" }) -join " ; "))
     $L.Add("  Routes : " + (($r.Routes.GetEnumerator() | Sort-Object Value -Descending | ForEach-Object { "$($_.Name)=$($_.Value)" }) -join " ; "))
@@ -425,13 +428,23 @@ function Rapport($test, $prod, $jours) {
   }
   $L.Add("=== Jours disjoints (jours UTC, evenements dedoublonnes) ===")
   $L.Add("  Jour       | Env  | requetes | cron | tent. assistant | tent. briefing | tent. analytique | redac. par regles | echecs API | erreurs")
-  foreach ($jour in $jours) {
+  $nonConformes = 0
+  for ($ij = 0; $ij -lt @($jours).Count; $ij++) {
+    $jour = $jours[$ij]
     foreach ($bloc in @(@{ Nom = "TEST"; R = $rt }, @{ Nom = "PROD"; R = $rp })) {
       $x = $bloc.R.ParJourUtc[$jour]; $mo = $bloc.R.MotifsParJourUtc[$jour]
       $api = Lire $x "echec_api"
+      # Un fichier PROD dont le compteur Cloudflare n'est pas egal est exclu des conclusions comparatives.
+      if ($bloc.Nom -eq "PROD" -and $prod[$ij].Ecart -ne 0) {
+        $nonConformes++
+        $L.Add(("  {0} | {1} | NON EXPLOITABLE : compteur Cloudflare non conforme ({2}), aucune valeur comparee" -f $jour, $bloc.Nom, $prod[$ij].Libelle))
+        continue
+      }
       $L.Add(("  {0} | {1} | {2,8} | {3,4} | {4,15} | {5,14} | {6,16} | {7,17} | {8,10} | {9}" -f $jour, $bloc.Nom, (Lire $x "requetes"), (Lire $x "cron"), (Lire $x "tentative_assistant"), (Lire $x "tentative_briefing"), (Lire $x "tentative_analytique"), (Lire $mo "redaction_par_regles"), $api, (Lire $x "erreurs")))
     }
   }
+  if ($nonConformes -gt 0) { $L.Add("  CONCLUSION COMPARATIVE IMPOSSIBLE : au moins un fichier PROD n'est pas conforme a son compteur Cloudflare.") }
+  else { $L.Add("  Conclusion comparative possible sur ces jours (sous les reserves ci-dessous).") }
   $L.Add("  Cron = declenchement programme : il n'appelle l'IA que si le programme est actif.")
   $L.Add("  Tentatives = requetes susceptibles d'appeler l'IA. Appels CONFIRMES : non determinables ici, a lire dans la console Anthropic (unites par cle et par heure UTC).")
   $L.Add("  Limites des motifs : ils ne reconnaissent que les messages ecrits par le code de SIGMA (versions main et e6e97c2), dans leur formulation exacte.")
@@ -661,6 +674,10 @@ if ($Test) {
     if (-not (Test-Path -LiteralPath (Join-Path $leurre "a-conserver.txt"))) { $echecs.Add("un dossier non possede a ete supprime") }
     $c7 = Charger6 @("p06.json", "p10.json"); Verifier $c7.T $c7.P $jours @(1, 5) $periodes "UTC"; $r7 = (Rapport $c7.T $c7.P $jours).Lignes -join "`n"
     if ($r7 -notmatch 'NON CONFORME') { $echecs.Add("ecart au compteur Cloudflare non signale") }
+    if ($r7 -notmatch '2026-12-10 \| PROD \| NON EXPLOITABLE') { $echecs.Add("fichier non conforme non exclu du tableau comparatif") }
+    if ($r7 -notmatch 'CONCLUSION COMPARATIVE IMPOSSIBLE') { $echecs.Add("conclusion comparative non bloquee") }
+    if ($texte -notmatch 'Conclusion comparative possible') { $echecs.Add("conclusion comparative absente quand tout est conforme") }
+    if ($texte -notmatch 'motifs API : 2 occurrences ; 1 evenements API distincts') { $echecs.Add("occurrences et evenements API non distingues") }
     Write-Host ""
     if ($echecs.Count -eq 0) { Write-Host "TEST SYNTHETIQUE REUSSI."; $codeSortie = 0 }
     else { Write-Host "TEST SYNTHETIQUE EN ECHEC :"; $echecs | ForEach-Object { Write-Host "  - $_" } }

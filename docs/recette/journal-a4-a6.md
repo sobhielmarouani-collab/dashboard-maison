@@ -1345,3 +1345,10 @@ Relevés par le propriétaire avec le contrôleur indépendant (avis favorable d
 - La version 4 (`97e4ce0f…`, non contrôlée) contenait les mêmes défauts : elle est remplacée, mais conservée.
 - **Version 5** : `recette/outils/analyse-journaux-v5.ps1`, SHA-256 `f1870dc95708bf6ab92e766ad44182849d6e7bfc850179ef65d6f23a33131af2`. Correspondance : `recette/outils/correspondance-v5.md`.
 - Aucune exécution, aucun déploiement, aucune modification des serveurs ni des clés, aucun appel Anthropic avant le prochain avis indépendant.
+
+## 11 décembre, 14 h 10 — V4 refusée ; version 5 complétée
+
+- Contrôle statique indépendant de la V4 : SHA-256 recalculé `97E4CE0F…0627`, **identique** à celui annoncé ; blob Git `8f6af950…` confirmé. **Défavorable à toute exécution** : les trois défauts bloquants sont toujours présents (lignes 450, 211–216, 402–407 et 482–488). R1 à R3, les périodes TEST obligatoires et la colonne analytique sont confirmés.
+- La première rédaction de la V5 (`f1870dc9…`), publiée avant ce verdict et jamais contrôlée, a été complétée sur deux points : exclusion des fichiers non conformes des conclusions comparatives, distinction entre occurrences de motifs et incidents API.
+- **Version 5 à contrôler** : SHA-256 `abc9e773718aee21c1d78b63f112798708a4f7fe761441dafb3f6d2282caed49`. Correspondance : `recette/outils/correspondance-v5.md`. V4 conservée.
+- Aucune exécution, aucune modification serveur, aucune modification ni désactivation de clé.
