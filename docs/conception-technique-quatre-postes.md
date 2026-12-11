@@ -201,3 +201,7 @@ Tous les lots sont testés dans SIGMA TEST, avec des données fictives, pour les
 ## 9. Version 3
 
 Arborescence Drive harmonisée (07F, 11F), circuits de validation distincts, options de dépôt du Chef et durées de conservation par catégorie : voir `levee-reserves-conception-v3.md`, qui prévaut sur la section 5 de ce document.
+
+## 10. Version 4
+
+Modèle à 14 dossiers, sous-dossiers « Dépôts du chef » (option B), confidentialité des noms, recherches et liens, droits harmonisés des appels d'offres, exception documentée de la Secrétaire, rôles de pikepdf et veraPDF, conservation des sauvegardes, exports et Drive : `levee-reserves-conception-v4.md`, qui prévaut sur les versions antérieures.

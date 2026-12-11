@@ -281,3 +281,15 @@ Réserve R5 (retour arrière) : distinguer la désactivation de la bonne clé do
   - l'archive V1 est préservée.
 - Empreinte SHA-256 de l'archive V2 : `3608EB3F6F943382CE49F6A21C6AE1AA20F0ABFB1E98DE09B185B343C5FF2C3D`.
 - **Statut** : en attente du contrôle indépendant complet (PDF/A-3 et Schematron Factur-X). Aucun essai autorisé avant ce contrôle.
+
+## 11 décembre 2026, 23 h 11 · Troisième contrôle du dossier de conception (V3)
+
+- **Verdict** : favorable à la poursuite de la conception, sous réserves. Aucun accord de développement ni de déploiement.
+- Le propriétaire valide l'option B pour le dépôt du Chef, sous conditions : deux sous-dossiers « Dépôts du chef » (05 et 06), dépôt avec son propre compte, classement par le Conducteur, aucune modification après classement, vérification avec des comptes fictifs après autorisation.
+- Corrections demandées pour la V4 :
+  - Drive : modèle à 14 dossiers dont 07F et 11F, blocage des documents chiffrés, confidentialité des noms, recherches et liens, droits des appels d'offres harmonisés ;
+  - circuits de validation et exception de la Secrétaire ;
+  - rôles de pikepdf et de veraPDF ;
+  - corpus V2 en attente de contrôle ;
+  - conservation des sauvegardes, exports et Drive.
+- Suite : V4 (`levee-reserves-conception-v4.md`) soumise à un quatrième contrôle.

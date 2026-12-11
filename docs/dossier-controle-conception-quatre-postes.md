@@ -1,5 +1,7 @@
 # Dossier pour le contrôle indépendant · conception des quatre postes et dossiers techniques
 
+> **Version 4, 11 décembre 2026 (décision 107)** : troisième contrôle favorable sous réserves ; option B validée sous conditions pour le dépôt du Chef ; corrections dans `levee-reserves-conception-v4.md`, **document principal du quatrième contrôle** (avec les versions 2 et 3).
+>
 > **Version 3, 11 décembre 2026 (décision 105)** : second contrôle favorable sous réserves ; corrections C1 à C6 et orientations du propriétaire dans `levee-reserves-conception-v3.md`, **document principal du troisième contrôle**, avec `levee-reserves-conception-v2.md`.
 >
 > **Version 2, 11 décembre 2026 (décision 103)** : verdict du premier contrôle (22 h 55), favorable sous réserves. Les corrections documentaires des quinze points et leurs conditions de levée sont dans `levee-reserves-conception-v2.md`, **document principal de ce second contrôle**. Les sections ci-dessous sont celles de la version 1, conservées pour mémoire.
