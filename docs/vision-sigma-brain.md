@@ -87,6 +87,7 @@ SIGMA BRAIN et le centre de maintenance afficheront ces verdicts comme des **don
 | 2026-12-11 | Test synthétique de la V5 complétée (`ABC9E773…`) | Échec (1 assertion : nom court non bloqué) | Version 6 préparée, à contrôler |
 | 2026-12-11 | Test synthétique de la V6 (`8B5BEB8B…`, commit 25c0086) | Réussi (code 0, aucune assertion en échec, dossier temporaire supprimé) | Analyse réelle soumise à autorisation distincte, après vérification des fichiers et de l'export partiel |
 | 2026-12-11 | Rotation de la clé d'IA de SIGMA TEST (A → D) | Validée intégralement par le propriétaire : 2 tests réussis (Cloudflare et Anthropic), production inchangée | Bilan validé par le propriétaire le 11 décembre à 19 h 23. Surveillance 24 à 48 h sans appel réel ; A désactivée, non supprimée ; B, C, D inchangées ; affectation de C à documenter |
+| 2026-12-11 | Conception des quatre postes et dossiers techniques | Favorable sous réserves importantes (E1 à E10, R11 à R15) ; aucun accord de développement ni de déploiement | Corrections documentaires (`levee-reserves-conception-v2.md`) soumises à un nouveau contrôle ; envoi des factures à Anthropic et validation automatique constatés dans `sigma-test` et présents aussi dans `main` |
 
 ## 8. Copilote vocal — décisions de conception (11 décembre 2026)
 
@@ -159,3 +160,5 @@ Conception seulement, sans installation ni développement : architecture cible a
 Compte prorata validé le 11 décembre à 22 h 30 (décision 100) : module de l'Analytique, rattaché au lot F, un compte par chantier selon sa propre convention, géré par la Secrétaire seule, lu par la Direction, sans accès pour le Conducteur et le Chef ; rapprochement avec les factures sans double comptage.
 
 Corpus V1 de 40 factures fictives prêt le 11 décembre à 22 h 50 (décision 102), avec résultats attendus et empreintes SHA-256 ; conformité Factur-X à contrôler ; aucun test de lecture lancé, aucun logiciel installé.
+
+Contrôle indépendant du 11 décembre, 22 h 55 (décision 103) : conception favorable sous réserves ; quinze points corrigés dans les documents, en attente d'un nouveau contrôle. SIGMA BRAIN ne traitera aucune facture réelle par l'IA (réserve R11).

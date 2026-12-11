@@ -6,6 +6,9 @@ Références : décisions 85 à 98, `bilan-maquettes-quatre-postes.md`, `archite
 
 ## 1. Principes
 
+> Version 2 : corrections du contrôle indépendant du 11 décembre (E1 à E10, R11 à R15) dans `levee-reserves-conception-v2.md`.
+
+
 1. On **prolonge** l'existant : Worker Cloudflare et base SQLite du Durable Object `Coffre`. Pas de nouveau service sans décision.
 2. Les droits sont vérifiés **par le serveur**, avant toute lecture ou écriture. L'interface ne fait que masquer.
 3. « Ses chantiers » se calcule toujours côté serveur, à partir d'une table d'affectations, jamais d'une valeur envoyée par la page.
@@ -79,7 +82,7 @@ On garde les tables `an_*` actuelles et on les complète.
 
 Le doublon est vérifié par le serveur à l'import et à la validation. Il bloque la validation tant que la Secrétaire ne l'a pas écarté avec un motif.
 
-**Conflit à trancher.** Aujourd'hui, la validation analytique (`an_validation`) appartient à la Direction, et le Conducteur a un droit d'avis (`an_avis`). Les décisions 88 et 96 donnent la validation **à la Secrétaire seule** et retirent tout accès au Conducteur. Il faut aussi redéfinir les droits `an_comptable` et `an_paiement`, ou les laisser à la Direction comme étapes distinctes de la validation des imputations.
+**Corrigé en version 2 (E2, R12)** : `an_validation` à la Secrétaire seule, `an_avis` supprimé, plus de validation automatique, aucune exception financière possible pour le Conducteur et le Chef ; `an_comptable` et `an_paiement` à trancher. Constat initial : Aujourd'hui, la validation analytique (`an_validation`) appartient à la Direction, et le Conducteur a un droit d'avis (`an_avis`). Les décisions 88 et 96 donnent la validation **à la Secrétaire seule** et retirent tout accès au Conducteur. Il faut aussi redéfinir les droits `an_comptable` et `an_paiement`, ou les laisser à la Direction comme étapes distinctes de la validation des imputations.
 
 ## 3. Lecture des factures
 
@@ -95,7 +98,7 @@ Ordre de traitement proposé, du plus sûr au moins sûr :
 Aucune IA ni aucun service externe sur une facture réelle sans autorisation du propriétaire (décision 88). Chaque champ peu sûr est surligné et doit être confirmé.
 
 **Banc d'essai** : 40 factures fictives (Factur-X, PDF texte, scans propres, photos de travers). Critères :
-- les montants HT, TVA et TTC sont justes sur 100 % des Factur-X et sur au moins 95 % des autres ;
+- les montants HT, TVA et TTC sont justes sur 100 % des Factur-X, au moins 95 % des PDF et scans, au moins 85 % des photos ; aucune validation silencieuse : chaque champ douteux est signalé (R14) ;
 - 100 % des doublons de l'essai sont détectés ;
 - le temps de traitement d'un scan est mesuré sur la tablette et le poste de bureau.
 
@@ -117,9 +120,9 @@ Rappel : chacun accède avec son propre compte Google. SIGMA prépare les droits
 |---|---|---|---|---|---|
 | 02 Plans, 03 Planning | Chantiers | Gestionnaire | Gestionnaire | Contributeur | Lecteur |
 | 05 Rapports, 06 Photos | Chantiers | Lecteur | Lecteur | Contributeur | Contributeur, dépôt seul (voir note) |
-| 04, 07, 08 | Chantiers | Gestionnaire | Gestionnaire | Lecteur | Lecteur |
+| 04, 07 (sans prix), 08 | Chantiers | Gestionnaire | Gestionnaire | Lecteur | Lecteur |
 | 11, 12 | Chantiers | Gestionnaire | Gestionnaire | Lecteur | aucun |
-| 01 Marchés, 09 Factures, 10 Situations | Administratif et comptabilité | Lecteur | Gestionnaire | aucun | aucun |
+| 01 Marchés, 07F Commandes chiffrées, 09 Factures, 10 Situations | Administratif et comptabilité | Lecteur | Gestionnaire | aucun | aucun |
 
 **Note.** Google n'a pas de rôle « dépôt sans lecture ». Un contributeur peut aussi lire et modifier. Le dépôt du Chef se fera donc **par SIGMA**, avec son propre compte et l'autorisation limitée aux fichiers créés par l'application (`drive.file`).
 

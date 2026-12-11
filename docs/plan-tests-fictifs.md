@@ -11,7 +11,7 @@
 | Factures | 40 factures fictives : 10 Factur-X, 10 PDF avec texte, 10 scans propres, 10 photos (de travers, mal éclairées, pliées), dont 4 doublons, 3 incohérentes (HT + TVA ≠ TTC, SIRET invalide, date future) et 2 à répartir sur plusieurs chantiers |
 | Compte prorata | 2 conventions différentes (base marchés initiaux, base avec avenants ; frais 0 % et 2 %), 5 entreprises, 12 dépenses dont 2 exclues et 1 imputée, appels, règlements partiels et un impayé |
 | Appels d'offres | 6, un par statut |
-| Documents | arborescences de test dans un Drive de test, jamais les Drives réels |
+| Documents | arborescences de test dans un Drive de test, avec des comptes Google réservés aux tests, jamais les Drives ni les comptes réels (E7, autorisation à demander) |
 
 ## 2. Familles de tests
 
@@ -42,3 +42,12 @@ Les critères des lots A à G sont dans `conception-technique-quatre-postes.md`,
 ## 5. État du corpus de factures
 
 Corpus V1 déclaré prêt par le propriétaire le 11 décembre 2026, 22 h 50 (décision 102) : 40 documents (10 Factur-X hybrides, 10 PDF avec texte, 10 scans, 10 photos), 4 doublons, 3 incohérences, 2 répartitions multi-chantiers, résultats attendus en CSV et JSON, empreintes SHA-256. Restent à faire : contrôle indépendant de la conformité Factur-X des PDF hybrides ; vérification des empreintes avant chaque essai ; aucun essai sans autorisation d'installation. Le corpus est conservé hors du dépôt public.
+
+## 6. Tests ajoutés en version 2
+
+- **R11** : aucun appel réseau externe pendant l'import d'une facture.
+- **R12** : aucune facture validée sans action de la Secrétaire ; une exception financière demandée pour un Conducteur ou un Chef est refusée.
+- **R13** : le Conducteur ne voit ni les dossiers 10 et 11 des appels d'offres, ni les pièces financières du 08, ni les retenues de garantie.
+- **R15** : interruption simulée à chaque étape de création, puis reprise ; zéro doublon dans la base comme dans le Drive de test.
+- **E3** : une facture partagée entre deux chantiers = un seul fichier ; aucun PDF gardé dans la base après classement.
+- **E6** : une photo fictive avec position GPS est refusée par le serveur.

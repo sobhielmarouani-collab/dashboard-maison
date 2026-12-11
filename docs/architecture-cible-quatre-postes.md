@@ -60,7 +60,7 @@ Voir `conception-technique-quatre-postes.md`, section 4 : rien en cache, effacem
 | Besoin | Disposition proposée | État |
 |---|---|---|
 | Point de retour avant chaque publication | export complet de la base + version du Worker notée | procédure existante (`procedures/`) à compléter pour les nouvelles tables |
-| Sauvegarde régulière indépendante | export chiffré de la base, stocké hors du Durable Object | **à décider** (lieu de stockage, fréquence, durée) |
+| Sauvegarde régulière indépendante | export **chiffré** de la base, stocké hors du Durable Object | **condition du lot A (E5)** : lieu, fréquence et durée à décider ; restauration réussie dans SIGMA TEST avant toute migration |
 | Restauration | essayée dans SIGMA TEST, jamais directement en production | procédure existante |
 | Migration (chantiers passés de la liste partagée à une table, nouvelles tables) | script réversible, essayé dans TEST sur une copie fictive, sauvegarde juste avant, contrôle d'intégrité après | autorisation distincte par migration |
 | Retour arrière du code | redéploiement de la version précédente de `main` | procédure `retour-arriere` |

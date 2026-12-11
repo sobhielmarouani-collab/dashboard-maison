@@ -43,3 +43,5 @@ Le compte prorata sert à répartir les dépenses communes d'un chantier (eau, �
 ## 6. Sans double comptage
 
 Une facture fournisseur rapprochée d'une dépense commune n'est imputée qu'une fois : sa part va au compte prorata, et l'analytique du chantier n'enregistre que la quote-part de SIGNATURE et ses imputations directes. Le serveur refuse qu'une même ligne de facture soit à la fois imputée au chantier et portée au compte prorata.
+
+**Version 2 (E4)** : la règle d'écriture de la section 6 doit être validée par l'expert-comptable de SIGNATURE avant le lot F.

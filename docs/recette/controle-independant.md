@@ -228,3 +228,14 @@ Réserve R5 (retour arrière) : distinguer la désactivation de la bonne clé do
 - Production et SIGMA TEST : déclencheur présent, toutes les 5 minutes, de 03 h 00 à 08 h 59 UTC ; prochain passage le 12 décembre à 04 h 00 (heure de Paris).
 - Relevé en lecture seule, aucune modification.
 - Réserve : SIGMA TEST garde son déclencheur alors que la clé D est active ; un appel réel automatique est possible le 12 décembre au matin.
+
+## 11 décembre 2026, 22 h 55 · Conception des quatre postes et dossiers techniques
+
+- **Verdict** : avis favorable à la conception, sous réserves importantes. Aucun accord de développement ni de déploiement.
+- Dix écarts à traiter (E1 à E10) et cinq réserves complémentaires (R11 à R15).
+- Constats du contrôleur sur la branche `sigma-test` :
+  - droits analytiques du Conducteur et droits complets de la Direction (`comptes.js`) ;
+  - envoi des factures à Anthropic (`analytique.js`) ;
+  - validation automatique possible.
+  Ces trois constats ont été vérifiés en lecture seule. La lecture de `main` montre que l'envoi à Anthropic et la validation automatique existent aussi en production.
+- Suite : corrections documentaires dans `levee-reserves-conception-v2.md`, puis soumission du dossier révisé à un nouveau contrôle indépendant.

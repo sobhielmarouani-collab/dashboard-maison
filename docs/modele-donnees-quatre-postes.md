@@ -1,5 +1,7 @@
 # Modèle des données · quatre postes
 
+> Version 2 (11 décembre, décision 103) : corrections E1, E2, E3, E6, R12 et R15, détaillées dans `levee-reserves-conception-v2.md`.
+
 11 décembre 2026 · conception seulement (décision 99). Ce document remplace la section 2 de `conception-technique-quatre-postes.md` et la complète. Les noms de tables sont provisoires. Aucune migration ni création de table n'est autorisée.
 
 ## 1. Relations principales
@@ -62,3 +64,11 @@ erDiagram
 - On ne supprime pas : on change un statut. Les suppressions réelles suivent les durées de conservation.
 - Les montants sont stockés en centimes (entiers) pour éviter les erreurs d'arrondi.
 - Les identifiants Drive et les réglages réels vivent dans la base, jamais dans le dépôt public.
+
+## 4. Corrections de la version 2
+
+- **E1** : catégorie de dossier `commandes_chiffrees` (07F), rangée dans le Drive Administratif et comptabilité.
+- **E2 et R12** : `an_validation` à la Secrétaire seule ; `an_avis` supprimé ; plus de validation automatique ; le serveur refuse toute exception financière pour les profils Conducteur et Chef.
+- **E3** : `an_factures` garde `drive_fichier_id` et `sha256`. Le contenu du PDF n'est conservé que le temps du classement (`an_fichiers` vidé après confirmation).
+- **E6** : `medias` porte `nettoye_sur_appareil` (vrai obligatoire). Le serveur refuse tout fichier qui contient encore des métadonnées de position.
+- **R15** : table `creations` (cle_demande unique, objet, etape, etat, erreur). Chaque dossier Drive porte la référence du chantier ou de l'appel d'offres, pour être retrouvé à la reprise.

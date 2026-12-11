@@ -11,8 +11,8 @@ Depuis le 1er septembre 2026, toute entreprise doit pouvoir recevoir des facture
 | Critère | Tesseract (seul) | OCRmyPDF (avec Tesseract) | Tesseract.js (navigateur) | PaddleOCR / docTR |
 |---|---|---|---|---|
 | Rôle | moteur de reconnaissance | ajoute une couche de texte aux PDF scannés, produit du PDF/A, redresse et nettoie | même moteur, dans le navigateur | moteurs à réseaux de neurones |
-| Licence | Apache 2.0 | MPL 2.0 ; dépend de Ghostscript (AGPL) | Apache 2.0 | Apache 2.0 |
-| Windows | installeur 64 bits | Python 64 bits + Tesseract 64 bits + Ghostscript 64 bits, ou sous-système Linux | aucune installation | Python, plus lourd ; carte graphique utile |
+| Licence | Apache 2.0 | MPL 2.0 ; depuis la version 17, Ghostscript (AGPL) est facultatif : pypdfium2 pour l'affichage des pages et veraPDF pour la validation PDF/A peuvent le remplacer (licences à vérifier à l'installation) | Apache 2.0 | Apache 2.0 |
+| Windows | installeur 64 bits | Python 64 bits + Tesseract 64 bits, avec Ghostscript 64 bits ou pypdfium2 (+ veraPDF, qui demande Java) | aucune installation | Python, plus lourd ; carte graphique utile |
 | Français | oui (`fra`) | oui (via Tesseract) | oui | oui |
 | Données | 100 % local | 100 % local | 100 % local, sur l'appareil | 100 % local |
 | Qualité sur scan propre | bonne | bonne, meilleure grâce au redressement | correcte | très bonne |
@@ -37,3 +37,9 @@ Depuis le 1er septembre 2026, toute entreprise doit pouvoir recevoir des facture
 5. Le fichier est classé dans le Drive « Administratif et comptabilité », et l'analytique est mise à jour.
 
 **Contrôles d'incohérence** : HT + TVA = TTC (à 1 centime près) ; taux de TVA autorisés ; date ni future ni trop ancienne ; SIRET valide (clé de contrôle) ; fournisseur connu ; numéro au format du fournisseur ; montant très éloigné des habitudes du fournisseur.
+
+## 4. Version 2 (E8, R11, R14)
+
+- **E8** : OCRmyPDF 17 n'exige plus Ghostscript. La configuration (avec ou sans Ghostscript) sera choisie lors de l'autorisation d'installation. Si Ghostscript est retenu, il reste en usage interne et n'est jamais redistribué.
+- **R11** : l'actuel envoi des factures à Anthropic (`lireParIA`) sera retiré au lot F. D'ici là, aucune facture réelle n'est importée dans l'analytique.
+- **R14** : critères harmonisés (100 % Factur-X, 95 % PDF et scans, 85 % photos, aucune validation silencieuse).
