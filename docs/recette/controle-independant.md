@@ -208,3 +208,4 @@ Réserve R5 (retour arrière) : distinguer la désactivation de la bonne clé do
 - **Verdict : rotation A → D validée intégralement.**
 - Réserves de suivi : deux clés actives pour SIGMA TEST ; clé présente avant les lots L1 et L3 ; identification de A par jours disjoints non achevée ; surveillance de 24 à 48 heures ; aucune suppression définitive de A sans autorisation distincte.
 - **11 décembre, 19 h 23 : bilan validé par le propriétaire.** Consignes : A désactivée sans suppression ; B, C, D inchangées ; surveillance de 24 à 48 h sans appel réel ; affectation de C à documenter (`bilan-l0.md`).
+- **11 décembre, 19 h 25 : clé C contrôlée en lecture seule** : `SIGMA-TEST-C`, espace SIGMA TEST, jamais déployée, zéro jeton ; redondante et inutilisée. Aucune clé modifiée.

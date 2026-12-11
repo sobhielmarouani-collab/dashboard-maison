@@ -1426,3 +1426,9 @@ Points relevés pour la surveillance (constats, non des remises en cause) :
 - Consignes : A reste désactivée, sans suppression définitive ; B, C et D restent inchangées ; surveillance de 24 à 48 heures sans nouvel appel réel à l'IA ; affectation, nécessité et utilisation de la clé C à documenter sans intervention.
 - Les contrôles restants de L0 se poursuivent pendant la surveillance, une étape à la fois. Bilan : `recette/bilan-l0.md`.
 - Aucune modification de la production, aucun déploiement, aucun démarrage de L1 sans autorisation.
+
+## 11 décembre, 19 h 25 — Clé C : affectation relevée (lecture seule)
+
+- Contrôle du propriétaire dans la console Anthropic, sans modification : clé `SIGMA-TEST-C`, espace SIGMA TEST, créée le 11 décembre, expire le 10 janvier 2027, active, jamais utilisée, zéro jeton.
+- Créée pour remplacer A ; valeur non conservée, d'où la création de D ; jamais posée dans Cloudflare ; pas une clé de secours.
+- Conclusion : C est redondante et inutilisée ; D est la seule clé de test utilisée. C reste inchangée pendant la surveillance ; toute consommation de C serait une anomalie.
