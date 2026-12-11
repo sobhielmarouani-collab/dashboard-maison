@@ -209,3 +209,10 @@ Réserve R5 (retour arrière) : distinguer la désactivation de la bonne clé do
 - Réserves de suivi : deux clés actives pour SIGMA TEST ; clé présente avant les lots L1 et L3 ; identification de A par jours disjoints non achevée ; surveillance de 24 à 48 heures ; aucune suppression définitive de A sans autorisation distincte.
 - **11 décembre, 19 h 23 : bilan validé par le propriétaire.** Consignes : A désactivée sans suppression ; B, C, D inchangées ; surveillance de 24 à 48 h sans appel réel ; affectation de C à documenter (`bilan-l0.md`).
 - **11 décembre, 19 h 25 : clé C contrôlée en lecture seule** : `SIGMA-TEST-C`, espace SIGMA TEST, jamais déployée, zéro jeton ; redondante et inutilisée. Aucune clé modifiée.
+
+## Maintien de la coupure des Preview URLs — 2026-12-11, 20 h 11
+
+- Production et SIGMA TEST : Production URL activée, Preview URLs désactivées, version active à 100 %, 15 versions affichées.
+- Production : PROD-1 inchangée depuis le 1er décembre ; adresse principale identique au relevé du 10 décembre.
+- SIGMA TEST : version TEST-E (remplacement autorisé du secret par la clé D, 11 décembre 14 h 46), aucun déploiement ultérieur.
+- **Verdict : favorable.** Contrôle en lecture seule ; aucune modification.

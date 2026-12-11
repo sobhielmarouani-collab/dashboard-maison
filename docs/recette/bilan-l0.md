@@ -1,6 +1,6 @@
 # Bilan du lot L0 — sécurisation de SIGMA TEST
 
-État au 11 décembre 2026, 19 h 25. Lot L0 : gestes du propriétaire, sans code (plan de sécurisation, accord P0 du 9 décembre à 18 h 43). Aucune modification de la production, aucun déploiement, aucun démarrage de L1 sans autorisation.
+État au 11 décembre 2026, 20 h 11. Lot L0 : gestes du propriétaire, sans code (plan de sécurisation, accord P0 du 9 décembre à 18 h 43). Aucune modification de la production, aucun déploiement, aucun démarrage de L1 sans autorisation.
 
 ## Étapes
 
@@ -8,7 +8,7 @@
 |---|---|---|---|
 | 1 | Preview URLs de la production | Coupées le 10 décembre à 10 h 52 ; contrôle indépendant favorable | Journal, 10 décembre 10 h 52 |
 | 1 bis | Preview URLs de SIGMA TEST | Coupées le 10 décembre à 14 h 59 ; contrôle indépendant favorable | Journal, 10 décembre 14 h 59 |
-| 1 ter | Maintien des deux coupures | **À relever** (relevé demandé le 11 au matin, non reçu) | — |
+| 1 ter | Maintien des deux coupures | Vérifié le 11 décembre à 20 h 11 : Preview URLs toujours désactivées sur les deux environnements ; contrôle indépendant favorable | Journal, 11 décembre 20 h 11 |
 | 2 et 3 | Relevés de SIGMA TEST : journaux, construction, avertissement Cloudflare | Faits | Journal, 10 décembre 15 h 13 |
 | 4 | Profil Chrome réservé à SIGMA TEST | Fait | Journal, 10 décembre 15 h 25 |
 | 5 | Espace de travail Anthropic « SIGMA TEST » (plafond 5 $ par mois) | Créé | Journal, 10 décembre 15 h 33 |
@@ -53,7 +53,7 @@ Relevé du propriétaire, en lecture seule, dans la console Anthropic (aucune cl
 
 ## Restent à faire avant la clôture de L0
 
-1. Relevé du maintien des coupures des Preview URLs.
+1. Nouvel export de la production du 10 décembre (autorisé le 11 décembre à 19 h 26), puis vérification du nombre d'événements et de la couverture.
 2. Vérification du plafond de l'organisation et des refus éventuels du 10 décembre vers 15 h 30.
 3. Relevé des tâches programmées des deux Workers.
 4. Fin de la surveillance de 24 à 48 heures.

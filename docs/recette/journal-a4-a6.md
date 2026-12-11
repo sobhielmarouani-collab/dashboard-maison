@@ -1438,3 +1438,19 @@ Points relevés pour la surveillance (constats, non des remises en cause) :
 - Conception fonctionnelle du copilote vocal validée (version 3.1) ; six réserves techniques inscrites dans SIGMA BRAIN.
 - **Autorisé** : nouvel export, strictement en lecture seule, des journaux de la production du 10 décembre 2026. Conditions : journée complète en UTC ; formats JSON et CSV ; exports précédents conservés sans écrasement ; stockage exclusivement dans le dossier privé de l'incident 20 ; vérification du nombre d'événements et de la couverture horaire ; aucune transmission des journaux bruts à une IA ; aucune modification de la configuration Cloudflare.
 - Restent soumis à autorisation distincte : exécution de l'outil V6, toute action sur la clé A, démarrage de L1. Ni développement du copilote vocal, ni fusion, ni appel réel, ni déploiement.
+
+## 11 décembre, 20 h 11 — Maintien de la coupure des Preview URLs (production et SIGMA TEST)
+
+Contrôle indépendant du propriétaire dans Cloudflare, en lecture seule :
+
+| Contrôle | Production | SIGMA TEST |
+|---|---|---|
+| Production URL | Activée | Activée |
+| Preview URLs | Désactivées | Désactivées |
+| Trafic de la version active | 100 % | 100 % |
+| Versions affichées | 15 | 15 |
+
+- Production : version PROD-1 inchangée depuis le 1er décembre. Adresse principale : réponse JSON « Introuvable », identique au relevé du 10 décembre (comportement inchangé, sans test fonctionnel complet).
+- SIGMA TEST : version active issue du remplacement autorisé du secret par la clé D, le 11 décembre à 14 h 46 (référence neutre TEST-E) ; aucun déploiement ultérieur.
+- **Verdict favorable : les Preview URLs restent désactivées sur les deux environnements.**
+- Aucune modification de serveur, de configuration ou de clé ; aucun appel à l'IA.
