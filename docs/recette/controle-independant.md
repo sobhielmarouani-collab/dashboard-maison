@@ -187,3 +187,14 @@ Réserve R5 (retour arrière) : distinguer la désactivation de la bonne clé do
 - Points restants : exclusion obligatoire du partiel ; dates absentes ou invalides ; jours PROD 6 et 10 décembre ; compteurs 432 et 711 ; exclusion des fichiers non conformes des conclusions ; chemins réseau, liens et jonctions ; motifs et incidents API distincts.
 - Confirmés : R1, R2, R3, périodes TEST obligatoires, colonne analytique.
 - Suite : version 5 soumise (`correspondance-v5.md`).
+
+## Contrôle statique indépendant — analyse-journaux-v5.ps1 (première rédaction) — 2026-12-11
+
+- Empreinte recalculée : `F1870DC95708BF6AB92E766AD44182849D6E7BFC850179EF65D6F23A33131AF2`, identique à l'empreinte annoncée ; blob Git `51a7391b4a4c7c78b9e0a4e91efedbe33f305099`.
+- B1, B2, B3 corrigés ; R1, R2, R3 levées statiquement ; R4 largement traitée.
+- **Verdict : favorable au seul test synthétique, sous réserve de concordance de l'empreinte (confirmée).**
+- Analyse réelle en attente :
+  - fichiers non conformes encore présents dans le tableau comparatif ;
+  - identité de l'export partiel à confirmer ;
+  - limites du dédoublonnage.
+- Révision ultérieure `ABC9E773…` (blob `8820d98c…`) : non contrôlée.

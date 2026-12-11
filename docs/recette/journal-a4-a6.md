@@ -1352,3 +1352,16 @@ Relevés par le propriétaire avec le contrôleur indépendant (avis favorable d
 - La première rédaction de la V5 (`f1870dc9…`), publiée avant ce verdict et jamais contrôlée, a été complétée sur deux points : exclusion des fichiers non conformes des conclusions comparatives, distinction entre occurrences de motifs et incidents API.
 - **Version 5 à contrôler** : SHA-256 `abc9e773718aee21c1d78b63f112798708a4f7fe761441dafb3f6d2282caed49`. Correspondance : `recette/outils/correspondance-v5.md`. V4 conservée.
 - Aucune exécution, aucune modification serveur, aucune modification ni désactivation de clé.
+
+## 11 décembre, 14 h 12 — V5 (première rédaction) : avis favorable au seul test synthétique
+
+- Contrôle statique indépendant de la V5 **première rédaction** : SHA-256 recalculé `F1870DC9…1AF2`, **identique** à l'empreinte annoncée à 14 h 03 ; blob Git `51a7391b…` (commit a811a09) confirmé.
+- B1, B2, B3 corrigés ; R1, R2, R3 levées statiquement ; R4 largement traitée.
+- **Avis favorable au seul test synthétique** de cette révision (`F1870DC9…`).
+- Analyse réelle en attente. Limites relevées :
+  - les fichiers dont le nombre brut diffère du compteur Cloudflare alimentent encore le tableau comparatif ;
+  - l'identité effective de l'export partiel reste à confirmer ;
+  - les limites du dédoublonnage sont à prendre en compte.
+- Point de traçabilité : la V5 complétée (`ABC9E773…`, blob `8820d98c…`, commit c1142cf) traite la première limite. Elle **n'a pas été contrôlée** et n'est couverte par aucun avis.
+- Le test synthétique lui-même n'a jamais été exécuté (PowerShell indisponible dans l'environnement de préparation).
+- Aucune analyse des journaux réels, aucune désactivation de clé, aucune modification de serveur.
