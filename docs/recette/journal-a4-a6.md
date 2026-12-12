@@ -1587,4 +1587,18 @@ Relevé fait par le propriétaire, en lecture seule, transmis à 19 h 25. Aucune
 
 **Clé posée pour SIGMA TEST : D**, par recoupement du registre de rotation et de la consommation des tests du 11. Le secret `ANTHROPIC_API_KEY` est présent dans Cloudflare, sa valeur masquée.
 
-**Conclusion de l'étape des 24 heures** : la rotation se comporte comme prévu, sans anomalie constatée. La surveillance se poursuit jusqu'au bilan final (prochain point : 13 décembre, 19 h 20).
+**Conclusion de l'étape des 24 heures** : **aucune anomalie IA observée sur SIGMA TEST**. La tranche après 19 h le 11 décembre reste non vérifiée pour B et D (totaux Anthropic par journée UTC). La surveillance se poursuit jusqu'au bilan final (prochain point : 13 décembre, 19 h 20).
+
+## 12 décembre 2026, 19 h 27 · Analyse V6 : étape effectuée
+
+Déclaration du propriétaire : l'analyse avec l'outil V6 a été effectuée le 11 décembre. Le rapport `rapport-v6-export-2-20261211-203539.txt` est conservé dans le dossier privé `RAPPORT`, hors du dépôt, et Claude ne l'a pas reçu. Il confirme :
+- 432 événements bruts pour le 6 décembre ;
+- 711 événements pour le 10 décembre, avec le nouvel export JSON ;
+- l'exclusion de l'ancien export partiel des comptages.
+
+L'étape est marquée **effectuée**.
+
+Reste avant la clôture de L0 :
+- le relevé des 48 heures, le 13 décembre à 19 h 20 ;
+- la décision sur la clé C ;
+- le contrôle indépendant de clôture.

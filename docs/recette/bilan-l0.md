@@ -53,8 +53,8 @@ Relevé du propriétaire, en lecture seule, dans la console Anthropic (aucune cl
 
 ## Restent à faire avant la clôture de L0
 
-1. Analyse réelle avec l'outil V6 (autorisation distincte), pour établir le contenu du nouvel export et clore la preuve par jours disjoints.
+1. ~~Analyse réelle avec l'outil V6.~~ **Effectuée le 11 décembre** (déclaration du propriétaire du 12 décembre, 19 h 27). Rapport `rapport-v6-export-2-20261211-203539.txt`, dossier privé `RAPPORT` : 432 événements bruts pour le 6 décembre et 711 pour le 10 décembre avec le nouvel export JSON ; l'ancien export partiel est exclu des comptages.
 2. ~~Relevé de la consommation de C et D le 12 décembre après 10 h.~~ **Fait le 12 décembre, 14 h 03** : C à 0 jeton ; D à 0 jeton le 12 ; `sigma-test` 72 invocations sans erreur entre 4 h et 10 h. La tranche du 11 au soir reste **non vérifiée** (console groupée par jour UTC). Remise en marche du programme soumise à autorisation distincte.
-3. Fin de la surveillance de 24 à 48 heures. **Étape des 24 heures faite le 12 décembre à 19 h** : A à 0, C à 0, D à 0 le 12, B normale ; SIGMA TEST 140 invocations, 0 erreur, aucune sous-requête Anthropic ; production 0 erreur, PROD-1 à 100 %. La tranche du 11 au soir reste non vérifiée (totaux journaliers). Prochain point : 13 décembre, 19 h 20.
+3. Fin de la surveillance de 24 à 48 heures. **Étape des 24 heures faite le 12 décembre à 19 h, aucune anomalie IA observée sur SIGMA TEST** : A à 0, C à 0, D à 0 le 12, B normale ; SIGMA TEST 140 invocations, 0 erreur, aucune sous-requête Anthropic ; production 0 erreur, PROD-1 à 100 %. La tranche du 11 au soir reste non vérifiée (totaux journaliers). Prochain point : 13 décembre, 19 h 20.
 4. Décision sur la clé C (désactivation réversible ou maintien), après la surveillance.
 5. Contrôle indépendant de clôture de L0, puis décision du propriétaire sur le démarrage de L1.
