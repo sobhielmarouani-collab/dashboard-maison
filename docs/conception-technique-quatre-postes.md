@@ -180,6 +180,7 @@ Tous les lots sont testés dans SIGMA TEST, avec des données fictives, pour les
 - « Transformer en chantier » crée le chantier et ses 14 dossiers principaux, garde l'appel d'offres et le lien dans les deux sens.
 
 **F · Factures et analytique**
+- Réserve de la décision 111 : le Conducteur reçoit un refus (403) sur `/analytique`, `/analytique/pdf` et `/analytique/historique`, y compris avec l'identifiant exact d'une facture (lien direct). Le droit `an_avis` lui est retiré, et aucune exception ne peut le lui rendre.
 - Le banc d'essai de la section 3 est réussi.
 - Un doublon bloque la validation.
 - Une répartition différente de 100 % du HT est refusée.
