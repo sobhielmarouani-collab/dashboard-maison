@@ -54,7 +54,7 @@ Relevé du propriétaire, en lecture seule, dans la console Anthropic (aucune cl
 ## Restent à faire avant la clôture de L0
 
 1. Analyse réelle avec l'outil V6 (autorisation distincte), pour établir le contenu du nouvel export et clore la preuve par jours disjoints.
-2. Relevé de la consommation de C et D le 12 décembre après 10 h. Remise en marche du programme soumise à autorisation distincte.
+2. ~~Relevé de la consommation de C et D le 12 décembre après 10 h.~~ **Fait le 12 décembre, 14 h 03** : C à 0 jeton ; D à 0 jeton le 12 ; `sigma-test` 72 invocations sans erreur entre 4 h et 10 h. La tranche du 11 au soir reste **non vérifiée** (console groupée par jour UTC). Remise en marche du programme soumise à autorisation distincte.
 3. Fin de la surveillance de 24 à 48 heures.
 4. Décision sur la clé C (désactivation réversible ou maintien), après la surveillance.
 5. Contrôle indépendant de clôture de L0, puis décision du propriétaire sur le démarrage de L1.

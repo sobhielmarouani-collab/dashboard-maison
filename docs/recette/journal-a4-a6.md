@@ -1548,3 +1548,17 @@ Contrôle indépendant du propriétaire dans Cloudflare, en lecture seule :
 - Le propriétaire a relu le dossier technique de L1 (`b9816d7`) : branche `securisation-l1` et Miniflare comme dépendance de développement jugés appropriés. Aucun développement ni déploiement lancé.
 - Précision demandée et apportée : L8 (validation dans SIGMA TEST) exige un envoi préalable autorisé au point P1. Ordre retenu : L1 à L7 hors ligne, puis P1 (E′ sur `principal`), P2 (base neuve), L8 et séance PR éventuelle, P3 à P5, puis clôture et PA5. Correction dans `l1-dossier-technique.md` (section 1 et nouvelle section 8) et note dans le plan de sécurisation.
 - Interrupteur général du programme de SIGMA TEST confirmé « Arrêté ». Surveillance poursuivie, sans appel réel.
+
+## 12 décembre 2026, 14 h 03 · Relevé de surveillance L0 (matin du 12)
+
+Relevé fait par le propriétaire, en lecture seule. Aucune intervention sur une clé, une tâche ou un serveur.
+
+| Source | Période | Relevé |
+|---|---|---|
+| Cloudflare, Worker `sigma-test` | 12 déc., 04 h – 10 h Paris (03:00 – 09:00 UTC) | 72 invocations, 0 erreur |
+| Anthropic, clé C | depuis sa création | 0 jeton |
+| Anthropic, clé D | 12 déc. (journée UTC, mise à jour de 12 h 59 Paris) | **0 jeton** |
+| Anthropic, clé D | 11 déc. (journée UTC entière) | 22 864 jetons |
+
+- **Le 12** : aucun appel réel automatique pendant la surveillance. Le programme de SIGMA TEST est resté arrêté. Les 72 invocations correspondent au rythme du déclencheur (toutes les 5 minutes pendant 6 heures = 72) et n'ont produit aucune consommation.
+- **Le 11 au soir** (après 19 h Paris) : **non vérifié**. La console Anthropic regroupe la consommation par jour UTC, ce qui ne permet pas d'isoler cette tranche (décision du propriétaire). Indice sans valeur de preuve : le total du 11 (22 864 jetons) est égal à la somme des deux tests notés à 15 h 25 et à 17 h 43.
