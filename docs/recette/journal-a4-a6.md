@@ -1562,3 +1562,29 @@ Relevé fait par le propriétaire, en lecture seule. Aucune intervention sur une
 
 - **Le 12** : aucun appel réel automatique pendant la surveillance. Le programme de SIGMA TEST est resté arrêté. Les 72 invocations correspondent au rythme du déclencheur (toutes les 5 minutes pendant 6 heures = 72) et n'ont produit aucune consommation.
 - **Le 11 au soir** (après 19 h Paris) : **non vérifié**. La console Anthropic regroupe la consommation par jour UTC, ce qui ne permet pas d'isoler cette tranche (décision du propriétaire). Indice sans valeur de preuve : le total du 11 (22 864 jetons) est égal à la somme des deux tests notés à 15 h 25 et à 17 h 43.
+
+## 12 décembre 2026, 19 h · Relevé de surveillance L0, 24 heures après la rotation A → D
+
+Relevé fait par le propriétaire, en lecture seule, transmis à 19 h 25. Aucune intervention sur une clé ni sur un serveur.
+
+**Anthropic** (console mise à jour à 18 h 57, heure de Paris ; totaux par jour UTC) :
+
+| Clé | 11 déc. UTC, journée entière | 12 déc. UTC, au relevé |
+|---|---:|---:|
+| A, ancienne clé TEST, désactivée | 0 | 0 |
+| B, production | 242 443 jetons | 3 492 jetons |
+| C, TEST | 0 | 0 |
+| D, TEST | 22 864 jetons | 0 |
+
+- La clé A n'a aucune consommation depuis sa désactivation.
+- La clé C n'a aucune consommation depuis sa création.
+- La clé D n'a rien consommé le 12 : aucun appel réel automatique pendant la surveillance.
+- **Tranche du 11 au soir (après 19 h, heure de Paris) pour B et D : non vérifiée**, car la console regroupe les totaux par jour (décision du propriétaire).
+
+**Cloudflare** (du 11 déc. 19 h au 12 déc. 19 h, heure de Paris) :
+- SIGMA TEST : 140 invocations, 0 erreur du Worker, aucune sous-requête vers Anthropic.
+- Production : 0 erreur du Worker ; 10 sous-requêtes vers Anthropic, toutes en statut 2xx ; le déploiement actif du 1er décembre reçoit 100 % du trafic, ce qui concorde avec le repère PROD-1.
+
+**Clé posée pour SIGMA TEST : D**, par recoupement du registre de rotation et de la consommation des tests du 11. Le secret `ANTHROPIC_API_KEY` est présent dans Cloudflare, sa valeur masquée.
+
+**Conclusion de l'étape des 24 heures** : la rotation se comporte comme prévu, sans anomalie constatée. La surveillance se poursuit jusqu'au bilan final (prochain point : 13 décembre, 19 h 20).
