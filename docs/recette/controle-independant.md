@@ -302,3 +302,13 @@ Réserve R5 (retour arrière) : distinguer la désactivation de la bonne clé do
   - V4-R3 : harmonisation sur le modèle à 14 dossiers, et annulation des validations comptable et de paiement si une facture est modifiée ;
   - V4-R4 : chaîne PDF/A et versions à confirmer.
 - Suite : V5 (`levee-reserves-conception-v5.md`) soumise à un cinquième contrôle. Préparation du lot A en local (`preparation-lot-a.md`), démarrage sur autorisation distincte.
+
+## 13 décembre 2026, 20 h 30 · Contrôle indépendant de clôture de L0
+
+- **Verdict** : favorable à la clôture de L0.
+- Le rapport V6 et les relevés à 24 et 48 heures concordent avec la rotation de la clé A vers la clé D (l'étape 6, identification de l'ancienne clé, est confirmée).
+- Aucune anomalie IA observée sur SIGMA TEST pendant la surveillance.
+- Cloudflare : zéro erreur Worker sur TEST et PROD sur les deux périodes contrôlées ; PROD-1 à 100 % du trafic.
+- Clé C (`SIGMA-TEST-C`) désactivée par le propriétaire après le relevé des 48 heures ; statut « Désactivé » vérifié ; entrée conservée dans la console.
+- **Limite maintenue** : tranche du 11 décembre après 19 h (heure de Paris) non vérifiée pour B et D, la console Anthropic agrégeant les jetons par journée UTC.
+- Suite : décision du propriétaire sur le démarrage de L1, à part. Aucune suppression de clé autorisée.

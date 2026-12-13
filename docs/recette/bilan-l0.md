@@ -13,10 +13,10 @@
 | 4 | Profil Chrome réservé à SIGMA TEST | Fait | Journal, 10 décembre 15 h 25 |
 | 5 | Espace de travail Anthropic « SIGMA TEST » (plafond 5 $ par mois) | Créé | Journal, 10 décembre 15 h 33 |
 | 5 bis | Plafond de l'organisation, remis à sa valeur après une erreur | Clos le 11 décembre à 20 h 32 : organisation 500 $ par mois, production soumise à ce plafond, SIGMA TEST 5 $ par mois ; contrôle indépendant favorable | Journal, 11 décembre 20 h 30 et 20 h 32 |
-| 6 | Identification de l'ancienne clé (A) | Forte présomption ; analyse V6 effectuée le 11 décembre (432 événements le 6, 711 le 10, export partiel exclu). **La conclusion sur la preuve par jours disjoints est à confirmer par le contrôle de clôture** | Journal, 10 décembre 15 h 42 ; 11 décembre 14 h 20 ; 12 décembre 19 h 27 |
+| 6 | Identification de l'ancienne clé (A) | **Confirmée par le contrôle de clôture** : le rapport V6 (432 événements le 6, 711 le 10, export partiel exclu) et les relevés à 24 et 48 heures concordent avec la rotation A → D | Journal, 10 décembre 15 h 42 ; 11 décembre 14 h 20 ; 13 décembre 20 h 30 |
 | 7 | Conservation des journaux | Exports faits (SIGMA TEST et production des 6 et 10 décembre) ; nouvel export du 10 décembre fait le 11 décembre (JSON et CSV, 711 événements, couverture vérifiée) ; outil d'analyse V6 validé en mode synthétique ; analyse réelle non autorisée | Journal, 10 et 11 décembre |
 | 8 | Rotation de la clé de SIGMA TEST (A → D) | **Validée par le propriétaire le 11 décembre à 19 h 23** : A désactivée, non supprimée ; D active ; 2 tests réussis (Cloudflare et Anthropic) | Journal, 11 décembre 19 h 21 |
-| 9 | Affectation de la clé C | Documentée le 11 décembre à 19 h 25 : redondante et inutilisée (section ci-dessous) | Journal, 11 décembre 19 h 25 |
+| 9 | Affectation de la clé C | Redondante et inutilisée (relevé du 11 décembre, 19 h 25) ; **désactivée le 13 décembre après le relevé des 48 heures**, statut « Désactivé » vérifié, entrée conservée dans la console | Journal, 11 décembre 19 h 25 ; 13 décembre 20 h 30 |
 | 10 | Refus éventuels de l'IA en production pendant l'erreur de plafond (10 décembre vers 15 h 30) | Clos : aucune invocation de la production entre 15 h et 16 h, ni après 11 h 16 (métriques Cloudflare) ; aucun refus possible sur ce créneau | Journal, 11 décembre 20 h 27 |
 | 11 | Tâches programmées des deux Workers | Relevées le 11 décembre à 20 h 34 : toutes les 5 minutes de 03 h 00 à 08 h 59 UTC sur les deux Workers ; réserve levée le 11 décembre à 20 h 38 : interrupteur général du programme de SIGMA TEST vérifié « Arrêté » (déjà arrêté), préférence personnelle de briefing également coupée ; à garder ainsi pendant toute la surveillance ; déclencheurs Cloudflare inchangés | Journal, 11 décembre 20 h 34, 20 h 38 et 20 h 42 |
 | 12 | Surveillance de la rotation | **Terminée le 13 décembre à 19 h 20** (relevés des 24 h et des 48 h) : aucune anomalie IA observée sur SIGMA TEST ; A, C, D à 0 depuis le 12 ; production sans erreur, PROD-1 à 100 % ; coûts concordants ; tranche du 11 après 19 h non vérifiée pour B et D | Journal, 12 décembre 19 h et 13 décembre 20 h 27 |
@@ -56,8 +56,8 @@ Relevé du propriétaire, en lecture seule, dans la console Anthropic (aucune cl
 1. ~~Analyse réelle avec l'outil V6.~~ **Effectuée le 11 décembre** (déclaration du propriétaire du 12 décembre, 19 h 27). Rapport `rapport-v6-export-2-20261211-203539.txt`, dossier privé `RAPPORT` : 432 événements bruts pour le 6 décembre et 711 pour le 10 décembre avec le nouvel export JSON ; l'ancien export partiel est exclu des comptages.
 2. ~~Relevé de la consommation de C et D le 12 décembre après 10 h.~~ **Fait le 12 décembre, 14 h 03** : C à 0 jeton ; D à 0 jeton le 12 ; `sigma-test` 72 invocations sans erreur entre 4 h et 10 h. La tranche du 11 au soir reste **non vérifiée** (console groupée par jour UTC). Remise en marche du programme soumise à autorisation distincte.
 3. ~~Fin de la surveillance de 24 à 48 heures.~~ **Terminée le 13 décembre** (voir « Clôture de la surveillance » ci-dessous).
-4. Décision sur la clé C (désactivation réversible ou maintien), après la surveillance.
-5. Contrôle indépendant de clôture de L0, puis décision du propriétaire sur le démarrage de L1.
+4. ~~Décision sur la clé C~~ **Faite le 13 décembre** : clé C désactivée, non supprimée.
+5. ~~Contrôle indépendant de clôture de L0~~ **Avis favorable le 13 décembre, 20 h 30.** Reste la décision du propriétaire sur le démarrage de L1.
 
 
 ## Clôture de la surveillance (48 heures), 13 décembre 2026
@@ -93,7 +93,16 @@ Relevés du propriétaire, en lecture seule : le 12 décembre à 19 h et le 13 d
 
 **Conclusion** : la rotation A → D est stable sur 48 heures. La clé A reste désactivée, non supprimée ; B est inchangée ; D est la seule clé de test utilisée. Aucun appel réel automatique n'a été constaté pendant la surveillance.
 
-**Restent, chacun sur décision distincte du propriétaire** :
-1. la décision sur la clé C (désactivation réversible, ou maintien jusqu'à son expiration le 10 janvier 2027) ;
-2. le contrôle indépendant de clôture de L0 (dossier : `dossier-cloture-l0.md`) ;
-3. ensuite seulement, la décision sur le démarrage de L1. La suppression définitive de A reste non autorisée.
+## Verdict de clôture, 13 décembre 2026, 20 h 30
+
+**Avis indépendant favorable à la clôture de L0.**
+- Le rapport V6 et les relevés à 24 et 48 heures concordent avec la rotation de la clé A vers la clé D.
+- Aucune anomalie IA observée sur SIGMA TEST pendant la surveillance.
+- Cloudflare : zéro erreur Worker sur TEST et PROD sur les deux périodes contrôlées ; PROD-1 reçoit toujours 100 % du trafic.
+- Clé C (`SIGMA-TEST-C`) désactivée après le relevé des 48 heures ; statut « Désactivé » vérifié dans Anthropic ; entrée toujours présente dans la console.
+
+**Limite maintenue** : la tranche du 11 décembre 2026 après 19 h (heure de Paris) reste non vérifiée pour les clés B et D, car Anthropic agrège les jetons par journée UTC.
+
+**État des clés à la clôture** : A désactivée, non supprimée ; B (production) inchangée ; C désactivée, non supprimée ; D seule clé de test active.
+
+**Reste, sur décision distincte du propriétaire** : le démarrage de L1. La suppression définitive des clés A et C n'est pas autorisée.

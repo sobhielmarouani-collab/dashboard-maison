@@ -179,3 +179,5 @@ Troisième contrôle du 11 décembre, 23 h 11 (décision 107) : modèle à 14 do
 Quatrième contrôle du 11 décembre, 23 h 16 (décision 108) : refus par défaut des documents non classés, espace de dépôt individuel par Chef, modification d'une facture validée = nouvelles validations comptable et de paiement ; lot A (tâches, notifications, agenda, centre de validation) préparé pour un développement local isolé, sur données fictives, sans démarrage avant autorisation.
 
 Surveillance L0 de 48 heures terminée le 13 décembre 2026 : aucune anomalie IA observée sur SIGMA TEST ; clés A, C et D sans consommation depuis le 12 ; production sans erreur, PROD-1 à 100 % ; coûts concordants. Restent la décision sur la clé C et le contrôle indépendant de clôture (`docs/recette/dossier-cloture-l0.md`), avant toute décision sur L1.
+
+**L0 clos le 13 décembre 2026, 20 h 30** : avis indépendant favorable ; rotation A → D confirmée ; clé C désactivée (non supprimée) ; zéro erreur Worker sur TEST et PROD ; PROD-1 à 100 %. Limite conservée : tranche du 11 décembre après 19 h non vérifiée pour B et D (agrégation par journée UTC). Prochaine étape : décision du propriétaire sur L1.

@@ -1619,3 +1619,13 @@ Relevé fait par le propriétaire, en lecture seule. **Aucune anomalie IA observ
 - La tranche du 11 décembre après 19 h reste **non vérifiée pour B et D**.
 
 **La surveillance de 48 heures est terminée.** Le bilan de clôture se trouve dans `bilan-l0.md`. La décision sur la clé C et le contrôle indépendant de clôture restent à traiter séparément. Aucune clé ni aucun serveur n'a été modifié.
+
+## 13 décembre 2026, 20 h 30 · Contrôle indépendant de clôture de L0
+
+- **Verdict** : favorable à la clôture de L0.
+- Le rapport V6 et les relevés à 24 et 48 heures concordent avec la rotation de la clé A vers la clé D (l'étape 6, identification de l'ancienne clé, est confirmée).
+- Aucune anomalie IA observée sur SIGMA TEST pendant la surveillance.
+- Cloudflare : zéro erreur Worker sur TEST et PROD sur les deux périodes contrôlées ; PROD-1 à 100 % du trafic.
+- Clé C (`SIGMA-TEST-C`) désactivée par le propriétaire après le relevé des 48 heures ; statut « Désactivé » vérifié ; entrée conservée dans la console.
+- **Limite maintenue** : tranche du 11 décembre après 19 h (heure de Paris) non vérifiée pour B et D, la console Anthropic agrégeant les jetons par journée UTC.
+- Suite : décision du propriétaire sur le démarrage de L1, à part. Aucune suppression de clé autorisée.
