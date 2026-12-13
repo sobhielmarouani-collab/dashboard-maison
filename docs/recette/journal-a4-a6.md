@@ -1602,3 +1602,20 @@ Reste avant la clôture de L0 :
 - le relevé des 48 heures, le 13 décembre à 19 h 20 ;
 - la décision sur la clé C ;
 - le contrôle indépendant de clôture.
+
+## 13 décembre 2026, 20 h 27 · Relevé des 48 heures : fin de la surveillance
+
+Relevé fait par le propriétaire, en lecture seule. **Aucune anomalie IA observée sur SIGMA TEST dans les données consultées.**
+
+- **Anthropic** (mise à jour à 18 h 54 UTC, soit 19 h 54 à Paris ; totaux par jour UTC) :
+  - le 12 décembre complet : A 0, B 3 492 jetons, C 0, D 0 ;
+  - le 13 décembre au relevé : A 0, B 57 200 jetons, C 0, D 0.
+- **Coûts affichés** :
+  - SIGMA TEST : 0,0031 $ le 11, 0 $ le 12, 0 $ le 13 ;
+  - espace « Default » (production) : 0,02 $ le 11, 0,00063 $ le 12, 0,0054 $ le 13.
+- **Cloudflare** (12 décembre 19 h → 13 décembre 19 h 20, heure de Paris) :
+  - SIGMA TEST : 82 invocations, 0 erreur, aucun appel à Anthropic ;
+  - production : 0 erreur, 6 sous-requêtes vers Anthropic en 2xx, PROD-1 toujours à 100 % du trafic.
+- La tranche du 11 décembre après 19 h reste **non vérifiée pour B et D**.
+
+**La surveillance de 48 heures est terminée.** Le bilan de clôture se trouve dans `bilan-l0.md`. La décision sur la clé C et le contrôle indépendant de clôture restent à traiter séparément. Aucune clé ni aucun serveur n'a été modifié.

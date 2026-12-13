@@ -177,3 +177,5 @@ Corpus V2 déclaré prêt le 11 décembre à 23 h 08 (décision 106) : défauts 
 Troisième contrôle du 11 décembre, 23 h 11 (décision 107) : modèle à 14 dossiers, dépôt du Chef selon l'option B, confidentialité étendue aux noms, recherches et liens ; V4 soumise à un quatrième contrôle.
 
 Quatrième contrôle du 11 décembre, 23 h 16 (décision 108) : refus par défaut des documents non classés, espace de dépôt individuel par Chef, modification d'une facture validée = nouvelles validations comptable et de paiement ; lot A (tâches, notifications, agenda, centre de validation) préparé pour un développement local isolé, sur données fictives, sans démarrage avant autorisation.
+
+Surveillance L0 de 48 heures terminée le 13 décembre 2026 : aucune anomalie IA observée sur SIGMA TEST ; clés A, C et D sans consommation depuis le 12 ; production sans erreur, PROD-1 à 100 % ; coûts concordants. Restent la décision sur la clé C et le contrôle indépendant de clôture (`docs/recette/dossier-cloture-l0.md`), avant toute décision sur L1.

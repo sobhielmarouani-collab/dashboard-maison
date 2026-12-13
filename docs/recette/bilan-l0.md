@@ -1,6 +1,6 @@
 # Bilan du lot L0 — sécurisation de SIGMA TEST
 
-État au 11 décembre 2026, 20 h 42. Lot L0 : gestes du propriétaire, sans code (plan de sécurisation, accord P0 du 9 décembre à 18 h 43). Aucune modification de la production, aucun déploiement, aucun démarrage de L1 sans autorisation.
+État au 13 décembre 2026, 20 h 27 (mis à jour depuis le 11 décembre, 20 h 42). Lot L0 : gestes du propriétaire, sans code (plan de sécurisation, accord P0 du 9 décembre à 18 h 43). Aucune modification de la production, aucun déploiement, aucun démarrage de L1 sans autorisation.
 
 ## Étapes
 
@@ -13,13 +13,13 @@
 | 4 | Profil Chrome réservé à SIGMA TEST | Fait | Journal, 10 décembre 15 h 25 |
 | 5 | Espace de travail Anthropic « SIGMA TEST » (plafond 5 $ par mois) | Créé | Journal, 10 décembre 15 h 33 |
 | 5 bis | Plafond de l'organisation, remis à sa valeur après une erreur | Clos le 11 décembre à 20 h 32 : organisation 500 $ par mois, production soumise à ce plafond, SIGMA TEST 5 $ par mois ; contrôle indépendant favorable | Journal, 11 décembre 20 h 30 et 20 h 32 |
-| 6 | Identification de l'ancienne clé (A) | Forte présomption ; preuve par « jours disjoints » non achevée (export du 10 décembre en double) | Journal, 10 décembre 15 h 42 ; 11 décembre 14 h 20 |
+| 6 | Identification de l'ancienne clé (A) | Forte présomption ; analyse V6 effectuée le 11 décembre (432 événements le 6, 711 le 10, export partiel exclu). **La conclusion sur la preuve par jours disjoints est à confirmer par le contrôle de clôture** | Journal, 10 décembre 15 h 42 ; 11 décembre 14 h 20 ; 12 décembre 19 h 27 |
 | 7 | Conservation des journaux | Exports faits (SIGMA TEST et production des 6 et 10 décembre) ; nouvel export du 10 décembre fait le 11 décembre (JSON et CSV, 711 événements, couverture vérifiée) ; outil d'analyse V6 validé en mode synthétique ; analyse réelle non autorisée | Journal, 10 et 11 décembre |
 | 8 | Rotation de la clé de SIGMA TEST (A → D) | **Validée par le propriétaire le 11 décembre à 19 h 23** : A désactivée, non supprimée ; D active ; 2 tests réussis (Cloudflare et Anthropic) | Journal, 11 décembre 19 h 21 |
 | 9 | Affectation de la clé C | Documentée le 11 décembre à 19 h 25 : redondante et inutilisée (section ci-dessous) | Journal, 11 décembre 19 h 25 |
 | 10 | Refus éventuels de l'IA en production pendant l'erreur de plafond (10 décembre vers 15 h 30) | Clos : aucune invocation de la production entre 15 h et 16 h, ni après 11 h 16 (métriques Cloudflare) ; aucun refus possible sur ce créneau | Journal, 11 décembre 20 h 27 |
 | 11 | Tâches programmées des deux Workers | Relevées le 11 décembre à 20 h 34 : toutes les 5 minutes de 03 h 00 à 08 h 59 UTC sur les deux Workers ; réserve levée le 11 décembre à 20 h 38 : interrupteur général du programme de SIGMA TEST vérifié « Arrêté » (déjà arrêté), préférence personnelle de briefing également coupée ; à garder ainsi pendant toute la surveillance ; déclencheurs Cloudflare inchangés | Journal, 11 décembre 20 h 34, 20 h 38 et 20 h 42 |
-| 12 | Surveillance de la rotation | En cours, 24 à 48 heures ; rappels programmés les 12 et 13 décembre à 19 h 20 | — |
+| 12 | Surveillance de la rotation | **Terminée le 13 décembre à 19 h 20** (relevés des 24 h et des 48 h) : aucune anomalie IA observée sur SIGMA TEST ; A, C, D à 0 depuis le 12 ; production sans erreur, PROD-1 à 100 % ; coûts concordants ; tranche du 11 après 19 h non vérifiée pour B et D | Journal, 12 décembre 19 h et 13 décembre 20 h 27 |
 
 ## Clés au 11 décembre, 19 h 23
 
@@ -55,6 +55,45 @@ Relevé du propriétaire, en lecture seule, dans la console Anthropic (aucune cl
 
 1. ~~Analyse réelle avec l'outil V6.~~ **Effectuée le 11 décembre** (déclaration du propriétaire du 12 décembre, 19 h 27). Rapport `rapport-v6-export-2-20261211-203539.txt`, dossier privé `RAPPORT` : 432 événements bruts pour le 6 décembre et 711 pour le 10 décembre avec le nouvel export JSON ; l'ancien export partiel est exclu des comptages.
 2. ~~Relevé de la consommation de C et D le 12 décembre après 10 h.~~ **Fait le 12 décembre, 14 h 03** : C à 0 jeton ; D à 0 jeton le 12 ; `sigma-test` 72 invocations sans erreur entre 4 h et 10 h. La tranche du 11 au soir reste **non vérifiée** (console groupée par jour UTC). Remise en marche du programme soumise à autorisation distincte.
-3. Fin de la surveillance de 24 à 48 heures. **Étape des 24 heures faite le 12 décembre à 19 h, aucune anomalie IA observée sur SIGMA TEST** : A à 0, C à 0, D à 0 le 12, B normale ; SIGMA TEST 140 invocations, 0 erreur, aucune sous-requête Anthropic ; production 0 erreur, PROD-1 à 100 %. La tranche du 11 au soir reste non vérifiée (totaux journaliers). Prochain point : 13 décembre, 19 h 20.
+3. ~~Fin de la surveillance de 24 à 48 heures.~~ **Terminée le 13 décembre** (voir « Clôture de la surveillance » ci-dessous).
 4. Décision sur la clé C (désactivation réversible ou maintien), après la surveillance.
 5. Contrôle indépendant de clôture de L0, puis décision du propriétaire sur le démarrage de L1.
+
+
+## Clôture de la surveillance (48 heures), 13 décembre 2026
+
+Relevés du propriétaire, en lecture seule : le 12 décembre à 19 h et le 13 décembre (Cloudflare borné à 19 h 20, Anthropic mis à jour à 19 h 54, heure de Paris). **Aucune anomalie IA observée sur SIGMA TEST dans les données consultées.**
+
+| Clé | 11 déc. UTC | 12 déc. UTC | 13 déc. UTC, au relevé |
+|---|---:|---:|---:|
+| A, ancienne clé TEST, désactivée | 0 | 0 | 0 |
+| B, production | 242 443 jetons | 3 492 jetons | 57 200 jetons |
+| C, TEST, jamais déployée | 0 | 0 | 0 |
+| D, TEST, active | 22 864 jetons (2 tests du 11) | 0 | 0 |
+
+| Coût affiché, par jour UTC | SIGMA TEST | Espace « Default » (production) |
+|---|---:|---:|
+| 11 décembre | 0,0031 $ | 0,02 $ |
+| 12 décembre | 0 $ | 0,00063 $ |
+| 13 décembre, au relevé | 0 $ | 0,0054 $ |
+
+**Rapprochement des coûts**
+- SIGMA TEST n'a de coût que le 11 décembre, le jour des deux tests de D. Il est nul les 12 et 13, ce qui concorde avec les zéros de D.
+- La production a des coûts du même ordre que ses jetons, entre 0,08 et 0,18 $ par million de jetons selon le mélange entrée et sortie.
+- Le plafond de 5 $ par mois de SIGMA TEST est loin d'être atteint.
+
+**Cloudflare**
+
+| Période (heure de Paris) | SIGMA TEST | Production |
+|---|---|---|
+| 11 déc. 19 h → 12 déc. 19 h | 140 invocations, 0 erreur, aucune sous-requête vers Anthropic | 0 erreur, 10 sous-requêtes vers Anthropic en 2xx, PROD-1 à 100 % |
+| 12 déc. 19 h → 13 déc. 19 h 20 | 82 invocations, 0 erreur, aucune sous-requête vers Anthropic | 0 erreur, 6 sous-requêtes vers Anthropic en 2xx, PROD-1 à 100 % |
+
+**Limite** : la tranche du 11 décembre après 19 h (heure de Paris) reste **non vérifiée pour B et D**, car la console Anthropic regroupe la consommation par jour UTC. Indice sans valeur de preuve : le total de D le 11 est égal à la somme des deux tests notés ce jour-là.
+
+**Conclusion** : la rotation A → D est stable sur 48 heures. La clé A reste désactivée, non supprimée ; B est inchangée ; D est la seule clé de test utilisée. Aucun appel réel automatique n'a été constaté pendant la surveillance.
+
+**Restent, chacun sur décision distincte du propriétaire** :
+1. la décision sur la clé C (désactivation réversible, ou maintien jusqu'à son expiration le 10 janvier 2027) ;
+2. le contrôle indépendant de clôture de L0 (dossier : `dossier-cloture-l0.md`) ;
+3. ensuite seulement, la décision sur le démarrage de L1. La suppression définitive de A reste non autorisée.
