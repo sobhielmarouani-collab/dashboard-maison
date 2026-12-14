@@ -13,7 +13,7 @@
   // en service et le retour à la base d'origine ne se ferait pas. Les secrets, eux, sont conservés par défaut.
   // Les quatre secrets que ce serveur exige. S'il en manque un sur le Worker, le déploiement échoue et la version en service reste en place.
   "secrets": { "required": ["ANTHROPIC_API_KEY", "GOOGLE_CLIENT_ID", "ADRESSES_AUTORISEES", "CLE_ETAT_ESSAI"] },
-  "main": "src/index.js",
+  "main": "src/entree-essai.js",
   "compatibility_date": "2026-11-01",
   "observability": { "enabled": true },
   // l'interface est servie par ce même serveur (copie préparée par essai/preparer.mjs) : une seule adresse, distincte de la production

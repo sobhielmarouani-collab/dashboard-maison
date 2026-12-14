@@ -6,6 +6,7 @@
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
     "test": "node tests/lancer.mjs",
+    "test:l1": "node tests/banc/lancer-l1.mjs",
     "construire": "wrangler deploy --dry-run --outdir /tmp/sigma-construction"
   },
   "dependencies": {
@@ -13,6 +14,7 @@
     "jose": "^6.2.18"
   },
   "devDependencies": {
+    "miniflare": "5.20261123.0-beta",
     "wrangler": "^4.167.0"
   }
 }
