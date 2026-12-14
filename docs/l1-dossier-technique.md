@@ -25,6 +25,8 @@ Données fictives et services simulés uniquement : aucun appel IA réel, aucun 
 
 **14 décembre 2026, 19 h 15 : L2 et L3 validés, puis leur réunion locale validée au commit `fc34c88` (décisions 120 et 121).** L4 partira de ce commit, sur autorisation distincte.
 
+**14 décembre 2026 : L4 développé en local par Claude (décision 122)**, branche `securisation-l4` sur `fc34c88`. Remise : Worker d'essai `794d046d…`, archive `860949cf…`, correctif `00a3569d…` ; détail dans `docs/l4-resultats.md` de la branche. Contrôle indépendant à confier à un autre intervenant que Claude.
+
 Préparé le 11 décembre 2026, en lecture seule, à partir du plan de sécurisation (`plan-securisation-sigma-test.md`, réserves R1, R2, C1, C2) et du code actuel de la branche `sigma-test`. **Le démarrage de L1 attend l'accord écrit du propriétaire.** Aucun dépôt de code modifié, aucun déploiement, aucune intervention sur les clés.
 
 ## 1. Objet et limites
