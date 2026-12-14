@@ -331,3 +331,21 @@ Réserve R5 (retour arrière) : distinguer la désactivation de la bonne clé do
   6. *L1b.* La route publique `/essai/csp` écrit une ligne de journal par envoi, sans limite : prévoir un plafond.
 - **Hors L1, pour mémoire** : `wrangler.test.jsonc` garde son déclenchement toutes les 5 minutes et exige la clé Anthropic (relève de L2 et L3).
 - Aucun push, déploiement ni intervention sur SIGMA TEST ou PROD.
+
+## 14 décembre 2026, 15 h 10 · Contrôle indépendant de L1b (commit `abf3b87`, paquet local)
+
+- **Verdict** : favorable à la validation locale de L1b, sans écart bloquant. Les trois corrections exigées avant P1 sont faites et vérifiées. Un point demande l'acceptation explicite du propriétaire (écart 1).
+- **Rejeu indépendant** :
+  - empreinte de l'archive conforme (`3a1034bc…`) ; 146 fichiers ; contenu égal à `625f034` plus 25 fichiers modifiés ou ajoutés ;
+  - Worker d'essai reconstruit à l'identique (`20c98d49…`) ;
+  - `npm run test:l1` : 18 cas sur 18, quatre vérifications L1b ; `npm test` : 21 suites sur 21 ;
+  - `serveur/wrangler.jsonc` identique à `main`.
+- **Sondes propres au contrôleur, sur le Worker construit** : `fetch` par le prototype, par toute la chaîne des prototypes et par `Function("return this")` refusés ; hôte en majuscules refusé ; météo avec coordonnées simulée sans sortie ; zéro requête au transport du banc.
+- **Corrections du contrôle de L1** : 1 (prototype) faite et vérifiée ; 2 (vrai programme du matin sur un Coffre SQLite fictif) faite ; 3 (G14 avec lecture instrumentée de `fetch` au démarrage) faite. Documentation et G17 corrigées.
+- **Écarts** :
+  1. *Acceptation du propriétaire requise.* `essai-recette.js` et son test de non-régression acceptent désormais la valeur explicite `BASE_ESSAI = "principal"`, que le défaut P11 (décision 74) refusait. Ce n'est pas un affaiblissement : l'absence de réglage menait déjà à `principal`, et la base est maintenant figée deux fois (à la construction et dans la configuration, contrôle de concordance). Recommandation : accepter.
+  2. *Dépendance pour P1.* L1b ferme tout le service si une clé IA est présente, alors que `wrangler.test.jsonc` exige encore ce secret. Avant P1 : L3 doit retirer l'exigence, et la clé D devra être retirée de SIGMA TEST, geste soumis à l'accord du propriétaire.
+  3. *À vérifier au premier passage dans SIGMA TEST.* La connexion Google avec la nouvelle CSP n'a pas pu être essayée en local (l'hôte exact est exigé).
+  4. *Avant fusion.* Le registre des décisions de la branche (115 à 117 abrégées après 49) diffère du registre de référence de `recette-sigma-test` : à réconcilier.
+  5. *Information.* Le plafond de 10 rapports CSP par minute vaut par isolat, pas globalement ; la liste fermée des liaisons arrête le service si une liaison nouvelle apparaît. Les deux échouent du côté sûr.
+- Aucun push, déploiement ni intervention sur SIGMA TEST ou PROD.
