@@ -484,7 +484,7 @@ const ROUTES = {
 };
 
 export default {
-  async fetch(requete, envRecu, _ctx, simulerRubrique) {
+  async fetch(requete, envRecu, _ctx, simulerRubrique, lectureSeuleEssai = false) {
     const env = verrouEssai(envRecu);
     const chemin = new URL(requete.url).pathname;
     // (SIGMA TEST sert lui-même son interface : une lecture venant de sa propre page n'annonce pas d'origine)
@@ -604,6 +604,14 @@ export default {
     if (chemin === "/briefing") {
       const c = coffre(env);
       try {
+        if (lectureSeuleEssai) {
+          const b = await c.lireBriefing(compte.email, aujourdhuiParis());
+          const briefing = b ? {
+            jour: b.jour, texte: b.texte, lu: !!b.lu, cree: b.cree, redige_par: b.auteur,
+            indisponibles: JSON.parse(b.indisponibles || "[]"), depuis: JSON.parse(b.depuis || "[]"),
+          } : null;
+          return json({ briefing }, 200, autorisee);
+        }
         const ville = (new URL(requete.url).searchParams.get("ville") || "").slice(0, 60);
         if (requete.method === "POST") {
           let corps;
@@ -657,7 +665,7 @@ export default {
           await reglerSeuil(c, corps);
           if (corps?.programme) await c.noter(session.email, "Traitement programmé réglé", typeof corps.programme.actif === "boolean" ? (corps.programme.actif ? "activé" : "désactivé") : "horaires des briefings");
         }
-        return json(await lireConsommation(env, c), 200, autorisee);
+        return json(await lireConsommation(env, c, lectureSeuleEssai), 200, autorisee);
       } catch (e) {
         console.error("Consommation :", e);
         return json({ erreur: "Consommation indisponible pour le moment." }, 500, autorisee);
@@ -676,7 +684,7 @@ export default {
           }
           await agirAlerte(env, c, compte, corps);
         }
-        return json(await lireAlertes(env, c, compte), 200, autorisee);
+        return json(await lireAlertes(env, c, compte, Date.now(), !lectureSeuleEssai), 200, autorisee);
       } catch (e) {
         if (e instanceof AlerteRefusee) return json({ erreur: e.message }, e.statut, autorisee);
         console.error("Alertes :", e?.message || e);

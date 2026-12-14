@@ -33,7 +33,8 @@ const script = `
   ${code.replace(/\b(entree_essai_default) as default\b/, "$1 as original")}
   export default {
     async fetch(requete, env, ctx) {
-      if (new URL(requete.url).pathname === "/_banc/sorties") return Response.json(sortiesFictives);
+      const chemin = new URL(requete.url).pathname;
+      if (chemin === "/_banc/sorties") return Response.json(sortiesFictives);
       return entree_essai_default.fetch(requete, {
         ...Object.fromEntries(Object.keys(env).map((nom) => [nom, env[nom]])),
         ASSETS: { fetch: async () => new Response(null, { status: 404 }) },
@@ -66,6 +67,9 @@ try {
   assert.equal(config.status, 200);
   assert.equal((await config.json()).client_id, audience);
 
+  const invalide = await appeler("/connexion", { corps: { jeton_google: "jeton-fictif-invalide" } });
+  assert.equal(invalide.status, 401);
+
   const connexion = await appeler("/connexion", { corps: { jeton_google: identite } });
   assert.equal(connexion.status, 200);
   const { session: jeton } = await connexion.json();
@@ -76,19 +80,33 @@ try {
 
   const etat = await appeler("/essai/etat", { jeton });
   assert.equal(etat.status, 200);
-  assert.equal((await etat.json()).base.nom, "principal");
+  const etatApresConnexion = await etat.json();
+  assert.equal(etatApresConnexion.base.nom, "principal");
+  const secondeConnexion = await appeler("/connexion", { corps: { jeton_google: identite } });
+  assert.equal(secondeConnexion.status, 200);
+  const { session: autreJeton } = await secondeConnexion.json();
+  assert.notEqual(autreJeton, jeton);
+  const etatApresSecondeConnexion = await (await appeler("/essai/etat", { jeton: autreJeton })).json();
+  const sansSessions = ({ tables }) => tables.filter(({ nom }) => nom !== "sessions");
+  assert.deepEqual(sansSessions(etatApresSecondeConnexion), sansSessions(etatApresConnexion));
+  assert.equal(etatApresConnexion.tables.find(({ nom }) => nom === "sessions").lignes, 1);
+  assert.equal(etatApresSecondeConnexion.tables.find(({ nom }) => nom === "sessions").lignes, 2);
   const actualites = await appeler("/actualites", { jeton });
   assert.equal(actualites.status, 200);
   assert.match((await actualites.json()).rubrique.articles[0].titre, /^\[ESSAI\]/);
   const assistant = await appeler("/assistant", { jeton, corps: { phrase: "Essai fictif" } });
-  assert.equal(assistant.status, 500);
-  assert.match((await assistant.json()).erreur, /Clé d'API absente/);
+  assert.equal(assistant.status, 403);
+  assert.match((await assistant.json()).erreur, /écritures et les imports sont bloqués/);
+  assert.equal((await appeler("/deconnexion", { jeton, corps: {} })).status, 200);
+  assert.equal((await appeler("/session", { jeton })).status, 401);
+  assert.equal((await appeler("/session", { jeton: autreJeton })).status, 200);
   assert.deepEqual(await (await appeler("/_banc/sorties")).json(), [
     { url: "https://www.googleapis.com/oauth2/v3/certs", methode: "GET" },
   ]);
   assert.equal(sortiesReelles, 0);
   console.log("L3 — Configuration, connexion signée fictive, session, état de la base et actualités valides sans clé IA.");
-  console.log("L3 — Assistant IA indisponible jusqu’à L4 ; aucun appel Anthropic. Seule la requête Google fictive a atteint le transport du banc.");
+  console.log("L2+L3 — Jeton invalide refusé, seconde connexion limitée à la table des sessions, révocation isolée vérifiée.");
+  console.log("L2+L3 — Assistant refusé en 403. Seul le transport Google fictif a été appelé.");
 } finally {
   await banc.dispose();
 }

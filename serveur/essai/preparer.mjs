@@ -54,6 +54,9 @@ for (const fichier of readdirSync(sortie).filter((nom) => nom.endsWith(".html"))
     </script>`;
     html = html.replace(/<head\b[^>]*>/i, "$&\n" + simulation);
   }
+  // Les fonctions météo injectées peuvent provenir d’un checkout CRLF.
+  // Hacher et servir la même forme LF, même après toutes les injections.
+  html = html.replace(/\r\n?/g, "\n");
   writeFileSync(chemin, html);
   empreintes[fichier] = [...html.matchAll(/<script\b(?![^>]*\bsrc\s*=)[^>]*>([\s\S]*?)<\/script\s*>/gi)]
     .map(([, contenu]) => `sha256-${createHash("sha256").update(contenu).digest("base64")}`);

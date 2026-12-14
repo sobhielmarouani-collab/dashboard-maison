@@ -1,0 +1,143 @@
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import { resolve } from "node:path";
+import { convertV4MiniflareOptions, Miniflare } from "miniflare";
+import { INVENTAIRE_L2 } from "../../src/essai/politique-l2.js";
+
+const source = (fichier) => readFile(new URL(`../../src/${fichier}`, import.meta.url), "utf8");
+const routeur = (await source("index.js")).match(/const ROUTES = \{([\s\S]*?)\n\};/)[1];
+const routesRecette = (await source("essai-recette.js")).match(/const ROUTES_RECETTE = \{([^}]+)\}/)[1];
+const declaration = routeur.replace("...ROUTES_RECETTE,", routesRecette);
+const routes = [...declaration.matchAll(/"(\/[^"]*)"\s*:\s*("(?:GET|POST)"|\["(?:GET|POST)"(?:,\s*"(?:GET|POST)")*\])/g)];
+const motifs = routes.flatMap(([, chemin, methodes]) =>
+  [...methodes.matchAll(/"(GET|POST)"/g)].map(([, methode]) => `${methode} ${chemin}`));
+assert.equal(declaration.replace(/"\/[^"]*"\s*:\s*(?:"(?:GET|POST)"|\["(?:GET|POST)"(?:,\s*"(?:GET|POST)")*\])\s*,?/g, "").trim(), "");
+assert.deepEqual(motifs.sort(), Object.keys(INVENTAIRE_L2).sort());
+console.log(`L2 — ${motifs.length} couples méthode/route recensés, aucun couple orphelin.`);
+
+const ecrituresSQL = [
+  "constructor", "creerSession", "lireSession", "ecrireCompte", "ecrirePreference", "ecrirePartage",
+  "anEcrireFiche", "anEcrireFacture", "anEtat", "alerteEcrire", "alerteNoter", "suiviEcrire",
+  "suiviRetenue", "suiviSupprimer", "suiviNoter", "anSuivi", "anSupprimerFacture", "anEcrireFichier",
+  "anEcrireRegle", "anSupprimerRegle", "anNoter", "ecrireBriefing", "marquerBriefingLu", "noterConso",
+  "creerIdee", "etatIdee", "supprimerIdee", "ecrirePhoto", "supprimerPhoto", "purgerPhotos",
+  "creerTache", "modifierTache", "cocherTache", "accepterTache", "noterTache", "supprimerTache",
+  "creerAvis", "marquerAvisLus", "noter", "ecrireReglage", "enregistrerAgenda", "creerProposition",
+  "prendreProposition", "supprimerAgenda", "supprimerSession", "compterDemande", "essaiJeuAncien",
+];
+const ecrituresTrouvees = [];
+for (const fichier of ["coffre.js", "essai-recette.js"]) {
+  const texte = await source(fichier);
+  const methodes = [...texte.matchAll(/^  (?:async )?(\w+)\(/gm)];
+  for (const [i, methode] of methodes.entries()) {
+    const corps = texte.slice(methode.index, methodes[i + 1]?.index ?? texte.length);
+    if (/\b(?:INSERT(?: OR \w+)? INTO|UPDATE\s+\w+\s+SET|DELETE FROM|CREATE TABLE|ALTER TABLE)\b/i.test(corps)) {
+      ecrituresTrouvees.push(methode[1]);
+    }
+  }
+}
+assert.deepEqual(ecrituresTrouvees.sort(), ecrituresSQL.sort());
+console.log(`L2 — ${ecrituresSQL.length} méthodes avec SQL d’écriture recensées dans le Coffre commun et ses outils.`);
+
+const scriptPath = resolve(process.argv[2] ?? "../.l1-build/entree-essai.js");
+const construit = await readFile(scriptPath, "utf8");
+const classeCoffre = construit.match(/\b(Coffre\d*) as Coffre\b/)?.[1];
+assert.ok(classeCoffre, "Classe du Coffre de recette exportée");
+const empreinteSession = (valeur) => createHash("sha256").update(valeur).digest("hex");
+const active = "session-fictive-active-1234";
+const expiree = "session-fictive-expiree-1234";
+const origine = "https://sigma-test.sobhi-elmarouani.workers.dev";
+const script = construit.replace(/\b(Coffre\d*) as Coffre\b/, "$1 as originalCoffre")
+  .replace(/\b(entree_essai_default) as default\b/, "$1 as original") + `
+  export class CoffreBanc extends ${classeCoffre} {
+    preparer() {
+      const email = "direction@example.invalid";
+      this.ecrireCompte(email, "Direction fictive", "direction", true, "{}");
+      this.creerSession("${empreinteSession(active)}", email, Date.now() + 3600000);
+      this.creerSession("${empreinteSession(expiree)}", email, Date.now() - 3600000);
+      this.ecrireReglage("proactif:programme:reglages", JSON.stringify({
+        actif: true, utilisateurs: { [email]: { heure: "00:00", jours: [0, 1, 2, 3, 4, 5, 6], feries: true } },
+      }));
+      this.ecrirePartage("chantiers", JSON.stringify([{ id: "chantier-fictif", nom: "Fictif", lieu: "Commune fictive" }]), email);
+    }
+    mesurer() {
+      return this.sql.exec("SELECT total_changes() AS changements, (SELECT count(*) FROM sessions) AS sessions, (SELECT count(*) FROM briefings) AS briefings, (SELECT count(*) FROM conso) AS conso, (SELECT count(*) FROM demandes) AS demandes").toArray()[0];
+    }
+  }
+  export default {
+    ...entree_essai_default,
+    async fetch(requete, env, ctx) {
+      const chemin = new URL(requete.url).pathname;
+      if (chemin === "/_banc/preparer" || chemin === "/_banc/mesurer") {
+        const base = env.COFFRE.get(env.COFFRE.idFromName("principal"));
+        if (chemin === "/_banc/preparer") await base.preparer();
+        return Response.json(await base.mesurer());
+      }
+      return entree_essai_default.fetch(requete, env, ctx);
+    },
+  };
+`;
+let sorties = 0;
+const banc = new Miniflare(convertV4MiniflareOptions({
+  modules: true, script, compatibilityDate: "2026-11-01",
+  bindings: { MODE_TEST: "1", BASE_ESSAI: "principal", ORIGINES_AUTORISEES: origine, CLE_ETAT_ESSAI: "f".repeat(40) },
+  durableObjects: { COFFRE: { className: "CoffreBanc", useSQLite: true } },
+  serviceBindings: { ASSETS: { node: () => new Response(null, { status: 404 }) } },
+  outboundService: { node: () => { sorties++; return new Response(null, { status: 502 }); } },
+}));
+try {
+  const worker = await banc.getWorker();
+  const appeler = (chemin, methode = "GET", corps, jeton = active) => banc.dispatchFetch(origine + chemin, {
+    method: methode,
+    headers: { Origin: origine, Authorization: `Bearer ${jeton}`, "Content-Type": "application/json" },
+    body: corps,
+  });
+  const avant = await (await appeler("/_banc/preparer")).json();
+  const pieges = JSON.stringify({
+    action: "importer", texte: "[ESSAI] adresse, téléphone, IBAN et numéro d’entreprise",
+    email: "temoin@example.invalid", telephone: "0612345678",
+    iban: "FR7612345678901234567890123", siret: "12345678901234", adresse: "123 rue Exemple",
+    photo: "contenu-fictif", fichier: "document-fictif.pdf",
+    phrase: "Phrase fictive", etat: "TRACEUR_ETAT", historique: "TRACEUR_HISTORIQUE", ville: "TRACEUR_VILLE",
+  });
+  for (const [cle, regle] of Object.entries(INVENTAIRE_L2)) {
+    if (regle !== "refus") continue;
+    const [methode, chemin] = cle.split(" ");
+    const r = await appeler(chemin, methode, methode === "POST" ? pieges : undefined);
+    assert.equal(r.status, 403, cle);
+    assert.doesNotMatch(await r.text(), /TRACEUR|temoin@example|0612345678/);
+  }
+  for (const chemin of ["/essai/restaurer", "/restore", "/essai/import", "/route-inconnue"]) {
+    assert.equal((await appeler(chemin, "POST", pieges)).status, 404);
+  }
+  assert.equal((await appeler("/assistant", "POST", "{invalide")).status, 403, "Le corps est ignoré avant décodage");
+  console.log("L2 — Refus des écritures, imports et contenus piégés sans décodage ni transmission.");
+  for (const [cle, regle] of Object.entries(INVENTAIRE_L2)) {
+    if (regle !== "lecture") continue;
+    const chemin = cle.slice(4);
+    const r = await appeler(chemin);
+    const j = await r.json();
+    if (chemin.startsWith("/agenda/")) assert.equal(r.status, 503, chemin);
+    else if (chemin.endsWith("/historique") || chemin === "/analytique/pdf") assert.ok(r.status < 500, chemin);
+    else assert.equal(r.status, 200, chemin);
+    if (chemin === "/briefing") assert.equal(j.briefing, null);
+    if (chemin === "/conso") assert.equal(j.reglages_programme.actif, false);
+  }
+  assert.equal((await appeler("/session", "GET", undefined, expiree)).status, 401);
+  assert.deepEqual(await (await appeler("/_banc/mesurer")).json(), avant);
+  console.log("L2 — Lectures métier, mesures et session expirée sans changement SQLite.");
+  for (let i = 0; i < 72; i++) {
+    await worker.scheduled({ scheduledTime: Date.UTC(2026, 11, 14, 3, i * 5), cron: "*/5 3-8 * * *" });
+  }
+  assert.deepEqual(await (await appeler("/_banc/mesurer")).json(), avant);
+  assert.equal(sorties, 0);
+  console.log("L2 — 72 passages planifiés malgré un réglage actif en base : 0 changement SQLite, 0 sortie.");
+  assert.equal((await appeler("/deconnexion", "POST")).status, 200);
+  assert.equal((await appeler("/session")).status, 401);
+  const apresDeconnexion = await (await appeler("/_banc/mesurer")).json();
+  assert.deepEqual(apresDeconnexion, { ...avant, sessions: avant.sessions - 1, changements: avant.changements + 1 });
+  console.log("L2 — Déconnexion explicite : seulement la révocation de la session concernée.");
+} finally {
+  await banc.dispose();
+}

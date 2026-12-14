@@ -38,7 +38,7 @@ function coutMois(usages) {
   return { ia: arrondi(ia), voix: arrondi(voix), total: arrondi(ia + voix) };
 }
 
-export async function lireConsommation(env, coffre) {
+export async function lireConsommation(env, coffre, programmeArrete = false) {
   const jour = aujourdhuiParis();
   const debut = new Date(`${jour.slice(0, 7)}-01T12:00:00Z`);
   debut.setUTCMonth(debut.getUTCMonth() - 11);
@@ -65,12 +65,13 @@ export async function lireConsommation(env, coffre) {
   if (octets >= 0.7 * PLAFOND_BASE_GRATUIT) alertes.push(`La base occupe ${Math.round((octets / PLAFOND_BASE_GRATUIT) * 100)} % du plafond de l'offre gratuite.`);
   const programme = await journalProgramme(coffre);
   const reglagesProg = await reglagesProgramme(coffre);
+  if (programmeArrete) reglagesProg.actif = false;
   const comptes = (await listerComptes(env, coffre)).filter((c) => c.actif);
   const bilan = bilanProgramme(programme, Date.now(), reglagesProg, comptes);
   if (bilan.oublies.length) alertes.push(`${bilan.oublies.length} briefing${bilan.oublies.length > 1 ? "s prévus n'ont" : " prévu n'a"} pas été préparé.`);
   // réglage effectif de chaque personne, pour la page des réglages
   const utilisateurs = comptes.map((c) => { const u = reglagesProg.utilisateurs[c.email] || {};
-    return { email: c.email, nom: c.nom || "", profil: c.profil, profil_nom: PROFILS[c.profil], actif: u.actif !== false, heure: u.heure || reglagesProg.horaires[c.profil], jours: u.jours || [1, 2, 3, 4, 5], feries: !!u.feries, conges: u.conges || [], jours_en_plus: u.jours_en_plus || [], aujourdhui: briefingPrevu(reglagesProg, c.email, c.profil, jour) }; });
+    return { email: c.email, nom: c.nom || "", profil: c.profil, profil_nom: PROFILS[c.profil], actif: !programmeArrete && u.actif !== false, heure: u.heure || reglagesProg.horaires[c.profil], jours: u.jours || [1, 2, 3, 4, 5], feries: !!u.feries, conges: u.conges || [], jours_en_plus: u.jours_en_plus || [], aujourdhui: programmeArrete ? null : briefingPrevu(reglagesProg, c.email, c.profil, jour) }; });
   const coupes = bilan.coupes;
   if (coupes) alertes.push(`${coupes} passage${coupes > 1 ? "s" : ""} du traitement programmé n'${coupes > 1 ? "ont" : "a"} pas abouti (limite de l'offre gratuite probablement atteinte).`);
   return {
