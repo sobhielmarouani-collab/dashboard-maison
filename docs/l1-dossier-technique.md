@@ -4,6 +4,8 @@
 
 **14 décembre 2026, 14 h 29 : L1 validé en local (décision 116)**, commit `4c2a733`. Corrections 1 à 3 du contrôle indépendant à faire avant P1 ; documentation avant fusion ; plafond de `/essai/csp` en L1b.
 
+**14 décembre 2026, 14 h 29 : L1b autorisé en local (décision 117)** sur la branche `securisation-l1b`, partie de `4c2a733`.
+
 Préparé le 11 décembre 2026, en lecture seule, à partir du plan de sécurisation (`plan-securisation-sigma-test.md`, réserves R1, R2, C1, C2) et du code actuel de la branche `sigma-test`. **Le démarrage de L1 attend l'accord écrit du propriétaire.** Aucun dépôt de code modifié, aucun déploiement, aucune intervention sur les clés.
 
 ## 1. Objet et limites
