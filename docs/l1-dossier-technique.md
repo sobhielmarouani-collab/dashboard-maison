@@ -121,6 +121,7 @@ L8 comprend une validation dans SIGMA TEST ; il exige donc un envoi préalable, 
 | D. Validation | **P2** : envoi de la version de validation sur une base neuve dédiée ; **L8** : critères 1 à 7 et 10 à 11, relevés chaque soirée | SIGMA TEST | Accord écrit P2 |
 | E. Appel réel (facultatif) | Séance **PR** : critères 8 et 9 de L8 | SIGMA TEST | Accord écrit pour la séance (date, plafond, échéance, pose puis retrait de la clé) |
 | F. Versions de recette | **P3** (A′ sur `recette-a5`), **P4** (B′), puis **P5** (retour à E′) | SIGMA TEST | Accord écrit à chaque point |
+| F bis. Lots A et B | **PAB** : entrée de la candidate A+B sur la base isolée `recette-lot-b`, après P1, essais rejoués sur la version durcie | SIGMA TEST | Accord écrit PAB, après contrôle indépendant |
 | G. Clôture | Archivage des preuves de L8, contrôle indépendant ; ensuite seulement, reprise éventuelle de la recette A5 (**PA5**) | — | Accord écrit PA5 |
 
 Conséquences :

@@ -366,8 +366,11 @@ Abréviations : **TA** = test automatique ; **C** = Chrome vierge ; **ST** = SIG
 | **PJ** | Approbation de chaque jeu synthétique, après relecture |
 | **PR** | Chaque séance d'appel réel : date, plafond, échéance, pose puis retrait de la clé |
 | **PA5** | Reprise de la recette A5 |
+| **PAB** | Entrée de la candidate des lots A et B (socle commun, Chef de chantier) dans SIGMA TEST, **après P1**, sur la base isolée `recette-lot-b`. Le dossier nomme la version candidate, le Worker visé, les preuves de recette locale rejouées sur la version présentée, la sauvegarde chiffrée récente de la cible, le couple version/configuration de retour arrière et l'autorisation écrite dédiée. Les accords P3 et P4 ne couvrent pas ces lots |
 
 Avant chaque point : contrôles des trois agents, puis contrôle indépendant.
+
+**Note de vocabulaire (14 décembre 2026)** : A′ (`a61bead`) et B′ (`b6ca048`) sont les versions historiques de recette ; elles n'ont rien à voir avec les lots fonctionnels A et B, qui relèvent du point PAB.
 
 **Précision de chronologie (11 décembre 2026)** : L8 se déroule **après** P1 et P2 ; il n'en est pas un préalable. La condition de P1 est l'achèvement et le contrôle hors ligne de L1 à L7. Détail : `l1-dossier-technique.md`, section 8.
 
