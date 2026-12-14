@@ -1,4 +1,6 @@
-# Lot L1 — dossier technique (préparation, rien n'est lancé)
+# Lot L1 — dossier technique
+
+**14 décembre 2026, 13 h 34 : lancement annoncé par le propriétaire (décision 113).** Branche et Miniflare restent à confirmer par écrit.
 
 Préparé le 11 décembre 2026, en lecture seule, à partir du plan de sécurisation (`plan-securisation-sigma-test.md`, réserves R1, R2, C1, C2) et du code actuel de la branche `sigma-test`. **Le démarrage de L1 attend l'accord écrit du propriétaire.** Aucun dépôt de code modifié, aucun déploiement, aucune intervention sur les clés.
 
