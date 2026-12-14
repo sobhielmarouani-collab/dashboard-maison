@@ -34,3 +34,5 @@ L'interface n'utilise aucune bibliothèque.
 ## Règle de mise à jour
 
 Une mise à jour de bibliothèque est une évolution comme une autre : branche dédiée, tests, SIGMA TEST, accord avant production. Pas de mise à jour automatique.
+
+- Miniflare : dépendance de développement autorisée le 14 décembre 2026 (décision 115) pour le banc d'essai de L1 ; gratuite, sans effet en production. Version à consigner lors de l'ajout.
