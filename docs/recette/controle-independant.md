@@ -374,3 +374,12 @@ Simulation locale de réunion (sans suite) : un seul conflit, dans `serveur/test
 
 ### 14 décembre 2026, 18 h 40 · L2, levée de l'écart 1
 Rapport corrigé : empreinte de référence `bc1bc21f…`, identique à celle du contrôleur. Cause annoncée : copie de travail Windows en fins de ligne CRLF, qui change l'empreinte CSP du script météo injecté, donc le Worker. Explication cohérente avec la construction (l'empreinte CSP est embarquée dans le Worker). **Écart 1 levé.** Recommandation pour un lot ultérieur autorisé : normaliser le HTML préparé après toutes les injections et fixer les fins de ligne par un fichier `.gitattributes`, pour que l'empreinte ne dépende plus de la copie de travail. Écarts 2 à 5 inchangés (2 et 3 repris dans le rapport corrigé).
+
+## 14 décembre 2026, 19 h 30 · Contrôle indépendant de la réunion L2+L3 (commit `fc34c88`, paquet local)
+
+- **Verdict** : favorable, sans écart bloquant.
+- **Rejeu indépendant** : archive conforme (`a4fcaaf9…`, 152 fichiers) ; contenu égal à la réunion de `961c6f4` (L2) et `b24f50c` (L3), sans autre changement dans `src/` ; Worker d'essai reconstruit à l'identique (`bc1bc21f…`) ; `npm run test:l1` : 18 cas sur 18, vérifications L1b (dont la fermeture du service et du programme avec une clé fictive présente), six vérifications L2, banc L3 complété ; 21 suites sur 21 ; aucune fin de ligne CR dans les pages préparées.
+- **Points demandés** : écritures et imports refusés ; 72 passages planifiés sans changement SQLite ni sortie ; recette fonctionnelle sans clé IA ; présence d'une clé : service fermé ; jeton invalide refusé (401) ; seconde connexion limitée à la table des sessions ; déconnexion limitée à la session visée ; assistant refusé en 403 ; seule la requête fictive vers les certificats Google atteint le transport du banc. Tous vérifiés.
+- **Code nouveau dans la réunion, relu** : normalisation des fins de ligne en LF dans `essai/preparer.mjs` après les injections (remplace seulement les retours chariot) et assertion correspondante dans le banc ; banc L3 étendu (connexion invalide, seconde connexion, déconnexion, 403). Conforme à la recommandation du contrôle de L2.
+- **Points de procédure, pour le propriétaire** : (1) la réunion a été faite localement avant la validation de L2 et L3 et sans autorisation explicite de réunion ; (2) elle contient du code nouveau qui aurait dû faire l'objet d'un commit distinct. Les deux sont déclarés et sans effet en ligne ; acceptation a posteriori à consigner.
+- Aucun push, déploiement ni intervention sur SIGMA TEST, PROD ou les clés.
