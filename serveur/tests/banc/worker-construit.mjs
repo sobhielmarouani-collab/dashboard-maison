@@ -133,10 +133,10 @@ try {
     },
   });
   const mails = await appeler("/mails");
-  assert.equal(mails.status, 502);
-  assert.equal((await mails.json()).erreur, "Sortie réseau interdite en recette.");
+  assert.equal(mails.status, 403);
+  assert.match((await mails.json()).erreur, /écritures et les imports sont bloqués/);
   const voix = await appeler("/voix", { method: "POST", body: '{"texte":"Texte fictif"}' });
-  assert.equal((await voix.json()).configure, false);
+  assert.equal(voix.status, 403);
   assert.equal((await (await appeler("/sonde-voix")).json()).erreur, "Sortie réseau interdite en recette.");
   const progbat = await appeler("/progbat");
   assert.equal((await progbat.json()).configure, false);

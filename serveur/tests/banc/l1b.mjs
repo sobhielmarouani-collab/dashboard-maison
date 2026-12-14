@@ -27,11 +27,17 @@ const codeProgramme = code.replace(/\b(entree_essai_default) as default\b/, "$1 
   export default {
     ...entree_essai_default,
     async fetch(requete, env, ctx) {
-      const chemin = new URL(requete.url).pathname;
+    const chemin = new URL(requete.url).pathname;
       if (chemin !== "/_banc/preparer" && chemin !== "/_banc/resultat") {
         return entree_essai_default.fetch(requete, env, ctx);
       }
       const base = env.COFFRE.get(env.COFFRE.idFromName("principal"));
+      if (new URL(requete.url).searchParams.has("controle-commun")) {
+        const taches = [];
+        await index_default.scheduled({}, env, { waitUntil: (tache) => taches.push(tache) });
+        await Promise.all(taches);
+        return new Response(null, { status: 204 });
+      }
       if (chemin === "/_banc/preparer") {
         await base.ecrireCompte(emailFictif, "Direction fictive", "direction", true, "{}");
         await base.ecrireReglage("proactif:programme:reglages", JSON.stringify({
@@ -106,14 +112,13 @@ const bancProgramme = {
 const programmeActif = construireBanc(bancProgramme);
 try {
   assert.equal((await programmeActif.dispatchFetch(origine + "/_banc/preparer")).status, 204);
-  const worker = await programmeActif.getWorker();
-  await worker.scheduled({ scheduledTime: Date.now(), cron: "*/5 3-8 * * *" });
+  assert.equal((await programmeActif.dispatchFetch(origine + "/_banc/preparer?controle-commun")).status, 204);
   const { journal, briefing } = await (await programmeActif.dispatchFetch(origine + "/_banc/resultat")).json();
   assert.equal(journal[0].etat, "ok");
   assert.equal(briefing.auteur, "regles");
   assert.match(briefing.texte, /Commune fictive/);
   assert.equal(sorties, 0);
-  console.log("L1b — Vrai programme actif sur un Coffre SQLite local et fictif : briefing écrit à partir de la météo simulée, aucune sortie.");
+  console.log("L1b — Témoin positif via le gestionnaire commun : briefing écrit sur Coffre SQLite fictif, météo simulée et aucune sortie.");
 } finally {
   await programmeActif.dispose();
 }
