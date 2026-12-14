@@ -7,7 +7,7 @@ const simulations = await readFile(new URL("../src/essai/simulations.js", import
 const construit = process.argv[2] ? await readFile(process.argv[2], "utf8") : null;
 const preparation = construit
   ? construit.replace(/\b(entree_essai_default) as default\b/, "$1 as original")
-  : simulations.replaceAll(/^export /gm, "") + garde.replace(/^import .*;$/m, "");
+  : simulations.replaceAll(/^export /gm, "") + garde.replace(/^import .*;$/m, "").replaceAll(/^export /gm, "");
 let sortiesReelles = 0;
 const banc = new Miniflare(convertV4MiniflareOptions({
   modules: true,
@@ -23,12 +23,23 @@ const banc = new Miniflare(convertV4MiniflareOptions({
     const traces = [];
     const informer = console.info;
     console.info = (ligne) => { traces.push(ligne); informer(ligne); };
-    globalThis.fetch = async (url, options) => {
+    let lecturesFetch = 0;
+    const transportBanc = async (url, options) => {
       sorties++;
       if (rediriger) return new Response(null, { status: 302, headers: { location: "https://interdit.invalid" } });
       return Response.json({ url, method: options.method, headers: options.headers, redirect: options.redirect });
     };
+    Object.defineProperty(globalThis, "fetch", {
+      configurable: true, get() { lecturesFetch++; return transportBanc; },
+    });
+    const prototypeGlobal = Object.getPrototypeOf(globalThis);
+    if (!Object.hasOwn(prototypeGlobal, "fetch")) {
+      Object.defineProperty(prototypeGlobal, "fetch", {
+        configurable: true, get() { lecturesFetch++; return transportBanc; },
+      });
+    }
     ${preparation}
+    if (lecturesFetch !== 1) throw new Error("Capture précoce ou multiple du transport réseau.");
     const interdit = "https://interdit.invalid/";
     async function refuse(entree, options) {
       try { await fetch(entree, options); } catch { return true; }
@@ -59,6 +70,13 @@ const banc = new Miniflare(convertV4MiniflareOptions({
         if (cible === "/traces") return Response.json(traces);
         if (cible === "/variante") return Response.json(await refuse(url.searchParams.get("adresse")));
         if (cible === "/request") return Response.json(await refuse(new Request(interdit)));
+        if (cible === "/prototype") {
+          const fetchPrototype = Object.getPrototypeOf(globalThis).fetch;
+          if (fetchPrototype !== fetch) return Response.json(false);
+          try { await fetchPrototype(interdit); }
+          catch (erreur) { return Response.json(erreur.message === "Sortie réseau interdite en recette."); }
+          return Response.json(false);
+        }
         if (cible === "/methode") return Response.json(await refuse(certificatsGoogle, { method: "POST", body: "fictif" }));
         if (cible === "/upgrade") return Response.json(await refuse(certificatsGoogle, { headers: { Upgrade: "websocket" } }));
         if (cible === "/websocket") {
@@ -135,6 +153,8 @@ try {
   assert.equal(await appeler("/resultat"), true);
   console.log("G2 G3 G4 — Refus dans le passage planifié, waitUntil et le constructeur de la base.");
   assert.equal(await appeler("/request"), true);
+  assert.equal(await appeler("/prototype"), true);
+  console.log("L1b — Accès par le prototype verrouillé ; le binaire ne lit le transport natif qu’une fois au démarrage.");
   assert.equal(await appeler("/methode"), true);
   assert.equal(await appeler("/upgrade"), true);
   assert.equal(await appeler("/websocket"), "Connexion WebSocket interdite en recette.");

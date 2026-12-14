@@ -7,12 +7,17 @@ import { convertV4MiniflareOptions, Miniflare } from "miniflare";
 
 const scriptPath = resolve(process.argv[2] ?? "../.l1-build/entree-essai.js");
 const code = await readFile(scriptPath, "utf8");
-const garde = code.indexOf('Object.defineProperty(globalThis, "fetch"');
+const garde = code.indexOf('verrouiller("fetch", fetchGarde)');
 assert.ok(garde >= 0);
 assert.ok(code.indexOf("// src/index.js") > garde);
+const lecturesAvantGarde = code.slice(0, garde).split("\n")
+  .map((ligne) => ligne.replace(/^\s*\/\/.*|\s+\/\/.*$/, "").trim())
+  .filter((ligne) => /\bfetch\b/.test(ligne));
+assert.deepEqual(lecturesAvantGarde, ['var transport = globalThis.fetch.bind(globalThis);'],
+  "Une référence supplémentaire à fetch figure avant le verrou.");
 assert.doesNotMatch(code, /cloudflare:sockets|\bcaches\s*\./);
 assert.ok(!/^\s*(?:globalThis|self)\.fetch\s*=/m.test(code.slice(garde)), "Réaffectation de fetch dans le fichier construit");
-console.log("G14 — Contrôle statique du Worker construit réussi.");
+console.log("G14 — Seule la garde lit fetch avant son verrou ; le banc vérifie aussi cette lecture au démarrage.");
 
 const publicLocal = new URL("../../essai/public/", import.meta.url);
 const empreintes = JSON.parse(await readFile(new URL("../../essai/empreintes-csp.json", import.meta.url), "utf8"));
@@ -32,20 +37,22 @@ await assert.rejects(readFile(new URL("sw.js", publicLocal)), { code: "ENOENT" }
 console.log("G15 — Copie de l’interface et empreintes CSP vérifiées.");
 
 let sorties = 0;
+const origineEssai = "https://sigma-test.sobhi-elmarouani.workers.dev";
 const configuration = {
   modules: true,
   script: code,
   compatibilityDate: "2026-11-01",
-  bindings: { MODE_TEST: "1", ORIGINES_AUTORISEES: "http://localhost" },
+  bindings: { MODE_TEST: "1", BASE_ESSAI: "principal", ORIGINES_AUTORISEES: origineEssai },
   durableObjects: { COFFRE: { className: "Coffre", useSQLite: true } },
+  serviceBindings: { ASSETS: { node: () => new Response(null, { status: 404 }) } },
   outboundService: { node: () => { sorties++; return new Response("Sortie bloquée par le banc", { status: 502 }); } },
 };
 const banc = new Miniflare(convertV4MiniflareOptions(configuration));
 try {
-  const racine = await banc.dispatchFetch("http://localhost/", { redirect: "manual" });
+  const racine = await banc.dispatchFetch(origineEssai + "/", { redirect: "manual" });
   assert.equal(racine.status, 302);
   assert.equal(racine.headers.get("location"), "/index.html");
-  const rapport = await banc.dispatchFetch("http://localhost/essai/csp", {
+  const rapport = await banc.dispatchFetch(origineEssai + "/essai/csp", {
     method: "POST",
     body: '{"rapport":"fictif"}',
   });
@@ -74,12 +81,14 @@ const sonde = new Miniflare(convertV4MiniflareOptions({
             porteeAgenda: async () => PERIMETRES_MAIL[0],
           };
           jetonsAcces.set(email, { jeton: "factice", expire: Date.now() + 60000 });
-          if (chemin === "/sonde-progbat" || chemin === "/sonde-agenda") {
+          if (["/sonde-progbat", "/sonde-agenda", "/sonde-voix"].includes(chemin)) {
             try {
               if (chemin === "/sonde-progbat") {
                 await resumeProgbat({ PROGBAT_JETON: "factice" }, { annee: 2026, forcer: true });
-              } else {
+              } else if (chemin === "/sonde-agenda") {
                 await lireEvenements(env, coffreFictif, email, "2026-12-14", "2026-12-14");
+              } else {
+                await synthetiser({ GOOGLE_TTS_CLE: "factice" }, { texte: "Fictif" });
               }
             }
             catch (erreur) { return Response.json({ erreur: erreur.message }); }
@@ -91,7 +100,8 @@ const sonde = new Miniflare(convertV4MiniflareOptions({
             return Response.json({ lieux: await lieux.json(), meteo: await meteo.json() });
           }
           return entree_essai_default.fetch(requete, {
-            ...env, GOOGLE_TTS_CLE: "factice", PROGBAT_JETON: "factice",
+            MODE_TEST: env.MODE_TEST, BASE_ESSAI: env.BASE_ESSAI, ORIGINES_AUTORISEES: env.ORIGINES_AUTORISEES,
+            ASSETS: { fetch: async () => new Response(null, { status: 404 }) },
             COFFRE: { idFromName: (nom) => nom, get: () => coffreFictif },
           }, ctx);
         }
@@ -114,22 +124,20 @@ try {
   assert.deepEqual(await resultat.json(), { garde: true });
   assert.equal(sorties, 0);
   console.log("G11 — SDK Anthropic embarqué refusé par la garde, aucune sortie du banc.");
-  const appeler = (chemin, options) => sonde.dispatchFetch("http://localhost" + chemin, {
+  const appeler = (chemin, options) => sonde.dispatchFetch(origineEssai + chemin, {
     ...options,
     headers: {
-      Origin: "http://localhost",
+      Origin: origineEssai,
       Authorization: "Bearer session-fictive-abcdef",
       "Content-Type": "application/json",
     },
   });
-  for (const [chemin, statut, options] of [
-    ["/mails", 502],
-    ["/voix", 502, { method: "POST", body: '{"texte":"Texte fictif"}' }],
-  ]) {
-    const reponse = await appeler(chemin, options);
-    assert.equal(reponse.status, statut, chemin);
-    assert.equal((await reponse.json()).erreur, "Sortie réseau interdite en recette.", chemin);
-  }
+  const mails = await appeler("/mails");
+  assert.equal(mails.status, 502);
+  assert.equal((await mails.json()).erreur, "Sortie réseau interdite en recette.");
+  const voix = await appeler("/voix", { method: "POST", body: '{"texte":"Texte fictif"}' });
+  assert.equal((await voix.json()).configure, false);
+  assert.equal((await (await appeler("/sonde-voix")).json()).erreur, "Sortie réseau interdite en recette.");
   const progbat = await appeler("/progbat");
   assert.equal((await progbat.json()).configure, false);
   assert.equal((await (await appeler("/sonde-progbat")).json()).erreur, "Sortie réseau interdite en recette.");

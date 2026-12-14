@@ -40,6 +40,7 @@ try {
   console.log("SHA-256 du Worker L1 :", createHash("sha256").update(readFileSync(worker)).digest("hex"));
   lancer("tests/garde-demarrage.test.mjs", worker);
   lancer("tests/banc/worker-construit.mjs", worker);
+  lancer("tests/banc/l1b.mjs", worker);
 
   const contenu = Buffer.from(readFileSync(join(serveur, "wrangler.jsonc"), "utf8").replace(/\r\n/g, "\n"));
   const blob = createHash("sha1").update(`blob ${contenu.length}\0`).update(contenu).digest("hex");
@@ -52,7 +53,7 @@ try {
   assert.deepEqual(marqueursL1, [], "Le Worker de production embarque un composant L1");
   lancer("tests/lancer.mjs");
   resultats.add("G17");
-  console.log("G17 — Configuration de production identique à main, Worker de production sans garde ni simulations L1, suites serveur réussies.");
+  console.log("G17 — Configuration de production identique à main ; le code commun des actualités est présent et sa simulation est inactive en production. Suites serveur réussies.");
   assert.deepEqual([...resultats].sort(), Array.from({ length: 18 }, (_, i) => `G${i + 1}`).sort());
   console.log("18 cas sur 18 réussis.");
 } finally {

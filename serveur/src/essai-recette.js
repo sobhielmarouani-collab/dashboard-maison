@@ -20,7 +20,7 @@ export class BaseEssaiInconnue extends Error {}
 export const nomBase = (env) => {
   if (!estEssai(env)) return "principal";
   const v = env.BASE_ESSAI;
-  if (v === undefined || v === null || v === "") return "principal";
+  if (v === undefined || v === null || v === "" || v === "principal") return "principal";
   if (typeof v === "string" && BASES_ESSAI.includes(v)) return v;
   throw new BaseEssaiInconnue("Réglage BASE_ESSAI non reconnu : aucune base n'est ouverte.");
 };

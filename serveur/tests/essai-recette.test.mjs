@@ -14,9 +14,9 @@ const ESSAI = { MODE_TEST: "1", CLE_ETAT_ESSAI: CLE };
 // --- choix de la base : « principal » partout, sauf la seule base de recette, et seulement dans l'essai
 assert.equal(nomBase({}), "principal"); assert.equal(nomBase({ BASE_ESSAI: "recette-a4" }), "principal", "ignoré en production");
 assert.equal(nomBase({ MODE_TEST: "1", BASE_ESSAI: "recette-a4" }), "recette-a4");
-for (const v of ["", undefined, null]) assert.equal(nomBase({ MODE_TEST: "1", BASE_ESSAI: v }), "principal", "réglage absent ou vide : la base d'origine");
+for (const v of ["principal", "", undefined, null]) assert.equal(nomBase({ MODE_TEST: "1", BASE_ESSAI: v }), "principal", "réglage explicite ou historique de la base d'origine");
 // toute autre valeur est une erreur : jamais de repli silencieux sur la base d'origine (défaut P11)
-for (const v of ["recette-a5", "Recette-A4", " recette-a4", "recette-a4 ", " ", "principal", "principal2", 0, false, true, 1, ["recette-a4"], {}]) assert.throws(() => nomBase({ MODE_TEST: "1", BASE_ESSAI: v }), BaseEssaiInconnue, `valeur refusée : ${JSON.stringify(v)}`);
+for (const v of ["recette-a5", "Recette-A4", " recette-a4", "recette-a4 ", " ", "principal2", 0, false, true, 1, ["recette-a4"], {}]) assert.throws(() => nomBase({ MODE_TEST: "1", BASE_ESSAI: v }), BaseEssaiInconnue, `valeur refusée : ${JSON.stringify(v)}`);
 for (const v of ["recette-a5", "principal", 0, ["recette-a4"]]) assert.equal(nomBase({ BASE_ESSAI: v }), "principal", "hors essai, le réglage reste ignoré quelle que soit sa valeur");
 
 // --- une base au format de la production (le fichier coffre.js de la version en ligne), remplie par son propre code
@@ -171,7 +171,9 @@ assert.deepEqual(t.secrets, { required: ["ANTHROPIC_API_KEY", "GOOGLE_CLIENT_ID"
 assert.ok(!JSON.stringify(t.secrets).includes("PROGBAT") && !JSON.stringify(t.secrets).includes("CLIENT_SECRET"), "jamais les secrets de production");
 assert.equal(t.name, "sigma-test"); assert.deepEqual(t.migrations, [{ tag: "v1", new_sqlite_classes: ["Coffre"] }], "déclaration de la base : ne jamais la changer");
 assert.deepEqual(t.durable_objects.bindings, [{ name: "COFFRE", class_name: "Coffre" }]);
-assert.ok([undefined, "recette-a4"].includes(t.vars.BASE_ESSAI)); assert.equal(p.vars.BASE_ESSAI, undefined); assert.equal(p.vars.MODE_TEST, undefined);
+assert.ok(["principal", "recette-a4"].includes(t.vars.BASE_ESSAI));
+assert.equal(t.define.__SIGMA_BASE_ESSAI__, JSON.stringify(t.vars.BASE_ESSAI));
+assert.equal(p.vars.BASE_ESSAI, undefined); assert.equal(p.vars.MODE_TEST, undefined);
 assert.equal(readFileSync(new URL("../src/coffre.js", import.meta.url), "utf8").includes("essai"), false, "coffre.js ne contient rien de l'essai");
 // --- les détecteurs détectent : chaque contrôle d'intégrité, le compteur de doublons, l'ordre des lignes
 const { remplirEssai } = await import(R + "essai.js");
@@ -240,7 +242,7 @@ for (const f of ["analytique.html", "suivi.html"]) {
 }
 // --- défaut P11 : un réglage de base non reconnu arrête SIGMA TEST, sans ouvrir aucune base, pour toute demande
 {
-  for (const mauvaise of ["recette-a5", "Recette-A4", " recette-a4", "principal", "principal2", 0]) {
+  for (const mauvaise of ["recette-a5", "Recette-A4", " recette-a4", "principal2", 0]) {
     const e = env("direction", { MODE_TEST: "1", CLE_ETAT_ESSAI: "c".repeat(40), BASE_ESSAI: mauvaise });
     noms.length = 0;
     for (const chemin of ["/config", "/session", "/connexion", "/comptes", "/partage", "/taches", "/briefing", "/assistant", "/essai", "/essai/etat", "/essai/export", "/essai/jeu-ancien", "/alertes", "/adresse-inconnue"]) for (const methode of ["GET", "POST"]) {
@@ -261,7 +263,7 @@ for (const f of ["analytique.html", "suivi.html"]) {
   const [st] = await appel("/config", env("direction", { BASE_ESSAI: "recette-a5" }));
   assert.notEqual(st, 503);
   // réglage reconnu ou absent : le service répond, et c'est bien la base nommée qui est ouverte
-  for (const [reglage, attendue] of [[undefined, "principal"], ["", "principal"], ["recette-a4", "recette-a4"]]) {
+  for (const [reglage, attendue] of [[undefined, "principal"], ["", "principal"], ["principal", "principal"], ["recette-a4", "recette-a4"]]) {
     noms.length = 0;
     const [s2, j2] = await appel("/essai/etat", env("direction", { MODE_TEST: "1", CLE_ETAT_ESSAI: "c".repeat(40), BASE_ESSAI: reglage }));
     assert.deepEqual([s2, j2.base.nom], [200, attendue]);

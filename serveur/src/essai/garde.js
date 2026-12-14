@@ -1,3 +1,5 @@
+import { lieuSimule, previsionSimulee } from "./simulations.js";
+
 // Ce module doit être évalué avant le code commun dans le Worker d'essai.
 const certificatsGoogle = "https://www.googleapis.com/oauth2/v3/certs";
 const transport = globalThis.fetch.bind(globalThis);
@@ -59,20 +61,31 @@ async function fetchGarde(entree, options) {
   }
 }
 
-Object.defineProperty(globalThis, "fetch", {
-  value: fetchGarde,
-  writable: false,
-  configurable: false,
-});
+class WebSocketInterdit {
+  constructor() {
+    journaliser("refuse", "websocket");
+    throw new TypeError("Connexion WebSocket interdite en recette.");
+  }
+}
 
-Object.defineProperty(globalThis, "WebSocket", {
-  value: class WebSocketInterdit {
-    constructor() {
-      journaliser("refuse", "websocket");
-      throw new TypeError("Connexion WebSocket interdite en recette.");
+function verrouiller(nom, valeur) {
+  for (let objet = globalThis; objet !== null; objet = Object.getPrototypeOf(objet)) {
+    if (objet === globalThis || Object.hasOwn(objet, nom)) {
+      Object.defineProperty(objet, nom, { value: valeur, writable: false, configurable: false });
     }
-  },
-  writable: false,
-  configurable: false,
-});
-import { lieuSimule, previsionSimulee } from "./simulations.js";
+  }
+}
+
+verrouiller("fetch", fetchGarde);
+verrouiller("WebSocket", WebSocketInterdit);
+
+export function gardeActive() {
+  for (let objet = globalThis; objet !== null; objet = Object.getPrototypeOf(objet)) {
+    for (const [nom, valeur] of [["fetch", fetchGarde], ["WebSocket", WebSocketInterdit]]) {
+      const desc = Object.getOwnPropertyDescriptor(objet, nom);
+      if (!desc && objet !== globalThis) continue;
+      if (!desc || desc.value !== valeur || desc.writable || desc.configurable) return false;
+    }
+  }
+  return true;
+}

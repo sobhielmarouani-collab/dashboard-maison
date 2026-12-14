@@ -1,5 +1,9 @@
 # Architecture réelle de SIGMA
 
+### Extension L1/L1b en branche de sécurisation
+
+En local, le point d’entrée de recette installe la garde avant le code commun et verrouille les accès directs et hérités à `fetch`. Le marqueur de construction, le mode, la base explicitement nommée, l’hôte et les liaisons sont contrôlés avant de servir un fichier. `ASSETS` passe par le Worker, qui pose la CSP à partir des empreintes générées pour chaque page. En présence d’une clé IA, le Worker de recette reste fermé en attendant le mécanisme de séance de L5. Le point d’entrée de production ne charge pas ces composants. Le code commun des actualités accepte la simulation injectée uniquement par le point d’entrée de recette. Voir [récupération L1b](l1b-recuperation.md).
+
 Relevé fait sur le code le 2 décembre 2026 (version `4d3aba7` de `main`). À corriger dès qu'un élément change.
 
 ## Vue d'ensemble

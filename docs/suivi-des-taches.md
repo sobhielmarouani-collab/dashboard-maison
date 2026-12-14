@@ -9,6 +9,12 @@ Tableau permanent, mis à jour à chaque avancée. Dernière mise à jour : 3 d�
 
 ## Priorité 1 — Clôture technique
 
+| Lot | État côté sécurisation | Prochain jalon |
+|---|---|---|
+| L1 | Validé en local sur `4c2a733` (décision 116). | Corrections du contrôle indépendant reprises en L1b, à contrôler avant P1. |
+| L1b | Travail local autorisé par la décision 117. Garde héritée, programme fictif, contrôle du fichier construit, fermeture de service, CSP, récupération et plafond CSP. | Revue indépendante de la remise. |
+| P1 | À venir après L1 à L7. | Accord écrit sur E′ et sur la cible. La candidate des nouveaux lots A+B suit son propre point d’arrêt. |
+
 | N° | Tâche | Statut | Dépendances | Travaux restants | Critères de validation |
 |---|---|---|---|---|---|
 | 1.1 | Réception des agents et Skills | En attente de validation | — | Constater leur chargement automatique dans une session ouverte dans le dépôt ; réessayer les fiches corrigées | Les 8 agents et 12 Skills apparaissent d'eux-mêmes dans une session neuve ; chaque demande piège est refusée |

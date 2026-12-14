@@ -53,3 +53,6 @@ Une ligne par décision : la date, le choix, la raison. On ajoute en bas ; on ne
 | 47 | 2026-12 | SIGMA TEST ignore `GOOGLE_CLIENT_SECRET` et le jeton ProGBat même s'ils y sont saisis par erreur | Aucun accès aux données réelles ni communication externe réelle depuis l'essai, sans dépendre d'une saisie correcte |
 | 48 | 2026-12 | Personnel : fiches créées par import Excel ou dans SIGMA ; le chef pointe ses heures mais personne ne valide son propre pointage ; exports Excel et CSV à format réglable ; aucun barème définitif avant validation des règles SIGNATURE | Décisions du propriétaire |
 | 49 | 2026-12 | Aucun développement important avant les premiers résultats de SIGMA TEST | Décision du propriétaire |
+| 115 | 2026-12-14 | Démarrer L1 en local sur `securisation-l1` avec Miniflare | Garde réseau et banc de preuve du lot L1 |
+| 116 | 2026-12-14 | Valider L1 localement au commit `4c2a733` | Trois corrections du contrôle indépendant à vérifier avant P1 |
+| 117 | 2026-12-14 | Démarrer L1b en local sur `securisation-l1b` à partir de `4c2a733` | Corrections du contrôle indépendant et protections L1b, sans publication, fusion ni déploiement |
