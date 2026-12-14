@@ -371,3 +371,6 @@ Réserve R5 (retour arrière) : distinguer la désactivation de la bonne clé do
 
 ### Réunion prévisible
 Simulation locale de réunion (sans suite) : un seul conflit, dans `serveur/tests/banc/lancer-l1.mjs` (ordre des bancs). Le banc L3 attend la réponse commune de `/assistant`, qui deviendra 403 sous L2 : l'assertion devra être adaptée. Aucun push, déploiement ni intervention sur SIGMA TEST, PROD ou les clés.
+
+### 14 décembre 2026, 18 h 40 · L2, levée de l'écart 1
+Rapport corrigé : empreinte de référence `bc1bc21f…`, identique à celle du contrôleur. Cause annoncée : copie de travail Windows en fins de ligne CRLF, qui change l'empreinte CSP du script météo injecté, donc le Worker. Explication cohérente avec la construction (l'empreinte CSP est embarquée dans le Worker). **Écart 1 levé.** Recommandation pour un lot ultérieur autorisé : normaliser le HTML préparé après toutes les injections et fixer les fins de ligne par un fichier `.gitattributes`, pour que l'empreinte ne dépende plus de la copie de travail. Écarts 2 à 5 inchangés (2 et 3 repris dans le rapport corrigé).
