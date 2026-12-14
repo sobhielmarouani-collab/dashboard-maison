@@ -349,3 +349,25 @@ Réserve R5 (retour arrière) : distinguer la désactivation de la bonne clé do
   4. *Avant fusion.* Le registre des décisions de la branche (115 à 117 abrégées après 49) diffère du registre de référence de `recette-sigma-test` : à réconcilier.
   5. *Information.* Le plafond de 10 rapports CSP par minute vaut par isolat, pas globalement ; la liste fermée des liaisons arrête le service si une liaison nouvelle apparaît. Les deux échouent du côté sûr.
 - Aucun push, déploiement ni intervention sur SIGMA TEST ou PROD.
+
+## 14 décembre 2026, 19 h · Contrôles indépendants de L2 (`961c6f4`) et de L3 (`b24f50c`), paquets locaux
+
+### L3 — clé IA absente par défaut
+- **Verdict** : favorable, sans écart.
+- Archive conforme (`2f21077f…`) ; 6 fichiers modifiés ou ajoutés depuis `abf3b87`, aucun dans `src/` ; Worker reconstruit à l'identique (`20c98d49…`, inchangé depuis L1b) ; `npm run test:l1` : 18 cas sur 18, banc L3 réussi ; 21 suites sur 21.
+- `wrangler.test.jsonc` n'exige plus que trois secrets ; modèle local `dev.vars.exemple` entièrement fictif ; la présence de la clé ferme toujours le service (L1b).
+- **Point d'ordre pour P1** : modifier la liste des secrets exigés ne retire pas un secret déjà posé. Si la clé D est encore sur SIGMA TEST au moment de P1, le service s'arrêtera (503) : son retrait, sur autorisation distincte, doit précéder l'envoi.
+
+### L2 — écritures bloquées, programme arrêté
+- **Verdict** : favorable sur le fond. Un écart de traçabilité à corriger avant le contrôle de la réunion.
+- Archive conforme (`3a10d3ab…`) ; 10 fichiers modifiés ou ajoutés depuis `abf3b87`. `npm run test:l1` rejoué sur le commit : 18 cas sur 18, six vérifications L2 (51 couples méthode-route sans orphelin, 47 méthodes d'écriture recensées, refus des écritures et imports, lectures et 72 passages planifiés sans changement SQLite ni sortie, déconnexion limitée à sa session) ; 21 suites sur 21.
+- Mécanisme relu : inventaire fermé des couples méthode-route avant le routeur commun (tout inconnu refusé) ; base enveloppée par une liste fermée de méthodes de lecture, toute autre méthode refusée ; lecture de session sans purge ; programme d'essai entièrement arrêté au point d'entrée. Méthodes de lecture autorisées relues : aucune n'écrit.
+- **Écarts** :
+  1. *Traçabilité, à corriger avant le contrôle de la réunion.* L'empreinte du Worker annoncée (`b131f5af…`) ne correspond pas au code du commit remis : le contrôleur obtient `bc1bc21f…`, de façon stable, alors que L3 et L1b se reconstruisent à l'identique. Les essais ont été rejoués avec succès sur le commit lui-même ; Codex doit expliquer l'écart et corriger le rapport. Référence retenue : `bc1bc21f…`.
+  2. *À couvrir dans le contrôle de la réunion.* La connexion n'est pas essayée sous la politique L2 (seule la déconnexion l'est). Elle n'utilise que des lectures et `creerSession` (qui purge les sessions expirées) ; le banc de connexion signée de L3 doit être rejoué après réunion.
+  3. *Précision.* Le code commun change aussi dans `index.js` (cinquième paramètre), `alertes.js` et `conso.js` (paramètres par défaut). Comportement de production inchangé (valeurs par défaut), mais G17 doit les nommer.
+  4. *Information.* Le témoin positif du programme passe désormais par le gestionnaire commun, puisque le point d'entrée d'essai n'appelle plus le programme. À rétablir sur le point d'entrée si un lot futur rouvre le programme.
+  5. *Information.* Les contrôles de contenu se réduisent au refus intégral des écritures. Champs autorisés, règles de contenu et empreinte d'un jeu approuvé seront à définir avant d'ouvrir tout geste ou import (PJ, L5-R5).
+
+### Réunion prévisible
+Simulation locale de réunion (sans suite) : un seul conflit, dans `serveur/tests/banc/lancer-l1.mjs` (ordre des bancs). Le banc L3 attend la réponse commune de `/assistant`, qui deviendra 403 sous L2 : l'assertion devra être adaptée. Aucun push, déploiement ni intervention sur SIGMA TEST, PROD ou les clés.
