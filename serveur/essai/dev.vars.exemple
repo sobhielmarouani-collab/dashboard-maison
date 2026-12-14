@@ -1,0 +1,5 @@
+# Modèle SIGMA TEST local uniquement. Renseigner seulement des valeurs de recette.
+# Dans une copie dédiée, Wrangler lit .dev.vars à côté de la configuration.
+GOOGLE_CLIENT_ID=compte-fictif.apps.googleusercontent.com
+ADRESSES_AUTORISEES=direction@example.invalid
+CLE_ETAT_ESSAI=valeur-fictive-locale-a-remplacer

@@ -167,7 +167,8 @@ const routesServeur = [...readFileSync(new URL("../src/index.js", import.meta.ur
 assert.ok(routesServeur.includes("/suivi") && routesServeur.includes("/assistant") && routesServeur.length > 30);
 assert.deepEqual(pagesServies.map((f) => "/" + f.replace(/\.html$/, "")).filter((a) => routesServeur.includes(a)).sort(), ["/analytique", "/suivi"], "toute nouvelle page homonyme d'une adresse de données doit être examinée");
 assert.equal(t.keep_vars, undefined, "le fichier reste la seule source des variables : un réglage retiré (BASE_ESSAI) doit vraiment disparaître");
-assert.deepEqual(t.secrets, { required: ["ANTHROPIC_API_KEY", "GOOGLE_CLIENT_ID", "ADRESSES_AUTORISEES", "CLE_ETAT_ESSAI"] }, "un secret manquant fait échouer le déploiement au lieu de passer inaperçu");
+assert.deepEqual(t.secrets, { required: ["GOOGLE_CLIENT_ID", "ADRESSES_AUTORISEES", "CLE_ETAT_ESSAI"] }, "la publication exige uniquement les trois secrets de recette");
+assert.ok(!Object.hasOwn(t.vars, "ANTHROPIC_API_KEY"), "aucune valeur IA par défaut dans la configuration");
 assert.ok(!JSON.stringify(t.secrets).includes("PROGBAT") && !JSON.stringify(t.secrets).includes("CLIENT_SECRET"), "jamais les secrets de production");
 assert.equal(t.name, "sigma-test"); assert.deepEqual(t.migrations, [{ tag: "v1", new_sqlite_classes: ["Coffre"] }], "déclaration de la base : ne jamais la changer");
 assert.deepEqual(t.durable_objects.bindings, [{ name: "COFFRE", class_name: "Coffre" }]);
