@@ -10,6 +10,19 @@
 
 **14 décembre 2026, 15 h 55 : L2 et L3 autorisés en local, en parallèle (décision 119)**, branches `securisation-l2` et `securisation-l3`, parties de `abf3b87`.
 
+**Exigences de remise pour L2 et L3 (propriétaire, 14 décembre 2026, 17 h 20).** Les deux lots restent indépendants pendant leur développement. Pour chaque lot, la remise comprend :
+1. le code complet ;
+2. la liste des fichiers modifiés ;
+3. le détail des protections développées ;
+4. les tests automatiques et leurs résultats ;
+5. les risques résiduels ;
+6. les conflits prévisibles entre L2 et L3 ;
+7. la procédure de retour arrière ;
+8. les limites techniques rencontrées ;
+9. un rapport de conformité aux exigences du lot.
+
+Données fictives et services simulés uniquement : aucun appel IA réel, aucun envoi de mail, aucune intervention sur les clés, sur SIGMA TEST ou sur la production ; aucun push distant, aucune fusion, aucun déploiement. Contrôle séparé de chaque lot, puis contrôle de leur intégration commune. **L4 attend une autorisation distincte.**
+
 Préparé le 11 décembre 2026, en lecture seule, à partir du plan de sécurisation (`plan-securisation-sigma-test.md`, réserves R1, R2, C1, C2) et du code actuel de la branche `sigma-test`. **Le démarrage de L1 attend l'accord écrit du propriétaire.** Aucun dépôt de code modifié, aucun déploiement, aucune intervention sur les clés.
 
 ## 1. Objet et limites
