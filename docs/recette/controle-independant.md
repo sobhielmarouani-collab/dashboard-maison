@@ -312,3 +312,22 @@ Réserve R5 (retour arrière) : distinguer la désactivation de la bonne clé do
 - Clé C (`SIGMA-TEST-C`) désactivée par le propriétaire après le relevé des 48 heures ; statut « Désactivé » vérifié ; entrée conservée dans la console.
 - **Limite maintenue** : tranche du 11 décembre après 19 h (heure de Paris) non vérifiée pour B et D, la console Anthropic agrégeant les jetons par journée UTC.
 - Suite : décision du propriétaire sur le démarrage de L1, à part. Aucune suppression de clé autorisée.
+
+## 14 décembre 2026, 14 h 30 · Contrôle indépendant de L1 (commit `4c2a733`, paquet local)
+
+- **Verdict** : favorable à la validation locale de L1, sans écart bloquant. Six écarts non bloquants, dont trois à corriger avant P1.
+- **Rejeu indépendant** :
+  - empreinte de l'archive conforme (`cacf3d74…`) ; 142 fichiers ; contenu égal à `625f034` plus 15 fichiers modifiés ou ajoutés, tous dans le périmètre de L1 ;
+  - Worker d'essai reconstruit à l'identique (`74a97c7e…`) ;
+  - `npm run test:l1` : 18 cas sur 18 ; `npm test` : 21 suites sur 21 ;
+  - `serveur/wrangler.jsonc` identique à `main` et à `sigma-test` ;
+  - Miniflare `5.20261123.0-beta` est bien la version verrouillée par Wrangler `4.167.0` (une seule ligne ajoutée au fichier de verrouillage).
+- **Écarts** :
+  1. *À corriger avant P1.* La garde ne couvre pas `Object.getPrototypeOf(globalThis).fetch`, qui atteint encore le réseau (constaté sous Miniflare). Le fichier construit n'utilise pas ce chemin aujourd'hui. Fermer aussi la propriété du prototype, ou démontrer qu'elle est inaccessible, avec un cas d'essai.
+  2. *À corriger avant P1.* G2 à G4 sont prouvés par des sondes du banc, pas par le vrai programme (`scheduled`) ni par le constructeur réel de `Coffre`. Ajouter un essai sur le passage planifié réel du Worker construit, programme activé dans une base fictive.
+  3. *À corriger avant P1.* G14 vérifie seulement que `src/index.js` vient après la garde. Des modules du SDK Anthropic précèdent la garde dans le fichier construit ; ils ne capturent pas `fetch` (vérifié), mais le contrôle statique doit le prouver.
+  4. *Avant fusion.* `docs/architecture.md`, `docs/decisions.md` et `docs/suivi-des-taches.md` ne sont pas mis à jour dans la branche (nouveau point d'entrée, route `/essai/csp`).
+  5. *Précision.* Le Worker de production embarque la modification de `actualites` (paramètre `simulerRubrique`, inactif puisque Cloudflare ne transmet que trois arguments). C'est la modification limitée prévue par le dossier, mais G17 doit la nommer au lieu de dire « sans simulations ».
+  6. *L1b.* La route publique `/essai/csp` écrit une ligne de journal par envoi, sans limite : prévoir un plafond.
+- **Hors L1, pour mémoire** : `wrangler.test.jsonc` garde son déclenchement toutes les 5 minutes et exige la clé Anthropic (relève de L2 et L3).
+- Aucun push, déploiement ni intervention sur SIGMA TEST ou PROD.
