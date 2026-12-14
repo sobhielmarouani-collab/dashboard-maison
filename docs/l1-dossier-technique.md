@@ -23,6 +23,8 @@
 
 Données fictives et services simulés uniquement : aucun appel IA réel, aucun envoi de mail, aucune intervention sur les clés, sur SIGMA TEST ou sur la production ; aucun push distant, aucune fusion, aucun déploiement. Contrôle séparé de chaque lot, puis contrôle de leur intégration commune. **L4 attend une autorisation distincte.**
 
+**14 décembre 2026, 19 h 15 : L2 et L3 validés, puis leur réunion locale validée au commit `fc34c88` (décisions 120 et 121).** L4 partira de ce commit, sur autorisation distincte.
+
 Préparé le 11 décembre 2026, en lecture seule, à partir du plan de sécurisation (`plan-securisation-sigma-test.md`, réserves R1, R2, C1, C2) et du code actuel de la branche `sigma-test`. **Le démarrage de L1 attend l'accord écrit du propriétaire.** Aucun dépôt de code modifié, aucun déploiement, aucune intervention sur les clés.
 
 ## 1. Objet et limites
