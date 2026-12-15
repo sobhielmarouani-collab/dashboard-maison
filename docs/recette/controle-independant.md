@@ -389,3 +389,17 @@ Rapport corrigé : empreinte de référence `bc1bc21f…`, identique à celle du
 - **Verdict** : favorable sur l'isolation et la non-régression ; réserve sur le comptage. Correctif appliqué sur `fc34c88` : arbre `ab5decbe…` conforme ; 155 fichiers ; Worker `794d046d…` reconstruit à l'identique ; 18 cas, L1b, bancs L2, L3 et L4, 21 suites réussis ; seule la demande fictive de certificats Google a atteint le transport.
 - **Points** : (1) comptage par geste à corriger ou arbitrer avant L8, avec un essai couvrant un geste simple, un geste avec outil et un échec ; (2) outils de briefing et d'analytique à vérifier sur données fictives ou à exclure du simulateur ; (3) limite de taille à appliquer pendant la lecture, avec un essai de corps trop volumineux, avant mise en ligne.
 - **Corrections par Claude (remise v2, même jour)** : un geste compte une fois (y compris en échec après acceptation du quota) ; briefing et analytique exclus du simulateur ; refus 413 sans lecture si la taille annoncée dépasse 64 Kio, lecture interrompue sinon. Banc L4 porté à neuf vérifications. Arbre `b271b069…`, Worker `d0c80867…`, archive `132a88ac…`, correctifs `8552e2cc…`. **Contrôle de la correction à faire par un autre intervenant que Claude.**
+
+## 15 décembre 2026, 5 h 15 · Contrôle indépendant des correctifs L4 de Codex (par Claude)
+
+- **Verdict** : favorable, sans écart bloquant. Claude n'a pas écrit ce correctif ; il contrôle ici le travail de Codex appliqué sur sa propre remise initiale.
+- **Rejeu** : correctif (`30e16e46…`) appliqué sans conflit sur l'arbre L4 initial `ab5decbe…` ; arbre obtenu `f8aa644f103d556310646466cdbb8bc7e5002c34` ; Worker d'essai reconstruit à l'identique (`cd1f0feb…`) ; 18 cas, L1b, bancs L2, L3 et L4, 21 suites réussis ; aucune sortie réelle.
+- **Points relus** :
+  1. comptage : la classe `Coffre` d'essai enregistre un geste simulé dans la même transaction que le quota accepté (`compterDemande` est synchrone, transaction valide) ; `noterConso` neutralisée pour l'assistant ; quota refusé, phrase vide et corps trop long ne comptent rien ; essais par cas de la table, outil et erreurs ;
+  2. briefing, factures et analytique : indisponibilité explicite par mot-clé, aucun outil demandé ; outil des tâches conservé ;
+  3. taille : lecture par morceaux dans un tampon de 64 Kio, arrêt et 413 (avec en-têtes d'origine) au premier dépassement ; essais à la limite exacte et au-delà en UTF-8.
+- **Remarques non bloquantes** :
+  1. **Deux versions concurrentes des corrections existent** : celle de Claude (remise v2, arbre `b271b069…`) et celle de Codex (arbre ci-dessus). Une seule doit être retenue ; recommandation : celle de Codex, contrôlée de façon indépendante. La v2 de Claude est alors abandonnée.
+  2. Le filet « toute consommation d'essai rangée sous simule » est retiré. Les autres chemins d'IA (briefing, factures, voix) restent sans effet, car `noterConso` leur est refusée par l'enveloppe L2 et leurs routes sont fermées. À rétablir si un lot ouvre ces chemins.
+  3. Une taille annoncée trop grande n'est pas refusée d'emblée : le Worker lit jusqu'à 64 Kio avant de refuser. La lecture reste bornée.
+  4. L'exclusion se fait par mot-clé : une phrase qui mentionne les factures reçoit l'indisponibilité, même si elle parle aussi de tâches. Sans conséquence en recette.
