@@ -403,3 +403,9 @@ Rapport corrigé : empreinte de référence `bc1bc21f…`, identique à celle du
   2. Le filet « toute consommation d'essai rangée sous simule » est retiré. Les autres chemins d'IA (briefing, factures, voix) restent sans effet, car `noterConso` leur est refusée par l'enveloppe L2 et leurs routes sont fermées. À rétablir si un lot ouvre ces chemins.
   3. Une taille annoncée trop grande n'est pas refusée d'emblée : le Worker lit jusqu'à 64 Kio avant de refuser. La lecture reste bornée.
   4. L'exclusion se fait par mot-clé : une phrase qui mentionne les factures reçoit l'indisponibilité, même si elle parle aussi de tâches. Sans conséquence en recette.
+
+## 15 décembre 2026, 5 h 05 · Contrôle indépendant de la remise L4 v2 de Claude (par Codex), transmis par le propriétaire
+
+- **Verdict** : favorable, sans écart bloquant. 155 fichiers conformes à l'arbre `b271b069…` (correctifs appliqués sur `fc34c88`) ; Worker reconstruit à l'identique (`d0c80867…`) ; 18 cas, L1b, bancs L2 et L3, neuf vérifications L4, 21 suites réussis ; aucune sortie réelle.
+- Essais complémentaires du contrôleur : 64 Kio exacts acceptés ; quota atteint : 429 sans variation des compteurs ni des tables.
+- **Conséquence** : deux versions des corrections L4 sont désormais contrôlées favorablement, celle de Claude (`b271b069…`) et celle de Codex (`f8aa644f…`). Le propriétaire doit en retenir une seule.
