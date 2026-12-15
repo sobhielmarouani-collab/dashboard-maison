@@ -27,6 +27,8 @@ Données fictives et services simulés uniquement : aucun appel IA réel, aucun 
 
 **14 décembre 2026 : L4 développé en local par Claude (décision 122)**, branche `securisation-l4` sur `fc34c88`. Remise : Worker d'essai `794d046d…`, archive `860949cf…`, correctif `00a3569d…` ; détail dans `docs/l4-resultats.md` de la branche. Contrôle indépendant à confier à un autre intervenant que Claude.
 
+**15 décembre 2026, 5 h 06 : L4 validé en local avec la version de Codex (décision 123)**, arbre `f8aa644f…`, Worker `cd1f0feb…`. La remise v2 de Claude est abandonnée. L5 sur autorisation distincte.
+
 Préparé le 11 décembre 2026, en lecture seule, à partir du plan de sécurisation (`plan-securisation-sigma-test.md`, réserves R1, R2, C1, C2) et du code actuel de la branche `sigma-test`. **Le démarrage de L1 attend l'accord écrit du propriétaire.** Aucun dépôt de code modifié, aucun déploiement, aucune intervention sur les clés.
 
 ## 1. Objet et limites
