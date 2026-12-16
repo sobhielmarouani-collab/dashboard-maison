@@ -15,7 +15,7 @@
   // Ces trois secrets sont exigés. La configuration ne supprime pas les secrets du Worker en ligne.
   "secrets": { "required": ["GOOGLE_CLIENT_ID", "ADRESSES_AUTORISEES", "CLE_ETAT_ESSAI"] },
   "main": "src/entree-essai.js",
-  "define": { "__SIGMA_TEST__": "\"sigma-test\"", "__SIGMA_BASE_ESSAI__": "\"principal\"" },
+  "define": { "__SIGMA_TEST__": "\"sigma-test\"", "__SIGMA_BASE_ESSAI__": "\"recette-validation\"" },
   "compatibility_date": "2026-11-01",
   "observability": { "enabled": true },
   // l'interface est servie par ce même serveur (copie préparée par essai/preparer.mjs) : une seule adresse, distincte de la production
@@ -25,7 +25,7 @@
   "assets": { "directory": "./essai/public", "binding": "ASSETS", "run_worker_first": true, "html_handling": "none", "not_found_handling": "none" },
   "vars": {
     "MODE_TEST": "1",
-    "BASE_ESSAI": "principal",
+    "BASE_ESSAI": "recette-validation",
     "ORIGINES_AUTORISEES": "https://sigma-test.sobhi-elmarouani.workers.dev",
     "MODELE": "claude-haiku-5-5",
     "LIMITE_PAR_HEURE": "60",
