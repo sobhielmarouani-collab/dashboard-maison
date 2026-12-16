@@ -111,7 +111,9 @@ try {
   for (const chemin of ["/essai/restaurer", "/restore", "/essai/import", "/route-inconnue"]) {
     assert.equal((await appeler(chemin, "POST", pieges)).status, 404);
   }
-  assert.equal((await appeler("/assistant", "POST", "{invalide")).status, 403, "Le corps est ignoré avant décodage");
+  // L4 : l'assistant est ouvert en simulation ; un corps illisible est réduit à une phrase vide et refusé
+  // avant toute écriture ou tout appel à l'IA simulée.
+  assert.equal((await appeler("/assistant", "POST", "{invalide")).status, 400, "Corps illisible : phrase vide, aucun appel");
   console.log("L2 — Refus des écritures, imports et contenus piégés sans décodage ni transmission.");
   for (const [cle, regle] of Object.entries(INVENTAIRE_L2)) {
     if (regle !== "lecture") continue;

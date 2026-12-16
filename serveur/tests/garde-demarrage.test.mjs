@@ -4,10 +4,13 @@ import { convertV4MiniflareOptions, Miniflare } from "miniflare";
 
 const garde = await readFile(new URL("../src/essai/garde.js", import.meta.url), "utf8");
 const simulations = await readFile(new URL("../src/essai/simulations.js", import.meta.url), "utf8");
+// L4 : la garde importe aussi l'IA simulée ; la version source les assemble dans le même ordre que la construction.
+const simulateurIa = await readFile(new URL("../src/essai/simulateur-ia.js", import.meta.url), "utf8");
 const construit = process.argv[2] ? await readFile(process.argv[2], "utf8") : null;
 const preparation = construit
   ? construit.replace(/\b(entree_essai_default) as default\b/, "$1 as original")
-  : simulations.replaceAll(/^export /gm, "") + garde.replace(/^import .*;$/m, "").replaceAll(/^export /gm, "");
+  : simulations.replaceAll(/^export /gm, "") + simulateurIa.replaceAll(/^export /gm, "") +
+    garde.replaceAll(/^import .*;$/gm, "").replaceAll(/^export /gm, "");
 let sortiesReelles = 0;
 const banc = new Miniflare(convertV4MiniflareOptions({
   modules: true,

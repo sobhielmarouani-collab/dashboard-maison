@@ -13,6 +13,8 @@ Tableau permanent, mis à jour à chaque avancée. Dernière mise à jour : 3 d�
 |---|---|---|
 | L1 | Validé en local sur `4c2a733` (décision 116). | Corrections du contrôle indépendant reprises en L1b, à contrôler avant P1. |
 | L1b | Travail local autorisé par la décision 117. Garde héritée, programme fictif, contrôle du fichier construit, fermeture de service, CSP, récupération et plafond CSP. | Revue indépendante de la remise. |
+| L2+L3 | Validés en local, réunion `fc34c88` validée (décisions 120 et 121). | — |
+| L4 | IA simulée développée en local par Claude sur `securisation-l4` (décision 122). Assistant ouvert en simulation, état et historique de la page ignorés, table des comportements simulés. | Contrôle indépendant par un autre intervenant que Claude. |
 | P1 | À venir après L1 à L7. | Accord écrit sur E′ et sur la cible. La candidate des nouveaux lots A+B suit son propre point d’arrêt. |
 
 | N° | Tâche | Statut | Dépendances | Travaux restants | Critères de validation |

@@ -1,3 +1,5 @@
+import { CLE_SIMULEE } from "./simulateur-ia.js";
+
 // Inventaire fermé des couples méthode/chemin du routeur commun.
 const LECTURES = {
   GET: [
@@ -12,7 +14,7 @@ const LECTURES = {
 const REFUS = {
   GET: ["/mails"],
   POST: [
-    "/assistant", "/agenda/relier", "/agenda/delier", "/agenda/creer",
+    "/agenda/relier", "/agenda/delier", "/agenda/creer",
     "/agenda/supprimer", "/agenda/modifier", "/agenda/confirmer", "/agenda/annuler",
     "/voix", "/actualites/sources", "/preferences", "/taches", "/partage", "/photos",
     "/idees", "/suivi", "/alertes", "/briefing", "/analytique", "/comptes",
@@ -24,6 +26,8 @@ export const INVENTAIRE_L2 = Object.freeze(Object.fromEntries([
   ...Object.entries(LECTURES).flatMap(([methode, chemins]) => chemins.map((chemin) => [`${methode} ${chemin}`, "lecture"])),
   ...Object.entries(REFUS).flatMap(([methode, chemins]) => chemins.map((chemin) => [`${methode} ${chemin}`, "refus"])),
   ["POST /connexion", "connexion"], ["POST /deconnexion", "deconnexion"],
+  // L4 : l'assistant répond par l'IA simulée ; seules ses écritures techniques sont admises.
+  ["POST /assistant", "assistant"],
 ]));
 
 const methodesLecture = new Set([
@@ -35,7 +39,12 @@ const methodesLecture = new Set([
   "listerTaches", "lireTache", "lireAvis", "lireAvisRecents", "lireJournal", "lireReglage",
   "porteeAgenda", "lireAgenda", "essaiLire",
 ]);
-const technique = { connexion: "creerSession", deconnexion: "supprimerSession" };
+const technique = {
+  connexion: ["creerSession"],
+  deconnexion: ["supprimerSession"],
+  // quota horaire (table demandes) et compteur de consommation, rangé en « simule » par la classe d'essai
+  assistant: ["compterDemande"],
+};
 
 export function environnementLecture(env, regle) {
   const namespace = env.COFFRE;
@@ -45,7 +54,9 @@ export function environnementLecture(env, regle) {
       const base = namespace.get(id);
       return new Proxy(Object.create(null), {
         get(_, methode) {
-          if (methodesLecture.has(methode) || technique[regle] === methode) {
+          // La consommation simulée est déjà enregistrée à l'admission du geste.
+          if (regle === "assistant" && methode === "noterConso") return async () => {};
+          if (methodesLecture.has(methode) || technique[regle]?.includes(methode)) {
             return (...args) => base[methode](...args);
           }
           if (methode !== "then") throw new Error("Écriture ou méthode non autorisée en recette.");
@@ -53,15 +64,19 @@ export function environnementLecture(env, regle) {
       });
     },
   };
-  return Object.create(env, { COFFRE: { value: coffre } });
+  const vue = { COFFRE: { value: coffre } };
+  // Le client d'IA ne se construit qu'avec une clé : l'assistant reçoit la valeur simulée publique,
+  // que la garde exige pour servir la simulation. La vraie configuration reste sans clé (L3, L1b).
+  if (regle === "assistant") vue.ANTHROPIC_API_KEY = { value: CLE_SIMULEE, enumerable: true };
+  return Object.create(env, vue);
 }
 
-export function refuserRequeteL2(requete, env, statut) {
+export function refuserRequeteL2(requete, env, statut, message) {
   const origine = requete.headers.get("Origin");
   const headers = { "Cache-Control": "no-store", Vary: "Origin" };
   if (origine === env.ORIGINES_AUTORISEES) headers["Access-Control-Allow-Origin"] = origine;
   return Response.json({
-    erreur: statut === 404 ? "Introuvable." :
-      "Action indisponible en recette. Les écritures et les imports sont bloqués.",
+    erreur: message ?? (statut === 404 ? "Introuvable." :
+      "Action indisponible en recette. Les écritures et les imports sont bloqués."),
   }, { status: statut, headers });
 }

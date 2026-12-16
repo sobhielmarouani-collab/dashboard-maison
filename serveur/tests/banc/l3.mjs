@@ -95,8 +95,9 @@ try {
   assert.equal(actualites.status, 200);
   assert.match((await actualites.json()).rubrique.articles[0].titre, /^\[ESSAI\]/);
   const assistant = await appeler("/assistant", { jeton, corps: { phrase: "Essai fictif" } });
-  assert.equal(assistant.status, 403);
-  assert.match((await assistant.json()).erreur, /écritures et les imports sont bloqués/);
+  // L4 : sans clé réelle, l'assistant répond par l'IA simulée, sans sortie réseau.
+  assert.equal(assistant.status, 200);
+  assert.match((await assistant.json()).reponse, /^\[Simulation\]/);
   assert.equal((await appeler("/deconnexion", { jeton, corps: {} })).status, 200);
   assert.equal((await appeler("/session", { jeton })).status, 401);
   assert.equal((await appeler("/session", { jeton: autreJeton })).status, 200);
@@ -106,7 +107,7 @@ try {
   assert.equal(sortiesReelles, 0);
   console.log("L3 — Configuration, connexion signée fictive, session, état de la base et actualités valides sans clé IA.");
   console.log("L2+L3 — Jeton invalide refusé, seconde connexion limitée à la table des sessions, révocation isolée vérifiée.");
-  console.log("L2+L3 — Assistant refusé en 403. Seul le transport Google fictif a été appelé.");
+  console.log("L2+L3+L4 — Assistant servi par l'IA simulée sans clé réelle. Seul le transport Google fictif a été appelé.");
 } finally {
   await banc.dispose();
 }

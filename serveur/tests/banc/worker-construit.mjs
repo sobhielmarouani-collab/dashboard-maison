@@ -113,7 +113,8 @@ const sonde = new Miniflare(convertV4MiniflareOptions({
             messages: [{ role: "user", content: "Fictif" }],
           });
         } catch (erreur) {
-          return Response.json({ garde: erreur.cause?.message === "Sortie réseau interdite en recette." });
+          // L4 : l'API de messages n'est servie qu'avec la clé simulée publique ; toute autre clé est refusée par la garde.
+          return Response.json({ garde: erreur.cause?.message === "Clé d'IA inattendue en recette." });
         }
         return Response.json({ garde: false });
       },
@@ -124,7 +125,7 @@ try {
   const resultat = await sonde.dispatchFetch("http://localhost/sonde-anthropic");
   assert.deepEqual(await resultat.json(), { garde: true });
   assert.equal(sorties, 0);
-  console.log("G11 — SDK Anthropic embarqué refusé par la garde, aucune sortie du banc.");
+  console.log("G11 — SDK Anthropic embarqué avec une clé autre que la clé simulée : refusé par la garde, aucune sortie du banc.");
   const appeler = (chemin, options) => sonde.dispatchFetch(origineEssai + chemin, {
     ...options,
     headers: {

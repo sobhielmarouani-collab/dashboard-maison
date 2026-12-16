@@ -1,4 +1,5 @@
 import { lieuSimule, previsionSimulee } from "./simulations.js";
+import { ADRESSE_MESSAGES, CLE_SIMULEE, repondreSimulation } from "./simulateur-ia.js";
 
 // Ce module doit être évalué avant le code commun dans le Worker d'essai.
 const certificatsGoogle = "https://www.googleapis.com/oauth2/v3/certs";
@@ -17,10 +18,30 @@ async function fetchGarde(entree, options) {
   const requete = entree instanceof Request ? entree : null;
   const adresse = requete ? requete.url : entree instanceof URL ? entree.href : entree;
   const methode = options?.method ?? requete?.method ?? "GET";
-  const chemin = adresse === certificatsGoogle ? "/oauth2/v3/certs" : "hors-liste";
+  let chemin = adresse === certificatsGoogle ? "/oauth2/v3/certs" : "hors-liste";
   let decision = "refuse";
 
   try {
+    // L4 : l'API de messages d'Anthropic est servie par l'IA simulée, dans l'isolat.
+    // Seule la clé simulée publique est admise ; rien n'est transmis au transport.
+    if (methode === "POST" && typeof adresse === "string" &&
+        (adresse === ADRESSE_MESSAGES || adresse === `${ADRESSE_MESSAGES}?beta=true`)) {
+      chemin = "/v1/messages";
+      // Le client d'IA présente la clé par « x-api-key » ou par « Authorization: Bearer » selon sa version.
+      // Chaque identifiant présent doit être la clé simulée publique, et au moins un doit l'être.
+      const entetes = new Headers(options?.headers ?? requete?.headers);
+      const cle = entetes.get("x-api-key");
+      const porteur = entetes.get("authorization");
+      const admis = (cle !== null || porteur !== null) && (cle === null || cle === CLE_SIMULEE) &&
+        (porteur === null || porteur === `Bearer ${CLE_SIMULEE}`);
+      if (!admis || entetes.has("upgrade")) {
+        throw new TypeError("Clé d'IA inattendue en recette.");
+      }
+      const brut = options?.body ?? (requete ? await requete.text() : null);
+      if (typeof brut !== "string") throw new TypeError("Corps d'IA illisible en recette.");
+      decision = "simule";
+      return repondreSimulation(brut);
+    }
     if (methode === "GET" && options?.body == null && requete?.body == null &&
         !new Headers(options?.headers ?? requete?.headers).has("upgrade") &&
         !requete?.headers.has("upgrade") && typeof adresse === "string") {
