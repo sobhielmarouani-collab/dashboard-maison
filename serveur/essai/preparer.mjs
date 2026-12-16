@@ -26,6 +26,16 @@ for (const fichier of readdirSync(sortie).filter((nom) => nom.endsWith(".html"))
   let html = readFileSync(chemin, "utf8").replace(/\r\n?/g, "\n");
   html = html.replace(/<link\b[^>]*(?:fonts\.googleapis\.com|rel=["'](?:preconnect|dns-prefetch|prefetch)["'])[^>]*>\s*/gi, "");
   if (fichier === "index.html") {
+    // L6. La construction d'essai ne dispose actuellement que du transport simulé.
+    const libelleEssai = "b.textContent='SIGMA TEST — ENVIRONNEMENT DE DÉVELOPPEMENT';";
+    const tester = /<button\b[^>]*\bid="a-tester"[^>]*>/g;
+    if (html.split(libelleEssai).length !== 2 || [...html.matchAll(tester)].length !== 1) {
+      throw new Error("Le bandeau ou le bouton Tester a changé.");
+    }
+    html = html.replace(libelleEssai, "b.textContent='SIGMA TEST — IA SIMULÉE';")
+      .replace(tester, (bouton) => bouton.replace(">", " hidden disabled>"))
+      .replace(/<\/head>/i, "<style>#a-tester[hidden]{display:none!important}</style></head>");
+
     const appels = html.match(/fetch\(['"]https:\/\/(?:geocoding-api|api)\.open-meteo\.com/g) ?? [];
     if (appels.length !== 3 || !html.includes("fetch(url).then(function(r)")) {
       throw new Error("Les appels météo de la page ont changé.");

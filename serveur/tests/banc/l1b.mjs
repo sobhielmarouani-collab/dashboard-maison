@@ -61,6 +61,25 @@ try {
   const contenu = await page.text();
   assert.equal(page.status, 200, contenu.slice(0, 1000));
   assert.match(contenu, /sigmaMeteoSimulee/);
+  const original = await readFile(new URL("../../../index.html", import.meta.url), "utf8");
+  assert.match(original, /<button\b[^>]*id="a-tester"[^>]*>Tester<\/button>/);
+  assert.doesNotMatch(original, /SIGMA TEST — IA SIMULÉE/);
+  const dessinBandeau = contenu.match(/document\.addEventListener\('DOMContentLoaded',function\(\)\{[^\n]*b\.id='essai-bandeau'[^\n]+?\}\);/)?.[0];
+  assert.ok(dessinBandeau, "bandeau trouvé dans la page servie");
+  let bandeau;
+  const document = {
+    addEventListener(_nom, rappeler) { rappeler(); },
+    createElement() { return { setAttribute() {} }; },
+    body: { appendChild(element) { bandeau = element; } },
+  };
+  new Function("document", dessinBandeau)(document);
+  assert.equal(bandeau.textContent, "SIGMA TEST — IA SIMULÉE");
+  const bouton = contenu.match(/<button\b[^>]*id="a-tester"[^>]*>/)?.[0];
+  assert.match(bouton, /\bhidden\b/);
+  assert.match(bouton, /\bdisabled\b/);
+  assert.match(contenu, /#a-tester\[hidden\]\{display:none!important\}/);
+  console.log("L6 — Bandeau IA SIMULÉE rendu, bouton Tester masqué et désactivé sur la copie d’essai, page source inchangée.");
+
   const csp = page.headers.get("content-security-policy");
   const empreintes = JSON.parse(await readFile(new URL("../../essai/empreintes-csp.json", import.meta.url), "utf8"));
   for (const hash of empreintes["index.html"]) assert.ok(csp.includes(`'${hash}'`));
