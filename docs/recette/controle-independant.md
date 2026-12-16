@@ -409,3 +409,22 @@ Rapport corrigé : empreinte de référence `bc1bc21f…`, identique à celle du
 - **Verdict** : favorable, sans écart bloquant. 155 fichiers conformes à l'arbre `b271b069…` (correctifs appliqués sur `fc34c88`) ; Worker reconstruit à l'identique (`d0c80867…`) ; 18 cas, L1b, bancs L2 et L3, neuf vérifications L4, 21 suites réussis ; aucune sortie réelle.
 - Essais complémentaires du contrôleur : 64 Kio exacts acceptés ; quota atteint : 429 sans variation des compteurs ni des tables.
 - **Conséquence** : deux versions des corrections L4 sont désormais contrôlées favorablement, celle de Claude (`b271b069…`) et celle de Codex (`f8aa644f…`). Le propriétaire doit en retenir une seule.
+
+## 16 décembre 2026, 16 h 45 · Contrôle indépendant de L5 (commit `12eb094`, par Claude)
+
+- **Verdict** : favorable pour une validation **locale** de L5 avec transport fictif, sans écart bloquant à ce stade. **Deux écarts sont bloquants pour toute séance d'appel réel (PR)** et un écart au plan demande l'acceptation du propriétaire.
+- **Rejeu** : archive conforme (`624e9adf…`) ; fichiers livrés en fins de ligne CRLF ; après normalisation en LF, arbre `4e78e10d…` identique au rapport ; 15 fichiers ajoutés ou modifiés depuis `f8aa644f…`, aucun fichier commun touché ; Worker d'essai reconstruit à l'identique (`4114dac7…`) ; sept cas de réservation, parcours des routes, 18 cas G1 à G18, L1b, bancs L2 à L4 et 22 suites réussis ; aucune sortie réelle.
+- **Relu et vérifié** :
+  - écrans et routes inactifs (404) tant que `L5_JEU_APPROUVE` n'est pas une empreinte valide ; ouverture limitée à 24 h par `L5_JUSQU` ;
+  - session Direction propriétaire exigée (401 sans session, 403 pour un Chef) ; une seule séance ouverte à la fois ;
+  - corps construit par le serveur depuis la base seule (phrase et état de la page ignorés), découpé en morceaux de 512 Kio, masqué dans l'état et l'export (nombre de lignes seulement) ;
+  - confirmation par l'empreinte courte de 12 caractères et « un seul appel », jeton aléatoire stocké haché, à usage unique ;
+  - réservation et relecture dans des transactions ; modification du jeu approuvé : envoi refusé (409) ; échéance ou corps modifié : réservation rendue ; état « envoyée » jamais rendu ;
+  - purges à chaque requête, au passage planifié et à la clôture.
+- **Écarts** :
+  1. *Bloquant pour PR.* L'envoi réel n'existe pas : `envoyer` passe par le transport fictif (IA simulée). Restent à concevoir, développer et contrôler : la remise de la clé pendant la séance seulement (la clé ferme toujours le service, L1b), l'envoi unique par la garde vers l'API réelle sans nouvelle tentative, les en-têtes sortants, puis le retrait de la clé.
+  2. *Bloquant pour PR.* Le plafond cumulé par jour et par mois (point de vigilance 3 du plan) est absent ; seul existe le plafond par séance (jusqu'à 100).
+  3. *Acceptation du propriétaire requise.* Le plan prévoyait « aucune nouvelle table, état d'essai dans `reglages` sous `essai:*` ». L5 crée trois tables techniques (`l5_seances`, `l5_attentes`, `l5_morceaux`), propres à SIGMA TEST, exclues de l'empreinte métier et masquées dans l'export.
+  4. *Traçabilité.* Le ZIP est en CRLF, pas aux octets Git ; l'empreinte annoncée se retrouve après normalisation. À livrer en LF à l'avenir.
+  5. *Mineur.* Une fonction de banc (`remettreReservationL5`) est exportée par le point d'entrée du Worker d'essai ; la purge ajoute un appel à la base à chaque requête quand L5 est actif.
+- Le contrôle R5 porte sur le jeu fictif du banc seulement ; la campagne L5-R5 reste distincte. Aucun push, déploiement ni intervention sur SIGMA TEST, PROD ou les clés.
