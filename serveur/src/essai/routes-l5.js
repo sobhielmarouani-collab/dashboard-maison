@@ -1,7 +1,7 @@
 import { compteDe } from "../comptes.js";
 import { remettreReservationL5 } from "./garde.js";
 import { empreinteL5 } from "./coffre-l5.js";
-import { empreinteApprouvee } from "./jeu-l5.js";
+import { empreinteApprouvee, jeuFictifR5Connu } from "./jeu-l5.js";
 import { repondreSimulation } from "./simulateur-ia.js";
 
 const JOUR = 24 * 60 * 60_000;
@@ -13,7 +13,7 @@ export function coffreL5(env) {
 }
 
 export function ecransL5Actifs(env) {
-  return empreinteApprouvee(env.L5_JEU_APPROUVE);
+  return jeuFictifR5Connu(env.L5_JEU_APPROUVE);
 }
 
 const reponse = (valeur, statut = 200) =>

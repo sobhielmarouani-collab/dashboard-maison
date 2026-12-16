@@ -1,4 +1,4 @@
-import { empreinteApprouvee, instantaneR5 } from "./jeu-l5.js";
+import { jeuFictifR5Connu, instantaneR5 } from "./jeu-l5.js";
 import { reserverAppel, terminerReservation } from "./reservation-l5.js";
 
 export async function empreinteL5(valeur) {
@@ -69,7 +69,7 @@ export class ReservationsL5 {
   }
 
   async jeu(contexte) {
-    if (!empreinteApprouvee(contexte.jeu)) return null;
+    if (!jeuFictifR5Connu(contexte.jeu)) return null;
     const instantane = instantaneR5(this.sql);
     return instantane !== null && await empreinteL5(instantane) === contexte.jeu ? instantane : null;
   }
