@@ -446,3 +446,19 @@ Rapport corrigé : empreinte de référence `bc1bc21f…`, identique à celle du
   3. *Pour PJ.* L'assistant transmet à l'IA les fiches, factures et règles analytiques ; tout jeu approuvé devra être entièrement fictif sur ces tables aussi.
 
 **16 décembre 2026, 16 h 59** : L5-R5 validé en local par le propriétaire (décision 126). Remarques 1 et 2 transformées en exigences pour la prochaine remise (bundle Git ; assertions exactes : 143 mutations métier, 32 techniques) ; remarque 3 inscrite comme condition du jalon PJ.
+
+## 16 décembre 2026, 18 h 30 · Contrôle indépendant de L5b « Voir comme » (commit `3bda503`, par Claude)
+
+- **Verdict** : favorable pour une validation locale, sans écart bloquant.
+- **Rejeu** : bundle Git complet (historique depuis `c8bc14f`, arbre `f8aa644f…`) ; commit `3bda503`, arbre `f05a0117…` conforme ; ancêtres `12eb094` et `779149d` aux arbres déjà contrôlés ; 9 fichiers modifiés ou ajoutés depuis `779149d`, aucun fichier commun ; `serveur/wrangler.jsonc` au blob de production `afb075dd…` ; Worker d'essai reconstruit à l'identique (`7e2e49a9…`) ; 18 cas G1 à G18, bancs précédents, banc L5b (15 comparaisons, 9 refus) et 23 suites réussis ; zéro écriture, zéro sortie.
+- **Exigences de la décision 126 satisfaites** : bundle Git fourni ; assertions exactes de 143 mutations métier et 32 techniques.
+- **Relu et vérifié** :
+  - route en lecture seule (GET seulement), réservée à une session de Direction propriétaire : sans session 401, Chef 403, Direction non propriétaire 403 ;
+  - cibles limitées aux comptes actifs en `@example.com`, hors Direction et hors propriétaire ; adresse non fictive, profil Direction ou vue inconnue refusés ;
+  - droits de la cible construits depuis la table des comptes, sans session ; cinq lectures (tâches, listes partagées, analytique, suivi, alertes sans calcul) passées par l'enveloppe de lecture de L2, donc sans écriture possible ;
+  - le banc compare chaque vue à la réponse d'une vraie session du même profil : statut et données identiques pour les trois profils ;
+  - une ligne de journal par requête (qui, cible, vue), sans contenu.
+- **Remarques non bloquantes** :
+  1. « Voir comme » reproduit fidèlement les droits actuels, y compris la réserve ouverte du lot F : un Conducteur dispose encore de la vue analytique. Ce n'est pas un défaut de L5b.
+  2. Le journal Cloudflare de SIGMA TEST portera l'adresse de la Direction (champ « qui ») : archives à garder hors du dépôt, comme prévu par le plan.
+  3. La fonction de banc `remettreReservationL5` reste exportée (écart conservé par la décision 125).
