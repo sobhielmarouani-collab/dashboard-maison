@@ -1,6 +1,7 @@
 import "./essai/garde.js";
 export { remettreReservationL5 } from "./essai/garde.js";
 import { ReservationsL5 } from "./essai/coffre-l5.js";
+import { coffreL5, ecransL5Actifs, estRouteL5, routeL5 } from "./essai/routes-l5.js";
 
 import worker, { Coffre as CoffreCommun } from "./index.js";
 import { aujourdhuiParis } from "./agenda.js";
@@ -9,6 +10,23 @@ import { configurationAutorisee, protegerReponse, recevoirRapportCsp, serviceArr
 import { environnementLecture, INVENTAIRE_L2, refuserRequeteL2 } from "./essai/politique-l2.js";
 
 export class Coffre extends CoffreCommun {
+  essaiLire(complet, nom) {
+    return super.essaiLire(complet, nom, ["l5_seances", "l5_attentes", "l5_morceaux"]);
+  }
+  purgerL5() {
+    new ReservationsL5(this.ctx.storage).purger();
+  }
+  operationL5(operation, contexte, parametres) {
+    const reservations = new ReservationsL5(this.ctx.storage);
+    switch (operation) {
+      case "ouvrir": return reservations.ouvrir(contexte, parametres.echeance, parametres.plafond);
+      case "preparer": return reservations.preparer(contexte);
+      case "consulter": return reservations.consulter(contexte);
+      case "confirmer": return reservations.confirmer(contexte, parametres.empreinteCourte);
+      case "fermer": return reservations.fermer(contexte);
+      default: return null;
+    }
+  }
   reserverL5(contexte, jeton) {
     return new ReservationsL5(this.ctx.storage).reserver(contexte, jeton);
   }
@@ -68,6 +86,9 @@ export default {
     const url = new URL(requete.url);
     if (!configurationAutorisee(env, url)) return serviceArrete();
     const chemin = url.pathname;
+    if (ecransL5Actifs(env)) await coffreL5(env).purgerL5();
+    if (chemin === "/seance-l5.html" && !ecransL5Actifs(env)) return refuserRequeteL2(requete, env, 404);
+    if (estRouteL5(chemin)) return routeL5(requete, env, lireCorpsAssistant);
     if (chemin === "/essai/csp") {
       return requete.method === "POST" ? recevoirRapportCsp() : new Response(null, { status: 405 });
     }
@@ -88,11 +109,12 @@ export default {
     }
     return refuserRequeteL2(requete, env, 404);
   },
-  scheduled(evenement, env, ctx) {
+  async scheduled(evenement, env, ctx) {
     if (!configurationAutorisee(env)) {
       console.warn(JSON.stringify({ evenement: "programme-essai", decision: "configuration-refusee" }));
       return;
     }
+    if (ecransL5Actifs(env)) await coffreL5(env).purgerL5();
     console.info(JSON.stringify({ evenement: "programme-essai", decision: "arrete-l2" }));
   },
 };

@@ -17,6 +17,8 @@ for (const f of ["index.html", "analytique.html", "suivi.html", "manifest.webman
 // page de sauvegarde chiffrée : elle n'existe que dans SIGMA TEST
 cpSync(join(ici, "sauvegarde.html"), join(sortie, "sauvegarde.html"));
 
+cpSync(join(ici, "seance-l5.html"), join(sortie, "seance-l5.html"));
+
 const empreintes = {};
 for (const fichier of readdirSync(sortie).filter((nom) => nom.endsWith(".html"))) {
   const chemin = join(sortie, fichier);

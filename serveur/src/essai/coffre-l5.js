@@ -1,3 +1,4 @@
+import { empreinteApprouvee, instantaneR5 } from "./jeu-l5.js";
 import { reserverAppel, terminerReservation } from "./reservation-l5.js";
 
 export async function empreinteL5(valeur) {
@@ -45,11 +46,125 @@ export class ReservationsL5 {
     return ligne.echeance > maintenant && ligne.fin_seance > maintenant;
   }
 
-  async reserver(contexte, jeton) {
-    const empreinteJeton = await empreinteL5(jeton);
+  seance(contexte) {
+    return this.sql.exec("SELECT *, id AS seance, echeance AS fin_seance FROM l5_seances WHERE id = ?", contexte.seance)
+      .toArray()[0];
+  }
+
+  sessionValide(contexte) {
+    return this.sql.exec("SELECT 1 FROM sessions WHERE empreinte = ? AND email = ? AND expire > ?",
+      contexte.session, contexte.proprietaire, Date.now()).toArray().length === 1;
+  }
+
+  ouvrir(contexte, echeance, plafond) {
+    return this.stockage.transactionSync(() => {
+      if (!this.sessionValide(contexte) ||
+          this.sql.exec("SELECT 1 FROM l5_seances WHERE active = 1 LIMIT 1").toArray().length) return null;
+      const seance = crypto.randomUUID();
+      if (echeance <= Date.now()) return null;
+      this.sql.exec("INSERT INTO l5_seances VALUES (?, ?, ?, ?, ?, 0, 1)",
+        seance, contexte.proprietaire, contexte.session, echeance, plafond);
+      return { seance, echeance, plafond };
+    });
+  }
+
+  async jeu(contexte) {
+    if (!empreinteApprouvee(contexte.jeu)) return null;
+    const instantane = instantaneR5(this.sql);
+    return instantane !== null && await empreinteL5(instantane) === contexte.jeu ? instantane : null;
+  }
+
+  async preparer(contexte) {
+    const jeu = await this.jeu(contexte);
+    if (jeu === null) return null;
+    const taches = JSON.parse(jeu).find(([nom]) => nom === "taches")?.[2] ?? [];
+    const corps = JSON.stringify({
+      model: "sigma-test-simulation", max_tokens: 300,
+      messages: [{ role: "user", content: JSON.stringify({ consigne: "Résume les tâches de recette.", taches }) }],
+    });
+    const octets = new TextEncoder().encode(corps);
+    if (octets.length > 2 * 1024 * 1024) return null;
+    const empreinte = await empreinteL5(corps);
+    return this.stockage.transactionSync(() => {
+      const seance = this.seance(contexte);
+      if (!this.autorisee(seance, contexte) || !this.dansLesDelais(seance) ||
+          !this.sessionValide(contexte) || instantaneR5(this.sql) !== jeu) return null;
+      const compte = this.sql.exec(
+        "SELECT count(*) AS nombre FROM l5_attentes WHERE seance = ? AND etat IN ('attente','confirmee','reservee')", contexte.seance,
+      ).one().nombre;
+      if (compte >= 10) return null;
+      const id = crypto.randomUUID();
+      const echeance = Math.min(seance.echeance, Date.now() + 10 * 60_000);
+      const taille = 512 * 1024;
+      const morceaux = Math.ceil(octets.length / taille);
+      this.sql.exec("INSERT INTO l5_attentes VALUES (?, ?, ?, ?, ?, ?, NULL, 'attente')",
+        id, contexte.seance, echeance, empreinte, morceaux, octets.length);
+      for (let i = 0; i < morceaux; i++) {
+        this.sql.exec("INSERT INTO l5_morceaux VALUES (?, ?, ?)", id, i,
+          octets.slice(i * taille, (i + 1) * taille).buffer);
+      }
+      return { id, empreinte, echeance };
+    });
+  }
+
+  consulter(contexte) {
+    const ligne = this.lire(contexte.id);
+    if (!this.autorisee(ligne, contexte) || !this.dansLesDelais(ligne) ||
+        !this.sessionValide(contexte) || !["attente", "confirmee"].includes(ligne.etat)) return null;
+    const corps = this.recomposer(ligne);
+    return corps === null ? null : { corps, empreinte: ligne.empreinte };
+  }
+
+  async confirmer(contexte, empreinteCourte) {
+    const jeton = crypto.randomUUID();
+    const hache = await empreinteL5(jeton);
     return this.stockage.transactionSync(() => {
       const ligne = this.lire(contexte.id);
       if (!this.autorisee(ligne, contexte) || !this.dansLesDelais(ligne) ||
+          !this.sessionValide(contexte) || ligne.etat !== "attente" ||
+          ligne.empreinte.slice(0, 12) !== empreinteCourte) return null;
+      this.sql.exec("UPDATE l5_attentes SET etat = 'confirmee', autorisation = ? WHERE id = ?", hache, contexte.id);
+      return { jeton, empreinte: ligne.empreinte };
+    });
+  }
+
+  fermer(contexte) {
+    return this.stockage.transactionSync(() => {
+      if (!this.autorisee(this.seance(contexte), contexte) || !this.sessionValide(contexte)) return null;
+      this.sql.exec("UPDATE l5_seances SET active = 0 WHERE id = ?", contexte.seance);
+      this.purgerDansTransaction();
+      return { fermee: true };
+    });
+  }
+
+  purger() {
+    this.stockage.transactionSync(() => this.purgerDansTransaction());
+  }
+
+  purgerDansTransaction() {
+    const maintenant = Date.now();
+    this.sql.exec("UPDATE l5_seances SET active = 0 WHERE active = 1 AND echeance <= ?", maintenant);
+    const perimees = this.sql.exec(`
+      SELECT a.id, a.empreinte, a.etat, a.seance, s.active
+      FROM l5_attentes a JOIN l5_seances s ON s.id = a.seance
+      WHERE a.etat IN ('attente','confirmee','reservee') AND (s.active = 0 OR a.echeance <= ?)
+    `, maintenant).toArray();
+    for (const ligne of perimees) {
+      if (ligne.etat === "reservee" && ligne.active === 1) {
+        this.sql.exec("UPDATE l5_seances SET compteur = compteur - 1 WHERE id = ?", ligne.seance);
+      }
+      this.sql.exec("DELETE FROM l5_morceaux WHERE attente = ?", ligne.id);
+      this.sql.exec("UPDATE l5_attentes SET etat = 'purgee', autorisation = NULL WHERE id = ?", ligne.id);
+      console.info(JSON.stringify({ evenement: "l5-purge", empreinte: ligne.empreinte, motif: ligne.active ? "echeance" : "seance-fermee" }));
+    }
+  }
+  async reserver(contexte, jeton) {
+    const empreinteJeton = await empreinteL5(jeton);
+    const jeu = contexte.jeu ? await this.jeu(contexte) : null;
+    return this.stockage.transactionSync(() => {
+      const ligne = this.lire(contexte.id);
+      if (!this.autorisee(ligne, contexte) || !this.dansLesDelais(ligne) ||
+          (contexte.jeu && (jeu === null || !this.sessionValide(contexte) || instantaneR5(this.sql) !== jeu)) ||
           ligne.autorisation !== empreinteJeton || ligne.empreinte !== contexte.empreinte) return false;
       const decision = reserverAppel(ligne);
       if (!decision) return false;
@@ -85,12 +200,14 @@ export class ReservationsL5 {
     if (!this.autorisee(avant, contexte) || avant.etat !== "reservee") return null;
     const corps = this.recomposer(avant);
     const empreinte = corps === null ? null : await empreinteL5(corps);
+    const jeu = contexte.jeu ? await this.jeu(contexte) : null;
     return this.stockage.transactionSync(() => {
       const ligne = this.lire(contexte.id);
       if (!this.autorisee(ligne, contexte) || ligne.etat !== "reservee") return null;
       const relectureValide = this.dansLesDelais(ligne) && empreinte !== null &&
         empreinte === ligne.empreinte && empreinte === contexte.empreinte &&
-        this.recomposer(ligne) === corps;
+        this.recomposer(ligne) === corps && (!contexte.jeu ||
+          (jeu !== null && this.sessionValide(contexte) && instantaneR5(this.sql) === jeu));
       const decision = terminerReservation({ etat: ligne.etat, memeSeance: true, relectureValide });
       this.sql.exec("UPDATE l5_attentes SET etat = ? WHERE id = ?", decision.etat, contexte.id);
       this.sql.exec("UPDATE l5_seances SET compteur = compteur + ? WHERE id = ?", decision.variation, ligne.seance);

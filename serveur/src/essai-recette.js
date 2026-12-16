@@ -52,7 +52,7 @@ const lisible = (v) => (v instanceof ArrayBuffer || ArrayBuffer.isView(v) ? { bi
 
 export class Coffre extends CoffreDeBase {
   /* Lecture seule. complet = false : état (aucune ligne). complet = true : export (lignes, moins ce qui est masqué). */
-  async essaiLire(complet, nom) {
+  async essaiLire(complet, nom, tablesTechniques = []) {
     if (!estEssai(this.env)) throw new Error("Réservé à SIGMA TEST.");
     const debut = Date.now();
     // export : empreintes simples, recalculables à partir du contenu qu'il porte ; état : empreintes salées, sans contenu
@@ -62,6 +62,13 @@ export class Coffre extends CoffreDeBase {
     const tables = [];
     for (const t of tous.filter((o) => o.type === "table")) {
       const colonnes = this.sql.exec(`PRAGMA table_info("${t.name}")`).toArray();
+      if (tablesTechniques.includes(t.name)) {
+        const lignes = this.sql.exec(`SELECT count(*) AS nombre FROM "${t.name}"`).one().nombre;
+        tables.push({ nom: t.name, lignes, empreinte: await marque(lignes),
+          colonnes: [], doublons: null, structure: await empreinte(t.sql || ""),
+          ...(complet ? { donnees: [], masque: "lignes non exportées" } : {}) });
+        continue;
+      }
       const toutes = this.sql.exec(`SELECT * FROM "${t.name}" ORDER BY rowid`).toArray().map((l) => colonnes.map((c) => lisible(l[c.name])));
       const masque = MASQUES[t.name];
       // dans l'export, ce qui est masqué ne sort sous aucune forme : les empreintes ne portent que sur ce qui est exporté

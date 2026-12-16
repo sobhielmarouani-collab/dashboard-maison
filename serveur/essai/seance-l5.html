@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Séance L5 — SIGMA</title>
+<h1>Séance L5</h1>
+<p>Recette avec transport fictif. Connectez-vous comme Direction propriétaire sur l’accueil SIGMA.</p>
+<label>Durée en minutes <input id="minutes" type="number" min="1" max="1440" value="10"></label>
+<label>Plafond d’appels <input id="plafond" type="number" min="1" max="100" value="1"></label>
+<button id="ouvrir" type="button">Ouvrir la séance</button>
+<button id="preparer" type="button" disabled>Préparer le résumé des tâches</button>
+<button id="fermer" type="button" disabled>Fermer la séance</button>
+<h2>Demande à relire</h2>
+<pre id="corps"></pre>
+<p id="empreinte"></p>
+<label>12 premiers caractères de l’empreinte <input id="saisie" autocomplete="off" maxlength="12"></label>
+<label>Nombre d’appels <input id="nombre" type="number" min="1" max="1"></label>
+<button id="confirmer" type="button" disabled>Confirmer</button>
+<button id="envoyer" type="button" disabled>Envoyer au simulateur</button>
+<p id="statut" role="status"></p>
+<script type="module">
+const el = (id) => document.getElementById(id);
+let seance;
+let demande;
+let autorisation;
+let occupe = false;
+
+function afficher() {
+  el("ouvrir").disabled = occupe || Boolean(seance);
+  el("preparer").disabled = occupe || !seance || Boolean(demande);
+  el("fermer").disabled = occupe || !seance;
+  el("confirmer").disabled = occupe || !demande || Boolean(autorisation);
+  el("envoyer").disabled = occupe || !autorisation;
+}
+
+async function appeler(operation, corps) {
+  const session = JSON.parse(localStorage.getItem("dashboard-maison-session") || "null");
+  if (!session?.jeton || session.expire <= Date.now()) throw new Error("Reconnectez-vous depuis l’accueil SIGMA.");
+  const reponse = await fetch("/essai/l5/" + operation, {
+    method: "POST",
+    headers: { Authorization: "Bearer " + session.jeton, "Content-Type": "application/json" },
+    body: JSON.stringify(corps),
+  });
+  const resultat = await reponse.json();
+  if (!reponse.ok) throw new Error(resultat.erreur);
+  return resultat;
+}
+
+function effacer() {
+  demande = autorisation = undefined;
+  for (const id of ["corps", "empreinte"]) el(id).textContent = "";
+  for (const id of ["saisie", "nombre"]) el(id).value = "";
+}
+
+const actions = {
+  async ouvrir() {
+    ({ seance } = await appeler("ouvrir", { minutes: el("minutes").valueAsNumber, plafond: el("plafond").valueAsNumber }));
+    return "Séance ouverte.";
+  },
+  async preparer() {
+    const { id } = await appeler("preparer", { seance });
+    const vue = await appeler("consulter", { seance, id });
+    demande = id;
+    el("corps").textContent = vue.corps;
+    el("empreinte").textContent = vue.empreinte;
+    return "Relisez le corps avant de confirmer.";
+  },
+  async confirmer() {
+    autorisation = await appeler("confirmer", {
+      seance, id: demande, empreinteCourte: el("saisie").value.trim(), nombre: el("nombre").valueAsNumber,
+    });
+    return "Demande confirmée.";
+  },
+  async envoyer() {
+    const resultat = await appeler("envoyer", { seance, id: demande, ...autorisation });
+    effacer();
+    return "Transport fictif terminé. Statut HTTP " + resultat.statut + ".";
+  },
+  async fermer() {
+    await appeler("fermer", { seance });
+    seance = undefined;
+    effacer();
+    return "Séance fermée.";
+  },
+};
+
+for (const [id, action] of Object.entries(actions)) {
+  el(id).addEventListener("click", async () => {
+    if (occupe) return;
+    occupe = true;
+    afficher();
+    try { el("statut").textContent = await action(); }
+    catch (erreur) { el("statut").textContent = erreur.message; }
+    finally { occupe = false; afficher(); }
+  });
+}
+</script>
+</html>

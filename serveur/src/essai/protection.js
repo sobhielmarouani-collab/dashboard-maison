@@ -5,7 +5,7 @@ const origineEssai = "https://sigma-test.sobhi-elmarouani.workers.dev";
 const nomsAdmis = new Set([
   "COFFRE", "ASSETS", "MODE_TEST", "BASE_ESSAI", "ORIGINES_AUTORISEES",
   "GOOGLE_CLIENT_ID", "ADRESSES_AUTORISEES", "CLE_ETAT_ESSAI",
-  "MODELE", "LIMITE_PAR_HEURE", "JOURS_SESSION",
+  "MODELE", "LIMITE_PAR_HEURE", "JOURS_SESSION", "L5_JEU_APPROUVE", "L5_JUSQU",
 ]);
 const absent = (env, cle) => !(cle in env);
 
