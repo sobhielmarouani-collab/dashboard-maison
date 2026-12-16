@@ -480,3 +480,23 @@ Rapport corrigé : empreinte de référence `bc1bc21f…`, identique à celle du
   3. Le libellé « IA RÉELLE n/N » viendra avec le transport réel, encore à faire avant toute séance.
 
 **16 décembre 2026, 18 h 16** : L6 validé en local par le propriétaire (décision 128) ; remarques 1 et 3 conservées.
+
+## 16 décembre 2026, 19 h 40 · Contrôle indépendant de L7 (cinq versions de référence, par Claude)
+
+- **Verdict** : favorable pour une validation locale, sans écart bloquant ; une réserve de traçabilité sur quatre empreintes.
+- **Arbres** : bundle conforme ; les cinq têtes portent les arbres annoncés (E′ `a726f054…`, V `a45e4686…`, A′ `c6210cff…`, B′ `255b00de…`, G′ `fbd471dd…`). E′ = L6 plus des changements de tests seulement ; V = E′ plus la base `recette-validation`. A′, B′ et G′ ne touchent, côté application, que `index.js`, `conso.js`, `alertes.js` (absent de A′, cohérent) et `essai-recette.js`, avec des correctifs identiques à ceux de L6. Même verrou de dépendances que L6 ; `serveur/wrangler.jsonc` au blob de production `afb075dd…` dans les cinq versions.
+- **Configurations d'essai** : trois secrets exigés, aucune clé IA ; programme `*/5 3-8 * * *` ; base imposée cohérente (V `recette-validation`, A′ et B′ `recette-a5`, E′ et G′ `principal`).
+- **Empreintes des Workers**, reconstruits avec une installation `npm ci` réelle :
+  - E′ : `ffe429a4…`, identique au rapport ;
+  - V : `ee87cdc0…`, rapport `b89b298d…` ;
+  - A′ : `76729822…`, rapport `69ea07d9…` ;
+  - B′ : `d62f022f…`, rapport `0d9b3034…` ;
+  - G′ : `51fc1f24…`, rapport `5531982d…`.
+  Les écarts viennent très probablement d'un dossier de dépendances lié (et non copié) lors de la construction d'origine : les chemins écrits en commentaire dans le Worker changent alors, ce que j'ai reproduit sur E′. Le contenu n'est pas en cause (V ne diffère de E′ que par le nom de base).
+- **Bancs** : les cinq passent en entier (`npm run test:l1`) : 23 ou 27 suites selon la version, 18 cas G1 à G18, L2 sans couple orphelin, L5b sans écriture ni sortie réseau.
+- **Assertions demandées** : A′ exige exactement 93 mutations métier et 32 techniques, Suivi et Alertes refusés ; V, B′, G′ et E′ exigent 143 et 32 ; B′ et G′ refusent les routes Urgence hors Direction et hors même origine. Aucune sortie réseau réelle constatée.
+- **Remarques** :
+  1. Traçabilité : faire reconstruire V, A′, B′ et G′ par Codex avec un dossier de dépendances copié, et retenir les empreintes ci-dessus comme références.
+  2. Le nom de base `recette-validation` (V) a été choisi localement ; il demande l'accord du propriétaire, le plan ne le nommait pas.
+  3. Fragilité de test déjà présente en L6 : `suivi-administratif` cherche « 5000 » dans tout le JSON ; un identifiant tiré au hasard peut le contenir. Un échec isolé sur G′, puis quatre passages réussis. À rendre déterministe plus tard.
+- P1 reste soumis à un accord distinct, après le retrait de la clé D de SIGMA TEST.
