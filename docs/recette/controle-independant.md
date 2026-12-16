@@ -430,3 +430,17 @@ Rapport corrigé : empreinte de référence `bc1bc21f…`, identique à celle du
 - Le contrôle R5 porte sur le jeu fictif du banc seulement ; la campagne L5-R5 reste distincte. Aucun push, déploiement ni intervention sur SIGMA TEST, PROD ou les clés.
 
 **16 décembre 2026, 16 h 26** : L5 validé en local par le propriétaire (décision 125) ; dérogation des trois tables acceptée ; écarts 1 et 2 à traiter avant toute séance réelle ; écarts 4 et 5 conservés.
+
+## 16 décembre 2026, 17 h 20 · Contrôle indépendant de L5-R5 (commit `779149d`, par Claude)
+
+- **Verdict** : favorable pour une validation locale, sans écart bloquant.
+- **Rejeu** : archive conforme (`b1f37ee5…`) ; contenu égal à L5 validé plus 8 fichiers (hors fins de ligne), aucun fichier de production touché ; Worker d'essai reconstruit à l'identique (`e6e8d5da…`) ; 18 cas G1 à G18, bancs précédents, sept cas L5, parcours des routes, banc R5 des cinq parcours et 23 suites réussis ; aucune sortie réelle.
+- **Relu et vérifié** :
+  - empreinte du jeu fictif `811b6356…` retrouvée ; double verrou : l'empreinte configurée doit figurer dans la liste des jeux connus inscrite dans le code, sinon L5 reste fermé ;
+  - inventaire versionné des colonnes de chaque table, tables techniques comprises : une colonne non classée, un réglage inconnu ou un agenda Google rempli rendent l'instantané nul, donc l'envoi impossible ;
+  - matrice : chaque colonne métier modifiée change l'empreinte ; chaque colonne technique modifiée la laisse inchangée ;
+  - cinq parcours (assistant avec ses 14 outils, briefing, briefing refait, programme, facture fictive) : traceurs couverts présents, aucun traceur exclu (session, réglages techniques, consommation, navigateur, historique) dans les corps capturés ; relevés SQL sans table technique dans les lectures de contenu.
+- **Remarques non bloquantes** :
+  1. *Traçabilité.* L'arbre Git annoncé (`bfa06291…`) ne peut pas être vérifié depuis le ZIP normalisé, et deux fichiers d'exemple de configuration y restent en CRLF. Fournir un bundle Git du commit pour les prochaines remises.
+  2. *Essai.* Le banc exige « plus de 100 » mutations métier ; il devrait exiger le nombre exact tiré de l'inventaire, pour détecter une colonne oubliée.
+  3. *Pour PJ.* L'assistant transmet à l'IA les fiches, factures et règles analytiques ; tout jeu approuvé devra être entièrement fictif sur ces tables aussi.
