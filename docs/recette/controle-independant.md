@@ -464,3 +464,17 @@ Rapport corrigé : empreinte de référence `bc1bc21f…`, identique à celle du
   3. La fonction de banc `remettreReservationL5` reste exportée (écart conservé par la décision 125).
 
 **16 décembre 2026, 18 h 10** : L5b validé en local par le propriétaire (décision 127) ; remarques 1 à 3 conservées.
+
+## 16 décembre 2026, 18 h 40 · Contrôle indépendant de L6 (commit `60623f5`, par Claude)
+
+- **Verdict** : favorable pour une validation locale, sans écart bloquant.
+- **Rejeu** : bundle Git conforme, `3bda503` ancêtre direct ; arbre `ac0069a8…` ; deux fichiers modifiés (`serveur/essai/preparer.mjs`, `serveur/tests/banc/l1b.mjs`), aucun fichier de l'application ; `serveur/wrangler.jsonc` au blob de production `afb075dd…` ; Worker d'essai reconstruit à l'identique (`ffe429a4…`) ; contrôle L6, bancs précédents, 18 cas G1 à G18 et 23 suites réussis.
+- **Relu et vérifié** :
+  - la modification ne touche que la copie de la page servie par SIGMA TEST ; la page source du dépôt reste inchangée (vérifié par le banc) ;
+  - la préparation s'arrête si le libellé du bandeau ou le bouton « Tester » changent dans la source, au lieu de produire une copie partielle ;
+  - le bandeau exécuté affiche « SIGMA TEST — IA SIMULÉE » ; le bouton « Tester » porte `hidden` et `disabled`, avec une règle de style qui empêche tout réaffichage ; aucun code de la page ne le réactive ;
+  - les empreintes CSP sont calculées après ces changements.
+- **Remarques non bloquantes** :
+  1. Seule la page d'accueil porte le nouveau libellé ; les autres pages servies gardent « SIGMA TEST — ENVIRONNEMENT DE DÉVELOPPEMENT ». Harmoniser lors d'un lot ultérieur. L'essai existant ne vérifie le bandeau que sur les pages sources.
+  2. Masquer « Tester » est un confort : même cliqué, il n'appellerait que l'IA simulée, la décision reste côté serveur.
+  3. Le libellé « IA RÉELLE n/N » viendra avec le transport réel, encore à faire avant toute séance.
