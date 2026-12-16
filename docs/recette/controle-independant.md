@@ -462,3 +462,5 @@ Rapport corrigé : empreinte de référence `bc1bc21f…`, identique à celle du
   1. « Voir comme » reproduit fidèlement les droits actuels, y compris la réserve ouverte du lot F : un Conducteur dispose encore de la vue analytique. Ce n'est pas un défaut de L5b.
   2. Le journal Cloudflare de SIGMA TEST portera l'adresse de la Direction (champ « qui ») : archives à garder hors du dépôt, comme prévu par le plan.
   3. La fonction de banc `remettreReservationL5` reste exportée (écart conservé par la décision 125).
+
+**16 décembre 2026, 18 h 10** : L5b validé en local par le propriétaire (décision 127) ; remarques 1 à 3 conservées.
