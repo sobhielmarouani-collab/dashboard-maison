@@ -413,7 +413,7 @@ Rapport corrigé : empreinte de référence `bc1bc21f…`, identique à celle du
 ## 16 décembre 2026, 16 h 45 · Contrôle indépendant de L5 (commit `12eb094`, par Claude)
 
 - **Verdict** : favorable pour une validation **locale** de L5 avec transport fictif, sans écart bloquant à ce stade. **Deux écarts sont bloquants pour toute séance d'appel réel (PR)** et un écart au plan demande l'acceptation du propriétaire.
-- **Rejeu** : archive conforme (`624e9adf…`) ; fichiers livrés en fins de ligne CRLF ; après normalisation en LF, arbre `4e78e10d…` identique au rapport ; 15 fichiers ajoutés ou modifiés depuis `f8aa644f…`, aucun fichier commun touché ; Worker d'essai reconstruit à l'identique (`4114dac7…`) ; sept cas de réservation, parcours des routes, 18 cas G1 à G18, L1b, bancs L2 à L4 et 22 suites réussis ; aucune sortie réelle.
+- **Rejeu** : archive conforme (`624e9adf…`) ; fichiers livrés en fins de ligne CRLF ; après normalisation en LF, arbre `4e78e10d…` identique au rapport ; 15 fichiers ajoutés ou modifiés depuis `f8aa644f…` ; aucun fichier de production touché, mais **`serveur/src/essai-recette.js` est modifié** pour masquer les tables L5 dans l'état et l'export (précision du 16 décembre, 16 h 26) ; configuration de production identique à `main` ; Worker d'essai reconstruit à l'identique (`4114dac7…`) ; sept cas de réservation, parcours des routes, 18 cas G1 à G18, L1b, bancs L2 à L4 et 22 suites réussis ; aucune sortie réelle.
 - **Relu et vérifié** :
   - écrans et routes inactifs (404) tant que `L5_JEU_APPROUVE` n'est pas une empreinte valide ; ouverture limitée à 24 h par `L5_JUSQU` ;
   - session Direction propriétaire exigée (401 sans session, 403 pour un Chef) ; une seule séance ouverte à la fois ;
@@ -428,3 +428,5 @@ Rapport corrigé : empreinte de référence `bc1bc21f…`, identique à celle du
   4. *Traçabilité.* Le ZIP est en CRLF, pas aux octets Git ; l'empreinte annoncée se retrouve après normalisation. À livrer en LF à l'avenir.
   5. *Mineur.* Une fonction de banc (`remettreReservationL5`) est exportée par le point d'entrée du Worker d'essai ; la purge ajoute un appel à la base à chaque requête quand L5 est actif.
 - Le contrôle R5 porte sur le jeu fictif du banc seulement ; la campagne L5-R5 reste distincte. Aucun push, déploiement ni intervention sur SIGMA TEST, PROD ou les clés.
+
+**16 décembre 2026, 16 h 26** : L5 validé en local par le propriétaire (décision 125) ; dérogation des trois tables acceptée ; écarts 1 et 2 à traiter avant toute séance réelle ; écarts 4 et 5 conservés.

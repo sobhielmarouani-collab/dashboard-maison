@@ -31,7 +31,7 @@ Le travail a été fait par trois agents en lecture seule : Développeur (Mainte
   - `coffre.js`, `comptes.js` ;
   - `wrangler.jsonc` ;
   - `index.html` du dépôt.
-- **Aucune nouvelle table.** L'état d'essai est rangé dans `reglages`, sous des clés `essai:*`.
+- **Aucune nouvelle table.** L'état d'essai est rangé dans `reglages`, sous des clés `essai:*`. *Dérogation acceptée le 16 décembre 2026 (décision 125) : L5 utilise trois tables techniques propres à la recette, `l5_seances`, `l5_attentes` et `l5_morceaux`, exclues de l'empreinte métier et masquées dans l'export.*
 - **En cas de doute, on refuse.** Le code d'essai n'a aucun chemin « sinon, comme la production ».
 - **Les preuves sont archivées.**
   - Le dépôt public reçoit seulement les relevés sans donnée personnelle : horodatage, nombre de lignes, empreinte SHA-256.
