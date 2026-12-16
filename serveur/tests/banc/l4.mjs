@@ -7,6 +7,8 @@ import { resolve } from "node:path";
 import { exportJWK, generateKeyPair, SignJWT } from "jose";
 import { convertV4MiniflareOptions, Miniflare } from "miniflare";
 
+const baseEssai = process.env.SIGMA_BASE_BANC ?? "principal";
+
 const code = await readFile(resolve(process.argv[2] ?? "../.l1-build/entree-essai.js"), "utf8");
 const origine = "https://sigma-test.sobhi-elmarouani.workers.dev";
 const audience = "client-fictif.apps.googleusercontent.com";
@@ -73,7 +75,7 @@ let sortiesReelles = 0;
 const banc = new Miniflare(convertV4MiniflareOptions({
   modules: true, script, compatibilityDate: "2026-11-01",
   bindings: {
-    MODE_TEST: "1", BASE_ESSAI: "principal", ORIGINES_AUTORISEES: origine, LIMITE_PAR_HEURE: "14",
+    MODE_TEST: "1", BASE_ESSAI: baseEssai, ORIGINES_AUTORISEES: origine, LIMITE_PAR_HEURE: "14",
     GOOGLE_CLIENT_ID: audience, ADRESSES_AUTORISEES: email, CLE_ETAT_ESSAI: "fictive-locale-".repeat(4),
   },
   durableObjects: { COFFRE: { className: "Coffre", useSQLite: true } },

@@ -5,6 +5,8 @@ import { resolve } from "node:path";
 import { Script } from "node:vm";
 import { convertV4MiniflareOptions, Miniflare } from "miniflare";
 
+const baseEssai = process.env.SIGMA_BASE_BANC ?? "principal";
+
 const scriptPath = resolve(process.argv[2] ?? "../.l1-build/entree-essai.js");
 const code = await readFile(scriptPath, "utf8");
 const garde = code.indexOf('verrouiller("fetch", fetchGarde)');
@@ -43,7 +45,7 @@ const configuration = {
   modules: true,
   script: code,
   compatibilityDate: "2026-11-01",
-  bindings: { MODE_TEST: "1", BASE_ESSAI: "principal", ORIGINES_AUTORISEES: origineEssai },
+  bindings: { MODE_TEST: "1", BASE_ESSAI: baseEssai, ORIGINES_AUTORISEES: origineEssai },
   durableObjects: { COFFRE: { className: "Coffre", useSQLite: true } },
   serviceBindings: { ASSETS: { node: () => new Response(null, { status: 404 }) } },
   outboundService: { node: () => { sorties++; return new Response("Sortie bloquée par le banc", { status: 502 }); } },

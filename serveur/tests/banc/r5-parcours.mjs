@@ -3,6 +3,8 @@ import { readFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { Miniflare, convertV4MiniflareOptions } from "miniflare";
 
+const baseEssai = process.env.SIGMA_BASE_BANC ?? "principal";
+
 const source = await readFile(process.argv[2], "utf8");
 const crochet = "return repondreSimulation(brut);";
 assert.equal(source.split(crochet).length, 2, "point de capture unique dans la garde du Worker construit");
@@ -80,7 +82,7 @@ export default {
     await coffre.preparer(email, empreinte, cas);
     const vue = { COFFRE: { idFromName: () => namespace.idFromName(cas), get: (id) => namespace.get(id) },
       ASSETS: { fetch: async () => new Response(null, { status: 404 }) },
-      MODE_TEST: "1", BASE_ESSAI: "principal", ORIGINES_AUTORISEES: "${origine}",
+      MODE_TEST: "1", BASE_ESSAI: ${JSON.stringify(baseEssai)}, ORIGINES_AUTORISEES: "${origine}",
       ADRESSES_AUTORISEES: email };
     const modeFictif = { ...vue, ANTHROPIC_API_KEY: CLE_SIMULEE };
     const compte = await compteDe(vue, coffre, email);

@@ -3,6 +3,8 @@ import { readFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { Miniflare, convertV4MiniflareOptions } from "miniflare";
 
+const baseEssai = process.env.SIGMA_BASE_BANC ?? "principal";
+
 const worker = await readFile(process.argv[2], "utf8");
 const inventaire = await readFile(new URL("../../src/essai/jeu-l5.js", import.meta.url), "utf8");
 const origine = "https://sigma-test.sobhi-elmarouani.workers.dev";
@@ -38,7 +40,7 @@ export class CoffreBanc extends Coffre {
 export default {
   async fetch(requete, env, ctx) {
     const chemin = new URL(requete.url).pathname;
-    const coffre = env.COFFRE.get(env.COFFRE.idFromName("principal"));
+    const coffre = env.COFFRE.get(env.COFFRE.idFromName(${JSON.stringify(baseEssai)}));
     if (chemin === "/_banc/initialiser") {
       const { sessions, jeu } = await requete.json();
       const etat = await coffre.initialiser(sessions, jeu);
@@ -48,7 +50,7 @@ export default {
       approuve = jeu.empreinteMetier;
       return Response.json({ etat });
     }
-    const vue = { COFFRE: env.COFFRE, MODE_TEST: "1", BASE_ESSAI: "principal",
+    const vue = { COFFRE: env.COFFRE, MODE_TEST: "1", BASE_ESSAI: ${JSON.stringify(baseEssai)},
       ORIGINES_AUTORISEES: "${origine}", ADRESSES_AUTORISEES: "${direction}",
       CLE_ETAT_ESSAI: "fictive-locale-".repeat(4),
       ASSETS: { fetch: async () => new Response(null, { status: 404 }) },

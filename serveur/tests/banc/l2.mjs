@@ -5,6 +5,8 @@ import { resolve } from "node:path";
 import { convertV4MiniflareOptions, Miniflare } from "miniflare";
 import { INVENTAIRE_L2 } from "../../src/essai/politique-l2.js";
 
+const baseEssai = process.env.SIGMA_BASE_BANC ?? "principal";
+
 const source = (fichier) => readFile(new URL(`../../src/${fichier}`, import.meta.url), "utf8");
 const routeur = (await source("index.js")).match(/const ROUTES = \{([\s\S]*?)\n\};/)[1];
 const routesRecette = (await source("essai-recette.js")).match(/const ROUTES_RECETTE = \{([^}]+)\}/)[1];
@@ -70,7 +72,7 @@ const script = construit.replace(/\b(Coffre\d*) as Coffre\b/, "$1 as originalCof
     async fetch(requete, env, ctx) {
       const chemin = new URL(requete.url).pathname;
       if (chemin === "/_banc/preparer" || chemin === "/_banc/mesurer") {
-        const base = env.COFFRE.get(env.COFFRE.idFromName("principal"));
+        const base = env.COFFRE.get(env.COFFRE.idFromName(${JSON.stringify(baseEssai)}));
         if (chemin === "/_banc/preparer") await base.preparer();
         return Response.json(await base.mesurer());
       }
@@ -81,7 +83,7 @@ const script = construit.replace(/\b(Coffre\d*) as Coffre\b/, "$1 as originalCof
 let sorties = 0;
 const banc = new Miniflare(convertV4MiniflareOptions({
   modules: true, script, compatibilityDate: "2026-11-01",
-  bindings: { MODE_TEST: "1", BASE_ESSAI: "principal", ORIGINES_AUTORISEES: origine, CLE_ETAT_ESSAI: "f".repeat(40) },
+  bindings: { MODE_TEST: "1", BASE_ESSAI: baseEssai, ORIGINES_AUTORISEES: origine, CLE_ETAT_ESSAI: "f".repeat(40) },
   durableObjects: { COFFRE: { className: "CoffreBanc", useSQLite: true } },
   serviceBindings: { ASSETS: { node: () => new Response(null, { status: 404 }) } },
   outboundService: { node: () => { sorties++; return new Response(null, { status: 502 }); } },

@@ -8,9 +8,13 @@ import { fileURLToPath } from "node:url";
 
 const serveur = fileURLToPath(new URL("../../", import.meta.url));
 const sortie = mkdtempSync(join(tmpdir(), "sigma-l1-"));
+const configEssai = readFileSync(join(serveur, "wrangler.test.jsonc"), "utf8");
+const baseEssai = /"BASE_ESSAI"\s*:\s*"([^"]+)"/.exec(configEssai)?.[1];
+assert.ok(baseEssai, "La construction de recette doit nommer sa base.");
 const environnement = {
   ...process.env,
   WRANGLER_SEND_METRICS: "false",
+  SIGMA_BASE_BANC: baseEssai,
   XDG_CONFIG_HOME: join(sortie, "config"),
 };
 const resultats = new Set();
@@ -34,6 +38,7 @@ function construire(config, dossier) {
 }
 
 try {
+  console.log("Base du Worker d’essai :", baseEssai);
   const essai = join(sortie, "essai");
   construire("wrangler.test.jsonc", essai);
   const worker = join(essai, "entree-essai.js");

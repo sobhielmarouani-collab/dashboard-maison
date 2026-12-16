@@ -4,9 +4,11 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { convertV4MiniflareOptions, Miniflare } from "miniflare";
 
+const baseEssai = process.env.SIGMA_BASE_BANC ?? "principal";
+
 const code = await readFile(resolve(process.argv[2] ?? "../.l1-build/entree-essai.js"), "utf8");
 const origine = "https://sigma-test.sobhi-elmarouani.workers.dev";
-const bindings = { MODE_TEST: "1", BASE_ESSAI: "principal", ORIGINES_AUTORISEES: origine };
+const bindings = { MODE_TEST: "1", BASE_ESSAI: baseEssai, ORIGINES_AUTORISEES: origine };
 const journaux = [];
 let sorties = 0;
 const configuration = {
@@ -31,7 +33,7 @@ const codeProgramme = code.replace(/\b(entree_essai_default) as default\b/, "$1 
       if (chemin !== "/_banc/preparer" && chemin !== "/_banc/resultat") {
         return entree_essai_default.fetch(requete, env, ctx);
       }
-      const base = env.COFFRE.get(env.COFFRE.idFromName("principal"));
+      const base = env.COFFRE.get(env.COFFRE.idFromName(${JSON.stringify(baseEssai)}));
       if (new URL(requete.url).searchParams.has("controle-commun")) {
         const taches = [];
         await index_default.scheduled({}, env, { waitUntil: (tache) => taches.push(tache) });

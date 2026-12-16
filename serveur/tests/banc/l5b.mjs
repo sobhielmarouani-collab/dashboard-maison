@@ -3,6 +3,8 @@ import { createHash } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
 import { Miniflare, convertV4MiniflareOptions } from "miniflare";
 
+const baseEssai = process.env.SIGMA_BASE_BANC ?? "principal";
+
 const origine = "https://sigma-test.sobhi-elmarouani.workers.dev";
 const proprietaire = "direction@example.invalid";
 const jeton = (profil) => "session-fictive-l5b-" + profil;
@@ -33,7 +35,7 @@ export class CoffreBanc extends Coffre {
 export default {
   async fetch(requete, env, ctx) {
     const chemin = new URL(requete.url).pathname;
-    const base = env.COFFRE.get(env.COFFRE.idFromName("principal"));
+    const base = env.COFFRE.get(env.COFFRE.idFromName(${JSON.stringify(baseEssai)}));
     if (chemin === "/_banc/init") { await base.initialiser(await requete.json()); return new Response(null, { status: 204 }); }
     if (chemin === "/_banc/mesurer") return Response.json(await base.mesurer());
     return worker.fetch(requete, { ...env, ASSETS: { fetch: async (req) => new URL(req.url).pathname === "/voir-comme.html"
@@ -49,7 +51,7 @@ const banc = new Miniflare(convertV4MiniflareOptions({
     { type: "ESModule", path: "worker.js", contents: await readFile(process.argv[2], "utf8") },
   ],
   compatibilityDate: "2026-11-01",
-  bindings: { MODE_TEST: "1", BASE_ESSAI: "principal", ORIGINES_AUTORISEES: origine, ADRESSES_AUTORISEES: proprietaire },
+  bindings: { MODE_TEST: "1", BASE_ESSAI: baseEssai, ORIGINES_AUTORISEES: origine, ADRESSES_AUTORISEES: proprietaire },
   durableObjects: { COFFRE: { className: "CoffreBanc", useSQLite: true } },
   outboundService: { node: () => { sorties++; return new Response(null, { status: 502 }); } },
 }));

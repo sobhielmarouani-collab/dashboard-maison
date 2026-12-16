@@ -4,6 +4,8 @@ import { resolve } from "node:path";
 import { exportJWK, generateKeyPair, SignJWT } from "jose";
 import { convertV4MiniflareOptions, Miniflare } from "miniflare";
 
+const baseEssai = process.env.SIGMA_BASE_BANC ?? "principal";
+
 const code = await readFile(resolve(process.argv[2] ?? "../.l1-build/entree-essai.js"), "utf8");
 const origine = "https://sigma-test.sobhi-elmarouani.workers.dev";
 const audience = "client-fictif.apps.googleusercontent.com";
@@ -46,7 +48,7 @@ let sortiesReelles = 0;
 const banc = new Miniflare(convertV4MiniflareOptions({
   modules: true, script, compatibilityDate: "2026-11-01",
   bindings: {
-    MODE_TEST: "1", BASE_ESSAI: "principal", ORIGINES_AUTORISEES: origine,
+    MODE_TEST: "1", BASE_ESSAI: baseEssai, ORIGINES_AUTORISEES: origine,
     GOOGLE_CLIENT_ID: audience, ADRESSES_AUTORISEES: email, CLE_ETAT_ESSAI: "fictive-locale-".repeat(4),
   },
   durableObjects: { COFFRE: { className: "Coffre", useSQLite: true } },
@@ -81,7 +83,7 @@ try {
   const etat = await appeler("/essai/etat", { jeton });
   assert.equal(etat.status, 200);
   const etatApresConnexion = await etat.json();
-  assert.equal(etatApresConnexion.base.nom, "principal");
+  assert.equal(etatApresConnexion.base.nom, baseEssai);
   const secondeConnexion = await appeler("/connexion", { corps: { jeton_google: identite } });
   assert.equal(secondeConnexion.status, 200);
   const { session: autreJeton } = await secondeConnexion.json();
