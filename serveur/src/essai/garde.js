@@ -110,3 +110,12 @@ export function gardeActive() {
   }
   return true;
 }
+
+// Point d'intégration L5. Seul le banc fournit actuellement un transport.
+// Il reçoit le corps relu et consommé en transaction, sans en-tête du navigateur.
+export async function remettreReservationL5(coffre, contexte, jeton, transportFictif) {
+  if (!await coffre.reserverL5(contexte, jeton)) return null;
+  const corps = await coffre.relireL5(contexte);
+  if (corps === null) return null;
+  return transportFictif(corps);
+}

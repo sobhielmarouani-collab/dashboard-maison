@@ -44,6 +44,7 @@ try {
   lancer("tests/banc/l2.mjs", worker);
   lancer("tests/banc/l3.mjs", worker);
   lancer("tests/banc/l4.mjs", worker);
+  lancer("tests/banc/l5.mjs", worker);
 
   const contenu = Buffer.from(readFileSync(join(serveur, "wrangler.jsonc"), "utf8").replace(/\r\n/g, "\n"));
   const blob = createHash("sha1").update(`blob ${contenu.length}\0`).update(contenu).digest("hex");
