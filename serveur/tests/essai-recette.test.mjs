@@ -172,7 +172,7 @@ assert.ok(!Object.hasOwn(t.vars, "ANTHROPIC_API_KEY"), "aucune valeur IA par dé
 assert.ok(!JSON.stringify(t.secrets).includes("PROGBAT") && !JSON.stringify(t.secrets).includes("CLIENT_SECRET"), "jamais les secrets de production");
 assert.equal(t.name, "sigma-test"); assert.deepEqual(t.migrations, [{ tag: "v1", new_sqlite_classes: ["Coffre"] }], "déclaration de la base : ne jamais la changer");
 assert.deepEqual(t.durable_objects.bindings, [{ name: "COFFRE", class_name: "Coffre" }]);
-assert.ok(["principal", "recette-a4"].includes(t.vars.BASE_ESSAI));
+assert.ok(["principal", "recette-a4", "recette-validation"].includes(t.vars.BASE_ESSAI));
 assert.equal(t.define.__SIGMA_BASE_ESSAI__, JSON.stringify(t.vars.BASE_ESSAI));
 assert.equal(p.vars.BASE_ESSAI, undefined); assert.equal(p.vars.MODE_TEST, undefined);
 assert.equal(readFileSync(new URL("../src/coffre.js", import.meta.url), "utf8").includes("essai"), false, "coffre.js ne contient rien de l'essai");
