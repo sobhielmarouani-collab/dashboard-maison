@@ -478,3 +478,5 @@ Rapport corrigé : empreinte de référence `bc1bc21f…`, identique à celle du
   1. Seule la page d'accueil porte le nouveau libellé ; les autres pages servies gardent « SIGMA TEST — ENVIRONNEMENT DE DÉVELOPPEMENT ». Harmoniser lors d'un lot ultérieur. L'essai existant ne vérifie le bandeau que sur les pages sources.
   2. Masquer « Tester » est un confort : même cliqué, il n'appellerait que l'IA simulée, la décision reste côté serveur.
   3. Le libellé « IA RÉELLE n/N » viendra avec le transport réel, encore à faire avant toute séance.
+
+**16 décembre 2026, 18 h 16** : L6 validé en local par le propriétaire (décision 128) ; remarques 1 et 3 conservées.
