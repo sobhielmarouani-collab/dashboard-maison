@@ -444,3 +444,5 @@ Rapport corrigé : empreinte de référence `bc1bc21f…`, identique à celle du
   1. *Traçabilité.* L'arbre Git annoncé (`bfa06291…`) ne peut pas être vérifié depuis le ZIP normalisé, et deux fichiers d'exemple de configuration y restent en CRLF. Fournir un bundle Git du commit pour les prochaines remises.
   2. *Essai.* Le banc exige « plus de 100 » mutations métier ; il devrait exiger le nombre exact tiré de l'inventaire, pour détecter une colonne oubliée.
   3. *Pour PJ.* L'assistant transmet à l'IA les fiches, factures et règles analytiques ; tout jeu approuvé devra être entièrement fictif sur ces tables aussi.
+
+**16 décembre 2026, 16 h 59** : L5-R5 validé en local par le propriétaire (décision 126). Remarques 1 et 2 transformées en exigences pour la prochaine remise (bundle Git ; assertions exactes : 143 mutations métier, 32 techniques) ; remarque 3 inscrite comme condition du jalon PJ.
