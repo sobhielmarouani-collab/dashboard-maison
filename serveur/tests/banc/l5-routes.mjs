@@ -6,8 +6,9 @@ import { Miniflare, convertV4MiniflareOptions } from "miniflare";
 const worker = await readFile(process.argv[2], "utf8");
 const inventaire = await readFile(new URL("../../src/essai/jeu-l5.js", import.meta.url), "utf8");
 const origine = "https://sigma-test.sobhi-elmarouani.workers.dev";
-const direction = "direction@example.invalid";
-const chef = "chef@example.invalid";
+const jeu = JSON.parse(await readFile(new URL("../../essai/jeux/l5-r5-direction-taches.json", import.meta.url), "utf8"));
+const direction = jeu.direction;
+const chef = jeu.chef.email;
 const jetonDirection = "session-fictive-direction-l5";
 const jetonChef = "session-fictive-chef-l5";
 const sessionBis = "session-fictive-direction-bis";
@@ -18,15 +19,16 @@ import worker, { Coffre } from "./worker.js";
 import { instantaneR5 } from "./jeu.js";
 let approuve;
 export class CoffreBanc extends Coffre {
-  initialiser(sessions, direction, chef) {
+  initialiser(sessions, jeu) {
     for (const [empreinte, email] of sessions) this.sql.exec("INSERT INTO sessions VALUES (?, ?, ?)",
       empreinte, email, Date.now() + 600000);
-    this.sql.exec("INSERT INTO comptes VALUES (?, 'Chef fictif', 'chef', 1, '{}', 0, 0)", chef);
-    this.sql.exec("INSERT INTO taches (texte,auteur,pour,cree,modifie) VALUES ('TRACEUR-METIER',?,?,0,0)", direction, chef);
-    this.sql.exec("INSERT INTO reglages VALUES ('alertes:dernier','TRACEUR-TECHNIQUE')");
+    this.sql.exec("INSERT INTO comptes VALUES (?, ?, 'chef', 1, '{}', 0, 0)", jeu.chef.email, jeu.chef.nom);
+    this.sql.exec("INSERT INTO taches (texte,auteur,pour,cree,modifie) VALUES (?,?,?,?,?)", jeu.tache.texte, jeu.direction, jeu.chef.email, jeu.tache.cree, jeu.tache.modifie);
+    this.sql.exec("INSERT INTO reglages VALUES ('alertes:dernier',?)", jeu.traceurTechnique);
     return instantaneR5(this.sql);
   }
   modifier(type) {
+    if (type === "technique") this.sql.exec("UPDATE reglages SET valeur = 'TRACEUR-TECHNIQUE-MODIFIE' WHERE cle = 'alertes:dernier'");
     if (type === "mutation") this.sql.exec("UPDATE taches SET texte = 'modifié'");
     if (type === "retablir") this.sql.exec("UPDATE taches SET texte = 'TRACEUR-METIER'");
     if (type === "expirer") this.sql.exec("UPDATE l5_attentes SET echeance = 0 WHERE etat = 'attente'");
@@ -38,10 +40,12 @@ export default {
     const chemin = new URL(requete.url).pathname;
     const coffre = env.COFFRE.get(env.COFFRE.idFromName("principal"));
     if (chemin === "/_banc/initialiser") {
-      const { sessions, direction, chef } = await requete.json();
-      const etat = await coffre.initialiser(sessions, direction, chef);
+      const { sessions, jeu } = await requete.json();
+      const etat = await coffre.initialiser(sessions, jeu);
       const hache = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(etat));
-      approuve = Array.from(new Uint8Array(hache), o => o.toString(16).padStart(2, "0")).join("");
+      const calculee = Array.from(new Uint8Array(hache), o => o.toString(16).padStart(2, "0")).join("");
+      if (calculee !== jeu.empreinteMetier) return Response.json({ calculee }, { status: 409 });
+      approuve = jeu.empreinteMetier;
       return Response.json({ etat });
     }
     const vue = { COFFRE: env.COFFRE, MODE_TEST: "1", BASE_ESSAI: "principal",
@@ -88,9 +92,12 @@ try {
   const changer = (type) => banc.dispatchFetch(origine + "/_banc/modifier", { method: "POST", body: type });
 
   const initialisation = await appeler("/_banc/initialiser", {
-    direction, chef, sessions: [[hash(jetonDirection), direction], [hash(jetonChef), chef], [hash(sessionBis), direction]],
+    jeu, sessions: [[hash(jetonDirection), direction], [hash(jetonChef), chef], [hash(sessionBis), direction]],
   });
-  const { etat } = await initialisation.json();
+  const { etat, calculee } = await initialisation.json();
+  assert.equal(initialisation.status, 200, `Empreinte calculée : ${calculee}`);
+  assert.equal(hash(etat), jeu.empreinteMetier);
+  console.log("L5-R5 — Empreinte du jeu fictif :", hash(etat));
   assert.match(etat, /TRACEUR-METIER/);
   assert.doesNotMatch(etat, /TRACEUR-TECHNIQUE/);
   const ouverture = { minutes: 5, plafond: 2 };
@@ -98,6 +105,7 @@ try {
   await faire("ouvrir", ouverture, 403, jetonChef);
   const { seance } = await faire("ouvrir", ouverture, 201);
   await faire("ouvrir", ouverture, 409);
+  await changer("technique");
   const attente = await faire("preparer", { seance, phrase: "TRACEUR-NAVIGATEUR", etat: "TRACEUR-NAVIGATEUR" });
   const ref = { seance, id: attente.id };
   await faire("consulter", ref, 409, sessionBis);
