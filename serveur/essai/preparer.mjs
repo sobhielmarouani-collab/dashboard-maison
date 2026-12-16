@@ -18,6 +18,7 @@ for (const f of ["index.html", "analytique.html", "suivi.html", "manifest.webman
 cpSync(join(ici, "sauvegarde.html"), join(sortie, "sauvegarde.html"));
 
 cpSync(join(ici, "seance-l5.html"), join(sortie, "seance-l5.html"));
+cpSync(join(ici, "voir-comme.html"), join(sortie, "voir-comme.html"));
 
 const empreintes = {};
 for (const fichier of readdirSync(sortie).filter((nom) => nom.endsWith(".html"))) {

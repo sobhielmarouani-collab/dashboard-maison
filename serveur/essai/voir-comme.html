@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voir comme · SIGMA</title>
+<style>
+:root { color-scheme: dark; font: 16px system-ui, sans-serif; background: #101923; color: #eef4fa; }
+body { margin: 0; }
+header { border-bottom: 1px solid #344858; background: #162431; }
+header div, main { max-width: 62rem; margin: auto; padding: 1rem 1.5rem; }
+header div { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+header strong { letter-spacing: .13em; color: #65d9ee; }
+a { color: #82deef; }
+main { padding-top: 2rem; }
+h1 { margin: 0; font-size: clamp(2rem, 5vw, 3rem); }
+h2 { margin: 0; font-size: 1.25rem; }
+p { color: #adbfce; }
+.mode { display: inline-block; border: 1px solid #428a92; border-radius: 2rem; padding: .3rem .7rem; color: #a4edf2; }
+.commandes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 1rem; margin: 1.6rem 0 1rem; }
+label { display: grid; gap: .45rem; color: #bcccd8; }
+select { width: 100%; padding: .75rem; border: 1px solid #486071; border-radius: .5rem; background: #172633; color: inherit; font: inherit; }
+select:focus-visible, a:focus-visible { outline: 2px solid #65d9ee; outline-offset: 3px; }
+#statut { min-height: 1.4rem; }
+#resultats { display: grid; gap: .8rem; }
+article, details { padding: 1rem 1.2rem; border: 1px solid #344858; border-radius: .65rem; background: #172633; }
+article p { margin: .4rem 0 0; }
+pre { margin-bottom: 0; white-space: pre-wrap; overflow-wrap: anywhere; color: #d3e1eb; }
+summary { cursor: pointer; }
+</style>
+</head>
+<body>
+<div style="background:#652434;padding:.4rem 1rem;text-align:center;font-size:.85rem">SIGMA TEST — ENVIRONNEMENT DE DÉVELOPPEMENT</div>
+<header><div><strong>SIGMA · Direction</strong><a href="/sauvegarde.html">Outils de recette</a></div></header>
+<main>
+<h1>Voir comme</h1>
+<p>Consultez les données accessibles à un compte fictif.</p>
+<span class="mode">Lecture seule</span>
+<div class="commandes">
+<label>Compte fictif <select id="cible" disabled></select></label>
+<label>Vue <select id="vue" disabled>
+<option value="taches">Tâches</option>
+<option value="partage">Listes partagées</option>
+<option value="analytique">Analytique</option>
+<option value="suivi">Suivi administratif</option>
+<option value="alertes">Alertes</option>
+</select></label>
+</div>
+<p id="statut" role="status">Chargement des comptes…</p>
+<section id="resultats" aria-label="Données visibles pour le compte choisi"></section>
+</main>
+<script type="module">
+const cible = document.getElementById("cible");
+const vue = document.getElementById("vue");
+const statut = document.getElementById("statut");
+const resultats = document.getElementById("resultats");
+const profils = { chef: "Chef de chantier", conducteur: "Conducteur de travaux", secretaire: "Secrétaire de direction" };
+let requeteCourante;
+
+async function lire(params, signal) {
+  const session = JSON.parse(localStorage.getItem("dashboard-maison-session") || "null");
+  if (!session?.jeton || session.expire <= Date.now()) throw new Error("Connectez-vous depuis l’accueil avec le compte Direction propriétaire.");
+  const reponse = await fetch("/essai/voir-comme?" + new URLSearchParams(params), {
+    method: "GET", headers: { Authorization: "Bearer " + session.jeton }, cache: "no-store", signal,
+  });
+  const contenu = await reponse.json();
+  if (!reponse.ok) throw new Error(contenu.erreur || "Lecture indisponible.");
+  return contenu;
+}
+
+function afficherTaches(taches) {
+  if (!taches.length) statut.textContent = "Aucune tâche visible pour ce compte.";
+  for (const tache of taches) {
+    const carte = document.createElement("article");
+    const titre = document.createElement("h2");
+    titre.textContent = tache.texte;
+    const detail = document.createElement("p");
+    const etat = tache.fait ? "Terminée" : tache.pris ? "Prise en charge" : "En attente";
+    detail.textContent = [etat, tache.pour_nom, tache.limite && "Échéance " + tache.limite].filter(Boolean).join(" · ");
+    carte.append(titre, detail);
+    resultats.append(carte);
+  }
+}
+
+function afficherDonnees(donnees) {
+  for (const [cle, valeur] of Object.entries(donnees)) {
+    const bloc = document.createElement("details");
+    const titre = document.createElement("summary");
+    titre.textContent = cle.replaceAll("_", " ");
+    const contenu = document.createElement("pre");
+    contenu.textContent = JSON.stringify(valeur, null, 2);
+    bloc.append(titre, contenu);
+    resultats.append(bloc);
+  }
+}
+
+async function afficherVue() {
+  requeteCourante?.abort();
+  const controleur = new AbortController();
+  requeteCourante = controleur;
+  const section = vue.value;
+  resultats.replaceChildren();
+  statut.textContent = "Chargement de la vue…";
+  try {
+    const donnees = await lire({ cible: cible.value, vue: section }, controleur.signal);
+    if (controleur.signal.aborted) return;
+    statut.textContent = "Vue de " + cible.selectedOptions[0].textContent + ".";
+    if (section === "taches") afficherTaches(donnees.taches);
+    else afficherDonnees(donnees);
+  } catch (erreur) {
+    if (!controleur.signal.aborted) statut.textContent = erreur.message;
+  }
+}
+
+async function initialiser() {
+  try {
+    const { comptes } = await lire({ vue: "profils" });
+    if (!comptes.length) {
+      statut.textContent = "Aucun compte fictif actif hors Direction.";
+      return;
+    }
+    for (const compte of comptes) {
+      const libelle = profils[compte.profil] || compte.profil;
+      cible.add(new Option([compte.nom || compte.email, libelle].join(" · "), compte.email));
+    }
+    cible.disabled = vue.disabled = false;
+    await afficherVue();
+  } catch (erreur) {
+    statut.textContent = erreur.message;
+  }
+}
+
+cible.addEventListener("change", afficherVue);
+vue.addEventListener("change", afficherVue);
+initialiser();
+</script>
+</body>
+</html>

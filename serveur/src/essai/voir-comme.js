@@ -1,4 +1,4 @@
-import { compteDe } from "../comptes.js";
+import { compteDe, listerComptes } from "../comptes.js";
 import { empreinte } from "../essai-recette.js";
 import { lireAlertes } from "../alertes.js";
 import { lireAnalytique } from "../analytique.js";
@@ -17,6 +17,8 @@ const lectures = new Map([
   ["suivi", (_env, base, compte) => compte.droits.administratif ? lireSuivi(base, compte) : null],
   ["alertes", (env, base, compte) => lireAlertes(env, base, compte, Date.now(), false)],
 ]);
+
+const cibleFictive = (email) => /^[a-z0-9._+-]+@example\.com$/.test(email);
 
 const json = (contenu, status = 200) =>
   Response.json(contenu, { status, headers: { "Cache-Control": "no-store" } });
@@ -40,7 +42,13 @@ export async function voirComme(requete, env) {
   const params = new URL(requete.url).searchParams;
   const cible = params.get("cible")?.trim().toLowerCase();
   const vue = params.get("vue");
-  if (!lectures.has(vue) || !/^[a-z0-9._+-]+@example\.com$/.test(cible ?? "")) {
+  if (vue === "profils") {
+    const comptes = (await listerComptes(lecture, base))
+      .filter((c) => c.actif && !c.proprietaire && c.profil !== "direction" && cibleFictive(c.email))
+      .map(({ email, nom, profil }) => ({ email, nom, profil }));
+    return json({ comptes });
+  }
+  if (!lectures.has(vue) || !cibleFictive(cible ?? "")) {
     return json({ erreur: "Vue ou compte fictif invalide." }, 400);
   }
   const compte = await compteDe(lecture, base, cible);

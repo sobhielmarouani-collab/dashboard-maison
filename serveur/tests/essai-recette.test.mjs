@@ -227,9 +227,10 @@ for (const [nom, texte] of [["index.html", lirePage("index.html")], ["analytique
 }
 assert.ok(!/Bearer '\+jeton\b/.test(page) && !/Authorization:'Bearer '\+localStorage/.test(page), "jamais la valeur brute du rangement");
 // --- toute page servie par SIGMA TEST porte le bandeau rouge, fenêtres secondaires comprises
-assert.deepEqual(pagesServies.sort(), ["analytique.html", "index.html", "sauvegarde.html", "suivi.html"]);
+assert.deepEqual(pagesServies.sort(), ["analytique.html", "index.html", "sauvegarde.html", "suivi.html", "voir-comme.html"]);
 for (const f of pagesServies) {
-  const texte = f === "sauvegarde.html" ? page : lirePage(f);
+  const texte = f === "sauvegarde.html" ? page : f === "voir-comme.html"
+    ? readFileSync(new URL("../essai/voir-comme.html", import.meta.url), "utf8") : lirePage(f);
   assert.ok(texte.includes("SIGMA TEST — ENVIRONNEMENT DE DÉVELOPPEMENT"), `${f} : bandeau de l'environnement de test`);
 }
 // le bandeau des fenêtres secondaires, exécuté pour de bon : présent à l'adresse de test, absent partout ailleurs
