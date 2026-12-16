@@ -2,8 +2,9 @@
 // Serveur distinct (autre nom, autre adresse), base distincte (un Durable Object propre à ce serveur),
 // secrets distincts (à saisir dans Cloudflare sur CE serveur, jamais ici : ce fichier est public).
 // Se déploie avec : npx wrangler deploy --config wrangler.test.jsonc
-// Secrets de CE serveur : ANTHROPIC_API_KEY, GOOGLE_CLIENT_ID, ADRESSES_AUTORISEES, et CLE_ETAT_ESSAI (clé des empreintes de l'état,
+// Secrets de CE serveur : GOOGLE_CLIENT_ID, ADRESSES_AUTORISEES, et CLE_ETAT_ESSAI (clé des empreintes de l'état,
 // propre à SIGMA TEST, au moins 32 caractères aléatoires, qui ne sert à rien d'autre).
+// La clé IA est absente par défaut. Sa présence ferme le service par le contrôle L1b.
 // Ne JAMAIS y mettre le jeton ProGBat ni GOOGLE_CLIENT_SECRET de la production : sans eux, aucun mail,
 // aucun agenda et aucune donnée de gestion réelle ne sont accessibles depuis l'essai.
 {
@@ -11,16 +12,17 @@
   "name": "sigma-test",
   // Ce fichier est la seule source des variables : pas de « keep_vars », sinon un réglage retiré d'ici (BASE_ESSAI) resterait
   // en service et le retour à la base d'origine ne se ferait pas. Les secrets, eux, sont conservés par défaut.
-  // Les quatre secrets que ce serveur exige. S'il en manque un sur le Worker, le déploiement échoue et la version en service reste en place.
-  "secrets": { "required": ["ANTHROPIC_API_KEY", "GOOGLE_CLIENT_ID", "ADRESSES_AUTORISEES", "CLE_ETAT_ESSAI"] },
-  "main": "src/index.js",
+  // Ces trois secrets sont exigés. La configuration ne supprime pas les secrets du Worker en ligne.
+  "secrets": { "required": ["GOOGLE_CLIENT_ID", "ADRESSES_AUTORISEES", "CLE_ETAT_ESSAI"] },
+  "main": "src/entree-essai.js",
+  "define": { "__SIGMA_TEST__": "\"sigma-test\"", "__SIGMA_BASE_ESSAI__": "\"principal\"" },
   "compatibility_date": "2026-11-01",
   "observability": { "enabled": true },
   // l'interface est servie par ce même serveur (copie préparée par essai/preparer.mjs) : une seule adresse, distincte de la production
   "build": { "command": "node essai/preparer.mjs" },
   // html_handling « none » : une page n'est servie qu'à son adresse exacte (suivi.html). Sinon Cloudflare sert aussi suivi.html
   // à l'adresse /suivi, qui est celle des données du suivi : la fenêtre recevait une page au lieu de ses données.
-  "assets": { "directory": "./essai/public", "html_handling": "none" },
+  "assets": { "directory": "./essai/public", "binding": "ASSETS", "run_worker_first": true, "html_handling": "none", "not_found_handling": "none" },
   "vars": {
     "MODE_TEST": "1",
     // La base à ouvrir, toujours nommée : « principal » (base d'origine de SIGMA TEST), « recette-a4 » ou « recette-a5 ».

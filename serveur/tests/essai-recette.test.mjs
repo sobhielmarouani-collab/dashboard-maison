@@ -174,8 +174,10 @@ const routesServeur = [...readFileSync(new URL("../src/index.js", import.meta.ur
 assert.ok(routesServeur.includes("/suivi") && routesServeur.includes("/assistant") && routesServeur.length > 30);
 assert.deepEqual(pagesServies.map((f) => "/" + f.replace(/\.html$/, "")).filter((a) => routesServeur.includes(a)).sort(), ["/analytique", "/suivi"], "toute nouvelle page homonyme d'une adresse de données doit être examinée");
 assert.equal(t.keep_vars, undefined, "le fichier reste la seule source des variables : un réglage retiré (BASE_ESSAI) doit vraiment disparaître");
-assert.deepEqual(t.secrets, { required: ["ANTHROPIC_API_KEY", "GOOGLE_CLIENT_ID", "ADRESSES_AUTORISEES", "CLE_ETAT_ESSAI"] }, "un secret manquant fait échouer le déploiement au lieu de passer inaperçu");
+assert.deepEqual(t.secrets, { required: ["GOOGLE_CLIENT_ID", "ADRESSES_AUTORISEES", "CLE_ETAT_ESSAI"] }, "la publication exige uniquement les trois secrets de recette");
+assert.ok(!Object.hasOwn(t.vars, "ANTHROPIC_API_KEY"), "aucune valeur IA par défaut dans la configuration");
 assert.ok(!JSON.stringify(t.secrets).includes("PROGBAT") && !JSON.stringify(t.secrets).includes("CLIENT_SECRET"), "jamais les secrets de production");
+assert.equal(t.define.__SIGMA_BASE_ESSAI__, JSON.stringify(t.vars.BASE_ESSAI));
 assert.equal(t.name, "sigma-test"); assert.deepEqual(t.migrations, [{ tag: "v1", new_sqlite_classes: ["Coffre"] }], "déclaration de la base : ne jamais la changer");
 assert.deepEqual(t.durable_objects.bindings, [{ name: "COFFRE", class_name: "Coffre" }]);
 assert.ok(["principal", "recette-a4", "recette-a5"].includes(t.vars.BASE_ESSAI), "la configuration de SIGMA TEST nomme toujours sa base : une ligne oubliée ferait échouer ce test, puis arrêterait le service"); assert.equal(p.vars.BASE_ESSAI, undefined); assert.equal(p.vars.MODE_TEST, undefined);
@@ -231,9 +233,10 @@ for (const [nom, texte] of [["index.html", lirePage("index.html")], ["analytique
 }
 assert.ok(!/Bearer '\+jeton\b/.test(page) && !/Authorization:'Bearer '\+localStorage/.test(page), "jamais la valeur brute du rangement");
 // --- toute page servie par SIGMA TEST porte le bandeau rouge, fenêtres secondaires comprises
-assert.deepEqual(pagesServies.sort(), ["analytique.html", "index.html", "sauvegarde.html", "suivi.html"]);
+assert.deepEqual(pagesServies.sort(), ["analytique.html", "index.html", "sauvegarde.html", "suivi.html", "voir-comme.html"]);
 for (const f of pagesServies) {
-  const texte = f === "sauvegarde.html" ? page : lirePage(f);
+  const texte = f === "sauvegarde.html" ? page : f === "voir-comme.html"
+    ? readFileSync(new URL("../essai/voir-comme.html", import.meta.url), "utf8") : lirePage(f);
   assert.ok(texte.includes("SIGMA TEST — ENVIRONNEMENT DE DÉVELOPPEMENT"), `${f} : bandeau de l'environnement de test`);
 }
 // le bandeau des fenêtres secondaires, exécuté pour de bon : présent à l'adresse de test, absent partout ailleurs

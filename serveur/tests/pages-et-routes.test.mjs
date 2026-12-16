@@ -30,7 +30,9 @@ const heurts = [];
 for (const f of fichiers) for (const a of adresses(f)) if (a !== "/" && (await estRoute(a))) heurts.push(`${f} servi à ${a}`);
 assert.deepEqual(heurts, [], "une page prend l'adresse d'une route de données");
 // 4. rien qui fasse passer une page avant ou à la place d'une route
-assert.equal(conf.assets.not_found_handling, undefined); assert.equal(conf.assets.run_worker_first, undefined);
+assert.equal(conf.assets.not_found_handling, "none");
+assert.equal(conf.assets.run_worker_first, true);
+assert.equal(conf.assets.binding, "ASSETS");
 // 5. chaque page ouverte par l'interface existe à son adresse exacte
 const liens = [...readFileSync(join(dossier, "index.html"), "utf8").matchAll(/window\.open\('([a-z-]+\.html)'/g)].map((m) => "/" + m[1]);
 assert.ok(liens.length >= 2); for (const l of liens) assert.ok(adresses(l).includes(l) && fichiers.includes(l), `page ouverte mais non servie : ${l}`);

@@ -267,10 +267,10 @@ const presenter = (a) => ({ cle: a.cle, categorie: a.categorie, categorie_nom: C
 const ordre = (a, b) => NIVEAUX.indexOf(b.niveau) - NIVEAUX.indexOf(a.niveau) || String(a.echeance).localeCompare(String(b.echeance));
 
 /* Les alertes de la personne connectée. Le calcul est relancé au plus toutes les dix minutes. */
-export async function lireAlertes(env, coffre, compte, maintenant = Date.now()) {
+export async function lireAlertes(env, coffre, compte, maintenant = Date.now(), calculer = true) {
   let dernier = null;
   try { dernier = JSON.parse((await coffre.lireReglage("alertes:dernier")) || "null"); } catch {}
-  if (!dernier || maintenant - dernier.quand > 10 * 60 * 1000) { try { await evaluerAlertes(env, coffre, maintenant); } catch (e) { console.error("Alertes :", e?.message || e); } }
+  if (calculer && (!dernier || maintenant - dernier.quand > 10 * 60 * 1000)) { try { await evaluerAlertes(env, coffre, maintenant); } catch (e) { console.error("Alertes :", e?.message || e); } }
   const l = (await coffre.alertesLister(compte.email)).map(presenter);
   const ouvertes = l.filter((a) => OUVERTS.includes(a.etat)).sort(ordre);
   return {

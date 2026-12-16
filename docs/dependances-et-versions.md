@@ -33,4 +33,6 @@ L'interface n'utilise aucune bibliothèque.
 
 ## Règle de mise à jour
 
+L1 utilise Miniflare `5.20261123.0-beta` comme dépendance de développement explicite. C’est la version verrouillée par Wrangler `4.167.0`, utilisée uniquement pour le banc local.
+
 Une mise à jour de bibliothèque est une évolution comme une autre : branche dédiée, tests, SIGMA TEST, accord avant production. Pas de mise à jour automatique.

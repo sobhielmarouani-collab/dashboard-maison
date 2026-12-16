@@ -381,13 +381,14 @@ async function agenda(chemin, requete, env, origine, session) {
 
 /* ---------- actualités ---------- */
 
-async function actualites(chemin, requete, env, origine) {
+async function actualites(chemin, requete, env, origine, simulerRubrique) {
   const c = coffre(env);
   if (chemin === "/actualites") {
     const rubriques = await lireRubriques(c);
     const demande = new URL(requete.url).searchParams.get("rubrique");
     const rubrique = trouverRubrique(rubriques, demande) || rubriques[0];
-    return json({ rubriques: rubriques.map(({ id, nom, description }) => ({ id, nom, description })), rubrique: await lireRubrique(rubrique) }, 200, origine);
+    const contenu = simulerRubrique ? simulerRubrique(rubrique) : await lireRubrique(rubrique);
+    return json({ rubriques: rubriques.map(({ id, nom, description }) => ({ id, nom, description })), rubrique: contenu }, 200, origine);
   }
   if (requete.method === "GET") {
     const brut = await c.lireReglage("actualites.rubriques");
@@ -409,6 +410,7 @@ async function actualites(chemin, requete, env, origine) {
   const tests = await Promise.all(
     rubriques.flatMap((r) =>
       r.sources.map(async (s) => {
+        if (simulerRubrique) return { rubrique: r.nom, nom: s.nom, url: s.url, ok: true, erreur: null, articles: 0, simule: true };
         const f = await lireFlux(s.url, { forcer: true });
         return { rubrique: r.nom, nom: s.nom, url: s.url, ok: !f.erreur, erreur: f.erreur, articles: f.articles.length };
       }),
@@ -581,7 +583,7 @@ const ROUTES = {
 };
 
 export default {
-  async fetch(requete, envRecu) {
+  async fetch(requete, envRecu, _ctx, simulerRubrique, lectureSeuleEssai = false) {
     const env = verrouEssai(envRecu);
     const chemin = new URL(requete.url).pathname;
     // La page d'urgence est servie par ce serveur : ses propres appels viennent donc de l'adresse du serveur lui-même.
@@ -710,6 +712,14 @@ export default {
     if (chemin === "/briefing") {
       const c = coffre(env);
       try {
+        if (lectureSeuleEssai) {
+          const b = await c.lireBriefing(compte.email, aujourdhuiParis());
+          const briefing = b ? {
+            jour: b.jour, texte: b.texte, lu: !!b.lu, cree: b.cree, redige_par: b.auteur,
+            indisponibles: JSON.parse(b.indisponibles || "[]"), depuis: JSON.parse(b.depuis || "[]"),
+          } : null;
+          return json({ briefing }, 200, autorisee);
+        }
         const ville = (new URL(requete.url).searchParams.get("ville") || "").slice(0, 60);
         if (requete.method === "POST") {
           let corps;
@@ -763,7 +773,7 @@ export default {
           await reglerSeuil(c, corps);
           if (corps?.programme) await c.noter(session.email, "Traitement programmé réglé", typeof corps.programme.actif === "boolean" ? (corps.programme.actif ? "activé" : "désactivé") : "horaires des briefings");
         }
-        return json(await lireConsommation(env, c), 200, autorisee);
+        return json(await lireConsommation(env, c, lectureSeuleEssai), 200, autorisee);
       } catch (e) {
         console.error("Consommation :", e);
         return json({ erreur: "Consommation indisponible pour le moment." }, 500, autorisee);
@@ -782,7 +792,7 @@ export default {
           }
           await agirAlerte(env, c, compte, corps);
         }
-        return json(await lireAlertes(env, c, compte), 200, autorisee);
+        return json(await lireAlertes(env, c, compte, Date.now(), !lectureSeuleEssai), 200, autorisee);
       } catch (e) {
         if (e instanceof AlerteRefusee) return json({ erreur: e.message }, e.statut, autorisee);
         console.error("Alertes :", e?.message || e);
@@ -870,7 +880,7 @@ export default {
       }
     }
     if (chemin.startsWith("/agenda/")) return agenda(chemin, requete, env, autorisee, session);
-    if (chemin.startsWith("/actualites")) return actualites(chemin, requete, env, autorisee);
+    if (chemin.startsWith("/actualites")) return actualites(chemin, requete, env, autorisee, simulerRubrique);
     if (chemin === "/mails") {
       const c = coffre(env);
       try {
