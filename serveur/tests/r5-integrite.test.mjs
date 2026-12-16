@@ -44,7 +44,7 @@ test("R5 classe le schéma et détecte toute mutation d’une colonne métier te
       }
       base.exec(`DELETE FROM "${table}"`);
     }
-    assert.ok(mutations > 100);
+    assert.equal(mutations, 143);
     console.log(`R5 — ${mutations} mutations indépendantes de colonnes métier détectées.`);
 
     let exclusions = 0;
@@ -65,6 +65,7 @@ test("R5 classe le schéma et détecte toute mutation d’une colonne métier te
       }
       base.exec(`DELETE FROM "${table}"`);
     }
+    assert.equal(exclusions, 32);
     console.log(`R5 — ${exclusions} mutations indépendantes de colonnes techniques exclues de l’empreinte.`);
     base.exec("INSERT INTO agenda_google (email,chiffre,relie) VALUES ('fictif@example.invalid','TRACEUR-AGENDA',1)");
     assert.equal(instantaneR5(sql), null);

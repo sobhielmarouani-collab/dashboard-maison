@@ -1,6 +1,7 @@
 import "./essai/garde.js";
 export { remettreReservationL5 } from "./essai/garde.js";
 import { ReservationsL5 } from "./essai/coffre-l5.js";
+import { ROUTE_VOIR_COMME, voirComme } from "./essai/voir-comme.js";
 import { coffreL5, ecransL5Actifs, estRouteL5, routeL5 } from "./essai/routes-l5.js";
 
 import worker, { Coffre as CoffreCommun } from "./index.js";
@@ -86,6 +87,7 @@ export default {
     const url = new URL(requete.url);
     if (!configurationAutorisee(env, url)) return serviceArrete();
     const chemin = url.pathname;
+    if (chemin === ROUTE_VOIR_COMME) return voirComme(requete, env);
     if (ecransL5Actifs(env)) await coffreL5(env).purgerL5();
     if (chemin === "/seance-l5.html" && !ecransL5Actifs(env)) return refuserRequeteL2(requete, env, 404);
     if (estRouteL5(chemin)) return routeL5(requete, env, lireCorpsAssistant);
