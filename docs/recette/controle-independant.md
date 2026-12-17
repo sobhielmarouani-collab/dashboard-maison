@@ -494,9 +494,18 @@ Rapport corrigé : empreinte de référence `bc1bc21f…`, identique à celle du
   - G′ : `51fc1f24…`, rapport `5531982d…`.
   Les écarts viennent très probablement d'un dossier de dépendances lié (et non copié) lors de la construction d'origine : les chemins écrits en commentaire dans le Worker changent alors, ce que j'ai reproduit sur E′. Le contenu n'est pas en cause (V ne diffère de E′ que par le nom de base).
 - **Bancs** : les cinq passent en entier (`npm run test:l1`) : 23 ou 27 suites selon la version, 18 cas G1 à G18, L2 sans couple orphelin, L5b sans écriture ni sortie réseau.
-- **Assertions demandées** : A′ exige exactement 93 mutations métier et 32 techniques, Suivi et Alertes refusés ; V, B′, G′ et E′ exigent 143 et 32 ; B′ et G′ refusent les routes Urgence hors Direction et hors même origine. Aucune sortie réseau réelle constatée.
+- **Assertions demandées** : A′ exige exactement 93 mutations métier et 32 techniques, Suivi et Alertes refusés ; V, B′, G′ et E′ exigent 143 et 32 ; B′ et G′ gardent, dans le routeur commun, la réserve de l'Urgence à la Direction et à la même origine ; sur le Worker d'essai, les deux routes Urgence sont refusées à tous (voir l'essai du 17 décembre). Aucune sortie réseau réelle constatée.
 - **Remarques** :
   1. Traçabilité : faire reconstruire V, A′, B′ et G′ par Codex avec un dossier de dépendances copié, et retenir les empreintes ci-dessus comme références.
   2. Le nom de base `recette-validation` (V) a été choisi localement ; il demande l'accord du propriétaire, le plan ne le nommait pas.
   3. Fragilité de test déjà présente en L6 : `suivi-administratif` cherche « 5000 » dans tout le JSON ; un identifiant tiré au hasard peut le contenir. Un échec isolé sur G′, puis quatre passages réussis. À rendre déterministe plus tard.
 - P1 reste soumis à un accord distinct, après le retrait de la clé D de SIGMA TEST.
+
+**17 décembre 2026, 8 h 07** : L7 validé en local par le propriétaire (décision 129) ; nom `recette-validation` approuvé ; réserve de traçabilité maintenue jusqu'à la reconstruction par Codex et la comparaison des quatre empreintes ; test fragile `suivi-administratif` gardé au suivi.
+
+**17 décembre 2026 · Essai complémentaire des routes Urgence avec une session Direction (B′ et G′, par Claude)**
+
+- Workers d'essai reconstruits (B′ `d62f022f…`, G′ `51fc1f24…`), banc Miniflare, base fictive, session Direction active (`/session` répond 200, profil direction).
+- `GET /urgence/comptes` et `POST /urgence/desactiver` (corps de confirmation complet) : **403** sur les deux versions, avec l'en-tête `Origin` comme avec `Sec-Fetch-Site: same-origin` ; message « Action indisponible en recette » ; aucune liste de comptes renvoyée.
+- Aucune écriture SQLite, aucune sortie réseau. Le refus vient de l'inventaire L2 (couples classés « refus »), avant toute lecture de session : il ne dépend donc pas du profil.
+- Le rapport de remise est confirmé. La page `GET /urgence` n'a pas été essayée dans ce banc (le faux service de fichiers ne répond pas) ; sur le Worker d'essai elle n'est pas dans l'inventaire et relève du service de fichiers.

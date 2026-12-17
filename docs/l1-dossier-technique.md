@@ -142,7 +142,7 @@ L8 comprend une validation dans SIGMA TEST ; il exige donc un envoi préalable, 
 
 | Phase | Contenu | Où | Autorisation |
 |---|---|---|---|
-| A. Développement hors ligne | L1, L1b, L2, L3, L4, L5, L5-R5, L5b, L6 ; banc Miniflare sur le fichier construit ; rejeu dans un Chrome vierge sur une copie locale | Branches dédiées, aucun envoi | Accord de démarrage de chaque lot |
+| A. Développement hors ligne | L1, L1b, L2, L3, L4, L5, L5-R5, L5b, L6, L7 ; banc Miniflare sur le fichier construit ; rejeu dans un Chrome vierge sur une copie locale | Branches dédiées, aucun envoi | Accord de démarrage de chaque lot |
 | B. Report | L7 : report de la sécurisation sur E′, V, A′, B′, G′ ; même suite de sécurité sur chaque fichier construit ; contrôles des trois agents | Branches, aucun envoi | Inclus dans la phase A |
 | C. Premier envoi | **P1** : envoi de E′ dans SIGMA TEST, sur la base `principal`, clé d'IA absente ; premiers relevés (production intacte, garde active, aucune sortie interdite) | SIGMA TEST | Accord écrit P1, après contrôle indépendant |
 | D. Validation | **P2** : envoi de la version de validation sur une base neuve dédiée ; **L8** : critères 1 à 7 et 10 à 11, relevés chaque soirée | SIGMA TEST | Accord écrit P2 |
