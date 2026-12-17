@@ -509,3 +509,14 @@ Rapport corrigé : empreinte de référence `bc1bc21f…`, identique à celle du
 - `GET /urgence/comptes` et `POST /urgence/desactiver` (corps de confirmation complet) : **403** sur les deux versions, avec l'en-tête `Origin` comme avec `Sec-Fetch-Site: same-origin` ; message « Action indisponible en recette » ; aucune liste de comptes renvoyée.
 - Aucune écriture SQLite, aucune sortie réseau. Le refus vient de l'inventaire L2 (couples classés « refus »), avant toute lecture de session : il ne dépend donc pas du profil.
 - Le rapport de remise est confirmé. La page `GET /urgence` n'a pas été essayée dans ce banc (le faux service de fichiers ne répond pas) ; sur le Worker d'essai elle n'est pas dans l'inventaire et relève du service de fichiers.
+
+**17 décembre 2026, 10 h 52 · Levée de la réserve de traçabilité de L7 (par Claude)**
+
+- Codex a reconstruit V, A′, B′ et G′ avec les dépendances verrouillées dans des dossiers copiés, sans changement de code ni de dépendance.
+- Les quatre empreintes complètes concordent caractère pour caractère avec celles du contrôle :
+  - V : `ee87cdc0479968fc2daf2534744a29d0707083c7d80247ff1ea4180b6efbeb5a` ;
+  - A′ : `76729822c0bcbaa209debd2375a61fae4041052e9186902b66c5a3540a7b15a8` ;
+  - B′ : `d62f022fc4dd2ecb4795805264b11d876e9faa9e183c16d916524c5d8b08ab96` ;
+  - G′ : `51fc1f24b0780c231c799ad4f1081847872e461b26cf4c51d95d9a278a8c46a0`.
+- Avec E′ (`ffe429a4…`), ces cinq empreintes sont les références de L7. Celles du premier rejeu (dossier de dépendances lié) restent dans le rapport de Codex pour mémoire, sans valeur de référence.
+- **Réserve de traçabilité levée.** Le test fragile `suivi-administratif` reste au suivi.
