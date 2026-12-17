@@ -520,3 +520,9 @@ Rapport corrigé : empreinte de référence `bc1bc21f…`, identique à celle du
   - G′ : `51fc1f24b0780c231c799ad4f1081847872e461b26cf4c51d95d9a278a8c46a0`.
 - Avec E′ (`ffe429a4…`), ces cinq empreintes sont les références de L7. Celles du premier rejeu (dossier de dépendances lié) restent dans le rapport de Codex pour mémoire, sans valeur de référence.
 - **Réserve de traçabilité levée.** Le test fragile `suivi-administratif` reste au suivi.
+
+**17 décembre 2026, 11 h 12 · Retrait de la clé D de SIGMA TEST (constat du propriétaire, décision 130)**
+
+- Liaison secrète `ANTHROPIC_API_KEY` retirée du Worker `sigma-test` dans Cloudflare par le propriétaire ; vérifiée dans les paramètres du Worker (« Deleted Secret binding ANTHROPIC_API_KEY », version en service à 100 % du trafic de SIGMA TEST ; identifiant de version gardé hors du dépôt public).
+- La clé D reste dans Anthropic ; PROD n'a pas été modifiée ; P1 n'est pas lancé.
+- Conséquence : la condition préalable « clé d'IA absente » de P1 est remplie. Le code actuellement servi par SIGMA TEST, sans garde, ne peut plus appeler l'IA réelle faute de clé ; ses fonctions d'assistant y échoueront jusqu'à P1.

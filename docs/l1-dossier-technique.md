@@ -6,7 +6,7 @@
 
 **14 décembre 2026, 14 h 29 : L1b autorisé en local (décision 117)** sur la branche `securisation-l1b`, partie de `4c2a733`.
 
-**14 décembre 2026, 15 h 54 : L1b validé en local (décision 118)**, commit `abf3b87`, écart 1 accepté. Avant P1 : L3 (exigence de clé retirée), puis retrait de la clé D sur autorisation distincte.
+**14 décembre 2026, 15 h 54 : L1b validé en local (décision 118)**, commit `abf3b87`, écart 1 accepté. Avant P1 : L3 (exigence de clé retirée), puis retrait de la clé D sur autorisation distincte. **17 décembre 2026, 11 h 12 : liaison de la clé D retirée du Worker `sigma-test` par le propriétaire (décision 130) ; clé conservée dans Anthropic.**
 
 **14 décembre 2026, 15 h 55 : L2 et L3 autorisés en local, en parallèle (décision 119)**, branches `securisation-l2` et `securisation-l3`, parties de `abf3b87`.
 
@@ -133,7 +133,7 @@ Commandes prévues : `cd serveur && npm test` (existants et nouveaux), construct
 
 ## 7. Situation actuelle à garder en tête
 
-- La clé D est posée dans SIGMA TEST ; le programme du matin y est désactivé dans les réglages pendant la surveillance. Tant que L1, L1b et L3 ne sont pas en service, rien dans le code n'empêche un appel réel si une page de SIGMA TEST est utilisée.
+- (Situation antérieure au 17 décembre, 11 h 12 : la clé D a depuis été retirée, décision 130.) La clé D est posée dans SIGMA TEST ; le programme du matin y est désactivé dans les réglages pendant la surveillance. Tant que L1, L1b et L3 ne sont pas en service, rien dans le code n'empêche un appel réel si une page de SIGMA TEST est utilisée.
 - Une fois en service, la garde de L1 refusera tout appel à Anthropic hors séance autorisée, même si une clé reste posée.
 
 ## 8. Chronologie des lots et des points d'arrêt (précision du 11 décembre)
