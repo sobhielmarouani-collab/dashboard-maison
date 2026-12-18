@@ -585,3 +585,8 @@ Rapport corrigé : empreinte de référence `bc1bc21f…`, identique à celle du
 - Avis indépendant de Codex sur la v1 : favorable sous réserve de corrections (compteur lu dans `conso` des exports ; deux traces `simule` pour un usage ; session de mesure distincte ; comparaison sur compteurs et empreintes ; cinq refus nommés ; pas de trace météo côté Worker ; rapports CSP à part ; G-08 avec interface fermée et 72 créneaux).
 - Preuve complémentaire de la commande écrite (exports chiffrés) : `demandes` 3 → 4 lignes, en plus de `conso` `simule` 3 → 4, entrée et sortie 0.
 - v2 rédigée par Claude avec ces corrections (`securisation/L8/script-p2-v2.md`), transmise à Codex pour relecture ; non validée.
+
+**18 décembre 2026, 14 h 09 · Script L8 sur P2 : avis de Codex sur la v2 et v3 transmise**
+
+- Avis indépendant de Codex sur la v2 (`927f064`) : favorable sous réserve de quatre corrections (deux profils de navigateur ; purges déduites, bornes incluses ; G-00 non mesuré ; deux essais historiques de G-03 distingués). Contrôle documentaire, sans geste sur SIGMA TEST.
+- v3 rédigée par Claude avec ces corrections (`securisation/L8/script-p2-v3.md`), transmise pour relecture ; non validée.
