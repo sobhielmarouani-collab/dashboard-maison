@@ -552,3 +552,5 @@ Rapport corrigé : empreinte de référence `bc1bc21f…`, identique à celle du
   2. Déployer V fait passer SIGMA TEST de la base `principal` à `recette-validation` : nouvelle base fictive vide, la base `principal` reste intacte.
   3. Le journal de Codex contient un chemin Windows local avec un nom d'utilisateur : à garder hors du dépôt.
   4. La collecte des preuves L8 suit le déploiement P2 ; l'essai vocal reste bloqué par la politique du microphone.
+
+**18 décembre 2026, 9 h 45** : déploiement P2 autorisé par le propriétaire (décision 132), sur `sigma-test` uniquement, base `recette-validation`, Worker `ae7ba39b…cfbcaf` ; PROD et clés exclues. Résultat du déploiement à consigner après vérification.
