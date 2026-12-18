@@ -526,3 +526,10 @@ Rapport corrigé : empreinte de référence `bc1bc21f…`, identique à celle du
 - Liaison secrète `ANTHROPIC_API_KEY` retirée du Worker `sigma-test` dans Cloudflare par le propriétaire ; vérifiée dans les paramètres du Worker (« Deleted Secret binding ANTHROPIC_API_KEY », version en service à 100 % du trafic de SIGMA TEST ; identifiant de version gardé hors du dépôt public).
 - La clé D reste dans Anthropic ; PROD n'a pas été modifiée ; P1 n'est pas lancé.
 - Conséquence : la condition préalable « clé d'IA absente » de P1 est remplie. Le code actuellement servi par SIGMA TEST, sans garde, ne peut plus appeler l'IA réelle faute de clé ; ses fonctions d'assistant y échoueront jusqu'à P1.
+
+**18 décembre 2026, 9 h 21 · Résultat de P1 (constat du propriétaire, décision 131)**
+
+- Envoi sur le seul Worker `sigma-test`, sans clé d'IA ; PROD et clés inchangées.
+- Parcours écrit vérifié de bout en bout : une question posée à l'assistant depuis Réglages → Assistant Sigma reçoit une réponse marquée « [Simulation] » avec deux tâches d'essai.
+- Preuve côté serveur : le journal Cloudflare porte, pour cette requête, `POST /assistant` puis la trace `garde-reseau` (chemin `/v1/messages`, décision `simule`). La demande a été traitée par le simulateur, sans sortie vers Anthropic.
+- Reste ouvert : l'essai vocal, bloqué par la politique du microphone servie par SIGMA TEST (prévue par le plan). Toute ouverture du microphone demandera une décision distincte. Les archives de journaux restent hors du dépôt.

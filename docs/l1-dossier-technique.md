@@ -6,7 +6,7 @@
 
 **14 décembre 2026, 14 h 29 : L1b autorisé en local (décision 117)** sur la branche `securisation-l1b`, partie de `4c2a733`.
 
-**14 décembre 2026, 15 h 54 : L1b validé en local (décision 118)**, commit `abf3b87`, écart 1 accepté. Avant P1 : L3 (exigence de clé retirée), puis retrait de la clé D sur autorisation distincte. **17 décembre 2026, 11 h 12 : liaison de la clé D retirée du Worker `sigma-test` par le propriétaire (décision 130) ; clé conservée dans Anthropic.**
+**14 décembre 2026, 15 h 54 : L1b validé en local (décision 118)**, commit `abf3b87`, écart 1 accepté. Avant P1 : L3 (exigence de clé retirée), puis retrait de la clé D sur autorisation distincte. **17 décembre 2026, 11 h 12 : liaison de la clé D retirée du Worker `sigma-test` par le propriétaire (décision 130) ; clé conservée dans Anthropic.** **18 décembre 2026 : P1 fait, parcours écrit vérifié en simulation (décision 131).**
 
 **14 décembre 2026, 15 h 55 : L2 et L3 autorisés en local, en parallèle (décision 119)**, branches `securisation-l2` et `securisation-l3`, parties de `abf3b87`.
 
