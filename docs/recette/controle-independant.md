@@ -534,3 +534,21 @@ Rapport corrigé : empreinte de référence `bc1bc21f…`, identique à celle du
 - Parcours écrit vérifié de bout en bout : une question posée à l'assistant depuis Réglages → Assistant Sigma reçoit une réponse marquée « [Simulation] » avec deux tâches d'essai.
 - Preuve côté serveur : le journal Cloudflare porte, pour cette requête, `POST /assistant` puis la trace `garde-reseau` (chemin `/v1/messages`, décision `simule`). La demande a été traitée par le simulateur, sans sortie vers Anthropic.
 - Reste ouvert : l'essai vocal, bloqué par la politique du microphone servie par SIGMA TEST (prévue par le plan). Toute ouverture du microphone demandera une décision distincte. Les archives de journaux restent hors du dépôt.
+
+## 18 décembre 2026, 10 h · Contrôle indépendant du paquet P2 (version V avec la commande écrite de P1, par Claude)
+
+- **Verdict** : favorable à une décision de déploiement P2 sur SIGMA TEST, sans écart bloquant. Ce verdict n'autorise ni le déploiement ni aucun changement de clé.
+- **Identité** : bundle `402dadf2…`, ZIP `458c6d9c…` et journal `b17b225e…` conformes au rapport ; branche `preparation-p2-v`, commit `8114dbc9…`, arbre `ba5324b0…` ; `013e5e9` (V validé en L7) est le parent direct ; le ZIP est identique au bundle, aux fins de ligne près.
+- **Changement relu (4 fichiers)** :
+  - `serveur/essai/preparer.mjs` : ajoute, dans la seule copie servie par SIGMA TEST, un bouton « Poser “Quelles sont mes tâches aujourd’hui ?” » placé avant « Sortir », qui appelle la fonction existante `demanderServeur` (route `/assistant`, session exigée) et affiche la réponse en texte simple (`textContent`, pas d'injection HTML) ; les actions éventuelles renvoyées ne sont pas exécutées ; la préparation s'arrête si les commandes de la page changent ;
+  - `serveur/wrangler.test.jsonc` : `preview_urls: false` ajouté ;
+  - bancs L1b (présence du bouton dans la copie, absence dans la source) et L4 (la question du bouton remplace « Quelles sont les tâches de l'équipe ? »).
+  - Page source `index.html`, Worker commun, verrou de dépendances (même blob que L7) et `serveur/wrangler.jsonc` de production (blob `afb075dd…`) inchangés.
+- **Reconstruction** (dépendances verrouillées dans un dossier copié) : Worker `ae7ba39b52b7730669eb2a0c0062651655f6110675743d77697828a018cfbcaf`, **identique** au rapport ; base imposée `recette-validation`.
+- **Rejeu complet** (`npm run test:l1`) : 18 cas G1 à G18, bancs L1b à L5b et R5, 23 suites serveur sur 23. L4 : la question du bouton reçoit HTTP 200 avec le préfixe `[Simulation] D'après les outils`, outil de tâches en lecture, un seul geste compté, coût nul ; la garde trace `simule` sur `/v1/messages`. Trois décisions `admis` seulement, toutes pour les certificats Google sur transport fictif ; aucune sortie réseau réelle.
+- **Vérification supplémentaire** : les quatre scripts en ligne de la page servie se compilent ; le bouton n'existe que dans la copie d'essai `index.html` ; « Tester » reste masqué et désactivé.
+- **Remarques non bloquantes** :
+  1. Le banc L4 ne pose plus l'ancienne question « tâches de l'équipe » ; les deux mènent au même outil en lecture, la couverture reste suffisante.
+  2. Déployer V fait passer SIGMA TEST de la base `principal` à `recette-validation` : nouvelle base fictive vide, la base `principal` reste intacte.
+  3. Le journal de Codex contient un chemin Windows local avec un nom d'utilisateur : à garder hors du dépôt.
+  4. La collecte des preuves L8 suit le déploiement P2 ; l'essai vocal reste bloqué par la politique du microphone.
