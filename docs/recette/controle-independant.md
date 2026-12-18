@@ -579,3 +579,9 @@ Rapport corrigé : empreinte de référence `bc1bc21f…`, identique à celle du
 
 - Résultat conforme : +1 usage simulé pour un geste IA admis, coût nul. Exports gardés hors du dépôt ; preuve dans le relevé privé L8.
 - Point 1 partiellement fait : reste à mesurer les autres gestes du script. Points 2 à 5 inchangés.
+
+**18 décembre 2026, 14 h · Script L8 sur P2 : avis de Codex sur la v1 et v2 transmise**
+
+- Avis indépendant de Codex sur la v1 : favorable sous réserve de corrections (compteur lu dans `conso` des exports ; deux traces `simule` pour un usage ; session de mesure distincte ; comparaison sur compteurs et empreintes ; cinq refus nommés ; pas de trace météo côté Worker ; rapports CSP à part ; G-08 avec interface fermée et 72 créneaux).
+- Preuve complémentaire de la commande écrite (exports chiffrés) : `demandes` 3 → 4 lignes, en plus de `conso` `simule` 3 → 4, entrée et sortie 0.
+- v2 rédigée par Claude avec ces corrections (`securisation/L8/script-p2-v2.md`), transmise à Codex pour relecture ; non validée.
