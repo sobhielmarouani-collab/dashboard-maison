@@ -559,7 +559,7 @@ Rapport corrigé : empreinte de référence `bc1bc21f…`, identique à celle du
 
 - SIGMA TEST sert la version V (commit `8114dbc`) sur la base `recette-validation`.
 - La commande écrite reçoit une réponse « [Simulation] » (aucune tâche, base fictive neuve) ; le journal Cloudflare porte au même horodatage `POST /assistant` et `garde-reseau` (`/v1/messages`, `simule`). Aucun appel réel à Anthropic.
-- Heure exacte du déploiement P2 non communiquée ; identifiants de version et de trace gardés hors du dépôt ; résultat également inscrit dans le relevé L8 de SIGMA BRAIN.
+- P2 à 100 % du trafic de SIGMA TEST le 18 décembre à 8 h 45 min 53 s UTC (9 h 45 min 53 s à Paris), d'après Cloudflare ; le test écrit a suivi à 8 h 54 min 51,952 s UTC ; identifiants de version et de trace gardés hors du dépôt ; résultat également inscrit dans le relevé L8 de SIGMA BRAIN.
 - **Reste à faire pour clore L8** :
   1. compteurs et empreintes avant et après chaque geste du script : +1 usage simulé par geste IA admis, coût nul ;
   2. sorties réseau et compteurs Anthropic sur les fenêtres de recette complètes ;
