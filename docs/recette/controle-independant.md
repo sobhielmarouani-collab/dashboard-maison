@@ -566,3 +566,16 @@ Rapport corrigé : empreinte de référence `bc1bc21f…`, identique à celle du
   3. quatre profils observés 12 minutes chacun après connexion, sans action, état comparé avant et après ;
   4. 72 passages planifiés d'une matinée complète sous P2, programme arrêté ;
   5. relevé de référence PROD rattaché ; preuves Cloudflare et captures réseau archivées hors du dépôt, sur des fenêtres bornées en UTC.
+
+**18 décembre 2026, 9 h 03 UTC · L8, point 1 : compteur pour la commande écrite (constat du propriétaire)**
+
+- Base `recette-validation`, P2. Une seule commande écrite à 9 h 03 min 50,927 s UTC, réponse « [Simulation] D'après les outils : Vous n'avez aucune tâche à faire. »
+- Ligne `simule` du 18 décembre dans la table `conso`, lue dans deux exports chiffrés dont l'intégrité a été vérifiée :
+
+| Relevé UTC | Usages simulés | Unités d'entrée | Unités de sortie | SHA-256 de l'export chiffré |
+|---|---:|---:|---:|---|
+| Avant, 9 h 03 min 39,372 s | 3 | 0 | 0 | `31d50e41a862eeedc9a279686e5a49f958455538ce17042b2ce7f531e66a3fb0` |
+| Après, 9 h 08 min 09,916 s | 4 | 0 | 0 | `c3119b3d4182a4ca0728620690343614f222b22492ade1a286cc66ea45996713` |
+
+- Résultat conforme : +1 usage simulé pour un geste IA admis, coût nul. Exports gardés hors du dépôt ; preuve dans le relevé privé L8.
+- Point 1 partiellement fait : reste à mesurer les autres gestes du script. Points 2 à 5 inchangés.
