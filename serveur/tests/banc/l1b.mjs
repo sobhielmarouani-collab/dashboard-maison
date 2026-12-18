@@ -66,6 +66,7 @@ try {
   const original = await readFile(new URL("../../../index.html", import.meta.url), "utf8");
   assert.match(original, /<button\b[^>]*id="a-tester"[^>]*>Tester<\/button>/);
   assert.doesNotMatch(original, /SIGMA TEST — IA SIMULÉE/);
+  assert.doesNotMatch(original, /id="a-essai-ecrit"/);
   const dessinBandeau = contenu.match(/document\.addEventListener\('DOMContentLoaded',function\(\)\{[^\n]*b\.id='essai-bandeau'[^\n]+?\}\);/)?.[0];
   assert.ok(dessinBandeau, "bandeau trouvé dans la page servie");
   let bandeau;
@@ -80,6 +81,8 @@ try {
   assert.match(bouton, /\bhidden\b/);
   assert.match(bouton, /\bdisabled\b/);
   assert.match(contenu, /#a-tester\[hidden\]\{display:none!important\}/);
+  assert.match(contenu, /id="a-essai-ecrit"/);
+  assert.match(contenu, /demanderServeur\('Quelles sont mes tâches aujourd’hui \?'\)/);
   console.log("L6 — Bandeau IA SIMULÉE rendu, bouton Tester masqué et désactivé sur la copie d’essai, page source inchangée.");
 
   const csp = page.headers.get("content-security-policy");

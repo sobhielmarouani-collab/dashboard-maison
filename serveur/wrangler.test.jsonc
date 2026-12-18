@@ -10,6 +10,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "sigma-test",
+  "preview_urls": false,
   // Ce fichier est la seule source des variables : pas de « keep_vars », sinon un réglage retiré d'ici (BASE_ESSAI) resterait
   // en service et le retour à la base d'origine ne se ferait pas. Les secrets, eux, sont conservés par défaut.
   // Ces trois secrets sont exigés. La configuration ne supprime pas les secrets du Worker en ligne.

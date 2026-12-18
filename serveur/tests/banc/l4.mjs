@@ -133,7 +133,7 @@ try {
   // 3. Appel d'outil en lecture seule puis réponse finale composée à partir du résultat.
   const avantOutil = await tables();
   const gestesAvantOutil = await gestes();
-  const r2 = await demander("Quelles sont les tâches de l'équipe ?");
+  const r2 = await demander("Quelles sont mes tâches aujourd’hui ?");
   assert.equal(r2.status, 200);
   assert.match((await r2.json()).reponse, /^\[Simulation\] D'après les outils : /);
   assert.equal(await gestes(), gestesAvantOutil + 1);
