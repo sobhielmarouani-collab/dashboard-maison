@@ -529,7 +529,7 @@ Rapport corrigé : empreinte de référence `bc1bc21f…`, identique à celle du
 
 **18 décembre 2026, 9 h 21 · Résultat de P1 (constat du propriétaire, décision 131)**
 
-- Accords écrits du propriétaire, donnés à Codex : P1 avec la version E′ le 17 décembre, avant le déploiement ; déploiement de la commande écrite le 18 décembre (textes exacts dans la décision 131).
+- Accords écrits du propriétaire, donnés à Codex : P1 avec la version E′ le 17 décembre, avant le déploiement d'E′ (11 h 43) ; déploiement de la commande écrite le 18 décembre (textes exacts dans la décision 131).
 - Envoi sur le seul Worker `sigma-test`, sans clé d'IA ; PROD et clés inchangées.
 - Parcours écrit vérifié de bout en bout : une question posée à l'assistant depuis Réglages → Assistant Sigma reçoit une réponse marquée « [Simulation] » avec deux tâches d'essai.
 - Preuve côté serveur : le journal Cloudflare porte, pour cette requête, `POST /assistant` puis la trace `garde-reseau` (chemin `/v1/messages`, décision `simule`). La demande a été traitée par le simulateur, sans sortie vers Anthropic.
