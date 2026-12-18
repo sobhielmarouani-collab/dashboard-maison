@@ -554,3 +554,15 @@ Rapport corrigé : empreinte de référence `bc1bc21f…`, identique à celle du
   4. La collecte des preuves L8 suit le déploiement P2 ; l'essai vocal reste bloqué par la politique du microphone.
 
 **18 décembre 2026, 9 h 45** : déploiement P2 autorisé par le propriétaire (décision 132), sur `sigma-test` uniquement, base `recette-validation`, Worker `ae7ba39b…cfbcaf` ; PROD et clés exclues. Résultat du déploiement à consigner après vérification.
+
+**18 décembre 2026, 8 h 54 UTC · Résultat du test écrit de P2 (constat du propriétaire, décision 133)**
+
+- SIGMA TEST sert la version V (commit `8114dbc`) sur la base `recette-validation`.
+- La commande écrite reçoit une réponse « [Simulation] » (aucune tâche, base fictive neuve) ; le journal Cloudflare porte au même horodatage `POST /assistant` et `garde-reseau` (`/v1/messages`, `simule`). Aucun appel réel à Anthropic.
+- Heure exacte du déploiement P2 non communiquée ; identifiants de version et de trace gardés hors du dépôt ; résultat également inscrit dans le relevé L8 de SIGMA BRAIN.
+- **Reste à faire pour clore L8** :
+  1. compteurs et empreintes avant et après chaque geste du script : +1 usage simulé par geste IA admis, coût nul ;
+  2. sorties réseau et compteurs Anthropic sur les fenêtres de recette complètes ;
+  3. quatre profils observés 12 minutes chacun après connexion, sans action, état comparé avant et après ;
+  4. 72 passages planifiés d'une matinée complète sous P2, programme arrêté ;
+  5. relevé de référence PROD rattaché ; preuves Cloudflare et captures réseau archivées hors du dépôt, sur des fenêtres bornées en UTC.
