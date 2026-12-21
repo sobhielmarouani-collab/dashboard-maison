@@ -590,3 +590,27 @@ Rapport corrigé : empreinte de référence `bc1bc21f…`, identique à celle du
 
 - Avis indépendant de Codex sur la v2 (`927f064`) : favorable sous réserve de quatre corrections (deux profils de navigateur ; purges déduites, bornes incluses ; G-00 non mesuré ; deux essais historiques de G-03 distingués). Contrôle documentaire, sans geste sur SIGMA TEST.
 - v3 rédigée par Claude avec ces corrections (`securisation/L8/script-p2-v3.md`), transmise pour relecture ; non validée.
+
+## 21 décembre 2026, 15 h 50 UTC · Recette formelle L8 sur P2 (script v3 `d1a3c3a`) : état transmis et lecture de Claude
+
+**Résultats transmis** (preuves détaillées dans le relevé privé L8 ; identifiants de trace hors du dépôt) :
+
+| Geste | Résultat | Lecture de Claude |
+|---|---|---|
+| G-00 | Sauvegarde chiffrée retrouvée, empreinte vérifiée ; rattachement de l'état et du `POST /connexion` Mesure à compléter | Conforme à la v3 (variation non mesurée) une fois le rattachement fait |
+| G-01 | `POST /connexion` 200 ; `sessions` 2 → 3 ; 23 autres tables identiques | Conforme ; purge déduite 0 |
+| G-02 | Deux relevés à 97 s d'écart : compteurs, structure et empreintes identiques sur 24 tables | Conforme |
+| G-03 | Une commande, `POST /assistant` 200, deux `simule` sur `/v1/messages` dans la même trace ; réponse « aucune tâche » | Traces conformes ; **+1 usage non prouvé** faute d'exports avant et après : G-03 reste ouvert |
+| G-04 | 24 tables stables ; HAR de 86 requêtes (82 vers SIGMA TEST, 4 Google Sign-In) ; Mails 403, Agenda 503, Actualités fictives sans trace `simule` | Conforme. **Erreur du script v3** : les actualités sont simulées dans le Worker sans passer par le réseau ; la garde ne trace `simule` que pour `/v1/messages` et la météo côté serveur. Aucune trace n'est attendue. Les 4 requêtes Google Sign-In viennent de la page de connexion et sont admises |
+| G-05 | Cinq `POST` en 403 (`/taches`, `/partage`, `/idees`, `/preferences`, `/conso`) ; 24 tables identiques ; avatar changé dans le navigateur seulement | Conforme |
+| G-06 | 12 min sur l'Accueil ; 24 tables stables ; 76 `GET` vers SIGMA TEST, deux `/mails` 403 à 5 min d'écart ; aucun `POST` ni `/assistant` | Conforme. Le script attendait environ 3 `/mails` et 2 `/agenda/evenements` 503 : préciser si l'appel initial précède le début du HAR et si les appels Agenda figurent dans la capture |
+| G-07 | `POST /deconnexion` 200 ; Mesure relit `/essai/etat` 200 sans reconnexion ; `sessions` 3 → 2 | Conforme |
+| G-08 | Bornes programmées le 22 décembre à 2 h 55 et 9 h 05 UTC | À venir |
+
+**Points d'attention**
+
+- Archivage : le fichier HAR nommé pour le rejeu G-04 contient désormais la capture G-06. Les résultats et l'empreinte de G-04 avaient été consignés avant, mais le fichier ne permet plus de revérifier G-04. Renommer la capture en G-06 et vérifier que son empreinte n'est pas celle consignée pour G-04.
+- Alertes masquée pour la Direction : à observer avec un compte Conducteur fictif, donc soumise au même blocage que le critère 5 (jeu de comptes fictifs approuvé, PJ).
+- La candidate A+B reste soumise au point d'arrêt PAB, distinct de P2 et de L8.
+
+**L8 reste ouvert** : G-08 ; +1 usage de G-03 avec exports avant et après ; trois profils sur comptes fictifs approuvés ; relevé de référence PROD.
