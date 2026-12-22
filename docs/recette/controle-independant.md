@@ -659,3 +659,12 @@ Rapport corrigé : empreinte de référence `bc1bc21f…`, identique à celle du
 - **Reconstruction et rejeu** (dépendances copiées) : Worker `326b5de4d5ca3fdb45f155901f9aa9d31c537bdcb51f1c31f39f852b496e4f74`, identique au rapport ; 18 cas sur 18, 23 suites sur 23, banc P3 réussi ; aucune décision `admis` hors certificats Google fictifs. Les essais complémentaires du contrôle précédent passent toujours ; ajout : avec activation, `GET`, `PUT`, `DELETE` et `OPTIONS` répondent 405 sans écriture.
 - **Remarque mineure** : le banc L2 affiche toujours « 51 couples » ; il compte les routes du code commun, l'entrée P3 étant vérifiée à part (52 entrées dans l'inventaire). À reformuler à l'occasion.
 - P3 reste soumis à un accord distinct, après G-08 et G-03 ; référence de déploiement : commit `ddd2e86`, Worker `326b5de4…`.
+
+**22 décembre 2026, 10 h 47 UTC · L8, G-03 clôturé sur P2 (constat du propriétaire, lecture de Claude)**
+
+- Une seule commande écrite depuis le profil Geste, base `recette-validation` ; réponse « [Simulation] D'après les outils : Vous n'avez aucune tâche à faire. »
+- Cloudflare : `POST /assistant` à 10 h 47 min 42,719 s UTC, HTTP 200 ; la même invocation porte les deux traces `garde-reseau` (10 h 47 min 42,681 s et 42,719 s UTC), `chemin=/v1/messages`, `decision=simule`. Aucun appel réel à Anthropic.
+- Exports chiffrés depuis le profil Mesure, à 10 h 47 min 02,642 s et 10 h 48 min 02,925 s UTC : compteur `simule` cumulé 5 → 6 (+1), entrée et sortie 0 ; `demandes` 1 → 1 ligne.
+- Lecture : la variation nulle de `demandes` correspond à +1 ajout − 1 purge déduite. La ligne existante datait d'au moins 60 minutes ; elle a été supprimée par la demande, comme prévu par le script v3. Conforme.
+- **G-03 clôturé.** Les deux essais historiques du 18 décembre sont remplacés par cette preuve unique. Identifiant d'invocation et empreintes des exports dans le relevé privé L8.
+- Reste ouvert dans L8 : G-08 (rejeu du 23 décembre), G-00 (rattachement), les trois profils (P3, sur accord distinct), le relevé de référence PROD.
