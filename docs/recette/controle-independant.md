@@ -614,3 +614,11 @@ Rapport corrigé : empreinte de référence `bc1bc21f…`, identique à celle du
 - La candidate A+B reste soumise au point d'arrêt PAB, distinct de P2 et de L8.
 
 **L8 reste ouvert** : G-08 ; +1 usage de G-03 avec exports avant et après ; trois profils sur comptes fictifs approuvés ; relevé de référence PROD.
+
+**22 décembre 2026 · G-08 : borne de 2 h 55 UTC manquée (constat du propriétaire)**
+
+- Une fenêtre système a bloqué Chrome ; aucun export initial n'a été obtenu. Écart consigné dans le relevé privé L8 ; la tâche ponctuelle du relevé initial a été supprimée. Le relevé de 9 h 05 UTC et le contrôle Cloudflare restent programmés.
+- Conséquence : sans borne initiale, le relevé de 9 h 05 UTC ne prouve pas seul l'absence d'écriture sur la fenêtre. Le comptage des 72 événements `arrete-l2` reste possible dans le journal Cloudflare.
+- Deux issues possibles, au choix du propriétaire :
+  1. **Borne de remplacement** : prendre comme borne initiale le dernier état Mesure de G-07 (21 décembre). Valable seulement si le journal Cloudflare ne montre aucune requête utilisateur entre ce relevé et 9 h 05 UTC le 22 décembre, en dehors des passages du programme. La fenêtre est alors élargie, et cet élargissement est noté comme écart ;
+  2. **Rejeu complet de G-08** une matinée suivante, avec les deux bornes.
