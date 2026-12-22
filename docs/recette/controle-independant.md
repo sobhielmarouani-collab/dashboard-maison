@@ -630,3 +630,5 @@ Rapport corrigé : empreinte de référence `bc1bc21f…`, identique à celle du
   1. 2 h 55 UTC (3 h 55 à Paris) : relevé et export chiffré dans Mesure, puis fermeture des onglets SIGMA TEST sans déconnecter Mesure ;
   2. 9 h 05 UTC (10 h 05 à Paris) : réouverture du même profil, second relevé, comparaison des deux états ; dans Cloudflare, 72 passages sur la matinée et aucun trafic utilisateur dans la fenêtre.
 - Restent aussi pour clore L8 : le +1 usage de G-03 avec exports avant et après ; les trois autres profils sur comptes fictifs approuvés ; le relevé de référence PROD en lecture seule. Aucune modification de PROD ni des clés n'est nécessaire.
+
+**22 décembre 2026, 11 h 03** : registre et relevé privé L8 concordants. Rejeu complet de G-08 programmé le 23 décembre, bornes à 3 h 55 et 10 h 05 (heure de Paris), soit 2 h 55 et 9 h 05 UTC. Vérification prévue la veille : accès de Chrome Mesure à la page de sauvegarde et export fonctionnel. Réglages Windows inchangés, donc même risque de fenêtre système que le 22 décembre.
