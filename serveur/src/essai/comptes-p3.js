@@ -9,7 +9,7 @@ const profils = [
   { profil: "chef", nom: "[ESSAI] Chef de chantier", droits: "{}" },
 ];
 
-function configurationP3(env) {
+export function configurationP3(env) {
   return env.MODE_TEST === "1" && env.BASE_ESSAI === "recette-validation" &&
     typeof env.P3_COMPTES === "string" && env.P3_COMPTES.length <= 1024 &&
     typeof env.P3_COMPTES_SHA256 === "string" && /^[a-f0-9]{64}$/.test(env.P3_COMPTES_SHA256);
