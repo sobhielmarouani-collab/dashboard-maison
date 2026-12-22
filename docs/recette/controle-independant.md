@@ -622,3 +622,11 @@ Rapport corrigé : empreinte de référence `bc1bc21f…`, identique à celle du
 - Deux issues possibles, au choix du propriétaire :
   1. **Borne de remplacement** : prendre comme borne initiale le dernier état Mesure de G-07 (21 décembre). Valable seulement si le journal Cloudflare ne montre aucune requête utilisateur entre ce relevé et 9 h 05 UTC le 22 décembre, en dehors des passages du programme. La fenêtre est alors élargie, et cet élargissement est noté comme écart ;
   2. **Rejeu complet de G-08** une matinée suivante, avec les deux bornes.
+
+**22 décembre 2026, 11 h 02 · G-08 : rejeu complet retenu (décision du propriétaire)**
+
+- Le journal Cloudflare confirme les 72 passages `arrete-l2` du 22 décembre. Faute de borne initiale, l'essai du 22 n'est pas validé ; ce comptage reste une preuve d'appoint.
+- G-08 sera rejoué une matinée où le profil Chrome Mesure est accessible aux deux horaires :
+  1. 2 h 55 UTC (3 h 55 à Paris) : relevé et export chiffré dans Mesure, puis fermeture des onglets SIGMA TEST sans déconnecter Mesure ;
+  2. 9 h 05 UTC (10 h 05 à Paris) : réouverture du même profil, second relevé, comparaison des deux états ; dans Cloudflare, 72 passages sur la matinée et aucun trafic utilisateur dans la fenêtre.
+- Restent aussi pour clore L8 : le +1 usage de G-03 avec exports avant et après ; les trois autres profils sur comptes fictifs approuvés ; le relevé de référence PROD en lecture seule. Aucune modification de PROD ni des clés n'est nécessaire.
