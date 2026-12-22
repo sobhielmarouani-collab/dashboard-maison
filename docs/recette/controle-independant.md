@@ -632,3 +632,21 @@ Rapport corrigé : empreinte de référence `bc1bc21f…`, identique à celle du
 - Restent aussi pour clore L8 : le +1 usage de G-03 avec exports avant et après ; les trois autres profils sur comptes fictifs approuvés ; le relevé de référence PROD en lecture seule. Aucune modification de PROD ni des clés n'est nécessaire.
 
 **22 décembre 2026, 11 h 03** : registre et relevé privé L8 concordants. Rejeu complet de G-08 programmé le 23 décembre, bornes à 3 h 55 et 10 h 05 (heure de Paris), soit 2 h 55 et 9 h 05 UTC. Vérification prévue la veille : accès de Chrome Mesure à la page de sauvegarde et export fonctionnel. Réglages Windows inchangés, donc même risque de fenêtre système que le 22 décembre.
+
+## 22 décembre 2026 · Contrôle indépendant de P3 (inscription des trois comptes de test, par Claude)
+
+- **Verdict** : favorable, sans écart bloquant. Ce verdict n'autorise ni le déploiement, ni la saisie des valeurs d'activation, ni l'inscription en ligne.
+- **Identité** : bundle `8fa3bd48…` conforme ; branche `preparation-p3-comptes`, commit `ee3390f8…`, arbre `27fdac92…`, parent direct P2 `8114dbc`. Six fichiers : nouvelle route `serveur/src/essai/comptes-p3.js`, raccordement dans `entree-essai.js`, deux noms admis dans `protection.js`, banc P3, lanceur, note `docs/p3-comptes-recette.md`. Verrou de dépendances et configurations Wrangler (test et production) inchangés.
+- **Reconstruction** (dépendances copiées) : Worker `ab6b92cc68560c09f6f18a0ea2b5a295232cd0512600c783707c19c1eadd7743`, identique au rapport. Rejeu complet : 18 cas sur 18, 23 suites sur 23, banc P3 réussi, L2 à 51 couples ; aucune décision `admis` hors certificats Google fictifs.
+- **Relecture du code** :
+  - route active seulement si `MODE_TEST=1`, base `recette-validation`, objet Coffre de cette base, et les deux valeurs `P3_COMPTES` et `P3_COMPTES_SHA256` présentes ; sinon 404 (ou 503 si la configuration du Worker est elle-même refusée) ;
+  - `POST` seul (405 sinon), origine exacte de SIGMA TEST (403), jeton porteur (401), aucun paramètre ni corps (400) ;
+  - dans une transaction unique du Coffre : session lue sans purge, propriétaire Direction exigé (403), liste approuvée sinon 409 ; création des trois comptes ensemble, ou 200 sans écriture si les trois existent déjà à l'identique, ou 409 sans écriture en cas d'état partiel ou divergent ;
+  - l'empreinte porte sur la suite ordonnée (rôle, adresse) : une permutation des rôles change l'empreinte ; adresses en minuscules, distinctes, jamais propriétaires ; la route générique `POST /comptes` reste refusée ;
+  - journal : statut et nombre d'ajouts seulement, sans adresse ni jeton.
+- **Essais complémentaires du contrôle** (banc dérivé, hors dépôt), tous sans écriture : base autre que `recette-validation` (503), mode non test (503), propriétaire placé dans la liste (409), rôles permutés sous l'empreinte d'origine (409), adresse en majuscules (409), clé en trop (409), liste partiellement inscrite (409), session expirée (401), `PUT` (405), absence d'origine (403). Inscription conforme : exactement 3 changements SQLite, noms préfixés `[ESSAI]`, droits standards, `Cache-Control: no-store`.
+- **Remarques non bloquantes** :
+  1. La route est traitée avant l'inventaire fermé L2, comme « Voir comme » : l'ajouter à l'inventaire documenté et au banc L2 pour garder l'inventaire complet.
+  2. L'activation demande deux valeurs nouvelles sur `sigma-test` : `P3_COMPTES` en type Secret (adresses), l'empreinte à côté. C'est un changement de configuration soumis à accord ; les deux valeurs restent absentes pendant la fin de L8 sur P2 (route en 404).
+  3. Déployer P3 après G-08 et G-03, puisque les preuves L8 se rattachent à `8114dbc` ; refaire ensuite un contrôle rapide de non-régression (G-02 et G-05) sur P3.
+  4. Le sort des trois comptes après la recette (conservation ou retrait) n'est pas prévu : il demandera une décision distincte, la route n'offrant pas de retrait.
