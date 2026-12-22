@@ -9,8 +9,12 @@ import { aujourdhuiParis } from "./agenda.js";
 import { rubriqueSimulee } from "./essai/simulations.js";
 import { configurationAutorisee, protegerReponse, recevoirRapportCsp, serviceArrete } from "./essai/protection.js";
 import { environnementLecture, INVENTAIRE_L2, refuserRequeteL2 } from "./essai/politique-l2.js";
+import { inscrireComptesP3, ROUTE_COMPTES_P3, routeComptesP3 } from "./essai/comptes-p3.js";
 
 export class Coffre extends CoffreCommun {
+  inscrireComptesP3(session) {
+    return inscrireComptesP3(this, this.env, session);
+  }
   essaiLire(complet, nom) {
     return super.essaiLire(complet, nom, ["l5_seances", "l5_attentes", "l5_morceaux"]);
   }
@@ -87,6 +91,7 @@ export default {
     const url = new URL(requete.url);
     if (!configurationAutorisee(env, url)) return serviceArrete();
     const chemin = url.pathname;
+    if (chemin === ROUTE_COMPTES_P3) return routeComptesP3(requete, env);
     if (chemin === ROUTE_VOIR_COMME) return voirComme(requete, env);
     if (ecransL5Actifs(env)) await coffreL5(env).purgerL5();
     if (chemin === "/seance-l5.html" && !ecransL5Actifs(env)) return refuserRequeteL2(requete, env, 404);

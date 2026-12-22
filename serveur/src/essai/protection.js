@@ -6,6 +6,7 @@ const nomsAdmis = new Set([
   "COFFRE", "ASSETS", "MODE_TEST", "BASE_ESSAI", "ORIGINES_AUTORISEES",
   "GOOGLE_CLIENT_ID", "ADRESSES_AUTORISEES", "CLE_ETAT_ESSAI",
   "MODELE", "LIMITE_PAR_HEURE", "JOURS_SESSION", "L5_JEU_APPROUVE", "L5_JUSQU",
+  "P3_COMPTES", "P3_COMPTES_SHA256",
 ]);
 const absent = (env, cle) => !(cle in env);
 

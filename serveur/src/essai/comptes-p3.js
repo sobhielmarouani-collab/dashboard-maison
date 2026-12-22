@@ -1,0 +1,92 @@
+import { estProprietaire } from "../comptes.js";
+import { empreinte } from "../essai-recette.js";
+
+export const ROUTE_COMPTES_P3 = "/essai/p3/comptes";
+
+const profils = [
+  { profil: "conducteur", nom: "[ESSAI] Conducteur", droits: '{"_tous_chantiers":false}' },
+  { profil: "secretaire", nom: "[ESSAI] Secrétaire", droits: "{}" },
+  { profil: "chef", nom: "[ESSAI] Chef de chantier", droits: "{}" },
+];
+
+function configurationP3(env) {
+  return env.MODE_TEST === "1" && env.BASE_ESSAI === "recette-validation" &&
+    typeof env.P3_COMPTES === "string" && env.P3_COMPTES.length <= 1024 &&
+    typeof env.P3_COMPTES_SHA256 === "string" && /^[a-f0-9]{64}$/.test(env.P3_COMPTES_SHA256);
+}
+
+async function comptesApprouves(env) {
+  let liste;
+  try { liste = JSON.parse(env.P3_COMPTES); } catch { return null; }
+  if (!liste || typeof liste !== "object" || Array.isArray(liste) || Object.keys(liste).length !== profils.length) return null;
+
+  const comptes = profils.map(({ profil, nom, droits }) => ({ profil, nom, droits, email: liste[profil] }));
+  if (comptes.some(({ email }) => typeof email !== "string" || email.length > 254 ||
+    !/^[a-z0-9][a-z0-9._+-]*@[a-z0-9]+(?:[.-][a-z0-9]+)*\.[a-z]{2,}$/.test(email) || estProprietaire(env, email))) return null;
+  if (new Set(comptes.map(({ email }) => email)).size !== profils.length) return null;
+
+  const canonique = JSON.stringify(comptes.map(({ profil, email }) => [profil, email]));
+  return await empreinte(canonique) === env.P3_COMPTES_SHA256 ? comptes : null;
+}
+
+export async function inscrireComptesP3(coffre, env, session) {
+  if (!configurationP3(env) || !coffre.ctx.id.equals(env.COFFRE.idFromName(env.BASE_ESSAI))) return 404;
+  const comptes = await comptesApprouves(env);
+  return coffre.ctx.storage.transactionSync(() => {
+    const email = coffre.lireSession(session);
+    if (!email) return 401;
+    if (!estProprietaire(env, email)) return 403;
+    if (!comptes) return 409;
+
+    const existants = comptes.map((compte) => coffre.lireCompte(compte.email));
+    if (existants.some(Boolean)) {
+      const dejaInscrits = comptes.every(({ profil, nom, droits }, index) => {
+        const existant = existants[index];
+        return existant?.profil === profil && existant.nom === nom && existant.actif === 1 && existant.droits === droits;
+      });
+      return dejaInscrits ? 200 : 409;
+    }
+    for (const { email: cible, nom, profil, droits } of comptes) {
+      coffre.ecrireCompte(cible, nom, profil, true, droits);
+    }
+    return 201;
+  });
+}
+
+const messages = {
+  400: "La demande ne doit contenir ni paramètres ni corps.",
+  401: "Session requise.",
+  403: "Origine ou Direction propriétaire refusée.",
+  404: "Introuvable.",
+  405: "Méthode refusée.",
+  409: "Liste approuvée invalide ou comptes existants incompatibles.",
+};
+
+function reponse(statut) {
+  const contenu = statut < 300 ? { inscrits: 3, ajoutes: statut === 201 ? 3 : 0 } : { erreur: messages[statut] };
+  const headers = { "Cache-Control": "no-store" };
+  if (statut === 405) headers.Allow = "POST";
+  return Response.json(contenu, { status: statut, headers });
+}
+
+export async function routeComptesP3(requete, env) {
+  if (!configurationP3(env)) return reponse(404);
+  if (requete.method !== "POST") return reponse(405);
+  if (requete.headers.get("Origin") !== env.ORIGINES_AUTORISEES) return reponse(403);
+  const jeton = /^Bearer ([A-Za-z0-9_-]{20,100})$/.exec(requete.headers.get("Authorization") ?? "")?.[1];
+  if (!jeton) return reponse(401);
+  if (new URL(requete.url).search || Number(requete.headers.get("Content-Length")) > 0) return reponse(400);
+  if (requete.body) {
+    const lecteur = requete.body.getReader();
+    const { done } = await lecteur.read();
+    if (!done) {
+      await lecteur.cancel();
+      return reponse(400);
+    }
+  }
+
+  const coffre = env.COFFRE.get(env.COFFRE.idFromName(env.BASE_ESSAI));
+  const statut = await coffre.inscrireComptesP3(await empreinte(jeton));
+  console.info(JSON.stringify({ evenement: "inscription-comptes-p3", statut, ajoutes: statut === 201 ? 3 : 0 }));
+  return reponse(statut);
+}
