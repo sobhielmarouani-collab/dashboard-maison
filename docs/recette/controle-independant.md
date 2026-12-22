@@ -650,3 +650,12 @@ Rapport corrigé : empreinte de référence `bc1bc21f…`, identique à celle du
   2. L'activation demande deux valeurs nouvelles sur `sigma-test` : `P3_COMPTES` en type Secret (adresses), l'empreinte à côté. C'est un changement de configuration soumis à accord ; les deux valeurs restent absentes pendant la fin de L8 sur P2 (route en 404).
   3. Déployer P3 après G-08 et G-03, puisque les preuves L8 se rattachent à `8114dbc` ; refaire ensuite un contrôle rapide de non-régression (G-02 et G-05) sur P3.
   4. Le sort des trois comptes après la recette (conservation ou retrait) n'est pas prévu : il demandera une décision distincte, la route n'offrant pas de retrait.
+
+**22 décembre 2026 · Correctif L2 de P3 (commit `ddd2e86`, par Claude)**
+
+- **Verdict** : favorable ; la remarque 1 du contrôle de P3 (route hors inventaire L2) est **levée**. Les remarques 2 à 4 restent valables.
+- **Identité** : bundle `91678632…` ; commit `ddd2e86…`, parent direct `ee3390f`, arbre `d6948c3a…`. Quatre fichiers : `entree-essai.js`, `comptes-p3.js` (export de la condition d'activation), `politique-l2.js`, banc L2. Verrou de dépendances, configurations Wrangler et page source inchangés.
+- **Relecture** : `POST /essai/p3/comptes` est déclaré dans `INVENTAIRE_L2` (règle `inscription-p3`). Le Worker lit l'inventaire avant d'appeler le gestionnaire d'inscription ; toute autre méthode sur ce chemin reçoit 404 par le refus L2 si les valeurs d'activation sont absentes, 405 (`Allow: POST`) si elles sont présentes. Le banc L2 exige l'entrée exacte et 404 pour `GET`, `POST` et `OPTIONS` sans activation.
+- **Reconstruction et rejeu** (dépendances copiées) : Worker `326b5de4d5ca3fdb45f155901f9aa9d31c537bdcb51f1c31f39f852b496e4f74`, identique au rapport ; 18 cas sur 18, 23 suites sur 23, banc P3 réussi ; aucune décision `admis` hors certificats Google fictifs. Les essais complémentaires du contrôle précédent passent toujours ; ajout : avec activation, `GET`, `PUT`, `DELETE` et `OPTIONS` répondent 405 sans écriture.
+- **Remarque mineure** : le banc L2 affiche toujours « 51 couples » ; il compte les routes du code commun, l'entrée P3 étant vérifiée à part (52 entrées dans l'inventaire). À reformuler à l'occasion.
+- P3 reste soumis à un accord distinct, après G-08 et G-03 ; référence de déploiement : commit `ddd2e86`, Worker `326b5de4…`.
