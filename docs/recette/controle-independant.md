@@ -668,3 +668,5 @@ Rapport corrigé : empreinte de référence `bc1bc21f…`, identique à celle du
 - Lecture : la variation nulle de `demandes` correspond à +1 ajout − 1 purge déduite. La ligne existante datait d'au moins 60 minutes ; elle a été supprimée par la demande, comme prévu par le script v3. Conforme.
 - **G-03 clôturé.** Les deux essais historiques du 18 décembre sont remplacés par cette preuve unique. Identifiant d'invocation et empreintes des exports dans le relevé privé L8.
 - Reste ouvert dans L8 : G-08 (rejeu du 23 décembre), G-00 (rattachement), les trois profils (P3, sur accord distinct), le relevé de référence PROD.
+
+**22 décembre 2026 · Script L8 v4 transmis pour relecture** (`securisation/L8/script-p2-v4.md`, rédigé par Claude) : G-03 validé sur P2 ; G-08 ouvert jusqu'au rejeu du 23 décembre ; Actualités sans trace `garde-reseau` attendue ; phase P3 (`ddd2e86`, Worker `326b5de4…4f74`) avec inscription, trois profils réels et rejeu de G-02 et G-05. Non validé.
