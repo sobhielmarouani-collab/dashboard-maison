@@ -670,3 +670,9 @@ Rapport corrigé : empreinte de référence `bc1bc21f…`, identique à celle du
 - Reste ouvert dans L8 : G-08 (rejeu du 23 décembre), G-00 (rattachement), les trois profils (P3, sur accord distinct), le relevé de référence PROD.
 
 **22 décembre 2026 · Script L8 v4 transmis pour relecture** (`securisation/L8/script-p2-v4.md`, rédigé par Claude) : G-03 validé sur P2 ; G-08 ouvert jusqu'au rejeu du 23 décembre ; Actualités sans trace `garde-reseau` attendue ; phase P3 (`ddd2e86`, Worker `326b5de4…4f74`) avec inscription, trois profils réels et rejeu de G-02 et G-05. Non validé.
+
+**23 décembre 2026 · G-08 : deuxième borne initiale manquée (constat du propriétaire)**
+
+- La tâche prévue à 2 h 55 UTC s'est déclenchée à 8 h 44 min 32 s UTC ; aucun état de référence ni export chiffré de la borne initiale. Retard consigné dans le relevé privé L8.
+- **G-08 reste ouvert.** Le relevé de 9 h 05 UTC, s'il existe, n'est qu'une preuve partielle. La validation exige les deux relevés de la même matinée et les 72 passages Cloudflare correspondants.
+- Proposition de Claude, à relire par Codex et à valider par le propriétaire : avancer la borne initiale à la veille au soir, après la dernière activité utilisateur (par exemple 22 h à Paris). La fenêtre est plus longue mais contient toujours les 72 passages de 3 h 00 à 8 h 55 UTC. Les autres exigences restent : aucun trafic utilisateur dans l'intervalle, comparaison des deux états, comptage créneau par créneau. Le PC n'a alors pas à être réveillé la nuit.
