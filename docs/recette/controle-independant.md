@@ -678,3 +678,9 @@ Rapport corrigé : empreinte de référence `bc1bc21f…`, identique à celle du
 - Proposition de Claude, à relire par Codex et à valider par le propriétaire : avancer la borne initiale à la veille au soir, après la dernière activité utilisateur (par exemple 22 h à Paris). La fenêtre est plus longue mais contient toujours les 72 passages de 3 h 00 à 8 h 55 UTC. Les autres exigences restent : aucun trafic utilisateur dans l'intervalle, comparaison des deux états, comptage créneau par créneau. Le PC n'a alors pas à être réveillé la nuit.
 
 **23 décembre 2026, 9 h 50 · G-08 selon la v5** : script v5 rédigé par Claude (`securisation/L8/script-p2-v5.md`, seul changement : borne initiale la veille au soir). **Relecture de Codex et validation du propriétaire attendues avant 22 h.** Exécution prévue : premier relevé le 23 décembre à 22 h (Paris) depuis Mesure, second le 24 décembre à 10 h 05 (Paris), 72 passages du 24 au matin. Au contrôle de 9 h 49, aucun export correspondant ; verdict en attente.
+
+**23 décembre 2026, 10 h 10 · G-08 : matinée du 23 non exploitable ; v5 validée (décision 134)**
+
+- Borne initiale déclenchée à 9 h 44 (Paris) au lieu de 3 h 55 ; borne finale déclenchée à 10 h 05 min 24 s, mais Chrome Mesure et Cloudflare étaient inaccessibles. Aucun relevé ni export de la matinée ; les 72 passages du 23 décembre ne sont pas vérifiés. Les 72 passages du 22 décembre restent une preuve d'appoint.
+- **G-08 reste ouvert.** Le propriétaire a validé la v5 (`0e1ee96`) ; tâches du rejeu actives : 23 décembre à 22 h et 24 décembre à 10 h 05 (Paris).
+- Point d'attention : deux tâches programmées ont échoué de suite (déclenchement tardif, puis navigateur et Cloudflare inaccessibles). Faire le relevé de 22 h à la main, ou vérifier qu'il a bien produit son export avant de fermer les profils.
