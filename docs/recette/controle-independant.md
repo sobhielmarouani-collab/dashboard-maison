@@ -692,3 +692,12 @@ Rapport corrigé : empreinte de référence `bc1bc21f…`, identique à celle du
 - Des onglets intitulés « SIGNATURE » restaient ouverts dans un autre profil Chrome : destination à confirmer. Si ce sont des pages de SIGMA TEST, leur trafic périodique invalide la fenêtre ; si c'est la production, elles sont sans effet sur `sigma-test`. Le journal Cloudflare de `sigma-test` tranchera.
 - Lecture de Claude : pour G-08, aucune écriture n'est attendue. Le relevé d'état (`/essai/etat`) donne déjà le nombre de lignes et une empreinte par table. Si le relevé initial contient bien les 24 empreintes, leur comparaison avec le relevé final suffit à prouver « états identiques » ; l'export chiffré n'apporte alors que le détail des compteurs. Le propriétaire peut décider que G-08 est validable sur cette base, avec l'écart noté. Il faut en plus les 72 passages `arrete-l2` du 24 décembre et l'absence de trafic utilisateur sur toute la fenêtre.
 - **G-08 reste ouvert** ; borne finale le 24 décembre à 9 h 05 UTC.
+
+**23 décembre 2026, 23 h 25 · G-08 v5 : borne initiale vérifiée (constat du propriétaire)**
+
+- Le relevé initial (21 h 01 min 14,534 s UTC, profil Mesure) contient 24 tables distinctes, chacune avec son nombre de lignes et son empreinte complète ; total 7 lignes.
+- **Conditions de validation de G-08, avec l'écart « export chiffré initial manquant »** :
+  1. relevé final du 24 décembre à 9 h 05 UTC : 24 compteurs et empreintes identiques au relevé initial ;
+  2. journal Cloudflare de `sigma-test` : 72 passages `arrete-l2`, un par créneau de 5 minutes de 3 h 00 à 8 h 55 UTC ;
+  3. aucune requête utilisateur hors relevés sur toute la fenêtre (cela tranche le cas des onglets « SIGNATURE » restés ouverts).
+- G-08 reste ouvert jusqu'à ces trois vérifications.
