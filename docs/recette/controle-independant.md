@@ -684,3 +684,11 @@ Rapport corrigé : empreinte de référence `bc1bc21f…`, identique à celle du
 - Borne initiale déclenchée à 9 h 44 (Paris) au lieu de 3 h 55 ; borne finale déclenchée à 10 h 05 min 24 s, mais Chrome Mesure et Cloudflare étaient inaccessibles. Aucun relevé ni export de la matinée ; les 72 passages du 23 décembre ne sont pas vérifiés. Les 72 passages du 22 décembre restent une preuve d'appoint.
 - **G-08 reste ouvert.** Le propriétaire a validé la v5 (`0e1ee96`) ; tâches du rejeu actives : 23 décembre à 22 h et 24 décembre à 10 h 05 (Paris).
 - Point d'attention : deux tâches programmées ont échoué de suite (déclenchement tardif, puis navigateur et Cloudflare inaccessibles). Faire le relevé de 22 h à la main, ou vérifier qu'il a bien produit son export avant de fermer les profils.
+
+**23 décembre 2026, 21 h 01 UTC · G-08 v5 : borne initiale (constat du propriétaire)**
+
+- État de `recette-validation` relevé depuis Mesure le 23 décembre à 21 h 01 min 14,534 s UTC : 24 tables, 7 lignes ; archivé hors dépôt, consigné dans le relevé privé L8.
+- **Export chiffré initial manquant** (champs de phrase secrète vides). Fenêtre Mesure fermée sans déconnexion.
+- Des onglets intitulés « SIGNATURE » restaient ouverts dans un autre profil Chrome : destination à confirmer. Si ce sont des pages de SIGMA TEST, leur trafic périodique invalide la fenêtre ; si c'est la production, elles sont sans effet sur `sigma-test`. Le journal Cloudflare de `sigma-test` tranchera.
+- Lecture de Claude : pour G-08, aucune écriture n'est attendue. Le relevé d'état (`/essai/etat`) donne déjà le nombre de lignes et une empreinte par table. Si le relevé initial contient bien les 24 empreintes, leur comparaison avec le relevé final suffit à prouver « états identiques » ; l'export chiffré n'apporte alors que le détail des compteurs. Le propriétaire peut décider que G-08 est validable sur cette base, avec l'écart noté. Il faut en plus les 72 passages `arrete-l2` du 24 décembre et l'absence de trafic utilisateur sur toute la fenêtre.
+- **G-08 reste ouvert** ; borne finale le 24 décembre à 9 h 05 UTC.
