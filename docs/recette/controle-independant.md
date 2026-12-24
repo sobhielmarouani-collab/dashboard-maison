@@ -701,3 +701,15 @@ Rapport corrigé : empreinte de référence `bc1bc21f…`, identique à celle du
   2. journal Cloudflare de `sigma-test` : 72 passages `arrete-l2`, un par créneau de 5 minutes de 3 h 00 à 8 h 55 UTC ;
   3. aucune requête utilisateur hors relevés sur toute la fenêtre (cela tranche le cas des onglets « SIGNATURE » restés ouverts).
 - G-08 reste ouvert jusqu'à ces trois vérifications.
+
+**24 décembre 2026 · G-08 v5 : échec, rejeu nécessaire (constat du propriétaire)**
+
+- **Critère « absence de trafic utilisateur » : échoué**, indépendamment de l'écart sur l'export initial. Le journal de `sigma-test` contient 213 `GET /agenda/evenements` entre la borne initiale (23 décembre, 21 h 01 min 14,534 s UTC) et 9 h 05 UTC le 24 décembre, du 23 à 21 h 01 min 19,287 s au 24 à 9 h 04 min 19,398 s UTC. Origine à établir. Ces requêtes suffisent à invalider la fenêtre.
+- **Passages planifiés conformes** : exactement un `arrete-l2` par créneau de 5 minutes, de 3 h 00 min 30,391 s à 8 h 55 min 30,476 s UTC (72) ; aucun doublon ni passage hors créneau ; aucun événement `garde-reseau` sur 24 heures.
+- **Relevé final manquant** : la réouverture du profil Mesure a été bloquée par le contrôle automatique ; ni relevé ni export à 9 h 05 UTC. La comparaison des 24 tables est impossible. État initial conservé (24 compteurs, 24 empreintes, 7 lignes).
+- Preuves archivées hors dépôt (journal Cloudflare, tableau des 72 créneaux, extrait du trafic). **G-08 reste ouvert et doit être rejoué.**
+- Lecture de Claude :
+  - 213 requêtes en un peu plus de 12 heures font une requête toutes les 3 à 4 minutes. L'Agenda de la page se rafraîchit toutes les 5 minutes : cela correspond à plus d'une page SIGMA TEST restée ouverte, ou à une page relancée par intermittence. La première requête arrive 5 secondes après le relevé initial.
+  - Sur SIGMA TEST, `GET /agenda/evenements` répond 503 sans écriture. La base n'a donc probablement pas changé, mais le critère est formel et il a échoué.
+  - Pour trouver l'origine, regarder dans le journal Cloudflare l'agent utilisateur, le pays et la présence d'une session pour ces requêtes. Penser aussi à tout appareil qui afficherait SIGMA TEST : autre profil Chrome, téléphone, tablette, écran mural.
+  - Pour le rejeu : fermer toutes les fenêtres de tous les profils et appareils sauf Mesure avant la borne initiale ; vérifier dans Cloudflare, cinq minutes après la fermeture de Mesure, qu'aucune requête n'arrive ; faire les deux relevés à la main.
