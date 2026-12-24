@@ -713,3 +713,11 @@ Rapport corrigé : empreinte de référence `bc1bc21f…`, identique à celle du
   - Sur SIGMA TEST, `GET /agenda/evenements` répond 503 sans écriture. La base n'a donc probablement pas changé, mais le critère est formel et il a échoué.
   - Pour trouver l'origine, regarder dans le journal Cloudflare l'agent utilisateur, le pays et la présence d'une session pour ces requêtes. Penser aussi à tout appareil qui afficherait SIGMA TEST : autre profil Chrome, téléphone, tablette, écran mural.
   - Pour le rejeu : fermer toutes les fenêtres de tous les profils et appareils sauf Mesure avant la borne initiale ; vérifier dans Cloudflare, cinq minutes après la fermeture de Mesure, qu'aucune requête n'arrive ; faire les deux relevés à la main.
+
+**24 décembre 2026, 10 h 26 · G-08 : origine du trafic et rejeu (constat du propriétaire)**
+
+- Les 213 requêtes Agenda viennent toutes de la même adresse IP et de Chrome 158 sous Windows ; cookie et autorisation masqués dans l'export, donc session, profil et onglet non identifiables.
+- Après la fermeture des onglets SIGMA TEST le 24 décembre, dernière requête à 9 h 19 min 19 s UTC (10 h 19 min 19 s à Paris), puis aucune jusqu'au contrôle de 9 h 24 UTC. Lecture de Claude : des onglets SIGMA TEST sont donc restés ouverts toute la nuit sur ce poste. C'est très probablement le cas des onglets « SIGNATURE » de l'autre profil ; l'origine est établie à ce niveau.
+- Fréquence : d'après le propriétaire, après une réponse 503 le planning peut relancer l'appel Agenda à sa mise à jour suivante (une minute) ; 199 des 213 appels sont seuls dans leur minute. Une seule page suffit à expliquer le volume ; plusieurs onglets restent possibles.
+- **Rejeu retenu** : bornes le 24 décembre à 22 h et le 25 décembre à 10 h 05 (Paris), relevé manuel à chaque borne depuis Mesure. Cinq minutes après la fermeture de Mesure, contrôle dans Cloudflare qu'aucune requête n'arrive. G-08 reste ouvert si une seule requête hors relevé apparaît.
+- Recommandation de Claude : vérifier aussi dans Cloudflare, juste avant le relevé de 22 h, qu'aucune requête n'est arrivée depuis cinq minutes ; si oui, en chercher la source avant de commencer.
