@@ -21,6 +21,7 @@ async function activerLotBpointages() {
   entree.type = "button";
   entree.textContent = titre;
   document.body.append(entree);
+  window.placerEntreeLotB?.(entree, chef ? "chef" : conducteur ? "conducteur" : "secretaire", "[data-pointage]");
   const dialogue = document.createElement("dialog");
   dialogue.id = "sigma-pointages";
   dialogue.setAttribute("aria-labelledby", "titre-pointage");

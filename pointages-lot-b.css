@@ -18,3 +18,4 @@
 #sigma-pointages input[type=number] { width: 6rem; }
 #sigma-pointages button, #sigma-pointage-entree { cursor: pointer; }
 #sigma-pointages [role=status] { color: #ffdc8c; }
+[data-lot-b] > #sigma-pointage-entree { position: static; margin: 0 0 .5rem; }

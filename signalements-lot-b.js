@@ -23,6 +23,7 @@ async function activerLotBsignalements() {
   entree.type = "button";
   entree.textContent = titre;
   document.body.append(entree);
+  window.placerEntreeLotB?.(entree, chef ? "chef" : "conducteur", "[data-signalement]");
   const dialogue = document.createElement("dialog");
   dialogue.id = "sigma-signalements";
   dialogue.setAttribute("aria-labelledby", "titre-signalements");

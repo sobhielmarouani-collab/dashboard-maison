@@ -16,3 +16,4 @@
 #sigma-signalements li { margin-block: .45rem; }
 #sigma-signalements [role=status] { color: #ffdc8c; }
 #sigma-signalements .signalement-detail { white-space: pre-wrap; overflow-wrap: anywhere; }
+[data-lot-b] > #sigma-signalements-entree { position: static; margin: .2rem 0; font-size: .9rem; padding: .4rem .7rem; }

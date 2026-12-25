@@ -21,6 +21,17 @@ async function activerLotBrapports() {
   entree.type = "button";
   entree.textContent = chef ? "Rapport journalier" : "Rapports à relire";
   document.body.append(entree);
+  let nonLus = 0;
+  const compter = n => {
+    nonLus = n;
+    entree.textContent = (chef ? "Rapport journalier" : "Rapports à relire") + (n ? ` · ${n}` : "");
+    document.querySelectorAll("[data-rapport-journalier]").forEach(marquer);
+  };
+  const marquer = tuile => {
+    if (nonLus) tuile.dataset.avis = nonLus;
+    else delete tuile.dataset.avis;
+  };
+  window.placerEntreeLotB?.(entree, chef ? "chef" : "conducteur", "[data-rapport-journalier]");
   const style = document.createElement("link");
   style.rel = "stylesheet";
   style.href = "rapports-lot-b.css";
@@ -49,7 +60,7 @@ async function activerLotBrapports() {
   const nom = id => donnees.chantiers.find(c => c.id === id)?.nom || id;
   function liste() {
     const avis = donnees.avis.filter(a => !a.lu);
-    entree.textContent = (chef ? "Rapport journalier" : "Rapports à relire") + (avis.length ? ` · ${avis.length}` : "");
+    compter(avis.length);
     contenu.innerHTML = `${avis.length ? '<h3>Notifications de rapports</h3>' + avis.map(a =>
       `<button type="button" data-avis="${html(a.id)}">${html(a.texte)} · Ouvrir</button>`).join(" ") : ""}
       <h3>${chef ? "Mes rapports" : "Rapports transmis"}</h3>
@@ -130,7 +141,7 @@ async function activerLotBrapports() {
     if (e.target.closest("[data-rapport-journalier]")) ouvrir();
   });
   if (chef) {
-    const activer = () => document.querySelectorAll("[data-rapport-journalier][disabled]").forEach(b => { b.disabled = false; });
+    const activer = () => document.querySelectorAll("[data-rapport-journalier][disabled]").forEach(b => { b.disabled = false; marquer(b); });
     new MutationObserver(activer).observe(document.body, { childList: true, subtree: true });
     activer();
   }
@@ -172,10 +183,7 @@ async function activerLotBrapports() {
       message.textContent = "Rapport enregistré.";
     });
   });
-  requete().then(data => {
-    const n = data.avis.filter(a => !a.lu).length;
-    if (n) entree.textContent += ` · ${n}`;
-  }).catch(() => {});
+  requete().then(data => compter(data.avis.filter(a => !a.lu).length)).catch(() => {});
 }
 void activerLotBrapports();
 document.addEventListener("sigma-lot-b-connexion", activerLotBrapports);

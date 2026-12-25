@@ -13,3 +13,8 @@
 #sigma-rapports canvas, #sigma-rapports figure img { max-width: 100%; height: auto; }
 #sigma-rapports canvas { touch-action: none; cursor: crosshair; }
 #sigma-rapports figure { margin: .75rem 0; }
+[data-lot-b] > #sigma-rapports-entree{position:static;margin:.2rem .4rem .2rem 0;font:inherit;font-size:.9rem;padding:.4rem .7rem}
+#chef [data-rapport-journalier][data-avis]::after{content:attr(data-avis);position:absolute;top:5px;right:7px;min-width:1.4em;border-radius:1em;background:#b3261e;color:#fff;font-size:12px;line-height:1.4em}
+#sigma-rapports form > *,#sigma-rapports fieldset{min-width:0}
+#sigma-rapports :is(input[type=file],input[type=date],textarea,select){box-sizing:border-box;max-width:100%}
+#sigma-rapports input[type=file]{display:block;width:100%;margin-top:.25rem;font:inherit;font-size:.9rem}

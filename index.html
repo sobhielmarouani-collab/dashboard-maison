@@ -1554,6 +1554,7 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
       <article class="carte cc-bloc" data-pour="conducteur secretaire">
         <h2><span><svg class="i" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 2.500h6v3H9zM9 11h6M9 15h6"/></svg>Tâches à traiter <em id="tc-nb"></em></span><button class="cc-lien" type="button" data-aller="tachesp">Voir tout →</button></h2>
         <div class="sx" id="sx-val-c"></div>
+        <div data-lot-b="conducteur"></div>
         <ul class="pf-l pf-t" id="tc"></ul>
       </article>
       <article class="carte cc-bloc" data-pour="conducteur">
@@ -4817,7 +4818,7 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
           +(fRet.concat(fCtl).length?fRet.concat(fCtl).slice(0,5).map(function(f){ var r=!!sf(f).retour&&!sf(f).soumise; return al((f.fournisseur||'Fournisseur non lu')+(f.numero?' · '+f.numero:''),r?'Retournée : '+(sf(f).retour.motif||''):((f.motifs||[])[0]||'À contrôler'),ae(r?'À corriger':(f.lignes||[]).some(function(l){ return !l.chantier; })?'À affecter':'À contrôler',r?'r':'o')); }).join(''):avide(fDou.length?fDou.length+' doublon(s) possible(s) à vérifier.':'Aucune facture à traiter.'))+'</div>'; }
       h+='<div class="a-pied"><button class="a-b ok" type="button" data-adm-va="analytique"'+(admDroitAn()?'':' disabled')+'>'+ai('ouvrir')+'Ouvrir la gestion analytique</button></div></section>';
       /* modules à venir : rien d'inventé */
-      h+='<section class="a-carte a-fenetre"><h2>'+ai('personnel')+'Personnel</h2><div class="a-defile">'+avide(ADM_ND)+'</div></section>';
+      h+='<section class="a-carte a-fenetre"><h2>'+ai('personnel')+'Personnel</h2><div class="a-defile"><div data-lot-b="secretaire"></div>'+avide(ADM_ND)+'</div></section>';
       h+='<section class="a-carte a-fenetre"><h2>'+ai('prorata')+'Compte prorata</h2><div class="a-defile">'+avide(ADM_ND)+'</div></section>';
       /* dossiers communs : les liens enregistrés par la direction */
       var ds=dossiersVus();
