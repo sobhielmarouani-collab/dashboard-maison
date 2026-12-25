@@ -103,6 +103,10 @@ await appel("conducteur",pt,undefined,403);
 await appel("sec",pt,{...base,action:"verifier",version:2});
 const {id:signal}=await appel("chef",sg,{chantier:alpha,action:"signaler",type:"panne",priorite:"urgente",titre:"Pompe fictive",description:"Arrêt constaté"},201);
 assert.equal((await appel("autre",sg)).signalements.length,0);
+const renvoi={chantier:alpha,action:"signaler",type:"anomalie",priorite:"normale",titre:"Envoi répété",description:"Réponse perdue",envoi:crypto.randomUUID()};
+const premierEnvoi=await appel("chef",sg,renvoi,201);
+assert.equal((await appel("chef",sg,renvoi)).id,premierEnvoi.id,"un nouvel essai ne crée pas de doublon");
+assert.equal((await appel("chef",sg)).signalements.length,2);
 await appel("conducteur",sg,{id:signal,action:"prendre",version:1});
 await appel("conducteur",sg,{id:signal,action:"resoudre",version:2,note:"Pompe remplacée"});
 
@@ -129,7 +133,7 @@ assert.deepEqual(await lireSecond(),[refs[1]]);
 assert.equal(photosEnBase(),avantPhotos+1);
 assert.deepEqual(final.effectifs,[{chantier:alpha,date,effectif:2}]);
 assert.equal((await appel("sec",pt)).feuilles[0].etat,"verifie");
-assert.equal((await appel("chef",sg)).signalements[0].etat,"resolu");
+assert.equal((await appel("chef",sg)).signalements.find(s=>s.id===signal).etat,"resolu");
 const taches = await appel("conducteur", "/taches", { action: "creer", texte: "[ESSAI] Contrôler le coffrage", pour: "chef@example.com" });
 const tache = taches.taches.find(t => t.texte.includes("Contrôler le coffrage"));
 assert.ok(tache);
@@ -165,7 +169,7 @@ if (process.env.SIGMA_ANCIEN_LOT_A && process.env.SIGMA_DOSSIER_CANDIDATE) {
       assert.equal(restitue.etat, "valide");
       assert.deepEqual(restitue.photos, final.rapports[0].photos);
       assert.equal((await lire("sec", pt)).feuilles[0].etat, "verifie");
-      assert.equal((await lire("conducteur", sg)).signalements[0].etat, "resolu");
+      assert.equal((await lire("conducteur", sg)).signalements.find(s => s.id === signal).etat, "resolu");
     } else await lire("chef", rp, 404);
   };
   await repeterCandidate({ dossier: process.env.SIGMA_DOSSIER_CANDIDATE,

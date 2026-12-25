@@ -48,8 +48,8 @@ function nettoyerLimite(v) {
   return t;
 }
 
-/* Qui valide ou renvoie : l'auteur ; la direction seulement si l'auteur n'a plus de compte actif. */
-const peutValider = (compte, t, noms) => (t.auteur === compte.email && t.pour !== compte.email) || (compte.profil === "direction" && !noms[t.auteur]);
+/* Qui valide ou renvoie : l'auteur ; la direction seulement si l'auteur n'a plus de compte actif. Jamais le destinataire. */
+const peutValider = (compte, t, noms) => t.pour !== compte.email && (t.auteur === compte.email || (compte.profil === "direction" && !noms[t.auteur]));
 
 function presenter(t, noms, compte) {
   return {

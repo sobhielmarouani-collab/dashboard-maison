@@ -33,6 +33,7 @@ window.editerPhotosRapport = (panneau, anciennes, afficherPhotos, lirePhoto) => 
   let zones = 0;
   let debut;
 
+  const signaler = () => panneau.dispatchEvent(new Event("input", { bubbles: true }));
   function rafraichir() {
     const apercus = panneau.querySelector("[data-photos-pretes]");
     apercus.innerHTML = afficherPhotos(photos, true);
@@ -122,6 +123,7 @@ window.editerPhotosRapport = (panneau, anciennes, afficherPhotos, lirePhoto) => 
         lecteur.readAsDataURL(png);
       });
       photos.push(copie);
+      signaler();
       ouverte = false;
       etat.textContent = "Copie préparée ajoutée au rapport. Les métadonnées de la source ne sont pas copiées.";
     } catch (e) { etat.textContent = e.message; }
@@ -132,12 +134,17 @@ window.editerPhotosRapport = (panneau, anciennes, afficherPhotos, lirePhoto) => 
     const index = e.target.closest("[data-photo-retirer]")?.dataset.photoRetirer;
     if (index == null) return;
     photos.splice(Number(index), 1);
+    signaler();
     rafraichir();
   });
   rafraichir();
-  return () => {
-    if (ouverte || chargement) throw Error("Ajoutez la copie préparée ou annulez la photo en cours.");
-    return photos;
+  return {
+    lire: () => [...photos],
+    poser: liste => { photos.splice(0, Infinity, ...liste); rafraichir(); },
+    pretes: () => {
+      if (ouverte || chargement) throw Error("Ajoutez la copie préparée ou annulez la photo en cours.");
+      return photos;
+    },
   };
 };
 

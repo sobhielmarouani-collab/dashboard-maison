@@ -35,16 +35,17 @@ async function activerLotBsignalements() {
   const message = dialogue.querySelector("[role=status]");
   let donnees;
   let attente = false;
+  let oublierSaisie = () => {};
+  function garder(form, cle, recommencer) {
+    oublierSaisie = window.garderSaisieLotB(form, (worker ? worker.email : jeton) + "|signalement|" + cle, { ...window.champsLotB(form), recommencer });
+  }
 
   async function requete(corps) {
-    const rep = await fetch(worker ? "/signalements-lot-b" : "http://127.0.0.1:" + port + "/signalements-lot-b", {
+    return window.envoyerLotB(worker ? "/signalements-lot-b" : "http://127.0.0.1:" + port + "/signalements-lot-b", {
       method: corps ? "POST" : "GET",
       headers: { Authorization: "Bearer " + jeton, "Content-Type": "application/json" },
       body: corps ? JSON.stringify(corps) : undefined,
     });
-    const data = await rep.json();
-    if (!rep.ok) throw Error(data.message || "Le simulateur a refusé la demande.");
-    return data;
   }
 
   function liste() {
@@ -63,8 +64,10 @@ async function activerLotBsignalements() {
       '<label>Priorité<select name="priorite"><option value="normale">Normale</option><option value="urgente">Urgente</option></select></label>' +
       '<label>Titre<input name="titre" maxlength="120" required></label>' +
       '<label>Description<textarea name="description" rows="3" maxlength="2000" required></textarea></label>' +
-      '<button>Transmettre au Conducteur</button></form>';
+      '<input type="hidden" name="envoi"><button>Transmettre au Conducteur</button></form>';
     contenu.querySelector('[name="type"]').value = type;
+    contenu.querySelector('[name="envoi"]').value = crypto.randomUUID();
+    garder(contenu.querySelector("form"), "nouveau|" + type, () => formulaire(type));
   }
 
   function ouvrirFiche(s) {
@@ -82,6 +85,7 @@ async function activerLotBsignalements() {
       '" data-id="' + html(s.id) + '" data-version="' + s.version + '">' +
       (prendre ? '' : '<label>Mesure prise<textarea name="note" rows="3" maxlength="1000" required></textarea></label>') +
       '<button>' + (prendre ? "Prendre en charge" : "Marquer comme résolu") + '</button></form>');
+    if (!prendre) garder(contenu.querySelector("form"), s.id + "|" + s.version, () => ouvrirFiche(s));
   }
 
   async function agir(action) {
@@ -111,8 +115,10 @@ async function activerLotBsignalements() {
     e.preventDefault();
     const form = e.target;
     agir(async () => {
+      const oublier = oublierSaisie;
       const s = await requete({ ...Object.fromEntries(new FormData(form)), action: form.dataset.action,
         id: form.dataset.id, version: Number(form.dataset.version) });
+      if (form.dataset.action !== "prendre") await oublier();
       donnees = await requete();
       ouvrirFiche(donnees.signalements.find(item => item.id === s.id));
       message.textContent = { transmis: "Signalement transmis au Conducteur.",

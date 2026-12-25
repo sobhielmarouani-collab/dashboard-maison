@@ -36,14 +36,11 @@ async function activerLotBpointages() {
   let attente = false;
 
   async function requete(corps) {
-    const rep = await fetch(worker ? "/pointages-lot-b" : "http://127.0.0.1:" + port + "/pointages-lot-b", {
+    return window.envoyerLotB(worker ? "/pointages-lot-b" : "http://127.0.0.1:" + port + "/pointages-lot-b", {
       method: corps ? "POST" : "GET",
       headers: { Authorization: "Bearer " + jeton, "Content-Type": "application/json" },
       body: corps ? JSON.stringify(corps) : undefined,
     });
-    const data = await rep.json();
-    if (!rep.ok) throw Error(data.message);
-    return data;
   }
 
   function afficher() {
@@ -121,6 +118,15 @@ async function activerLotBpointages() {
         trace.textContent = libelle + " · " + formatDate.format(new Date(valeur));
         form.append(trace);
       }
+      let oublier = () => {};
+      contenu.append(form);
+      if (modifiable || form.elements.motif) {
+        oublier = window.garderSaisieLotB(form, `${worker ? worker.email : jeton}|pointage|${feuille.chantier}|${feuille.date}|${feuille.version}`, {
+          lire: () => [...form.querySelectorAll("input, textarea")].map(i => i.value),
+          poser: v => { form.querySelectorAll("input, textarea").forEach((i, k) => { i.value = v[k] ?? ""; }); total(); },
+          recommencer: afficher,
+        });
+      }
       form.addEventListener("submit", e => {
         e.preventDefault();
         const action = e.submitter?.value;
@@ -128,13 +134,13 @@ async function activerLotBpointages() {
         agir(async () => {
           await requete({ chantier: feuille.chantier, date: feuille.date, version: feuille.version,
             action, motif: form.elements.motif?.value, lignes: modifiable ? saisir() : undefined });
+          await oublier();
           donnees = await requete();
           afficher();
           message.textContent = { brouillon: feuille.etat === "renvoye" ? "Correction enregistrée." : "Brouillon enregistré.", renvoyer: "Pointage renvoyé au Chef.", transmettre: donnees.controleTerrain ? "Pointage transmis au Conducteur." : "Pointage transmis à la Secrétaire.", controler: "Contrôle terrain confirmé.",
             verifier: "Pointage marqué comme vérifié." }[action];
         });
       });
-      contenu.append(form);
     }
   }
 

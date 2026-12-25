@@ -118,6 +118,8 @@ const journal = coffre.lireJournal ? coffre.lireJournal(50) : [];
   assert.deepEqual((await lireAgendaCommun(env, coffre, S, ...periode)).chantiers, [], "ni par l'agenda");
   await assert.rejects(agirAgendaCommun(env, coffre, S, { ...creer, chantier: "essaiaaa0001" }), refuse(403));
   for (const x of [C, H1]) assert.deepEqual((await lireAgendaCommun(env, coffre, { ...x, droits: { ...x.droits, chantiers: false } }, ...periode)).chantiers, [], x.profil);
+  const sansChantier = await lireAgendaCommun(env, coffre, { ...C, droits: { ...C.droits, chantiers: false } }, ...periode);
+  assert.deepEqual([sansChantier.peut_creer, sansChantier.personnes], [false, []], "un conducteur sans chantier ne reçoit pas l'annuaire");
   assert.ok((await lireAgendaCommun(env, coffre, S, ...periode)).personnes.every((p) => !("profil" in p)));
   // un invité ne découvre pas le nom d'un chantier qui ne lui est pas ouvert
   await agirAgendaCommun(env, coffre, D, { ...creer, genre: "reunion", titre: "[ESSAI] Invitation", chantier: "essaiaaa0002", participants: [S.email, H1.email] });
@@ -148,6 +150,11 @@ const journal = coffre.lireJournal ? coffre.lireJournal(50) : [];
   assert.equal((await de(D, "[ESSAI] Auteur parti")).validable, true);
   await agirTache(env, coffre, D, { action: "valider", id: c.id });
   assert.equal((await de(H1, "[ESSAI] Auteur parti")).etat, "faite");
+  await agirTache(env, coffre, D, { action: "modifier", id: c.id, pour: H2.email });
+  assert.equal((await de(H2, "[ESSAI] Auteur parti")).etat, "a_prendre", "réattribuée après coup, elle est de nouveau à faire");
+  await agirTache(env, coffre, D, { action: "modifier", id: c.id, pour: D.email });
+  await agirTache(env, coffre, D, { action: "terminer", id: c.id });
+  await assert.rejects(agirTache(env, coffre, D, { action: "valider", id: c.id }), refuse(403), "personne ne valide sa propre tâche");
 }
 
 console.log("lot A (socle) : conforme", journal.length ? `· ${journal.length} lignes au journal` : "");

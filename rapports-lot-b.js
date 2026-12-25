@@ -44,18 +44,18 @@ async function activerLotBrapports() {
   const contenu = dialogue.querySelector("[data-contenu]");
   const message = dialogue.querySelector("[data-message]");
   let donnees;
-  let lirePhotos;
+  let photosSaisies;
+  let oublierSaisie;
+  const compteSaisie = worker ? worker.email : session.jeton;
+  const cleSaisie = r => `${compteSaisie}|rapport|${r ? r.id + "|" + r.version : "nouveau"}`;
   let verrou = false;
 
   async function requete(corps) {
-    const response = await fetch(worker ? "/rapports-lot-b" : api + "/rapports-lot-b", {
+    return window.envoyerLotB(worker ? "/rapports-lot-b" : api + "/rapports-lot-b", {
       method: corps ? "POST" : "GET",
       headers: { Authorization: "Bearer " + session.jeton, "Content-Type": "application/json" },
       body: corps ? JSON.stringify(corps) : undefined,
     });
-    const data = await response.json();
-    if (!response.ok) throw Error(data.message || "Le simulateur a refusé la demande.");
-    return data;
   }
   const nom = id => donnees.chantiers.find(c => c.id === id)?.nom || id;
   function liste() {
@@ -68,6 +68,8 @@ async function activerLotBrapports() {
       <ul>${donnees.rapports.map(r => `<li><button type="button" data-rapport="${html(r.id)}">
       ${html(r.date)} · ${html(nom(r.chantier))} · ${labels[r.etat]}</button></li>`).join("")}</ul>
       ${donnees.rapports.length ? "" : "<p>Aucun rapport pour le moment.</p>"}`;
+    const nouveau = contenu.querySelector('[data-rapport=""]');
+    if (nouveau) void window.saisieLotBCommencee(cleSaisie()).then(oui => { if (oui) nouveau.textContent = "Reprendre le rapport commencé"; });
   }
   function afficherPhotos(photos = [], modifiable = false) {
     return photos.map((photo, i) => `<figure><img alt="Photo préparée ${i + 1}" data-copie-photo="${html(photo)}">
@@ -120,7 +122,7 @@ async function activerLotBrapports() {
     window.afficherCopiesPhotos(contenu, lirePhoto);
     contenu.querySelectorAll("details").forEach(d => d.addEventListener("toggle", () => window.afficherCopiesPhotos(d, lirePhoto)));
     const formulaire = contenu.querySelector("[data-redaction]");
-    if (formulaire) lirePhotos = window.editerPhotosRapport(formulaire.querySelector("[data-photos]"), r?.photos || [], afficherPhotos, lirePhoto);
+    if (formulaire) photosSaisies = window.editerPhotosRapport(formulaire.querySelector("[data-photos]"), r?.photos || [], afficherPhotos, lirePhoto);
     function afficherEffectif() {
       const chantier = r?.chantier ?? formulaire.elements.chantier.value;
       const date = r?.date ?? formulaire.elements.date.value;
@@ -131,6 +133,14 @@ async function activerLotBrapports() {
     }
     afficherEffectif();
     if (!r) formulaire.addEventListener("input", afficherEffectif);
+    const saisie = formulaire || contenu.querySelector("[data-decision]");
+    if (!saisie) return;
+    const champs = window.champsLotB(saisie), photos = formulaire && photosSaisies;
+    oublierSaisie = window.garderSaisieLotB(saisie, cleSaisie(r), {
+      lire: () => ({ champs: champs.lire(), photos: photos?.lire() }),
+      poser: v => { champs.poser(v.champs); photos?.poser(v.photos); afficherEffectif(); },
+      recommencer: () => fiche(r),
+    });
   }
   async function agir(action) {
     if (verrou) return;
@@ -186,9 +196,11 @@ async function activerLotBrapports() {
     if (retour) retour.textContent = "Enregistrement en cours…";
     agir(async () => {
       const corps = { ...Object.fromEntries(data), action, id: form.dataset.id || undefined };
-      if (form.hasAttribute("data-redaction")) corps.photos = lirePhotos();
+      if (form.hasAttribute("data-redaction")) corps.photos = photosSaisies.pretes();
       else corps.version = Number(form.dataset.version);
+      const oublier = oublierSaisie;
       const resultat = await requete(corps);
+      await oublier();
       donnees = await requete();
       liste();
       fiche(donnees.rapports.find(r => r.id === resultat.id));

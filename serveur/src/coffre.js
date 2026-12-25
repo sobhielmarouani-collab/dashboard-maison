@@ -604,7 +604,7 @@ export class Coffre extends DurableObject {
   modifierTache(id, texte, pour, priorite, limite) {
     // une tâche confiée à quelqu'un d'autre repart de zéro : ni l'avancement, ni la note, ni le renvoi du précédent
     const change = this.sql.exec("SELECT pour FROM taches WHERE id = ?", id).toArray()[0]?.pour !== pour;
-    this.sql.exec(`UPDATE taches SET texte = ?, pour = ?, priorite = ?, limite = ?, modifie = ?${change ? ", pris = 0, note = '', a_valider = 0, renvoi = ''" : ""} WHERE id = ?`, texte, pour, priorite, limite, Date.now(), id);
+    this.sql.exec(`UPDATE taches SET texte = ?, pour = ?, priorite = ?, limite = ?, modifie = ?${change ? ", fait = 0, valide_par = '', pris = 0, note = '', a_valider = 0, renvoi = ''" : ""} WHERE id = ?`, texte, pour, priorite, limite, Date.now(), id);
   }
 
   cocherTache(id, fait) {

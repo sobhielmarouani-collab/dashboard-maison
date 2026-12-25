@@ -143,13 +143,14 @@ export async function lireAgendaCommun(env, coffre, compte, du, au, dispo = "") 
     });
   }
   const genresPermis = Object.keys(GENRES_RDV).filter((g) => compte.profil === "direction" || (compte.profil === "secretaire" ? g === "administratif" : compte.profil === "conducteur" && g !== "administratif"));
+  const peutCreer = compte.profil === "direction" || compte.profil === "secretaire" || (compte.profil === "conducteur" && (chantiers === null || chantiers.size > 0));
   return {
     rdv,
-    peut_creer: compte.profil !== "chef",
+    peut_creer: peutCreer,
     genres: genresPermis.map((g) => ({ cle: g, nom: GENRES_RDV[g] })),
     chantiers: liste.filter((c) => chantiers === null || chantiers.has(c.id)).map((c) => ({ id: c.id, nom: c.nom })),
-    // la liste des personnes ne sert qu'à inviter et à coordonner (décision 90) : ni profil, ni rien pour le chef de chantier
-    personnes: compte.profil === "chef" ? [] : comptes.map((c) => ({ email: c.email, nom: noms[c.email] })),
+    // la liste des personnes ne sert qu'à inviter et à coordonner (décision 90) : ni profil, ni rien pour qui ne peut créer aucun rendez-vous
+    personnes: !peutCreer ? [] : comptes.map((c) => ({ email: c.email, nom: noms[c.email] })),
     moi: compte.email,
   };
 }

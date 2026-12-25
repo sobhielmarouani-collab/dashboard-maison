@@ -17,8 +17,80 @@ window.sigmaLotBWorker = async () => {
     const profil = await fetch("/session", { headers: { Authorization: "Bearer " + session.jeton } })
       .then(r => r.ok ? r.json() : null);
     if (profil) panneauxOuverts = true;
-    return profil ? { jeton: session.jeton, profil: profil.profil } : null;
+    return profil ? { jeton: session.jeton, profil: profil.profil, email: profil.email } : null;
   } catch { return null; }
+};
+
+// Saisies pas encore envoyées, gardées sur l'appareil (photos comprises, d'où IndexedDB) et rangées par compte.
+// Effacées dès que le serveur a confirmé, sinon au bout de 30 jours. Un navigateur qui refuse ce stockage n'empêche pas de travailler.
+const saisies = (() => {
+  let base;
+  const ouvrir = () => base ??= new Promise((ok, ko) => {
+    const r = indexedDB.open("sigma-saisies", 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("saisies");
+    r.onsuccess = () => ok(r.result);
+    r.onerror = () => ko(r.error);
+  });
+  const geste = async (mode, faire) => {
+    try {
+      const magasin = (await ouvrir()).transaction("saisies", mode).objectStore("saisies");
+      return await new Promise((ok, ko) => { const r = faire(magasin); r.onsuccess = () => { if (r.readyState === "done") ok(r.result); }; r.onerror = () => ko(r.error); });
+    } catch { return undefined; }
+  };
+  return {
+    lire: cle => geste("readonly", m => m.get(cle)),
+    garder: (cle, valeur) => geste("readwrite", m => m.put({ valeur, le: Date.now() }, cle)),
+    oublier: cle => geste("readwrite", m => m.delete(cle)),
+    purger: () => geste("readwrite", m => {
+      const r = m.openCursor();
+      r.addEventListener("success", () => { const c = r.result; if (!c) return; if (c.value.le < Date.now() - 30 * 86400000) c.delete(); c.continue(); });
+      return r;
+    }),
+  };
+})();
+void saisies.purger();
+window.saisieLotBCommencee = async cle => !!(await saisies.lire(cle));
+
+// Garde un formulaire à chaque frappe et le remplit de nouveau à sa réouverture. Renvoie la fonction à appeler après un envoi réussi.
+window.garderSaisieLotB = (form, cle, { lire, poser, recommencer }) => {
+  let touche = false;
+  const noter = () => { touche = true; void saisies.garder(cle, lire()); };
+  form.addEventListener("input", noter);
+  form.addEventListener("change", noter);
+  void saisies.lire(cle).then(s => {
+    if (!s || touche || !form.isConnected) return;
+    poser(s.valeur);
+    const avis = document.createElement("p");
+    avis.dataset.saisieReprise = "";
+    avis.setAttribute("role", "status");
+    avis.textContent = "Saisie non envoyée reprise, commencée ici le " +
+      new Date(s.le).toLocaleString("fr-FR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }) + ". ";
+    const effacer = document.createElement("button");
+    effacer.type = "button";
+    effacer.textContent = "Effacer cette saisie";
+    effacer.addEventListener("click", async () => {
+      if (!confirm("Effacer cette saisie non envoyée ?")) return;
+      await saisies.oublier(cle);
+      recommencer();
+    });
+    avis.append(effacer);
+    form.prepend(avis);
+  });
+  return () => saisies.oublier(cle);
+};
+window.champsLotB = form => ({
+  lire: () => Object.fromEntries(new FormData(form)),
+  poser: v => { for (const [nom, valeur] of Object.entries(v)) if (form.elements[nom]) form.elements[nom].value = valeur; },
+});
+
+// Une coupure ou un relais défaillant se disent en clair ; un refus du serveur garde son message.
+window.envoyerLotB = async (url, options) => {
+  const suite = options.method === "POST" ? " Rien n'est perdu : votre saisie reste ici, réessayez." : " Réessayez.";
+  let reponse, data;
+  try { reponse = await fetch(url, options); } catch { throw Error("Pas de réseau." + suite); }
+  try { data = await reponse.json(); } catch { throw Error("Le serveur n'a pas répondu correctement." + suite); }
+  if (!reponse.ok) throw Error(data.message || data.erreur || "Demande refusée.");
+  return data;
 };
 
 // Le chef passe par les tuiles de son accueil ; les autres profils trouvent le bouton dans leur carte.
