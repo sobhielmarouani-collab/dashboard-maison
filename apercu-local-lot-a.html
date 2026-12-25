@@ -1,0 +1,13 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><title>Aperçu local du lot A</title>
+<body style="font-family:sans-serif;background:#050D1C;color:#F3F7FC;padding:40px">
+<h1>Aperçu local du lot A · données fictives</h1>
+<p>Le simulateur doit tourner (voir LISEZ-MOI). Choisissez un poste :</p>
+<p id="b"></p>
+<script>
+var P={direction:['direction','direction'],conducteur:['conducteur','conducteur'],chef:['chef1','chef'],chef2:['chef2','chef'],secretaire:['secretaire','secretaire']};
+Object.keys(P).forEach(function(k){ var a=document.createElement('button'); a.textContent=k; a.style.cssText='font-size:20px;margin:6px;padding:10px 18px';
+ a.onclick=function(){ var t=('sim-'+P[k][0]).padEnd(40,'0'); localStorage.setItem('dashboard-maison-assistant','http://127.0.0.1:'+(({'18765':'18790','28765':'28790','38765':'38790','48765':'48790','58765':'58790','59765':'59790','60765':'60790'}[location.port] || '8790')));
+  localStorage.setItem('dashboard-maison-session',JSON.stringify({jeton:t,email:P[k][0]+'@essai.test',expire:Date.now()+86400000}));
+  localStorage.setItem('dashboard-profil',JSON.stringify({profil:P[k][1],nom:''})); localStorage.removeItem('dashboard-voir-comme'); location.href='index.html'; };
+ document.getElementById('b').appendChild(a); });
+</script></body></html>

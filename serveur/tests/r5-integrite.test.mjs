@@ -44,7 +44,7 @@ test("R5 classe le schéma et détecte toute mutation d’une colonne métier te
       }
       base.exec(`DELETE FROM "${table}"`);
     }
-    assert.equal(mutations, 143);
+    assert.equal(mutations, 157);
     console.log(`R5 — ${mutations} mutations indépendantes de colonnes métier détectées.`);
 
     let exclusions = 0;

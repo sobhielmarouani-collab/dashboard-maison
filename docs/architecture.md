@@ -171,3 +171,10 @@ Déclencheur `*/5 3-8 * * *` (heure universelle) : 4 h – 9 h 55 à Paris en hi
 ## Ce qui n'existe pas encore
 
 Sauvegarde indépendante de la base · restauration testée · R2 · connexion à Google Drive · alertes et rappels à quatre niveaux (seule existe l'alerte d'échec d'un briefing, envoyée à la Direction) · pointages · centre de maintenance · protection de la branche `main`.
+
+
+## Lot A (branche locale `lot-a-socle`, non publiée)
+
+- Route `/agenda-commun` (GET, POST) : agenda commun aux quatre postes, droits vérifiés par `agenda-commun.js`.
+- Table `agenda_commun` ; colonnes `taches.a_valider`, `taches.renvoi`, `taches.valide_par` (circuit de validation des tâches).
+- Détail et essais : `docs/lot-a-essais-locaux.md`.

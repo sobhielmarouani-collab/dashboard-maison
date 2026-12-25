@@ -8,6 +8,7 @@ const LECTURES = {
     "/idees", "/suivi", "/alertes", "/alertes/historique", "/suivi/historique",
     "/briefing", "/analytique", "/analytique/pdf", "/analytique/historique",
     "/comptes", "/journal", "/conso", "/essai/etat", "/essai/export",
+    "/agenda-commun", "/rapports-lot-b", "/pointages-lot-b", "/signalements-lot-b",
   ],
 };
 
@@ -19,6 +20,7 @@ const REFUS = {
     "/urgence/desactiver", "/voix", "/actualites/sources", "/preferences", "/taches", "/partage", "/photos",
     "/idees", "/suivi", "/alertes", "/briefing", "/analytique", "/comptes",
     "/conso", "/essai", "/essai/jeu-ancien",
+    "/agenda-commun", "/rapports-lot-b", "/pointages-lot-b", "/signalements-lot-b",
   ],
 };
 
@@ -38,7 +40,7 @@ const methodesLecture = new Set([
   "anLireFichier", "anListerRegles", "anLireRegle", "anLireHistorique", "lireBriefing",
   "dernierBriefing", "lireConso", "tailleBase", "listerIdees", "lireIdee", "lirePhotos",
   "listerTaches", "lireTache", "lireAvis", "lireAvisRecents", "lireJournal", "lireReglage",
-  "porteeAgenda", "lireAgenda", "essaiLire",
+  "porteeAgenda", "lireAgenda", "essaiLire", "listerRendezVous", "lireRendezVous",
 ]);
 const technique = {
   connexion: ["creerSession"],
@@ -57,6 +59,13 @@ export function environnementLecture(env, regle) {
         get(_, methode) {
           // La consommation simulée est déjà enregistrée à l'admission du geste.
           if (regle === "assistant" && methode === "noterConso") return async () => {};
+          // Le lot B passe par une seule méthode : seule sa lecture est admise.
+          if (methode === "lotB" && regle === "lecture") {
+            return (compte, chemin, verbe) => {
+              if (verbe !== "GET") throw new Error("Écriture ou méthode non autorisée en recette.");
+              return base.lotB(compte, chemin, "GET");
+            };
+          }
           if (methodesLecture.has(methode) || technique[regle]?.includes(methode)) {
             return (...args) => base[methode](...args);
           }

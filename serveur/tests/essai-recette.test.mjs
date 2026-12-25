@@ -15,7 +15,7 @@ const ESSAI = { MODE_TEST: "1", BASE_ESSAI: "principal", CLE_ETAT_ESSAI: CLE };
 assert.equal(nomBase({}), "principal"); assert.equal(nomBase({ BASE_ESSAI: "recette-a4" }), "principal", "ignoré en production");
 assert.equal(nomBase({ MODE_TEST: "1", BASE_ESSAI: "recette-a4" }), "recette-a4");
 // trois bases de recette admises, nommées une à une ; rien d'approchant ne passe, et jamais de repli sur la base d'origine
-assert.deepEqual((await import(R + "essai-recette.js")).BASES_ESSAI, ["recette-a4", "recette-a5", "recette-validation"]);
+assert.deepEqual((await import(R + "essai-recette.js")).BASES_ESSAI, ["recette-a4", "recette-a5", "recette-validation", "recette-lot-b"]);
 assert.equal(nomBase({ MODE_TEST: "1", BASE_ESSAI: "recette-a5" }), "recette-a5"); assert.equal(nomBase({ BASE_ESSAI: "recette-a5" }), "principal", "hors de SIGMA TEST : réglage ignoré");
 for (const v of ["recette-a", "recette-a50", "recette-a5 ", "RECETTE-A5", "recette_a5", "recette-a4,recette-a5", ["recette-a5"], { 0: "recette-a5" }]) assert.throws(() => nomBase({ MODE_TEST: "1", BASE_ESSAI: v }), (await import(R + "essai-recette.js")).BaseEssaiInconnue, `valeur ${JSON.stringify(v)}`);
 // aucun repli : dans SIGMA TEST, un réglage absent ou vide n'ouvre rien ; « principal » s'écrit en toutes lettres
@@ -60,7 +60,7 @@ assert.deepEqual([t1.taches.lignes, t1.comptes.lignes, t1.an_factures.lignes, t1
 const actuel = new Coffre(m.ctx, ESSAI);
 const E2 = await actuel.essaiLire(false, "recette-a4");
 const t2 = Object.fromEntries(E2.tables.map((t) => [t.nom, t]));
-assert.deepEqual(E2.tables.map((t) => t.nom).filter((n) => !t1[n]).sort(), ["adm_historique", "adm_pieces", "alertes", "alertes_historique"], "quatre tables nouvelles, pas une de plus");
+assert.deepEqual(E2.tables.map((t) => t.nom).filter((n) => !t1[n]).sort(), ["adm_historique", "adm_pieces", "agenda_commun", "alertes", "alertes_historique"], "cinq tables nouvelles (dont l'agenda commun du lot A), pas une de plus");
 for (const n of ["adm_historique", "adm_pieces", "alertes", "alertes_historique"]) assert.equal(t2[n].lignes, 0, `${n} naît vide`);
 const ajoutees = [];
 for (const t of E1.tables) {
@@ -69,7 +69,7 @@ for (const t of E1.tables) {
   for (const c of t.colonnes) assert.equal(c2[c.nom]?.empreinte, c.empreinte, `contenu intact : ${t.nom}.${c.nom}`);
   for (const c of t2[t.nom].colonnes) if (!t.colonnes.some((x) => x.nom === c.nom)) { ajoutees.push(`${t.nom}.${c.nom}`); assert.ok(c.obligatoire && c.defaut !== null, `colonne ajoutée avec une valeur par défaut : ${c.nom}`); }
 }
-assert.deepEqual(ajoutees.sort(), ["an_factures.suivi", "taches.genre"], "deux colonnes ajoutées aux tables existantes");
+assert.deepEqual(ajoutees.sort(), ["an_factures.suivi", "taches.a_valider", "taches.genre", "taches.renvoi", "taches.valide_par"], "colonnes ajoutées aux tables existantes (dont les trois du circuit de validation du lot A), toutes avec une valeur par défaut");
 assert.ok(t2.adm_pieces.colonnes.some((c) => c.nom === "retenue"));
 assert.deepEqual(E2.numerotation.filter((n) => E1.numerotation.some((x) => x.table === n.table)), E1.numerotation, "numérotation inchangée");
 assert.deepEqual(Object.values(E2.controles), [0, 0, 0, 0, 0]);
@@ -180,7 +180,7 @@ assert.ok(!JSON.stringify(t.secrets).includes("PROGBAT") && !JSON.stringify(t.se
 assert.equal(t.define.__SIGMA_BASE_ESSAI__, JSON.stringify(t.vars.BASE_ESSAI));
 assert.equal(t.name, "sigma-test"); assert.deepEqual(t.migrations, [{ tag: "v1", new_sqlite_classes: ["Coffre"] }], "déclaration de la base : ne jamais la changer");
 assert.deepEqual(t.durable_objects.bindings, [{ name: "COFFRE", class_name: "Coffre" }]);
-assert.ok(["principal", "recette-a4", "recette-a5", "recette-validation"].includes(t.vars.BASE_ESSAI), "la configuration de SIGMA TEST nomme toujours sa base : une ligne oubliée ferait échouer ce test, puis arrêterait le service"); assert.equal(p.vars.BASE_ESSAI, undefined); assert.equal(p.vars.MODE_TEST, undefined);
+assert.ok(["principal", "recette-a4", "recette-a5", "recette-validation", "recette-lot-b"].includes(t.vars.BASE_ESSAI), "la configuration de SIGMA TEST nomme toujours sa base : une ligne oubliée ferait échouer ce test, puis arrêterait le service"); assert.equal(p.vars.BASE_ESSAI, undefined); assert.equal(p.vars.MODE_TEST, undefined);
 assert.equal(readFileSync(new URL("../src/coffre.js", import.meta.url), "utf8").includes("essai"), false, "coffre.js ne contient rien de l'essai");
 // --- les détecteurs détectent : chaque contrôle d'intégrité, le compteur de doublons, l'ordre des lignes
 const { remplirEssai } = await import(R + "essai.js");

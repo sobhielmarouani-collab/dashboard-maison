@@ -1,0 +1,172 @@
+async function activerLotBpointages() {
+  const port = { "8765": "8790", "18765": "18790", "28765": "28790", "38765": "38790", "48765": "48790", "58765": "58790", "59765": "59790", "60765": "60790" }[location.port];
+  const worker = await window.sigmaLotBWorker?.();
+  if (!worker && (location.hostname !== "127.0.0.1" || !port)) return;
+  if (document.getElementById("sigma-pointages")) return;
+  const { jeton } = worker || JSON.parse(localStorage.getItem("dashboard-maison-session") || "{}");
+  const conducteur = location.port === "60765" && /^sim-conducteur0+$/.test(jeton || "");
+  if (worker ? !["chef", "secretaire"].includes(worker.profil) : !conducteur && !/^sim-(chef[12]|secretaire)0+$/.test(jeton || "")) return;
+  const chef = worker ? worker.profil === "chef" : jeton.startsWith("sim-chef");
+  const titre = chef ? "Pointage journalier" : conducteur ? "Contrôle des pointages" : "Pointages reçus";
+  const labels = { brouillon: "Brouillon", transmis: "À vérifier", renvoye: "Renvoyé", controle: "Contrôlé · À vérifier", verifie: "Vérifié" };
+  const formatDate = new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeStyle: "short", timeZone: "Europe/Paris" });
+  const heures = minutes => Math.floor(minutes / 60) + " h " + String(minutes % 60).padStart(2, "0");
+  const jour = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Paris" }).format(new Date());
+  const style = document.createElement("link");
+  style.rel = "stylesheet";
+  style.href = "pointages-lot-b.css";
+  document.head.append(style);
+  const entree = document.createElement("button");
+  entree.id = "sigma-pointage-entree";
+  entree.type = "button";
+  entree.textContent = titre;
+  document.body.append(entree);
+  const dialogue = document.createElement("dialog");
+  dialogue.id = "sigma-pointages";
+  dialogue.setAttribute("aria-labelledby", "titre-pointage");
+  dialogue.innerHTML = '<header><h2 id="titre-pointage"></h2><button type="button" data-fermer>Fermer</button></header><p>Essai local · données fictives</p><p role="status"></p><div data-contenu></div>';
+  dialogue.querySelector("h2").textContent = titre;
+  document.body.append(dialogue);
+  const contenu = dialogue.querySelector("[data-contenu]");
+  const message = dialogue.querySelector("[role=status]");
+  let date = jour;
+  let donnees;
+  let chantierChoisi;
+  let attente = false;
+
+  async function requete(corps) {
+    const rep = await fetch(worker ? "/pointages-lot-b" : "http://127.0.0.1:" + port + "/pointages-lot-b", {
+      method: corps ? "POST" : "GET",
+      headers: { Authorization: "Bearer " + jeton, "Content-Type": "application/json" },
+      body: corps ? JSON.stringify(corps) : undefined,
+    });
+    const data = await rep.json();
+    if (!rep.ok) throw Error(data.message);
+    return data;
+  }
+
+  function afficher() {
+    contenu.innerHTML = chef ? '<label>Jour du pointage <input type="date" data-date required></label>' : "";
+    if (chef) contenu.querySelector("[data-date]").value = date;
+    const site = donnees.chantiers.find(c => c.id === chantierChoisi) ?? donnees.chantiers[0];
+    if (chef && !site) { contenu.textContent = "Aucun chantier affecté pour le pointage."; return; }
+    if (chef && donnees.chantiers.length > 1) {
+      const label = document.createElement("label");
+      label.textContent = "Chantier ";
+      const select = document.createElement("select");
+      select.dataset.chantier = "";
+      for (const c of donnees.chantiers) select.add(new Option(c.nom, c.id, false, c.id === site.id));
+      label.append(select);
+      contenu.prepend(label);
+    }
+    const feuilles = chef
+      ? [donnees.feuilles.find(f => f.date === date && f.chantier === site.id) || { chantier: site.id, date, version: 0 }]
+      : donnees.feuilles;
+    if (!feuilles.length) contenu.textContent = "Aucun pointage transmis.";
+    for (const feuille of feuilles) {
+      const chantier = donnees.chantiers.find(c => c.id === feuille.chantier);
+      const modifiable = chef && (!feuille.etat || ["brouillon", "renvoye"].includes(feuille.etat));
+      const form = document.createElement("form");
+      form.innerHTML = '<h3></h3><div data-equipe></div><output></output><div data-actions></div>';
+      form.querySelector("h3").textContent = chantier.nom + " · " + feuille.date + " · " + (feuille.controleTerrain && feuille.etat === "transmis" ? "À contrôler" : labels[feuille.etat] || "À saisir");
+      const equipe = form.querySelector("[data-equipe]");
+      for (const [i, personne] of chantier.equipe.entries()) {
+        const ligne = document.createElement("div");
+        const minutes = feuille.lignes?.[i];
+        if (modifiable) {
+          ligne.innerHTML = '<label><span></span><input type="number" min="0" max="24" step="0.25" required inputmode="decimal" placeholder="h"></label>';
+          ligne.querySelector("span").textContent = personne + " (heures)";
+          ligne.querySelector("input").value = minutes == null ? "" : minutes / 60;
+        } else {
+          ligne.textContent = personne + " · " + (minutes === 0 ? "0 h · aucune heure déclarée" : heures(minutes));
+        }
+        equipe.append(ligne);
+      }
+      const saisir = () => [...equipe.querySelectorAll("input")].map(input => Math.round(input.valueAsNumber * 60));
+      const total = () => {
+        const minutes = (modifiable ? saisir() : feuille.lignes).reduce((a, n) => a + (n || 0), 0);
+        form.querySelector("output").textContent = "Total équipe · " + heures(minutes);
+      };
+      form.addEventListener("input", total);
+      total();
+      const actions = form.querySelector("[data-actions]");
+      if (modifiable) {
+        const destinataire = donnees.controleTerrain ? "au Conducteur" : "à la Secrétaire";
+        const renvoye = feuille.etat === "renvoye";
+        actions.innerHTML = '<button value="brouillon">' + (renvoye ? "Enregistrer la correction" : "Enregistrer le brouillon") +
+          '</button><button value="transmettre">' + (renvoye ? "Soumettre à nouveau au Conducteur" : "Transmettre " + destinataire) + '</button>';
+      } else if (conducteur && feuille.controleTerrain && feuille.etat === "transmis") {
+        actions.innerHTML = '<label>Motif de renvoi<textarea name="motif" maxlength="500" rows="2"></textarea></label>' +
+          '<button value="controler">Confirmer le contrôle terrain</button><button value="renvoyer">Renvoyer le pointage</button>';
+      } else if (!chef && !conducteur && feuille.etat === (feuille.controleTerrain ? "controle" : "transmis")) {
+        actions.innerHTML = '<button value="verifier">Marquer comme vérifié</button>';
+      }
+      if (feuille.historique?.length) {
+        const historique = document.createElement("section");
+        historique.innerHTML = "<h4>Historique des renvois et corrections</h4><ol></ol>";
+        for (const entree of feuille.historique) {
+          const ligne = document.createElement("li");
+          const libelle = entree.action === "renvoi" ? "Renvoyé" : "Corrigé et retransmis";
+          const montant = heures(entree.lignes.reduce((sum, minutes) => sum + minutes, 0));
+          ligne.textContent = formatDate.format(new Date(entree.date)) + " · " + libelle + " · " + montant +
+            (entree.motif ? " · Motif : " + entree.motif : "");
+          historique.querySelector("ol").append(ligne);
+        }
+        form.append(historique);
+      }
+      for (const [valeur, libelle] of [[feuille.controleLe, "Contrôle Conducteur"], [feuille.verificationLe, "Vérification Secrétaire"]]) {
+        if (!valeur) continue;
+        const trace = document.createElement("p");
+        trace.textContent = libelle + " · " + formatDate.format(new Date(valeur));
+        form.append(trace);
+      }
+      form.addEventListener("submit", e => {
+        e.preventDefault();
+        const action = e.submitter?.value;
+        if (!action) return;
+        agir(async () => {
+          await requete({ chantier: feuille.chantier, date: feuille.date, version: feuille.version,
+            action, motif: form.elements.motif?.value, lignes: modifiable ? saisir() : undefined });
+          donnees = await requete();
+          afficher();
+          message.textContent = { brouillon: feuille.etat === "renvoye" ? "Correction enregistrée." : "Brouillon enregistré.", renvoyer: "Pointage renvoyé au Chef.", transmettre: donnees.controleTerrain ? "Pointage transmis au Conducteur." : "Pointage transmis à la Secrétaire.", controler: "Contrôle terrain confirmé.",
+            verifier: "Pointage marqué comme vérifié." }[action];
+        });
+      });
+      contenu.append(form);
+    }
+  }
+
+  async function agir(action) {
+    if (attente) return;
+    attente = true;
+    message.textContent = "";
+    try { await action(); }
+    catch (e) { message.textContent = e.message; }
+    finally { attente = false; }
+  }
+
+  function ouvrir() {
+    if (!dialogue.open) dialogue.showModal();
+    agir(async () => { donnees = await requete(); afficher(); });
+  }
+
+  entree.addEventListener("click", ouvrir);
+  dialogue.querySelector("[data-fermer]").addEventListener("click", () => dialogue.close());
+  contenu.addEventListener("change", e => {
+    if (!e.target.value) return;
+    if (e.target.matches("[data-chantier]")) chantierChoisi = e.target.value;
+    else if (e.target.matches("[data-date]")) date = e.target.value;
+    else return;
+    message.textContent = "";
+    afficher();
+  });
+  if (chef) {
+    document.addEventListener("click", e => { if (e.target.closest("[data-pointage]")) ouvrir(); });
+    const activer = () => document.querySelectorAll("[data-pointage][disabled]").forEach(b => { b.disabled = false; });
+    new MutationObserver(activer).observe(document.body, { childList: true, subtree: true });
+    activer();
+  }
+}
+void activerLotBpointages();
+document.addEventListener("sigma-lot-b-connexion", activerLotBpointages);

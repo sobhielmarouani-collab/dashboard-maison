@@ -1,0 +1,15 @@
+#sigma-rapports-entree{position:fixed;right:1rem;bottom:5.5rem;z-index:30;background:#173d66;color:#fff;border:1px solid #6cc3fa;border-radius:.75rem;padding:.65rem .9rem;cursor:pointer}
+#sigma-rapports{width:min(42rem,calc(100% - 1.5rem));max-height:90vh;padding:1.2rem;background:#13203b;color:#f5f8ff;border:1px solid #577398;border-radius:1rem;overflow:auto}
+#sigma-rapports::backdrop{background:#050a16c9}
+#sigma-rapports header{display:flex;align-items:center;justify-content:space-between;gap:1rem}
+#sigma-rapports form{display:grid;gap:.65rem;margin-block:1rem}
+#sigma-rapports label{display:block}
+#sigma-rapports textarea,#sigma-rapports select,#sigma-rapports input[type=date]{display:block;width:100%;margin-top:.25rem;padding:.5rem;background:#0b1528;color:inherit;border:1px solid #7d94ae;border-radius:.4rem;font:inherit}
+#sigma-rapports button{padding:.5rem .75rem;margin:.2rem 0;background:#224d79;color:inherit;border:1px solid #79a9d8;border-radius:.4rem;font:inherit;cursor:pointer}
+#sigma-rapports li{margin-block:.35rem}
+#sigma-rapports [role=status]{color:#ffdc8c}
+#sigma-rapports .rapport-texte{white-space:pre-wrap;overflow-wrap:anywhere}
+
+#sigma-rapports canvas, #sigma-rapports figure img { max-width: 100%; height: auto; }
+#sigma-rapports canvas { touch-action: none; cursor: crosshair; }
+#sigma-rapports figure { margin: .75rem 0; }

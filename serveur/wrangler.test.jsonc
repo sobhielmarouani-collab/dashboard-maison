@@ -26,7 +26,7 @@
   "assets": { "directory": "./essai/public", "binding": "ASSETS", "run_worker_first": true, "html_handling": "none", "not_found_handling": "none" },
   "vars": {
     "MODE_TEST": "1",
-    // La base à ouvrir, toujours nommée : « principal » (base d'origine de SIGMA TEST), « recette-a4 », « recette-a5 » ou « recette-validation ».
+    // La base à ouvrir, toujours nommée : « principal » (base d'origine de SIGMA TEST), « recette-a4 », « recette-a5 », « recette-validation » ou « recette-lot-b » (lots A et B).
     // Sans cette ligne, ou avec une autre valeur, SIGMA TEST s'arrête : aucune base n'est ouverte par défaut.
     "BASE_ESSAI": "recette-validation",
     "ORIGINES_AUTORISEES": "https://sigma-test.sobhi-elmarouani.workers.dev",

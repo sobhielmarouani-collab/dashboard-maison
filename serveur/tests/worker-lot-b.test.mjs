@@ -1,0 +1,158 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import worker, { Coffre } from "../src/index.js";
+import { baseMemoire } from "./base-memoire.mjs";
+
+const origine = "http://127.0.0.1:61000";
+const env = { MODE_TEST: "1", BASE_ESSAI: "recette-lot-b", ORIGINES_AUTORISEES: origine, ADRESSES_AUTORISEES: "direction@example.com" };
+const m = baseMemoire();
+m.ctx.storage.transactionSync = fn => {
+  m.sql.exec("BEGIN");
+  try { const r = fn(); m.sql.exec("COMMIT"); return r; }
+  catch (e) { m.sql.exec("ROLLBACK"); throw e; }
+};
+let coffre = new Coffre(m.ctx, env);
+env.COFFRE = {
+  idFromName: nom => { assert.equal(nom, "recette-lot-b"); return nom; },
+  get: () => coffre,
+};
+const alpha = "essaiaaa0001";
+const beta = "essaiaaa0002";
+coffre.ecrirePartage("chantiers", JSON.stringify([
+  { id: alpha, nom: "[ESSAI] Alpha" }, { id: beta, nom: "[ESSAI] Bêta" },
+]), "direction@example.com");
+const roles = {
+  direction: ["direction",{}],
+  chef: ["chef",{_chantiers:[alpha,beta]}], autre: ["chef",{_chantiers:[beta]}],
+  conducteur: ["conducteur",{_tous_chantiers:false,_chantiers_an:[alpha]}],
+  sansChantier: ["conducteur",{_tous_chantiers:false,_chantiers_an:[]}],
+  aConfirmer: ["conducteur",{}],
+  sec: ["secretaire",{}], secRefuse: ["secretaire",{personnel_admin:false}],
+};
+const jetons = {};
+for (const [k,[profil,droits]] of Object.entries(roles)) {
+  const email = k.toLowerCase()+"@example.com";
+  coffre.ecrireCompte(email, email, profil, 1, JSON.stringify(droits));
+  const jeton = crypto.randomUUID();
+  jetons[k] = jeton;
+  const digest = await crypto.subtle.digest("SHA-256",new TextEncoder().encode(jeton));
+  coffre.creerSession(Buffer.from(digest).toString("hex"),email,Date.now()+60_000);
+}
+async function appel(role, chemin, body, statut=200, environnement=env, execution=worker) {
+  const req = new Request(origine+chemin, {
+    method: body ? "POST" : "GET",
+    headers: { Origin: origine, ...(role ? { Authorization: "Bearer "+jetons[role] } : {}) },
+    body: body && JSON.stringify(body),
+  });
+  const result = await execution.fetch(req, environnement);
+  const json = await result.json();
+  assert.equal(result.status,statut, JSON.stringify(json).slice(0,200));
+  return json;
+}
+const rp="/rapports-lot-b", pt="/pointages-lot-b", sg="/signalements-lot-b";
+assert.equal((await appel(null,"/config")).lot_b,true);
+const avecSecretsFictifs = { ...env, ANTHROPIC_API_KEY: "cle-fictive", GOOGLE_TTS_CLE: "cle-fictive" };
+const fetchInitial = globalThis.fetch;
+let appelsExternes = 0;
+globalThis.fetch = () => { appelsExternes++; throw Error("Aucun appel réseau attendu."); };
+try {
+  const avant = m.ecritures();
+  await worker.scheduled({}, avecSecretsFictifs, { waitUntil: () => { throw Error("Programme déclenché."); } });
+  await appel("chef", "/assistant", { phrase: "Briefing fictif" }, 503, avecSecretsFictifs);
+  await appel("chef", "/briefing", undefined, 503, avecSecretsFictifs);
+  await appel("chef", "/briefing", { action: "refaire" }, 503, avecSecretsFictifs);
+  await appel("chef", "/voix", { texte: "Essai" }, 503, avecSecretsFictifs);
+  await appel("sec", "/analytique", { action: "importer", fichier: "essai.pdf" }, 503, avecSecretsFictifs);
+  assert.equal((await appel("direction", "/conso", undefined, 200, avecSecretsFictifs)).reglages_programme.actif, false);
+  await appel("direction", "/conso", { programme: { actif: true } }, 409, avecSecretsFictifs);
+  assert.equal(m.ecritures(), avant);
+  assert.equal(appelsExternes, 0);
+  console.log("Programme, assistant, briefing, voix et import IA bloqués même avec des clés fictives : aucune sortie et aucune écriture.");
+} finally { globalThis.fetch = fetchInitial; }
+await appel(null,rp,undefined,401);
+await appel("chef",rp,undefined,404,{...env,MODE_TEST:"0"});
+await appel("chef",rp,undefined,404,{...env,BASE_ESSAI:"recette-a4"});
+await appel("chef",rp,undefined,503,{...env,BASE_ESSAI:undefined});
+assert.equal((await appel("chef",pt)).chantiers.length,2);
+assert.equal((await appel("sansChantier",rp)).chantiers.length,0);
+assert.equal((await appel("aConfirmer",rp)).chantiers.length,0,"fiche d’avant, non revue : aucun chantier ouvert");
+await appel("secRefuse",pt,undefined,403);
+const date="2026-12-09";
+const base={chantier:alpha,date};
+const photoOriginale=readFileSync(new URL("../../photo-chantier-fictive.png",import.meta.url));
+const finExif=45+photoOriginale.readUInt32BE(33);
+const image=octets=>"data:image/png;base64,"+octets.toString("base64");
+const photo=image(Buffer.concat([photoOriginale.subarray(0,33),photoOriginale.subarray(finExif)]));
+await appel("chef",rp,{...base,action:"enregistrer",photos:[image(photoOriginale)]},400);
+const rapport={...base,travaux:"Essai coffrage",photos:[photo]};
+const {id}=await appel("chef",rp,{...rapport,action:"enregistrer"});
+assert.equal((await appel("conducteur",rp)).rapports.length,0);
+assert.equal((await appel("autre",rp)).rapports.length,0);
+await appel("chef",rp,{id,...rapport,action:"transmettre"});
+assert.equal((await appel("conducteur",rp)).avis.length,1);
+assert.equal((await appel("sansChantier",rp)).avis.length,0);
+await appel("conducteur",rp,{id,action:"renvoyer",version:1,motif:" "},400);
+await appel("conducteur",rp,{id,action:"renvoyer",version:1,motif:"Préciser le secteur"});
+await appel("chef",rp,{id,...rapport,travaux:"Coffrage zone nord",action:"transmettre"});
+await appel("conducteur",rp,{id,action:"valider",version:1},409);
+await appel("conducteur",rp,{id,action:"valider",version:2});
+await appel("chef",pt,{...base,action:"brouillon",version:0,lignes:[480,450,0]});
+assert.equal((await appel("sec",pt)).feuilles.length,0);
+await appel("chef",pt,{...base,action:"transmettre",version:1,lignes:[480,450,0]});
+await appel("conducteur",pt,undefined,403);
+await appel("sec",pt,{...base,action:"verifier",version:2});
+const {id:signal}=await appel("chef",sg,{chantier:alpha,action:"signaler",type:"panne",priorite:"urgente",titre:"Pompe fictive",description:"Arrêt constaté"},201);
+assert.equal((await appel("autre",sg)).signalements.length,0);
+await appel("conducteur",sg,{id:signal,action:"prendre",version:1});
+await appel("conducteur",sg,{id:signal,action:"resoudre",version:2,note:"Pompe remplacée"});
+
+coffre = new Coffre(m.ctx, env);
+const final=await appel("conducteur",rp);
+assert.equal(final.rapports[0].etat,"valide");
+assert.equal(final.rapports[0].photos[0],photo);
+assert.equal(final.rapports[0].historique[0].photos[0],photo);
+assert.deepEqual(final.effectifs,[{chantier:alpha,date,effectif:2}]);
+assert.equal((await appel("sec",pt)).feuilles[0].etat,"verifie");
+assert.equal((await appel("chef",sg)).signalements[0].etat,"resolu");
+const taches = await appel("conducteur", "/taches", { action: "creer", texte: "[ESSAI] Contrôler le coffrage", pour: "chef@example.com" });
+const tache = taches.taches.find(t => t.texte.includes("Contrôler le coffrage"));
+assert.ok(tache);
+await appel("chef", "/taches", { action: "accepter", id: tache.id });
+await appel("chef", "/taches", { action: "terminer", id: tache.id });
+await appel("conducteur", "/taches", { action: "valider", id: tache.id });
+const agenda = "/agenda-commun?du=2026-12-14&au=2026-12-20";
+await appel("conducteur", agenda, { action: "creer", titre: "[ESSAI] Réunion de chantier", genre: "reunion",
+  chantier: alpha, debut: "2026-12-14T14:00", fin: "2026-12-14T15:00", participants: ["conducteur@example.com", "chef@example.com"] });
+const exportTest=await coffre.essaiLire(true,"recette-lot-b");
+assert.ok(exportTest.tables.find(t=>t.nom==="lot_b_documents" && t.lignes>0));
+console.log("Worker et SQLite : rapports, PNG, pointage, signalement, droits, réouverture et export TEST contrôlés.");
+
+
+if (process.env.SIGMA_ANCIEN_LOT_A && process.env.SIGMA_DOSSIER_CANDIDATE) {
+  const { repeterCandidate } = await import("./candidate-restauration.mjs");
+  const ouvrirSession = async c => {
+    for (const [k, jeton] of Object.entries(jetons)) {
+      const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(jeton));
+      c.creerSession(Buffer.from(digest).toString("hex"), k.toLowerCase() + "@example.com", Date.now() + 60_000);
+    }
+  };
+  const consulter = async (version, c, baseRetour, avecB) => {
+    const local = { ...env, BASE_ESSAI: baseRetour, COFFRE: {
+      idFromName: nom => { assert.equal(nom, baseRetour); return nom; }, get: () => c,
+    } };
+    const lire = (role, route, statut=200) => appel(role, route, undefined, statut, local, version);
+    const tachesChef = await lire("chef", "/taches");
+    assert.equal(tachesChef.taches.find(t => t.id === tache.id).etat, "faite");
+    assert.equal((await lire("chef", agenda)).rdv[0].titre, "[ESSAI] Réunion de chantier");
+    if (avecB) {
+      const restitue = (await lire("conducteur", rp)).rapports[0];
+      assert.equal(restitue.etat, "valide");
+      assert.deepEqual(restitue.photos, [photo]);
+      assert.equal(restitue.historique[0].photos[0], photo);
+      assert.equal((await lire("sec", pt)).feuilles[0].etat, "verifie");
+      assert.equal((await lire("conducteur", sg)).signalements[0].etat, "resolu");
+    } else await lire("chef", rp, 404);
+  };
+  await repeterCandidate({ dossier: process.env.SIGMA_DOSSIER_CANDIDATE,
+    cheminAncien: process.env.SIGMA_ANCIEN_LOT_A, exportTest, env, Coffre, worker, consulter, ouvrirSession });
+}

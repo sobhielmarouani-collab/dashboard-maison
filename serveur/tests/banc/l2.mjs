@@ -3,14 +3,15 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { convertV4MiniflareOptions, Miniflare } from "miniflare";
-import { INVENTAIRE_L2 } from "../../src/essai/politique-l2.js";
+import { environnementLecture, INVENTAIRE_L2 } from "../../src/essai/politique-l2.js";
 
 const baseEssai = process.env.SIGMA_BASE_BANC ?? "principal";
 
 const source = (fichier) => readFile(new URL(`../../src/${fichier}`, import.meta.url), "utf8");
 const routeur = (await source("index.js")).match(/const ROUTES = \{([\s\S]*?)\n\};/)[1];
 const routesRecette = (await source("essai-recette.js")).match(/const ROUTES_RECETTE = \{([^}]+)\}/)[1];
-const declaration = routeur.replace("...ROUTES_RECETTE,", routesRecette);
+const routesLotB = (await source("lot-b/stockage.js")).match(/const ROUTES_LOT_B = \{([^}]+)\}/)[1];
+const declaration = routeur.replace("...ROUTES_RECETTE,", routesRecette).replace("...ROUTES_LOT_B,", routesLotB);
 const routes = [...declaration.matchAll(/"(\/[^"]*)"\s*:\s*("(?:GET|POST)"|\["(?:GET|POST)"(?:,\s*"(?:GET|POST)")*\])/g)];
 const motifs = routes.flatMap(([, chemin, methodes]) =>
   [...methodes.matchAll(/"(GET|POST)"/g)].map(([, methode]) => `${methode} ${chemin}`));
@@ -26,6 +27,7 @@ const ecrituresSQL = [
   "anEcrireRegle", "anSupprimerRegle", "anNoter", "ecrireBriefing", "marquerBriefingLu", "noterConso",
   "creerIdee", "etatIdee", "supprimerIdee", "ecrirePhoto", "supprimerPhoto", "purgerPhotos",
   "creerTache", "modifierTache", "cocherTache", "accepterTache", "noterTache", "supprimerTache",
+  "terminerTache", "validerTache", "renvoyerTache", "creerRendezVous", "modifierRendezVous", "supprimerRendezVous",
   "creerAvis", "marquerAvisLus", "noter", "desactiverCompte", "ecrireReglage", "enregistrerAgenda", "creerProposition",
   "prendreProposition", "supprimerAgenda", "supprimerSession", "compterDemande", "essaiJeuAncien",
 ];
@@ -42,6 +44,13 @@ for (const fichier of ["coffre.js", "essai-recette.js"]) {
 }
 assert.deepEqual(ecrituresTrouvees.sort(), ecrituresSQL.sort());
 console.log(`L2 — ${ecrituresSQL.length} méthodes avec SQL d’écriture recensées dans le Coffre commun et ses outils.`);
+
+const appelsLotB = [];
+const vueLecture = environnementLecture({ COFFRE: { idFromName: (nom) => nom, get: () => ({ lotB: (...args) => appelsLotB.push(args) }) } }, "lecture").COFFRE.get("base");
+vueLecture.lotB("compte", "/rapports-lot-b", "GET", "corps ignoré");
+assert.throws(() => vueLecture.lotB("compte", "/rapports-lot-b", "POST", {}), /non autorisée/);
+assert.deepEqual(appelsLotB, [["compte", "/rapports-lot-b", "GET"]]);
+console.log("L2 — Lot B : lecture transmise sans corps, écriture refusée même par appel direct.");
 
 const scriptPath = resolve(process.argv[2] ?? "../.l1-build/entree-essai.js");
 const construit = await readFile(scriptPath, "utf8");
@@ -119,17 +128,22 @@ try {
   }
   // L4 : l'assistant est ouvert en simulation ; un corps illisible est réduit à une phrase vide et refusé
   // avant toute écriture ou tout appel à l'IA simulée.
-  assert.equal((await appeler("/assistant", "POST", "{invalide")).status, 400, "Corps illisible : phrase vide, aucun appel");
+  // Dans la base des lots A et B, toute fonction IA est coupée avant même la lecture du corps.
+  const iaCoupee = baseEssai === "recette-lot-b";
+  assert.equal((await appeler("/assistant", "POST", "{invalide")).status, iaCoupee ? 503 : 400, "Corps illisible : phrase vide, aucun appel");
   console.log("L2 — Refus des écritures, imports et contenus piégés sans décodage ni transmission.");
   for (const [cle, regle] of Object.entries(INVENTAIRE_L2)) {
     if (regle !== "lecture") continue;
     const chemin = cle.slice(4);
-    const r = await appeler(chemin);
+    const r = await appeler(chemin === "/agenda-commun" ? chemin + "?du=2026-12-14&au=2026-12-20" : chemin);
     const j = await r.json();
-    if (chemin.startsWith("/agenda/")) assert.equal(r.status, 503, chemin);
+    // Ce compte est une Direction : le lot B lui est refusé ; hors de sa base, il n'existe pas.
+    if (chemin.endsWith("-lot-b")) assert.equal(r.status, baseEssai === "recette-lot-b" ? 403 : 404, chemin);
+    else if (chemin === "/briefing" && iaCoupee) assert.equal(r.status, 503, chemin);
+    else if (chemin.startsWith("/agenda/")) assert.equal(r.status, 503, chemin);
     else if (chemin.endsWith("/historique") || chemin === "/analytique/pdf") assert.ok(r.status < 500, chemin);
     else assert.equal(r.status, 200, chemin);
-    if (chemin === "/briefing") assert.equal(j.briefing, null);
+    if (chemin === "/briefing" && !iaCoupee) assert.equal(j.briefing, null);
     if (chemin === "/conso") assert.equal(j.reglages_programme.actif, false);
   }
   assert.equal((await appeler("/session", "GET", undefined, expiree)).status, 401);

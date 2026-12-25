@@ -2,6 +2,7 @@
 export const COLONNES_R5 = Object.freeze({
   adm_historique: ["id", "piece", "chantier", "quand", "qui", "action", "detail"],
   adm_pieces: ["id", "chantier", "type", "libelle", "tiers", "etat", "date", "echeance", "prevue", "effective", "lien", "drive_id", "note", "cree", "modifie", "par", "retenue"],
+  agenda_commun: ["id", "titre", "genre", "chantier", "debut", "fin", "lieu", "participants", "auteur", "cree", "modifie"],
   agenda_google: ["email", "chiffre", "relie", "portee"],
   alertes: ["cle", "pour", "categorie", "source", "objet", "chantier", "niveau", "titre", "detail", "echeance", "etat", "jalon", "reporte", "remontee", "depuis", "cree", "modifie"],
   alertes_historique: ["id", "cle", "pour", "quand", "qui", "action", "detail"],
@@ -26,13 +27,13 @@ export const COLONNES_R5 = Object.freeze({
   propositions: ["id", "email", "donnees", "expire"],
   reglages: ["cle", "valeur"],
   sessions: ["empreinte", "email", "expire"],
-  taches: ["id", "texte", "auteur", "pour", "priorite", "limite", "fait", "cree", "modifie", "pris", "note", "genre"],
+  taches: ["id", "texte", "auteur", "pour", "priorite", "limite", "fait", "cree", "modifie", "pris", "note", "genre", "a_valider", "renvoi", "valide_par"],
 });
 
 const COUVERTES = new Set([
   "comptes", "preferences", "partage", "taches", "idees", "photos", "avis", "journal", "briefings",
   "an_fiches", "an_factures", "an_fichiers", "an_regles", "an_historique",
-  "adm_pieces", "adm_historique", "alertes", "alertes_historique",
+  "adm_pieces", "adm_historique", "alertes", "alertes_historique", "agenda_commun",
 ]);
 const EXCLUES = new Set(["sessions", "demandes", "conso", "propositions",
   "l5_seances", "l5_attentes", "l5_morceaux"]);
@@ -43,7 +44,7 @@ const REGLAGES_TECHNIQUES = new Set(["alertes:dernier", "proactif:programme:jour
 export const empreinteApprouvee = (valeur) => typeof valeur === "string" && /^[a-f0-9]{64}$/.test(valeur);
 
 const JEUX_FICTIFS_R5 = new Set([
-  "811b6356176389c02590985401a4ee1bfe3f1cac752e23fec9fedff8c65be9c4",
+  "5c4cd8061baf220f65a09980d6ed8028caec81a8562592967f05879304fc1896",
 ]);
 export const jeuFictifR5Connu = (empreinte) => JEUX_FICTIFS_R5.has(empreinte);
 
