@@ -73,7 +73,18 @@ async function activerLotBrapports() {
     return photos.map((photo, i) => `<figure><img alt="Photo préparée ${i + 1}" data-copie-photo="${html(photo)}">
       ${modifiable ? `<button type="button" data-photo-retirer="${i}">Retirer la photo ${i + 1}</button>` : ""}</figure>`).join("");
   }
+  const copies = new Map();
+  let rapportOuvert;
+  // les photos déjà enregistrées arrivent en référence : chacune est demandée au moment de l'afficher
+  function lirePhoto(photo) {
+    if (!photo.startsWith("photo:")) return Promise.resolve(photo);
+    if (!copies.has(photo)) copies.set(photo, requete({ action: "photo", id: rapportOuvert, photo }).then(d => d.photo));
+    copies.get(photo).catch(() => copies.delete(photo));
+    return copies.get(photo);
+  }
   function fiche(r) {
+    if (rapportOuvert !== r?.id) copies.clear();
+    rapportOuvert = r?.id;
     const modifiable = chef && (!r || ["brouillon", "renvoye"].includes(r.etat));
     const historique = (r?.historique || []).map(h => `<li>${formatDate(h.date)} · ${actions[h.action]} · version ${h.version}
       ${h.motif ? " — " + html(h.motif) : ""}
@@ -106,9 +117,10 @@ async function activerLotBrapports() {
         <label>Motif de renvoi<textarea name="motif" maxlength="1000"></textarea></label>
         <button name="action" value="valider">Valider</button><button name="action" value="renvoyer">Renvoyer</button></form>` : "")
       + (historique ? `<h4>Historique</h4><ol>${historique}</ol>` : "");
-    window.afficherCopiesPhotos(contenu);
+    window.afficherCopiesPhotos(contenu, lirePhoto);
+    contenu.querySelectorAll("details").forEach(d => d.addEventListener("toggle", () => window.afficherCopiesPhotos(d, lirePhoto)));
     const formulaire = contenu.querySelector("[data-redaction]");
-    if (formulaire) lirePhotos = window.editerPhotosRapport(formulaire.querySelector("[data-photos]"), r?.photos || [], afficherPhotos);
+    if (formulaire) lirePhotos = window.editerPhotosRapport(formulaire.querySelector("[data-photos]"), r?.photos || [], afficherPhotos, lirePhoto);
     function afficherEffectif() {
       const chantier = r?.chantier ?? formulaire.elements.chantier.value;
       const date = r?.date ?? formulaire.elements.date.value;

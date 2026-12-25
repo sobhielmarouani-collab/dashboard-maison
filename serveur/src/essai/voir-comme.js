@@ -14,7 +14,7 @@ const lectures = new Map([
   ["taches", (env, base, compte) => lireTaches(env, base, compte)],
   ["partage", (_env, base, compte) => lirePartage(base, compte, Object.keys(LISTES))],
   ["analytique", (_env, base, compte) => lireAnalytique(base, compte)],
-  ["suivi", (_env, base, compte) => compte.droits.administratif ? lireSuivi(base, compte) : null],
+  ["suivi", (_env, base, compte) => compte.droits.suivi_admin ? lireSuivi(base, compte) : null],
   ["alertes", (env, base, compte) => lireAlertes(env, base, compte, Date.now(), false)],
 ]);
 

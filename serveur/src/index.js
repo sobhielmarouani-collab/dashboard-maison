@@ -66,7 +66,7 @@ import { lireRubriques, enregistrerRubriques, validerRubriques, trouverRubrique,
 import { compteDe, validerCompte, listerComptes, estProprietaire, PROFILS, DROITS, FORMULAIRE, ACCORDABLES, PageAncienne, MESSAGE_PAGE_ANCIENNE, nomCourt } from "./comptes.js";
 import { MINUTES_SESSION_URGENCE, MOT_URGENCE, pageUrgence } from "./urgence-page.js";
 import { lireTaches, agirTache, TacheRefusee } from "./taches.js";
-import { lireAgendaCommun, agirAgendaCommun, AgendaRefuse } from "./agenda-commun.js";
+import { lireAgendaCommun, agirAgendaCommun, verifierPeriode, AgendaRefuse } from "./agenda-commun.js";
 import { listerIdees, agirIdee, IdeeRefusee } from "./idees.js";
 import { lireSuivi, agirSuivi, lireHistoriqueSuivi, SuiviRefuse } from "./suivi.js";
 import { lireAlertes, agirAlerte, lireHistoriqueAlerte, evaluerAlertes, AlerteRefusee } from "./alertes.js";
@@ -915,6 +915,8 @@ export default {
       const c = coffre(env);
       try {
         let resultat = {};
+        const p = new URL(requete.url).searchParams;
+        verifierPeriode(p.get("du"), p.get("au")); // avant d'écrire : un refus ne doit rien laisser derrière lui
         if (requete.method === "POST") {
           let corps;
           try {
@@ -924,7 +926,6 @@ export default {
           }
           resultat = await agirAgendaCommun(env, c, compte, corps);
         }
-        const p = new URL(requete.url).searchParams;
         return json({ ...(await lireAgendaCommun(env, c, compte, p.get("du"), p.get("au"), String(p.get("dispo") || "").toLowerCase())), ...resultat }, 200, autorisee);
       } catch (e) {
         if (e instanceof AgendaRefuse) return json({ erreur: e.message }, e.statut, autorisee);

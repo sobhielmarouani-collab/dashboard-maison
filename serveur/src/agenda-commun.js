@@ -17,7 +17,8 @@
  *     enregistré qu'après la confirmation explicite de la personne (confirmer_conflit), sinon il est refusé (409) sans rien écrire.
  *   - Chaque création, modification ou suppression prévient les participants (notification interne) et est tracée.
  */
-import { chantiersPermis, listerComptes, PROFILS } from "./comptes.js";
+import { chantiersPermis, listerComptes } from "./comptes.js";
+import { peutDonner } from "./taches.js";
 
 export class AgendaRefuse extends Error {
   constructor(message, statut = 400) {
@@ -47,8 +48,9 @@ async function listeChantiers(coffre) {
   }
 }
 
-/* Chantiers de la personne : null = tous (direction, secrétaire, conducteur sans restriction). */
+/* Chantiers de la personne : null = tous. Sans le droit « chantiers » : aucun, comme partout ailleurs dans SIGMA. */
 function mesChantiers(compte) {
+  if (compte.profil !== "direction" && !compte.droits?.chantiers) return new Set();
   if (compte.profil === "direction" || compte.profil === "secretaire") return null;
   if (compte.profil === "chef") return new Set(Array.isArray(compte.chantiers) ? compte.chantiers : []);
   return chantiersPermis(compte);
@@ -76,7 +78,7 @@ function lecture(compte, r, chantiers) {
 
 function peutEcrire(compte, genre, chantier, chantiers) {
   if (compte.profil === "direction") return true;
-  if (compte.profil === "secretaire") return genre === "administratif";
+  if (compte.profil === "secretaire") return genre === "administratif" && (!chantier || chantiers === null || chantiers.has(chantier));
   if (compte.profil === "conducteur") return genre !== "administratif" && !!chantier && (chantiers === null || chantiers.has(chantier));
   return false; // chef de chantier : lecture seule
 }
@@ -106,9 +108,13 @@ function conflitsDe(r, tous) {
   return tous.filter((o) => o.id !== r.id && chevauche(r, o) && participantsDe(o).some((e) => p.has(e)));
 }
 
-export async function lireAgendaCommun(env, coffre, compte, du, au, dispo = "") {
+export function verifierPeriode(du, au) {
   if (!JOUR.test(du || "") || !JOUR.test(au || "") || au < du) throw new AgendaRefuse("Période invalide.");
   if (Date.parse(au) - Date.parse(du) > 62 * 86400000) throw new AgendaRefuse("Période trop longue (deux mois au plus).");
+}
+
+export async function lireAgendaCommun(env, coffre, compte, du, au, dispo = "") {
+  verifierPeriode(du, au);
   const [{ comptes, noms }, liste] = await Promise.all([annuaire(env, coffre), listeChantiers(coffre)]);
   const chantiers = mesChantiers(compte);
   const nomChantier = Object.fromEntries(liste.map((c) => [c.id, c.nom]));
@@ -128,8 +134,10 @@ export async function lireAgendaCommun(env, coffre, compte, du, au, dispo = "") 
       } else rdv.push({ id: r.id, occupe: true, debut: r.debut, fin: r.fin });
       continue;
     }
+    // un invité voit le rendez-vous, mais pas le nom d'un chantier qui ne lui est pas ouvert
+    const chantier = chantiers === null || chantiers.has(r.chantier) ? r.chantier : "";
     rdv.push({
-      id: r.id, titre: r.titre, genre: r.genre, genre_nom: GENRES_RDV[r.genre], chantier: r.chantier, chantier_nom: nomChantier[r.chantier] || "",
+      id: r.id, titre: r.titre, genre: r.genre, genre_nom: GENRES_RDV[r.genre], chantier, chantier_nom: nomChantier[chantier] || "",
       debut: r.debut, fin: r.fin, lieu: r.lieu, participants: p, participants_noms: p.map((e) => noms[e] || e.split("@")[0]),
       auteur: r.auteur, modifiable: compte.profil === "direction" || (r.auteur === compte.email && peutEcrire(compte, r.genre, r.chantier, chantiers)), conflits,
     });
@@ -140,8 +148,8 @@ export async function lireAgendaCommun(env, coffre, compte, du, au, dispo = "") 
     peut_creer: compte.profil !== "chef",
     genres: genresPermis.map((g) => ({ cle: g, nom: GENRES_RDV[g] })),
     chantiers: liste.filter((c) => chantiers === null || chantiers.has(c.id)).map((c) => ({ id: c.id, nom: c.nom })),
-    // la liste des personnes ne sert qu'à inviter : elle n'est pas donnée au chef de chantier
-    personnes: compte.profil === "chef" ? [] : comptes.map((c) => ({ email: c.email, nom: noms[c.email], profil: PROFILS[c.profil] || "" })),
+    // la liste des personnes ne sert qu'à inviter et à coordonner (décision 90) : ni profil, ni rien pour le chef de chantier
+    personnes: compte.profil === "chef" ? [] : comptes.map((c) => ({ email: c.email, nom: noms[c.email] })),
     moi: compte.email,
   };
 }
@@ -152,8 +160,10 @@ export async function agirAgendaCommun(env, coffre, compte, corps) {
   const [{ comptes, noms }, liste] = await Promise.all([annuaire(env, coffre), listeChantiers(coffre)]);
   const chantiers = mesChantiers(compte);
   const nomDe = (e) => noms[e] || e.split("@")[0];
+  // le titre est un texte libre : il n'est écrit dans l'avis que si la personne a le droit d'envoyer un message au participant
   const prevenir = async (r, phrase, sauf) => {
-    for (const e of r.participants) if (e !== sauf) await coffre.creerAvis(e, `${phrase} : ${r.titre}, le ${r.debut.slice(8, 10)}/${r.debut.slice(5, 7)} à ${r.debut.slice(11)}`);
+    const titre = (e) => (peutDonner(compte, comptes.find((c) => c.email === e)?.profil) ? ` : ${r.titre}` : "");
+    for (const e of r.participants) if (e !== sauf) await coffre.creerAvis(e, `${phrase}${titre(e)}, le ${r.debut.slice(8, 10)}/${r.debut.slice(5, 7)} à ${r.debut.slice(11)}`);
   };
   const avertissement = async (r, id) => {
     const autour = await coffre.listerRendezVous(r.debut.slice(0, 10) + "T00:00", r.fin.slice(0, 10) + "T23:59");

@@ -109,8 +109,24 @@ await appel("conducteur",sg,{id:signal,action:"resoudre",version:2,note:"Pompe r
 coffre = new Coffre(m.ctx, env);
 const final=await appel("conducteur",rp);
 assert.equal(final.rapports[0].etat,"valide");
-assert.equal(final.rapports[0].photos[0],photo);
-assert.equal(final.rapports[0].historique[0].photos[0],photo);
+const lirePhoto=(role,ref,statut)=>appel(role,rp,{action:"photo",id,photo:ref},statut);
+const [ref]=final.rapports[0].photos;
+assert.ok(JSON.stringify(final).length<4000,"la liste ne transporte aucune photo");
+assert.equal((await lirePhoto("conducteur",ref)).photo,photo);
+assert.equal((await lirePhoto("chef",final.rapports[0].historique[0].photos[0])).photo,photo);
+await lirePhoto("autre",ref,404);
+await lirePhoto("sec",ref,403);
+await lirePhoto("conducteur","photo:inconnue",404);
+// une photo gardée est renvoyée par sa référence ; retirée d'un brouillon, elle disparaît de la base ; celle d'un autre rapport est refusée
+const photosEnBase=()=>new Set(m.sql.exec("SELECT identifiant FROM lot_b_documents WHERE module = 'photos'").toArray().map(l=>l.identifiant)).size;
+const avantPhotos=photosEnBase();
+const {id:second}=await appel("chef",rp,{chantier:alpha,date:"2026-12-10",action:"enregistrer",photos:[photo,photo]});
+const lireSecond=async()=>(await appel("chef",rp)).rapports.find(r=>r.id===second).photos;
+const refs=await lireSecond();
+await appel("chef",rp,{id:second,action:"enregistrer",photos:[ref]},400);
+await appel("chef",rp,{id:second,action:"enregistrer",photos:[refs[1]]});
+assert.deepEqual(await lireSecond(),[refs[1]]);
+assert.equal(photosEnBase(),avantPhotos+1);
 assert.deepEqual(final.effectifs,[{chantier:alpha,date,effectif:2}]);
 assert.equal((await appel("sec",pt)).feuilles[0].etat,"verifie");
 assert.equal((await appel("chef",sg)).signalements[0].etat,"resolu");
@@ -147,8 +163,7 @@ if (process.env.SIGMA_ANCIEN_LOT_A && process.env.SIGMA_DOSSIER_CANDIDATE) {
     if (avecB) {
       const restitue = (await lire("conducteur", rp)).rapports[0];
       assert.equal(restitue.etat, "valide");
-      assert.deepEqual(restitue.photos, [photo]);
-      assert.equal(restitue.historique[0].photos[0], photo);
+      assert.deepEqual(restitue.photos, final.rapports[0].photos);
       assert.equal((await lire("sec", pt)).feuilles[0].etat, "verifie");
       assert.equal((await lire("conducteur", sg)).signalements[0].etat, "resolu");
     } else await lire("chef", rp, 404);

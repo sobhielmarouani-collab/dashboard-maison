@@ -18,7 +18,9 @@ const erreur = (status, message) => ({ status, data: { message } });
 export function creerRegistreRapports(effectifsPour = () => [], etat = { rapports: [], avis: [] }, contexte = {}) {
   const { rapports, avis } = etat;
   const { chantiers = chantiersFictifs, portee = qui => Object.hasOwn(affectations, qui) ? affectations[qui] : null,
-    profil = qui => qui === "conducteur" ? "conducteur" : "chef", destinataires = () => ["conducteur"] } = contexte;
+    profil = qui => qui === "conducteur" ? "conducteur" : "chef", destinataires = () => ["conducteur"],
+    rangerPhoto = p => p, lirePhoto = p => p, oublierPhoto = () => {} } = contexte;
+  const photosDe = r => [...r.photos ?? [], ...r.historique.flatMap(h => h.photos ?? [])];
   function traiter(qui, methode, corps = {}) {
     const autorises = portee(qui);
     if (!autorises) return erreur(403, "Accès réservé aux Chefs et au Conducteur affectés.");
@@ -41,6 +43,10 @@ export function creerRegistreRapports(effectifsPour = () => [], etat = { rapport
     }
     let rapport = visibles.find(r => r.id === id);
     if (id && !rapport) return erreur(404, "Rapport indisponible.");
+    if (action === "photo") {
+      if (!rapport || !photosDe(rapport).includes(corps.photo)) return erreur(404, "Photo indisponible.");
+      return ok({ photo: lirePhoto(corps.photo) });
+    }
     if (action === "enregistrer" || action === "transmettre") {
       if (!estChef) return erreur(403, "Seul le Chef auteur peut rédiger et transmettre.");
       if (rapport && !["brouillon", "renvoye"].includes(rapport.etat)) return erreur(409, "Rapport en lecture seule.");
@@ -50,8 +56,8 @@ export function creerRegistreRapports(effectifsPour = () => [], etat = { rapport
       const difficultes = texte(corps.difficultes);
       if (travaux.length > 5000 || difficultes.length > 5000) return erreur(400, "Limite de 5 000 caractères par champ.");
       if (action === "transmettre" && !travaux) return erreur(400, "Décris les travaux avant de transmettre.");
-      const photos = corps.photos ?? rapport?.photos ?? [];
-      if (!Array.isArray(photos) || photos.length > 3 || !photos.every(photoPrepareeValide)) {
+      const recues = corps.photos ?? rapport?.photos ?? [], connues = rapport ? photosDe(rapport) : [];
+      if (!Array.isArray(recues) || recues.length > 3 || !recues.every(p => connues.includes(p) || photoPrepareeValide(p))) {
         return erreur(400, "Seules trois copies PNG préparées et sans métadonnées sont acceptées.");
       }
       if (!rapport) {
@@ -63,7 +69,10 @@ export function creerRegistreRapports(effectifsPour = () => [], etat = { rapport
       }
       rapport.travaux = travaux;
       rapport.difficultes = difficultes;
-      rapport.photos = photos;
+      const anciennes = rapport.photos ?? [];
+      const photos = rapport.photos = recues.map(p => connues.includes(p) ? p : rangerPhoto(p));
+      const gardees = photosDe(rapport);
+      anciennes.filter(p => !gardees.includes(p)).forEach(oublierPhoto);
       rapport.photoFictive = corps.photoFictive === true;
       if (action === "enregistrer") return ok({ id: rapport.id });
       rapport.etat = "transmis";

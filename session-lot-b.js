@@ -1,3 +1,11 @@
+// Les panneaux gardent le profil et la session avec lesquels ils ont été ouverts : on repart d'une page neuve à chaque connexion.
+let panneauxOuverts = false;
+document.addEventListener("sigma-lot-b-connexion", e => {
+  if (!panneauxOuverts) return;
+  e.stopImmediatePropagation();
+  location.reload();
+});
+
 window.sigmaLotBWorker = async () => {
   if (!document.documentElement.hasAttribute("data-essai") &&
       !document.querySelector('meta[name="sigma-lot-b-worker"]')) return null;
@@ -8,6 +16,7 @@ window.sigmaLotBWorker = async () => {
     if (!cfg?.lot_b) return null;
     const profil = await fetch("/session", { headers: { Authorization: "Bearer " + session.jeton } })
       .then(r => r.ok ? r.json() : null);
+    if (profil) panneauxOuverts = true;
     return profil ? { jeton: session.jeton, profil: profil.profil } : null;
   } catch { return null; }
 };

@@ -14,6 +14,7 @@
  * Lot A (circuit de validation) :
  *   - une tâche donnée par quelqu'un d'autre n'est pas close par son destinataire : « terminer » la met « à valider » ;
  *   - seule la personne qui l'a donnée la valide, ou la renvoie avec un motif obligatoire (le destinataire est averti) ;
+ *     si son compte est désactivé, la direction le fait à sa place, sinon la tâche resterait bloquée ;
  *   - une tâche qu'on s'est donnée à soi-même se termine directement.
  */
 import { compteDe, listerComptes, PROFILS } from "./comptes.js";
@@ -47,8 +48,12 @@ function nettoyerLimite(v) {
   return t;
 }
 
-function presenter(t, noms) {
+/* Qui valide ou renvoie : l'auteur ; la direction seulement si l'auteur n'a plus de compte actif. */
+const peutValider = (compte, t, noms) => (t.auteur === compte.email && t.pour !== compte.email) || (compte.profil === "direction" && !noms[t.auteur]);
+
+function presenter(t, noms, compte) {
   return {
+    validable: peutValider(compte, t, noms),
     id: t.id, texte: t.texte, auteur: t.auteur, pour: t.pour,
     auteur_nom: noms[t.auteur] || t.auteur.split("@")[0], pour_nom: noms[t.pour] || t.pour.split("@")[0],
     priorite: PRIORITES[t.priorite] || "normale", limite: t.limite || "", fait: !!t.fait, fait_le: t.fait || null, cree: t.cree,
@@ -70,7 +75,7 @@ export async function lireTaches(env, coffre, compte) {
   const { comptes, noms } = await annuaire(env, coffre);
   const lignes = await coffre.listerTaches(direction ? null : compte.email);
   return {
-    taches: lignes.map((t) => presenter(t, noms)),
+    taches: lignes.map((t) => presenter(t, noms, compte)),
     avis: await coffre.lireAvis(compte.email),
     avis_recents: (await coffre.lireAvisRecents(compte.email)).map((a) => ({ id: a.id, quand: a.quand, texte: a.texte, lu: !!a.lu })),
     // la liste des personnes ne sert qu'à attribuer : elle n'est donnée qu'à la direction
@@ -86,7 +91,7 @@ export async function lireTaches(env, coffre, compte) {
  * toujours par la prise en charge, le point d'avancement et la clôture : l'échange va donc dans les deux sens.
  */
 const REFUS_DONNER = "Votre profil ne permet pas d'envoyer une tâche ou un message à cette personne.";
-function peutDonner(compte, profilDestinataire) {
+export function peutDonner(compte, profilDestinataire) {
   if (!profilDestinataire) return false;
   return compte.profil === "direction" || compte.droits?.communication === true || (compte.profil === "conducteur" && profilDestinataire === "chef");
 }
@@ -186,8 +191,7 @@ export async function agirTache(env, coffre, compte, corps) {
   }
 
   if (action === "valider" || action === "renvoyer") {
-    // seule la personne qui a donné la tâche la valide ou la renvoie (pas la direction à sa place, pas le destinataire)
-    if (t.auteur !== moi || t.pour === moi) throw new TacheRefusee("Seule la personne qui a donné cette tâche peut la valider ou la renvoyer.", 403);
+    if (!peutValider(compte, t, noms)) throw new TacheRefusee("Seule la personne qui a donné cette tâche peut la valider ou la renvoyer.", 403);
     if (!t.a_valider || t.fait) throw new TacheRefusee("Cette tâche n'attend pas de validation.", 409);
     if (action === "valider") {
       await coffre.validerTache(id, moi);

@@ -2838,7 +2838,7 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
       .then(function(){ agendaGoogle={relie:false,disponible:true,evenements:[],maj:0,erreur:''}; dessiner(); afficherAgendaReglage(); });
   });
   $('a-sortir').addEventListener('click',function(){
-    var fin=function(){ oublierSession(); try{ window.google&&window.google.accounts.id.disableAutoSelect(); }catch(e){} afficherCompte(); $('a-msg').textContent='Déconnecté.'; };
+    var fin=function(){ oublierSession(); try{ window.google&&window.google.accounts.id.disableAutoSelect(); }catch(e){} location.reload(); };
     appelServeur('/deconnexion').then(fin,fin);
   });
   /* ---------- écoute permanente : « Sigma, … » sans toucher l'écran (réglage, désactivé par défaut) ---------- */
@@ -4102,7 +4102,7 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
     function suiviTache(t){
       if(t.auteur===t.pour) return '';
       var e = t.fait ? ['Terminée','#00E5A0'] : t.a_valider ? ['À valider','#FFB020'] : t.renvoi ? ['Renvoyée','#FF5267'] : t.pris ? ['Prise en charge','#00BFFF'] : ['En attente','#9FB4CE'];
-      if(t.auteur===T.moi&&t.a_valider&&!t.fait) return '<span style="display:flex;gap:6px"><button class="bouton ok" type="button" data-sxv="'+t.id+'" style="height:36px;padding:0 12px;font-size:14.5px">Valider</button><button class="bouton" type="button" data-sxr="'+t.id+'" style="height:36px;padding:0 12px;font-size:14.5px">Renvoyer</button></span>';
+      if(t.validable&&t.a_valider&&!t.fait) return '<span style="display:flex;gap:6px"><button class="bouton ok" type="button" data-sxv="'+t.id+'" style="height:36px;padding:0 12px;font-size:14.5px">Valider</button><button class="bouton" type="button" data-sxr="'+t.id+'" style="height:36px;padding:0 12px;font-size:14.5px">Renvoyer</button></span>';
       if(t.pour===T.moi&&!t.fait&&!t.pris) return '<button class="bouton ok" type="button" data-tprendre="'+t.id+'" style="height:36px;padding:0 12px;font-size:14.5px;white-space:nowrap">Prendre en charge</button>';
       return etq(e[0],e[1]);
     }
@@ -4916,8 +4916,10 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
       var p=sxPeriode(), cle=SX.vue+p[0]+SX.dispo;
       if(!force&&SX.cle===cle&&Date.now()-SX.quand<60000) return;
       SX.cle=cle; SX.quand=Date.now();
-      appelServeur('/agenda-commun?du='+p[0]+'&au='+p[1]+(SX.dispo?'&dispo='+encodeURIComponent(SX.dispo):''),{methode:'GET'}).then(function(j){ SX.ag=j; SX.erreur=''; sxRepeindre(); },function(x){ SX.erreur=x&&x.message||'erreur'; sxRepeindre(); });
+      appelServeur('/agenda-commun?du='+p[0]+'&au='+p[1]+(SX.dispo?'&dispo='+encodeURIComponent(SX.dispo):''),{methode:'GET'}).then(function(j){ if(SX.cle!==cle) return; SX.ag=j; SX.erreur=''; sxRepeindre(); },function(x){ if(SX.cle!==cle) return; SX.erreur=x&&x.message||'erreur'; sxRepeindre(); });
     }
+    /* autre compte : rien de l'agenda précédent ne reste en mémoire */
+    document.addEventListener('sigma-lot-b-connexion',function(){ SX.ag=null; SX.cle=''; SX.dispo=''; SX.chantier=''; });
     function sxRepeindre(){ try{ peindre(); }catch(z){ sxPeindre(); } }
     function sxBtn(theme){ return theme==='chef'?'c-b':theme==='adm'?'a-b':'bouton'; }
     function sxVisibles(){ var l=(SX.ag&&SX.ag.rdv)||[]; return l.filter(function(r){ return (!SX.chantier||r.occupe||r.chantier===SX.chantier)&&(!SX.genre||r.occupe||r.genre===SX.genre); }); }
@@ -4957,7 +4959,7 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
     /* état d'une tâche, en mots */
     function sxEtat(t){ return t.fait?'terminée':t.a_valider?'terminée, à valider':t.renvoi?'renvoyée : '+t.renvoi:t.pris?'prise en charge':'en attente'; }
     /* tâches que la personne a données et qui attendent sa validation */
-    function sxAValider(){ return (T.taches||[]).filter(function(t){ return t.auteur===T.moi&&t.pour!==T.moi&&t.a_valider&&!t.fait; }); }
+    function sxAValider(){ return (T.taches||[]).filter(function(t){ return t.validable&&t.a_valider&&!t.fait; }); }
     function sxValHtml(theme,max){
       var l=sxAValider(), b=sxBtn(theme), h='';
       h+=l.length?l.slice(0,max||6).map(function(t){ return '<div class="sx-r"><span>'+esc(t.texte)+'<em class="sx-tg valider">À valider</em><small>Terminée par '+esc(t.pour_nom)+(t.a_valider_le?' · le '+new Date(t.a_valider_le).toLocaleDateString('fr-FR'):'')+'</small></span>'

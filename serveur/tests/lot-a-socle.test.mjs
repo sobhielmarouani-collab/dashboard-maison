@@ -111,4 +111,43 @@ await assert.rejects(agirAgendaCommun(env, coffre, D, { action: "creer", titre: 
 await assert.rejects(lireAgendaCommun(env, coffre, D, "2026-12-01", "2027-03-01"), refuse(400));
 // traçabilité : chaque action est au journal, sans montant
 const journal = coffre.lireJournal ? coffre.lireJournal(50) : [];
+// ---------- 4. l'agenda n'ouvre aucun droit de plus ----------
+{
+  const periode = ["2026-12-21", "2026-12-27"], creer = { action: "creer", titre: "[ESSAI] Texte libre", genre: "administratif", debut: "2026-12-22T09:00", fin: "2026-12-22T10:00" };
+  assert.equal(S.droits.chantiers, false, "la secrétaire n'a pas les chantiers d'office");
+  assert.deepEqual((await lireAgendaCommun(env, coffre, S, ...periode)).chantiers, [], "ni par l'agenda");
+  await assert.rejects(agirAgendaCommun(env, coffre, S, { ...creer, chantier: "essaiaaa0001" }), refuse(403));
+  for (const x of [C, H1]) assert.deepEqual((await lireAgendaCommun(env, coffre, { ...x, droits: { ...x.droits, chantiers: false } }, ...periode)).chantiers, [], x.profil);
+  assert.ok((await lireAgendaCommun(env, coffre, S, ...periode)).personnes.every((p) => !("profil" in p)));
+  // un invité ne découvre pas le nom d'un chantier qui ne lui est pas ouvert
+  await agirAgendaCommun(env, coffre, D, { ...creer, genre: "reunion", titre: "[ESSAI] Invitation", chantier: "essaiaaa0002", participants: [S.email, H1.email] });
+  for (const x of [S, H1]) { const r = (await lireAgendaCommun(env, coffre, x, ...periode)).rdv.find((y) => y.titre === "[ESSAI] Invitation"); assert.deepEqual([r.chantier, r.chantier_nom], ["", ""], x.profil); }
+  // sans la permission « communication », l'avis d'invitation ne transporte pas le texte libre
+  await agirAgendaCommun(env, coffre, S, { ...creer, debut: "2026-12-23T09:00", fin: "2026-12-23T10:00", participants: [H2.email] });
+  assert.match(avisDe(H2.email)[0], /Nouveau rendez-vous de .*, le 23\/12 à 09:00/);
+  assert.doesNotMatch(avisDe(H2.email)[0], /Texte libre/);
+}
+
+// ---------- 5. tâche confiée à quelqu'un d'autre, ou dont l'auteur est parti ----------
+{
+  const de = async (x, texte) => (await lireTaches(env, coffre, x)).taches.find((y) => y.texte === texte);
+  await agirTache(env, coffre, D, { action: "creer", texte: "[ESSAI] Réattribuée", pour: H1.email });
+  const a = await de(D, "[ESSAI] Réattribuée");
+  await agirTache(env, coffre, H1, { action: "note", id: a.id, note: "presque fini" });
+  await agirTache(env, coffre, H1, { action: "terminer", id: a.id });
+  await agirTache(env, coffre, D, { action: "modifier", id: a.id, pour: H2.email });
+  const b = await de(H2, "[ESSAI] Réattribuée");
+  assert.deepEqual([b.etat, b.note, b.pris], ["a_prendre", "", false]);
+
+  await agirTache(env, coffre, C, { action: "creer", texte: "[ESSAI] Auteur parti", pour: H1.email });
+  const c = await de(H1, "[ESSAI] Auteur parti");
+  await agirTache(env, coffre, H1, { action: "terminer", id: c.id });
+  assert.equal((await de(D, "[ESSAI] Auteur parti")).validable, false);
+  coffre.ecrireCompte(C.email, "[ESSAI] Conducteur", "conducteur", 0, "{}");
+  await assert.rejects(agirTache(env, coffre, H1, { action: "valider", id: c.id }), refuse(403));
+  assert.equal((await de(D, "[ESSAI] Auteur parti")).validable, true);
+  await agirTache(env, coffre, D, { action: "valider", id: c.id });
+  assert.equal((await de(H1, "[ESSAI] Auteur parti")).etat, "faite");
+}
+
 console.log("lot A (socle) : conforme", journal.length ? `· ${journal.length} lignes au journal` : "");

@@ -149,7 +149,7 @@ try {
   await appel("conducteur", rp, { id: rapport, action: "valider", version: 1 });
   const lu = (await appel("conducteur", rp)).rapports[0];
   assert.equal(lu.etat, "valide");
-  assert.equal(lu.photos[0], photo);
+  assert.equal((await appel("conducteur", rp, { action: "photo", id: rapport, photo: lu.photos[0] })).photo, photo);
   await appel("chef", pt, { ...jour, action: "transmettre", version: 0, lignes: [480, 450, 0] });
   await sansEcriture("pointage, conducteur", () => appel("conducteur", pt, { ...jour, action: "verifier", version: 1 }, 403));
   await appel("secretaire", pt, { ...jour, action: "verifier", version: 1 });

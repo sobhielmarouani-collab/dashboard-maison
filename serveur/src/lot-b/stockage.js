@@ -29,6 +29,20 @@ function lire(sql, module) {
   return new Map([...textes].map(([id, segments]) => [id, JSON.parse(segments.join(""))]));
 }
 
+/*
+ * Les photos sont rangées à part : un rapport n'en garde que la référence. Sinon chaque lecture de la liste
+ * rapporterait toutes les photos, et dépasserait vite ce que la base peut renvoyer en une fois.
+ */
+const photosDans = sql => ({
+  rangerPhoto(photo) {
+    const id = "photo:" + crypto.randomUUID();
+    ecrire(sql, "photos", new Map(), [[id, photo]]);
+    return id;
+  },
+  lirePhoto: id => JSON.parse(sql.exec("SELECT contenu FROM lot_b_documents WHERE module = 'photos' AND identifiant = ? ORDER BY segment", id).toArray().map(l => l.contenu).join("")),
+  oublierPhoto: id => { sql.exec("DELETE FROM lot_b_documents WHERE module = 'photos' AND identifiant = ?", id); },
+});
+
 function ecrire(sql, module, avant, apres) {
   for (const [id, doc] of apres) {
     const texte = JSON.stringify(doc);
@@ -70,6 +84,7 @@ export function traiterLotB(coffre, compte, chemin, methode, corps) {
   const autorises = porteeCompte(compte, sites, module);
   if (!autorises) return { status: 403, data: { message: "Accès au lot B refusé." } };
   const contexte = {
+    ...photosDans(coffre.sql),
     chantiers: sites,
     portee: () => autorises,
     profil: () => compte.profil,

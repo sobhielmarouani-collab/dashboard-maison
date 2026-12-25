@@ -20,7 +20,7 @@ async function nettoyerPngRapport(blob) {
   throw Error("La copie PNG est incomplète. Préparez à nouveau la photo.");
 }
 
-window.editerPhotosRapport = (panneau, anciennes, afficherPhotos) => {
+window.editerPhotosRapport = (panneau, anciennes, afficherPhotos, lirePhoto) => {
   const photos = [...anciennes];
   const canvas = panneau.querySelector("canvas");
   const ctx = canvas.getContext("2d");
@@ -36,7 +36,7 @@ window.editerPhotosRapport = (panneau, anciennes, afficherPhotos) => {
   function rafraichir() {
     const apercus = panneau.querySelector("[data-photos-pretes]");
     apercus.innerHTML = afficherPhotos(photos, true);
-    window.afficherCopiesPhotos(apercus);
+    window.afficherCopiesPhotos(apercus, lirePhoto);
     ajouter.disabled = chargement || !ouverte || (!zones && !sansVisage.checked) || photos.length >= 3;
     canvas.hidden = !ouverte;
     panneau.querySelector("[data-photo-options]").hidden = !ouverte;
@@ -141,9 +141,20 @@ window.editerPhotosRapport = (panneau, anciennes, afficherPhotos) => {
   };
 };
 
-window.afficherCopiesPhotos = racine => {
+window.afficherCopiesPhotos = (racine, lirePhoto = async photo => photo) => {
   for (const image of racine.querySelectorAll("img[data-copie-photo]")) {
-    const copie = image.dataset.copiePhoto;
+    // une version repliée de l'historique ne charge ses photos qu'à son ouverture
+    if (image.closest("details:not([open])")) continue;
+    const reference = image.dataset.copiePhoto;
+    delete image.dataset.copiePhoto;
+    void lirePhoto(reference).then(copie => afficher(image, copie), () => {
+      const message = document.createElement("p");
+      message.setAttribute("role", "status");
+      message.textContent = "Photo non chargée. Vérifiez la connexion, puis rouvrez le rapport.";
+      image.replaceWith(message);
+    });
+  }
+  function afficher(image, copie) {
     const prefixe = "data:image/png;base64,";
     const echec = () => {
       const message = document.createElement("p");
@@ -151,7 +162,7 @@ window.afficherCopiesPhotos = racine => {
       message.textContent = "Aperçu de la photo indisponible. Retirez la pièce jointe et préparez-la à nouveau.";
       image.replaceWith(message);
     };
-    if (!copie.startsWith(prefixe)) { echec(); continue; }
+    if (!copie.startsWith(prefixe)) { echec(); return; }
 
     try {
       const octets = Uint8Array.from(atob(copie.slice(prefixe.length)), c => c.charCodeAt(0));
@@ -159,7 +170,6 @@ window.afficherCopiesPhotos = racine => {
       image.addEventListener("load", () => URL.revokeObjectURL(url), { once: true });
       image.addEventListener("error", () => { URL.revokeObjectURL(url); echec(); }, { once: true });
       image.src = url;
-      delete image.dataset.copiePhoto;
     } catch { echec(); }
   }
 };
