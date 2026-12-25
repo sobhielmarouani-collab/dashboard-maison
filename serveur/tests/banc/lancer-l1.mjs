@@ -53,7 +53,7 @@ try {
   lancer("tests/banc/l5-routes.mjs", worker);
   lancer("tests/banc/r5-parcours.mjs", worker);
   lancer("tests/banc/l5b.mjs", worker);
-  if (baseEssai === "recette-validation") lancer("tests/banc/p3-comptes.mjs", worker);
+  if (["recette-validation", "recette-lot-b"].includes(baseEssai)) lancer("tests/banc/p3-comptes.mjs", worker);
   if (baseEssai === "recette-lot-b") lancer("tests/banc/ecritures-ab.mjs", worker);
 
   const contenu = Buffer.from(readFileSync(join(serveur, "wrangler.jsonc"), "utf8").replace(/\r\n/g, "\n"));

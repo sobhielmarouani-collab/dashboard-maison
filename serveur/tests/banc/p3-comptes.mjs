@@ -4,7 +4,8 @@ import { readFile } from "node:fs/promises";
 import { Miniflare, convertV4MiniflareOptions } from "miniflare";
 
 const origine = "https://sigma-test.sobhi-elmarouani.workers.dev";
-const base = "recette-validation";
+const base = process.env.SIGMA_BASE_BANC ?? "recette-validation";
+const lotsAB = base === "recette-lot-b";
 const route = "/essai/p3/comptes";
 const direction = "direction@example.invalid";
 const nonProprietaire = "direction-secondaire@example.invalid";
@@ -23,7 +24,8 @@ export class CoffreBanc extends Coffre {
     this.creerSession(${JSON.stringify(sha(autreJeton))}, ${JSON.stringify(nonProprietaire)}, Date.now() + 600000);
   }
   conflit() { this.ecrireCompte(${JSON.stringify(liste.chef)}, "Existant", "chef", false, "{}"); }
-  etat() { return { comptes: this.listerComptes(), changements: this.sql.exec("SELECT total_changes() AS n").one().n }; }
+  chantierExistant() { this.ecrirePartage("chantiers", "[]", "autre@example.invalid"); }
+  etat() { return { comptes: this.listerComptes(), chantiers: this.lirePartage("chantiers"), changements: this.sql.exec("SELECT total_changes() AS n").one().n }; }
 }
 export default {
   async fetch(requete, env, ctx) {
@@ -31,6 +33,7 @@ export default {
     const coffre = env.COFFRE.get(env.COFFRE.idFromName(${JSON.stringify(base)}));
     if (chemin === "/_banc/preparer") { await coffre.preparer(); return new Response(null, { status: 204 }); }
     if (chemin === "/_banc/conflit") { await coffre.conflit(); return new Response(null, { status: 204 }); }
+    if (chemin === "/_banc/chantier") { await coffre.chantierExistant(); return new Response(null, { status: 204 }); }
     if (chemin === "/_banc/etat") return Response.json(await coffre.etat());
     return worker.fetch(requete, { ...env, ASSETS: { fetch: () => new Response(null, { status: 404 }) } }, ctx);
   },
@@ -74,7 +77,17 @@ await verifier(config, async ({ post, etat }) => {
   const concurents = await Promise.all([post(), post()]);
   assert.deepEqual(concurents.map(({ status }) => status).sort(), [200, 201]);
   const apres = await etat();
-  assert.equal(apres.changements - avant.changements, 3);
+  assert.equal(apres.changements - avant.changements, lotsAB ? 4 : 3);
+  const droits = Object.fromEntries(apres.comptes.filter(({ email }) => email !== nonProprietaire).map((c) => [c.profil, JSON.parse(c.droits)]));
+  if (lotsAB) {
+    assert.deepEqual(droits, { conducteur: { _tous_chantiers: false, _chantiers_an: ["essaiaaa0001"] }, chef: { _chantiers: ["essaiaaa0001"] }, secretaire: {} });
+    const chantiers = JSON.parse(apres.chantiers.valeur);
+    assert.deepEqual(chantiers.map(({ id }) => id), ["essaiaaa0001", "essaiaaa0002"]);
+    assert.ok(chantiers.every(({ nom, lieu }) => nom.startsWith("[ESSAI] ") && lieu.startsWith("[ESSAI] ")));
+  } else {
+    assert.deepEqual(droits, { conducteur: { _tous_chantiers: false }, chef: {}, secretaire: {} });
+    assert.equal(apres.chantiers, null);
+  }
   assert.deepEqual(Object.fromEntries(apres.comptes.filter(({ email }) => email !== nonProprietaire)
     .map(({ email, profil, actif }) => { assert.equal(actif, 1); return [profil, email]; })), liste);
   assert.deepEqual(await (await post()).json(), { inscrits: 3, ajoutes: 0 });
@@ -97,6 +110,13 @@ await verifier(config, async ({ appeler, post, etat }) => {
   await appeler("/_banc/conflit");
   const avant = await etat();
   assert.equal((await post()).status, 409);
+  assert.deepEqual(await etat(), avant);
+});
+
+if (lotsAB) await verifier(config, async ({ appeler, post, etat }) => {
+  await appeler("/_banc/chantier");
+  const avant = await etat();
+  assert.equal((await post()).status, 409, "chantiers déjà présents et différents : rien n'est remplacé");
   assert.deepEqual(await etat(), avant);
 });
 

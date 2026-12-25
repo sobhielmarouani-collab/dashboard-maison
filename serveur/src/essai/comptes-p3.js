@@ -1,5 +1,7 @@
 import { estProprietaire } from "../comptes.js";
 import { empreinte } from "../essai-recette.js";
+import { lotBActif } from "../lot-b/stockage.js";
+import { chantiersPointageFictifs } from "../lot-b/pointages.js";
 
 export const ROUTE_COMPTES_P3 = "/essai/p3/comptes";
 
@@ -9,8 +11,16 @@ const profils = [
   { profil: "chef", nom: "[ESSAI] Chef de chantier", droits: "{}" },
 ];
 
+// Base des lots A et B : deux chantiers fictifs, dont seul le premier est confié au Conducteur et au Chef.
+const chantiersAB = JSON.stringify(chantiersPointageFictifs.map(({ id, nom }) =>
+  ({ id, nom, lieu: "[ESSAI] Commune fictive", avancement: 0, statut: "en_cours", dossier: "", photo: 0 })));
+const droitsAB = {
+  conducteur: JSON.stringify({ _tous_chantiers: false, _chantiers_an: [chantiersPointageFictifs[0].id] }),
+  chef: JSON.stringify({ _chantiers: [chantiersPointageFictifs[0].id] }),
+};
+
 export function configurationP3(env) {
-  return env.MODE_TEST === "1" && env.BASE_ESSAI === "recette-validation" &&
+  return env.MODE_TEST === "1" && (env.BASE_ESSAI === "recette-validation" || lotBActif(env)) &&
     typeof env.P3_COMPTES === "string" && env.P3_COMPTES.length <= 1024 &&
     typeof env.P3_COMPTES_SHA256 === "string" && /^[a-f0-9]{64}$/.test(env.P3_COMPTES_SHA256);
 }
@@ -20,7 +30,9 @@ async function comptesApprouves(env) {
   try { liste = JSON.parse(env.P3_COMPTES); } catch { return null; }
   if (!liste || typeof liste !== "object" || Array.isArray(liste) || Object.keys(liste).length !== profils.length) return null;
 
-  const comptes = profils.map(({ profil, nom, droits }) => ({ profil, nom, droits, email: liste[profil] }));
+  const comptes = profils.map(({ profil, nom, droits }) => ({
+    profil, nom, droits: lotBActif(env) && droitsAB[profil] || droits, email: liste[profil],
+  }));
   if (comptes.some(({ email }) => typeof email !== "string" || email.length > 254 ||
     !/^[a-z0-9][a-z0-9._+-]*@[a-z0-9]+(?:[.-][a-z0-9]+)*\.[a-z]{2,}$/.test(email) || estProprietaire(env, email))) return null;
   if (new Set(comptes.map(({ email }) => email)).size !== profils.length) return null;
@@ -39,16 +51,18 @@ export async function inscrireComptesP3(coffre, env, session) {
     if (!comptes) return 409;
 
     const existants = comptes.map((compte) => coffre.lireCompte(compte.email));
-    if (existants.some(Boolean)) {
+    const chantiers = lotBActif(env) ? coffre.lirePartage("chantiers") : null;
+    if (existants.some(Boolean) || chantiers) {
       const dejaInscrits = comptes.every(({ profil, nom, droits }, index) => {
         const existant = existants[index];
         return existant?.profil === profil && existant.nom === nom && existant.actif === 1 && existant.droits === droits;
       });
-      return dejaInscrits ? 200 : 409;
+      return dejaInscrits && (!lotBActif(env) || chantiers?.valeur === chantiersAB) ? 200 : 409;
     }
     for (const { email: cible, nom, profil, droits } of comptes) {
       coffre.ecrireCompte(cible, nom, profil, true, droits);
     }
+    if (lotBActif(env)) coffre.ecrirePartage("chantiers", chantiersAB, email);
     return 201;
   });
 }

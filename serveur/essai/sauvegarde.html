@@ -55,6 +55,12 @@
 <button id="fictives" type="button">Charger les données fictives d'essai</button>
 <pre id="fictives-texte" hidden></pre>
 </section>
+<section id="lots-ab" hidden>
+<h2 style="margin-top:0">5. Préparer l'essai des lots A et B</h2>
+<p>Crée en une fois les trois comptes d'essai approuvés (conducteur, secrétaire, chef de chantier) et deux chantiers fictifs marqués [ESSAI]. Réservé à la Direction propriétaire. Relancer ce bouton ne crée rien de plus.</p>
+<button id="preparer-ab" type="button">Créer les comptes et les chantiers d'essai</button>
+<pre id="preparer-ab-texte" role="status" hidden></pre>
+</section>
 <p><a href="/voir-comme.html">Voir comme un compte fictif</a></p>
 </main>
 <script>
@@ -71,6 +77,18 @@
   function session(){ try{ var s=JSON.parse(localStorage.getItem('dashboard-maison-session')||'null'); if(s&&typeof s.jeton==='string'&&s.jeton&&s.expire>Date.now()) return s; }catch(e){} return null; }
   function refus(statut,j){ return statut===401?'session expirée ou inconnue : reconnectez-vous à SIGMA TEST dans ce navigateur, puis revenez sur cette page':statut===403?'réservé à la Direction':statut===404?'cette page ne fonctionne que dans SIGMA TEST':(j&&j.erreur)||('refus '+statut); }
   function resume(x){ var n=0; x.tables.forEach(function(t){ n+=t.lignes; }); return x.tables.length+' tables, '+n+' lignes'; }
+
+  fetch('/config',{cache:'no-store'}).then(function(r){ return r.json(); }).then(function(c){ $('lots-ab').hidden=c.lot_b!==true; }).catch(function(){});
+  $('preparer-ab').onclick=function(){
+    var b=this, s=session();
+    if(!s) return dire('preparer-ab-texte','Aucune session valide : connectez-vous d\'abord à SIGMA TEST dans ce navigateur, puis revenez sur cette page.','ko');
+    b.disabled=true; dire('preparer-ab-texte','Préparation…');
+    fetch('/essai/p3/comptes',{method:'POST',headers:{Authorization:'Bearer '+s.jeton}}).then(function(r){
+      if(r.status===201) return dire('preparer-ab-texte','Trois comptes et deux chantiers d\'essai créés.','ok');
+      if(r.status===200) return dire('preparer-ab-texte','Déjà fait : rien n\'a été modifié.','ok');
+      throw new Error(r.status===401?'session expirée : reconnectez-vous':r.status===403?'réservé à la Direction propriétaire':r.status===404?'la liste des comptes approuvés n\'est pas configurée':r.status===409?'liste non approuvée, ou comptes ou chantiers déjà présents et différents':'réponse '+r.status);
+    }).catch(function(e){ dire('preparer-ab-texte','Rien n\'a été créé : '+e.message+'.','ko'); }).then(function(){ b.disabled=false; });
+  };
 
   $('creer').onclick=function(){
     var p=$('p1').value, b=this, s=session();
