@@ -49,7 +49,16 @@ export function creerRegistreRapports(effectifsPour = () => [], etat = { rapport
     }
     if (action === "enregistrer" || action === "transmettre") {
       if (!estChef) return erreur(403, "Seul le Chef auteur peut rédiger et transmettre.");
-      if (rapport && !["brouillon", "renvoye"].includes(rapport.etat)) return erreur(409, "Rapport en lecture seule.");
+      // réponse perdue par le réseau, puis nouvel essai : on retrouve le rapport déjà créé par ce même envoi
+      const envoi = texte(corps.envoi).slice(0, 60);
+      if (!rapport && envoi) rapport = rapports.find(r => r.auteur === qui && r.envoi === envoi && r.chantier === corps.chantier && r.date === corps.date);
+      if (rapport && !["brouillon", "renvoye"].includes(rapport.etat)) {
+        const identique = rapport.etat === "transmis" && action === "transmettre" && texte(corps.travaux) === rapport.travaux
+          && texte(corps.difficultes) === rapport.difficultes && Array.isArray(corps.photos) && corps.photos.length === rapport.photos.length
+          && corps.photos.every((p, i) => p === rapport.photos[i] || p === lirePhoto(rapport.photos[i]));
+        if (identique) return ok({ id: rapport.id });
+        return erreur(409, "Ce rapport est déjà transmis. Pour le corriger, demandez au Conducteur de vous le renvoyer.");
+      }
       const { chantier, date } = rapport || corps;
       if (!autorises.includes(chantier) || !jourValide(date)) return erreur(400, "Chantier ou date invalide.");
       const travaux = texte(corps.travaux);
@@ -62,9 +71,9 @@ export function creerRegistreRapports(effectifsPour = () => [], etat = { rapport
       }
       if (!rapport) {
         if (rapports.some(r => r.auteur === qui && r.chantier === chantier && r.date === date)) {
-          return erreur(409, "Un rapport existe déjà pour ce chantier et cette date.");
+          return erreur(409, "Un rapport existe déjà pour ce chantier et cette date. Ouvrez-le dans la liste pour le compléter.");
         }
-        rapport = { id: crypto.randomUUID(), auteur: qui, chantier, date, etat: "brouillon", historique: [], version: 0 };
+        rapport = { id: crypto.randomUUID(), envoi, auteur: qui, chantier, date, etat: "brouillon", historique: [], version: 0 };
         rapports.push(rapport);
       }
       rapport.travaux = travaux;

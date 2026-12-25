@@ -33,9 +33,11 @@ export function creerRegistreSignalements(etat = [], contexte = {}) {
           !titre || titre.length > 120 || !description || description.length > 2000) {
         return erreur(400, "Renseignez le type, la priorité, le titre et la description.");
       }
-      // même envoi reçu deux fois (réponse perdue par le réseau, puis nouvel essai) : un seul signalement
+      // même envoi reçu deux fois (réponse perdue par le réseau, puis nouvel essai) : un seul signalement.
+      // Corrigé entre les deux, c'en est un nouveau : rien de ce qui a été écrit n'est perdu.
       const envoi = texte(corps.envoi).slice(0, 60);
-      const deja = envoi && [...signalements.values()].find(x => x.auteur === qui && x.envoi === envoi);
+      const deja = envoi && [...signalements.values()].find(x => x.auteur === qui && x.envoi === envoi && x.titre === titre
+        && x.description === description && ["chantier", "type", "priorite"].every(c => x[c] === corps[c]));
       if (deja) return reponse(200, deja);
       const s = { id: crypto.randomUUID(), envoi, chantier: corps.chantier, auteur: qui, titre, description,
         type: corps.type, priorite: corps.priorite, etat: "transmis", version: 1,

@@ -95,7 +95,7 @@ async function activerLotBrapports() {
       + (r ? `<h3>${html(nom(r.chantier))} · ${html(r.date)} · ${labels[r.etat]}</h3>` : "<h3>Nouveau rapport</h3>")
       + '<p data-effectif></p><p>Météo : non renseignée dans le simulateur</p>'
       + (modifiable ? `<form data-redaction data-id="${html(r?.id)}">
-        ${r ? "" : `<label>Chantier <select name="chantier">${donnees.chantiers.map(c =>
+        ${r ? "" : `<input type="hidden" name="envoi" value="${crypto.randomUUID()}"><label>Chantier <select name="chantier">${donnees.chantiers.map(c =>
           `<option value="${html(c.id)}">${html(c.nom)}</option>`).join("")}</select></label>
           <label>Date <input name="date" type="date" value="${dateParis()}" required></label>`}
         <label>Travaux réalisés<textarea name="travaux" maxlength="5000">${html(r?.travaux)}</textarea></label>
@@ -140,6 +140,7 @@ async function activerLotBrapports() {
       lire: () => ({ champs: champs.lire(), photos: photos?.lire() }),
       poser: v => { champs.poser(v.champs); photos?.poser(v.photos); afficherEffectif(); },
       recommencer: () => fiche(r),
+      depart: r ? JSON.stringify([r.travaux, r.difficultes, r.photos]) : "",
     });
   }
   async function agir(action) {

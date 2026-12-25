@@ -107,6 +107,8 @@ const renvoi={chantier:alpha,action:"signaler",type:"anomalie",priorite:"normale
 const premierEnvoi=await appel("chef",sg,renvoi,201);
 assert.equal((await appel("chef",sg,renvoi)).id,premierEnvoi.id,"un nouvel essai ne crée pas de doublon");
 assert.equal((await appel("chef",sg)).signalements.length,2);
+await appel("chef",sg,{...renvoi,description:"Réponse perdue, texte corrigé"},201);
+assert.deepEqual((await appel("chef",sg)).signalements.map(s=>s.description).filter(d=>d.startsWith("Réponse")).sort(),["Réponse perdue","Réponse perdue, texte corrigé"],"une correction n'est jamais avalée");
 await appel("conducteur",sg,{id:signal,action:"prendre",version:1});
 await appel("conducteur",sg,{id:signal,action:"resoudre",version:2,note:"Pompe remplacée"});
 
@@ -131,6 +133,15 @@ await appel("chef",rp,{id:second,action:"enregistrer",photos:[ref]},400);
 await appel("chef",rp,{id:second,action:"enregistrer",photos:[refs[1]]});
 assert.deepEqual(await lireSecond(),[refs[1]]);
 assert.equal(photosEnBase(),avantPhotos+1);
+// réponse perdue : le nouvel essai retrouve le rapport, l'actualise s'il est en brouillon, et ne prétend jamais avoir reçu une correction
+const essai={chantier:alpha,date:"2026-12-11",travaux:"Coulage",photos:[photo],envoi:crypto.randomUUID()};
+const {id:troisieme}=await appel("chef",rp,{...essai,action:"enregistrer"});
+assert.equal((await appel("chef",rp,{...essai,travaux:"Coulage dalle",action:"transmettre"})).id,troisieme);
+assert.equal((await appel("chef",rp,{...essai,travaux:"Coulage dalle",action:"transmettre"})).id,troisieme);
+await appel("chef",rp,{...essai,travaux:"Autre texte",action:"transmettre"},409);
+await appel("chef",rp,{...essai,envoi:crypto.randomUUID(),action:"enregistrer"},409);
+const recu=(await appel("chef",rp)).rapports.find(r=>r.id===troisieme);
+assert.deepEqual([recu.travaux,recu.version,recu.etat],["Coulage dalle",1,"transmis"]);
 assert.deepEqual(final.effectifs,[{chantier:alpha,date,effectif:2}]);
 assert.equal((await appel("sec",pt)).feuilles[0].etat,"verifie");
 assert.equal((await appel("chef",sg)).signalements.find(s=>s.id===signal).etat,"resolu");

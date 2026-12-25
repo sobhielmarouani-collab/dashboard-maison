@@ -31,7 +31,9 @@ const saisies = (() => {
     r.onsuccess = () => ok(r.result);
     r.onerror = () => ko(r.error);
   });
-  const geste = async (mode, faire) => {
+  // un stockage qui ne répond pas ne doit jamais bloquer un envoi
+  const geste = (mode, faire) => Promise.race([executer(mode, faire), new Promise(ok => setTimeout(ok, 2000))]);
+  const executer = async (mode, faire) => {
     try {
       const magasin = (await ouvrir()).transaction("saisies", mode).objectStore("saisies");
       return await new Promise((ok, ko) => { const r = faire(magasin); r.onsuccess = () => { if (r.readyState === "done") ok(r.result); }; r.onerror = () => ko(r.error); });
@@ -39,7 +41,7 @@ const saisies = (() => {
   };
   return {
     lire: cle => geste("readonly", m => m.get(cle)),
-    garder: (cle, valeur) => geste("readwrite", m => m.put({ valeur, le: Date.now() }, cle)),
+    garder: (cle, valeur, depart) => geste("readwrite", m => m.put({ valeur, depart, le: Date.now() }, cle)),
     oublier: cle => geste("readwrite", m => m.delete(cle)),
     purger: () => geste("readwrite", m => {
       const r = m.openCursor();
@@ -52,19 +54,31 @@ void saisies.purger();
 window.saisieLotBCommencee = async cle => !!(await saisies.lire(cle));
 
 // Garde un formulaire à chaque frappe et le remplit de nouveau à sa réouverture. Renvoie la fonction à appeler après un envoi réussi.
-window.garderSaisieLotB = (form, cle, { lire, poser, recommencer }) => {
-  let touche = false;
-  const noter = () => { touche = true; void saisies.garder(cle, lire()); };
+// depart : ce que contenait la fiche à l'ouverture. S'il a changé entre-temps (autre appareil), la personne choisit : rien n'est remplacé d'office.
+window.garderSaisieLotB = (form, cle, { lire, poser, recommencer, depart = "" }) => {
+  const noter = () => void saisies.garder(cle, lire(), depart);
   form.addEventListener("input", noter);
   form.addEventListener("change", noter);
+  form.inert = true; // le temps de lire la saisie précédente : une frappe trop rapide l'écraserait
   void saisies.lire(cle).then(s => {
-    if (!s || touche || !form.isConnected) return;
-    poser(s.valeur);
+    form.inert = false;
+    if (!s || !form.isConnected) return;
+    const change = s.depart !== depart;
+    if (!change) poser(s.valeur);
     const avis = document.createElement("p");
     avis.dataset.saisieReprise = "";
     avis.setAttribute("role", "status");
-    avis.textContent = "Saisie non envoyée reprise, commencée ici le " +
-      new Date(s.le).toLocaleString("fr-FR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" }) + ". ";
+    const quand = new Date(s.le).toLocaleString("fr-FR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+    avis.textContent = change
+      ? `Cette fiche a été modifiée ailleurs depuis votre saisie du ${quand}, qui n'a pas été envoyée. La fiche ci-dessous est la plus récente. `
+      : `Saisie non envoyée reprise (${quand}). `;
+    if (change) {
+      const reprendre = document.createElement("button");
+      reprendre.type = "button";
+      reprendre.textContent = "Reprendre ma saisie";
+      reprendre.addEventListener("click", () => { poser(s.valeur); noter(); reprendre.remove(); });
+      avis.append(reprendre, " ");
+    }
     const effacer = document.createElement("button");
     effacer.type = "button";
     effacer.textContent = "Effacer cette saisie";
