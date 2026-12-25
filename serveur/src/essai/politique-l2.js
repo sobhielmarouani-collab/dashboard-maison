@@ -1,3 +1,4 @@
+import { lotBActif } from "../lot-b/stockage.js";
 import { CLE_SIMULEE } from "./simulateur-ia.js";
 
 // Inventaire fermé des couples méthode/chemin du routeur commun.
@@ -33,6 +34,19 @@ export const INVENTAIRE_L2 = Object.freeze(Object.fromEntries([
   ["POST /essai/p3/comptes", "inscription-p3"],
 ]));
 
+// Écritures des lots A et B : refusées par l'inventaire, ouvertes dans la seule base « recette-lot-b »,
+// chacune limitée aux méthodes du Coffre dont elle a besoin.
+const AVERTIR = ["creerAvis", "noter"];
+export const ECRITURES_AB = Object.freeze({
+  "POST /taches": ["creerTache", "modifierTache", "cocherTache", "terminerTache", "validerTache", "renvoyerTache",
+    "accepterTache", "noterTache", "supprimerTache", "marquerAvisLus", ...AVERTIR],
+  "POST /agenda-commun": ["creerRendezVous", "modifierRendezVous", "supprimerRendezVous", ...AVERTIR],
+  "POST /rapports-lot-b": [],
+  "POST /pointages-lot-b": [],
+  "POST /signalements-lot-b": [],
+});
+export const ecritureOuverte = (env, geste) => lotBActif(env) && Object.hasOwn(ECRITURES_AB, geste);
+
 const methodesLecture = new Set([
   "lireSession", "lireCompte", "listerComptes", "lirePreferences", "lirePartage",
   "anLireFiches", "anListerFactures", "anLireFacture", "anFactureParHash", "anDoublon",
@@ -49,7 +63,9 @@ const technique = {
   assistant: ["compterDemande"],
 };
 
+// « regle » : une règle de l'inventaire ou, pour une écriture ouverte, le geste lui-même (« POST /taches »).
 export function environnementLecture(env, regle) {
+  const ecritures = ecritureOuverte(env, regle) ? ECRITURES_AB[regle] : [];
   const namespace = env.COFFRE;
   const coffre = {
     idFromName: (nom) => namespace.idFromName(nom),
@@ -59,14 +75,15 @@ export function environnementLecture(env, regle) {
         get(_, methode) {
           // La consommation simulée est déjà enregistrée à l'admission du geste.
           if (regle === "assistant" && methode === "noterConso") return async () => {};
-          // Le lot B passe par une seule méthode : seule sa lecture est admise.
-          if (methode === "lotB" && regle === "lecture") {
-            return (compte, chemin, verbe) => {
-              if (verbe !== "GET") throw new Error("Écriture ou méthode non autorisée en recette.");
-              return base.lotB(compte, chemin, "GET");
+          // Le lot B passe par une seule méthode : sa lecture est admise, son écriture seulement pour le geste ouvert.
+          if (methode === "lotB") {
+            return (compte, chemin, verbe, corps) => {
+              if (verbe === "GET" && regle === "lecture") return base.lotB(compte, chemin, "GET");
+              if (verbe === "POST" && regle === `POST ${chemin}` && ecritureOuverte(env, regle)) return base.lotB(compte, chemin, "POST", corps);
+              throw new Error("Écriture ou méthode non autorisée en recette.");
             };
           }
-          if (methodesLecture.has(methode) || technique[regle]?.includes(methode)) {
+          if (methodesLecture.has(methode) || ecritures.includes(methode) || technique[regle]?.includes(methode)) {
             return (...args) => base[methode](...args);
           }
           if (methode !== "then") throw new Error("Écriture ou méthode non autorisée en recette.");

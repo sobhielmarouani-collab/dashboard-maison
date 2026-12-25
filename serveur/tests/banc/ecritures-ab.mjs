@@ -1,0 +1,191 @@
+// Écritures des lots A et B sur le Worker d'essai construit, dans la seule base « recette-lot-b ».
+// Données fictives ; aucune sortie réseau. Chaque refus est aussi mesuré dans SQLite.
+import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import { convertV4MiniflareOptions, Miniflare } from "miniflare";
+import { ECRITURES_AB, INVENTAIRE_L2 } from "../../src/essai/politique-l2.js";
+
+const baseEssai = "recette-lot-b";
+assert.equal(process.env.SIGMA_BASE_BANC, baseEssai, "Ce banc ne concerne que la base des lots A et B.");
+const construit = await readFile(process.argv[2], "utf8");
+const classe = construit.match(/\b(Coffre\d*) as Coffre\b/)?.[1];
+assert.ok(classe, "Classe du Coffre de recette exportée");
+const origine = "https://sigma-test.sobhi-elmarouani.workers.dev";
+const alpha = "essaiaaa0001", beta = "essaiaaa0002";
+const profils = {
+  direction: ["direction", {}],
+  conducteur: ["conducteur", { _revu: true, _tous_chantiers: false, _chantiers_an: [alpha] }],
+  aConfirmer: ["conducteur", {}],
+  chef: ["chef", { _chantiers: [alpha] }],
+  autreChef: ["chef", { _chantiers: [beta] }],
+  secretaire: ["secretaire", {}],
+};
+const emailDe = (role) => `${role.toLowerCase()}@example.invalid`;
+const jetonDe = (role) => `session-fictive-${role}`.padEnd(32, "0");
+const comptes = Object.entries(profils).map(([role, [profil, droits]]) => ({
+  email: emailDe(role), profil, droits: JSON.stringify(droits),
+  session: createHash("sha256").update(jetonDe(role)).digest("hex"),
+}));
+
+const script = construit.replace(/\b(Coffre\d*) as Coffre\b/, "$1 as originalCoffre")
+  .replace(/\b(entree_essai_default) as default\b/, "$1 as original") + `
+  export class CoffreBanc extends ${classe} {
+    preparer(comptes) {
+      for (const { email, profil, droits, session } of comptes) {
+        this.ecrireCompte(email, "[ESSAI] " + profil, profil, true, droits);
+        this.creerSession(session, email, Date.now() + 3600000);
+      }
+      this.ecrirePartage("chantiers", JSON.stringify([
+        { id: "${alpha}", nom: "[ESSAI] Alpha" }, { id: "${beta}", nom: "[ESSAI] Bêta" },
+      ]), "${emailDe("direction")}");
+    }
+    mesurer() {
+      const tables = this.sql.exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '\\\\_cf\\\\_%' ESCAPE '\\\\' ORDER BY name").toArray();
+      return {
+        changements: this.sql.exec("SELECT total_changes() AS n").one().n,
+        contenu: Object.fromEntries(tables.map(({ name }) => [name, JSON.stringify(this.sql.exec('SELECT * FROM "' + name + '"').toArray())])),
+      };
+    }
+  }
+  export default {
+    async fetch(requete, env, ctx) {
+      const chemin = new URL(requete.url).pathname;
+      if (chemin.startsWith("/_banc/")) {
+        const base = env.COFFRE.get(env.COFFRE.idFromName("${baseEssai}"));
+        if (chemin === "/_banc/preparer") await base.preparer(await requete.json());
+        return Response.json(await base.mesurer());
+      }
+      return entree_essai_default.fetch(requete, env, ctx);
+    },
+  };
+`;
+let sorties = 0;
+const banc = new Miniflare(convertV4MiniflareOptions({
+  modules: true, script, compatibilityDate: "2026-11-01",
+  bindings: { MODE_TEST: "1", BASE_ESSAI: baseEssai, ORIGINES_AUTORISEES: origine, CLE_ETAT_ESSAI: "f".repeat(40) },
+  durableObjects: { COFFRE: { className: "CoffreBanc", useSQLite: true } },
+  serviceBindings: { ASSETS: { node: () => new Response(null, { status: 404 }) } },
+  outboundService: { node: () => { sorties++; return new Response(null, { status: 502 }); } },
+}));
+
+try {
+  const envoyer = (role, chemin, corps, entetes = {}) => banc.dispatchFetch(origine + chemin, {
+    method: corps === undefined ? "GET" : "POST",
+    headers: { Origin: origine, "Content-Type": "application/json", ...(role && { Authorization: `Bearer ${jetonDe(role)}` }), ...entetes },
+    body: corps === undefined ? undefined : JSON.stringify(corps),
+  });
+  const appel = async (role, chemin, corps, statut = 200) => {
+    const r = await envoyer(role, chemin, corps);
+    const texte = await r.text();
+    assert.equal(r.status, statut, `${role} ${chemin} ${corps?.action ?? ""} : ${texte.slice(0, 200)}`);
+    return JSON.parse(texte);
+  };
+  const mesurer = async () => (await banc.dispatchFetch(origine + "/_banc/mesurer")).json();
+  const sansEcriture = async (nom, action) => {
+    const avant = await mesurer();
+    await action();
+    assert.deepEqual(await mesurer(), avant, `${nom} : aucune écriture`);
+  };
+  const depart = await (await banc.dispatchFetch(origine + "/_banc/preparer", { method: "POST", body: JSON.stringify(comptes) })).json();
+
+  // Lot A : circuit d'une tâche.
+  const tache = async (role, corps, statut) => (await appel(role, "/taches", corps, statut)).taches;
+  await tache("conducteur", { action: "creer", texte: "[ESSAI] Contrôler le coffrage", pour: emailDe("chef") });
+  const { id } = (await tache("chef")).find((t) => t.texte.includes("coffrage"));
+  await tache("chef", { action: "accepter", id });
+  await tache("chef", { action: "note", id, note: "[ESSAI] En cours" });
+  await tache("chef", { action: "terminer", id });
+  await sansEcriture("validation par le destinataire", () => tache("chef", { action: "valider", id }, 403));
+  await tache("conducteur", { action: "renvoyer", id, motif: "[ESSAI] Photo manquante" });
+  await tache("chef", { action: "terminer", id });
+  await tache("conducteur", { action: "valider", id });
+  assert.equal((await tache("chef")).find((t) => t.id === id).etat, "faite");
+  await tache("chef", { action: "lu" });
+  await tache("secretaire", { action: "creer", texte: "[ESSAI] Pour moi" });
+  const personnelle = (await tache("secretaire")).find((t) => t.texte === "[ESSAI] Pour moi").id;
+  await tache("secretaire", { action: "modifier", id: personnelle, priorite: "haute" });
+  await tache("secretaire", { action: "cocher", id: personnelle });
+  await tache("secretaire", { action: "supprimer", id: personnelle });
+  await sansEcriture("secrétaire sans permission de communiquer", () =>
+    tache("secretaire", { action: "creer", texte: "[ESSAI] Refusée", pour: emailDe("chef") }, 403));
+  console.log("Lot A — Tâche donnée, prise, renvoyée, terminée et validée ; aucun droit nouveau pour la secrétaire.");
+
+  // Lot A : agenda commun.
+  const agenda = "/agenda-commun?du=2026-12-14&au=2026-12-20";
+  const rdv = { titre: "[ESSAI] Réunion", genre: "reunion", chantier: alpha, debut: "2026-12-14T14:00", fin: "2026-12-14T15:00", participants: [emailDe("conducteur"), emailDe("chef")] };
+  const cree = await appel("conducteur", agenda, { action: "creer", ...rdv });
+  await appel("conducteur", agenda, { action: "modifier", ...rdv, id: cree.id, titre: "[ESSAI] Réunion déplacée", debut: "2026-12-14T13:00" });
+  assert.equal((await appel("chef", agenda)).rdv[0].titre, "[ESSAI] Réunion déplacée");
+  await sansEcriture("agenda, refus par profil", async () => {
+    await appel("chef", agenda, { action: "supprimer", id: cree.id }, 403);
+    await appel("secretaire", agenda, { action: "creer", ...rdv }, 403);
+    await appel("conducteur", agenda, { action: "creer", ...rdv, chantier: beta }, 403);
+    await appel("aConfirmer", agenda, { action: "creer", ...rdv }, 403);
+    await appel("autreChef", agenda, { action: "creer", ...rdv }, 403);
+  });
+  await appel("conducteur", agenda, { action: "supprimer", id: cree.id });
+  assert.deepEqual((await appel("direction", agenda)).rdv, []);
+  console.log("Lot A — Rendez-vous créé, modifié et supprimé ; chef, secrétaire, chantier non autorisé et fiche à confirmer refusés.");
+
+  // Lot B : rapport avec photo, pointage et signalement.
+  const rp = "/rapports-lot-b", pt = "/pointages-lot-b", sg = "/signalements-lot-b";
+  const png = await readFile(new URL("../../../photo-chantier-fictive.png", import.meta.url));
+  const finExif = 45 + png.readUInt32BE(33);
+  const image = (octets) => "data:image/png;base64," + octets.toString("base64");
+  const photo = image(Buffer.concat([png.subarray(0, 33), png.subarray(finExif)]));
+  const jour = { chantier: alpha, date: "2026-12-09" };
+  const contenu = { ...jour, travaux: "[ESSAI] Coffrage", photos: [photo] };
+  await sansEcriture("photo portant des données cachées", () =>
+    appel("chef", rp, { ...contenu, action: "enregistrer", photos: [image(png)] }, 400));
+  const rapport = (await appel("chef", rp, { ...contenu, action: "enregistrer" })).id;
+  await appel("chef", rp, { id: rapport, ...contenu, action: "transmettre" });
+  await sansEcriture("rapport, fiche à confirmer", async () => {
+    assert.deepEqual((await appel("aConfirmer", rp)).rapports, []);
+    const r = await envoyer("aConfirmer", rp, { id: rapport, action: "valider", version: 1 });
+    assert.ok([403, 404].includes(r.status), `statut ${r.status}`);
+    await r.body?.cancel();
+  });
+  await appel("conducteur", rp, { id: rapport, action: "valider", version: 1 });
+  const lu = (await appel("conducteur", rp)).rapports[0];
+  assert.equal(lu.etat, "valide");
+  assert.equal(lu.photos[0], photo);
+  await appel("chef", pt, { ...jour, action: "transmettre", version: 0, lignes: [480, 450, 0] });
+  await sansEcriture("pointage, conducteur", () => appel("conducteur", pt, { ...jour, action: "verifier", version: 1 }, 403));
+  await appel("secretaire", pt, { ...jour, action: "verifier", version: 1 });
+  assert.equal((await appel("secretaire", pt)).feuilles[0].etat, "verifie");
+  const signal = (await appel("chef", sg, { chantier: alpha, action: "signaler", type: "panne", priorite: "urgente", titre: "[ESSAI] Pompe", description: "Arrêt fictif" }, 201)).id;
+  await appel("conducteur", sg, { id: signal, action: "prendre", version: 1 });
+  await appel("conducteur", sg, { id: signal, action: "resoudre", version: 2, note: "[ESSAI] Remplacée" });
+  await sansEcriture("lot B, direction", async () => {
+    for (const chemin of [rp, pt, sg]) await appel("direction", chemin, { action: "enregistrer" }, 403);
+  });
+  console.log("Lot B — Rapport et photo validés, pointage vérifié, signalement résolu ; profils et chantiers non autorisés refusés.");
+
+  // Tout le reste demeure fermé, même pour la Direction ; seules les tables prévues ont changé.
+  await sansEcriture("gestes fermés", async () => {
+    for (const [geste, regle] of Object.entries(INVENTAIRE_L2)) {
+      if (regle !== "refus" || Object.hasOwn(ECRITURES_AB, geste)) continue;
+      const [methode, chemin] = geste.split(" ");
+      const r = await envoyer("direction", chemin, methode === "POST" ? { action: "importer", cle: "chantiers", valeur: [] } : undefined);
+      assert.equal(r.status, 403, geste);
+      await r.body?.cancel();
+    }
+    for (const geste of Object.keys(ECRITURES_AB)) {
+      const chemin = geste.slice(5);
+      const sansSession = await envoyer(null, chemin, {});
+      assert.equal(sansSession.status, 401, geste);
+      await sansSession.body?.cancel();
+      const etranger = await envoyer("chef", chemin, {}, { Origin: "https://autre.example.invalid" });
+      assert.equal(etranger.status, 403, geste);
+      await etranger.body?.cancel();
+    }
+  });
+  const fin = await mesurer();
+  assert.deepEqual(Object.keys(fin.contenu).filter((t) => fin.contenu[t] !== depart.contenu[t]).sort(),
+    ["avis", "journal", "lot_b_documents", "taches"]);
+  assert.equal(sorties, 0);
+  console.log("Gestes fermés, sans session ou d'origine étrangère refusés ; comptes, droits et chantiers intacts ; aucune sortie réseau.");
+} finally {
+  await banc.dispose();
+}

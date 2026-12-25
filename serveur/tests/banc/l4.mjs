@@ -111,98 +111,112 @@ try {
   assert.equal(s.corpsIllisible.statut, 400);
   console.log("L4 — Garde : API de messages simulée avec la seule clé publique de recette ; autre clé, absence de clé, autre méthode, autre chemin ou paramètre refusés.");
 
-  // 2. Assistant : réponse simulée, état et historique de la page ignorés, phrase reprise.
-  const avant = await tables();
-  const gestesAvant = await gestes();
-  const r1 = await demander(`Bonjour ${TRACEUR_PHRASE}`, {
-    etat: { notes: TRACEUR_ETAT, ville: TRACEUR_ETAT },
-    historique: [{ role: "user", content: TRACEUR_HISTORIQUE }, { role: "assistant", content: TRACEUR_HISTORIQUE }],
-  });
-  assert.equal(r1.status, 200);
-  const j1 = await r1.json();
-  assert.match(j1.reponse, /^\[Simulation\]/);
-  assert.match(j1.reponse, new RegExp(TRACEUR_PHRASE), "témoin positif : la phrase atteint la simulation");
-  assert.doesNotMatch(JSON.stringify(j1), new RegExp(`${TRACEUR_ETAT}|${TRACEUR_HISTORIQUE}`), "l'état et l'historique de la page n'atteignent jamais l'IA");
-  const apres = await tables();
-  const ecarts = Object.keys({ ...avant, ...apres }).filter((t) => avant[t] !== apres[t]);
-  assert.deepEqual(ecarts.sort(), ["conso", "demandes"], "seules les écritures techniques admises");
-  assert.equal(apres.demandes, avant.demandes + 1);
-  assert.equal(await gestes(), gestesAvant + 1);
-  console.log("L4 — Assistant simulé : phrase reprise, état et historique de la page ignorés ; seules les tables demandes et conso changent.");
+  if (baseEssai === "recette-lot-b") {
+    const avant = await tables();
+    for (const phrase of ["Bonjour", "Quelles sont mes tâches aujourd’hui ?", "Essai fictif [SIM:erreur-500]", ""]) {
+      const r = await demander(phrase);
+      assert.equal(r.status, 503, phrase);
+      assert.match((await r.json()).erreur, /désactivée/);
+    }
+    assert.equal((await demander("Bonjour", { autre: "é".repeat(32 * 1024) })).status, 413);
+    assert.deepEqual(await tables(), avant);
+    assert.equal(await gestes(), 0);
+    console.log("L4 — Base des lots A et B : assistant coupé, aucune consommation et aucune écriture.");
+  } else {
+    // 2. Assistant : réponse simulée, état et historique de la page ignorés, phrase reprise.
+    const avant = await tables();
+    const gestesAvant = await gestes();
+    const r1 = await demander(`Bonjour ${TRACEUR_PHRASE}`, {
+      etat: { notes: TRACEUR_ETAT, ville: TRACEUR_ETAT },
+      historique: [{ role: "user", content: TRACEUR_HISTORIQUE }, { role: "assistant", content: TRACEUR_HISTORIQUE }],
+    });
+    assert.equal(r1.status, 200);
+    const j1 = await r1.json();
+    assert.match(j1.reponse, /^\[Simulation\]/);
+    assert.match(j1.reponse, new RegExp(TRACEUR_PHRASE), "témoin positif : la phrase atteint la simulation");
+    assert.doesNotMatch(JSON.stringify(j1), new RegExp(`${TRACEUR_ETAT}|${TRACEUR_HISTORIQUE}`), "l'état et l'historique de la page n'atteignent jamais l'IA");
+    const apres = await tables();
+    const ecarts = Object.keys({ ...avant, ...apres }).filter((t) => avant[t] !== apres[t]);
+    assert.deepEqual(ecarts.sort(), ["conso", "demandes"], "seules les écritures techniques admises");
+    assert.equal(apres.demandes, avant.demandes + 1);
+    assert.equal(await gestes(), gestesAvant + 1);
+    console.log("L4 — Assistant simulé : phrase reprise, état et historique de la page ignorés ; seules les tables demandes et conso changent.");
 
-  // 3. Appel d'outil en lecture seule puis réponse finale composée à partir du résultat.
-  const avantOutil = await tables();
-  const gestesAvantOutil = await gestes();
-  const r2 = await demander("Quelles sont mes tâches aujourd’hui ?");
-  assert.equal(r2.status, 200);
-  assert.match((await r2.json()).reponse, /^\[Simulation\] D'après les outils : /);
-  assert.equal(await gestes(), gestesAvantOutil + 1);
-  const apresOutil = await tables();
-  assert.deepEqual(Object.keys(apresOutil).filter((t) => apresOutil[t] !== avantOutil[t]).filter((t) => t !== "demandes" && t !== "conso"), []);
-  console.log("L4 — Outil lire_taches_equipe demandé, exécuté en lecture, réponse finale composée à partir de son résultat ; aucune écriture métier.");
+    // 3. Appel d'outil en lecture seule puis réponse finale composée à partir du résultat.
+    const avantOutil = await tables();
+    const gestesAvantOutil = await gestes();
+    const r2 = await demander("Quelles sont mes tâches aujourd’hui ?");
+    assert.equal(r2.status, 200);
+    assert.match((await r2.json()).reponse, /^\[Simulation\] D'après les outils : /);
+    assert.equal(await gestes(), gestesAvantOutil + 1);
+    const apresOutil = await tables();
+    assert.deepEqual(Object.keys(apresOutil).filter((t) => apresOutil[t] !== avantOutil[t]).filter((t) => t !== "demandes" && t !== "conso"), []);
+    console.log("L4 — Outil lire_taches_equipe demandé, exécuté en lecture, réponse finale composée à partir de son résultat ; aucune écriture métier.");
 
-  // 4. Table « comportement réel → simulé ».
-  const attendu = {
-    "refus": [200, /Je préfère ne pas répondre/],
-    "limite": [200, /Réponse interrompue/],
-    "vide": [200, /Je n'ai pas de réponse à cela/],
-    "erreur-401": [502, /Clé d'API refusée/],
-    "erreur-403": [502, /Clé d'API refusée/],
-    "erreur-429": [503, /Trop de demandes/],
-    "erreur-400": [502, /Erreur du service d'IA/],
-    "erreur-500": [502, /Erreur du service d'IA/],
-    "erreur-529": [502, /Erreur du service d'IA/],
-  };
-  for (const [cas, [statut, motif]] of Object.entries(attendu)) {
-    const avantCas = await gestes();
-    const r = await demander(`Essai fictif [SIM:${cas}]`);
-    assert.equal(r.status, statut, `cas ${cas}`);
-    const j = await r.json();
-    assert.match(j.reponse ?? j.erreur, motif, `cas ${cas}`);
-    assert.equal(await gestes(), avantCas + 1, `un geste compté pour ${cas}`);
+    // 4. Table « comportement réel → simulé ».
+    const attendu = {
+      "refus": [200, /Je préfère ne pas répondre/],
+      "limite": [200, /Réponse interrompue/],
+      "vide": [200, /Je n'ai pas de réponse à cela/],
+      "erreur-401": [502, /Clé d'API refusée/],
+      "erreur-403": [502, /Clé d'API refusée/],
+      "erreur-429": [503, /Trop de demandes/],
+      "erreur-400": [502, /Erreur du service d'IA/],
+      "erreur-500": [502, /Erreur du service d'IA/],
+      "erreur-529": [502, /Erreur du service d'IA/],
+    };
+    for (const [cas, [statut, motif]] of Object.entries(attendu)) {
+      const avantCas = await gestes();
+      const r = await demander(`Essai fictif [SIM:${cas}]`);
+      assert.equal(r.status, statut, `cas ${cas}`);
+      const j = await r.json();
+      assert.match(j.reponse ?? j.erreur, motif, `cas ${cas}`);
+      assert.equal(await gestes(), avantCas + 1, `un geste compté pour ${cas}`);
+    }
+    console.log("L4 — Table comportement réel → simulé : refus, limite, réponse vide et erreurs 400, 401, 403, 429, 500 et 529 rendues comme en production.");
+
+    // 5. Consommation rangée à part, sans coût.
+    const conso = await (await appeler("/conso", { jeton })).json();
+    const mois = conso.mois.find((m) => m.usages.simule);
+    assert.ok(mois, "la consommation simulée est visible");
+    assert.equal(mois.usages.sigma, undefined, "aucune consommation réelle comptée");
+    assert.equal(mois.cout_estime.total, 0);
+    assert.equal(mois.usages.simule.entree, 0);
+    assert.equal(mois.usages.simule.sortie, 0);
+    console.log("L4 — Un geste admis compte une simulation, y compris avec un outil ou une erreur simulée. Coût 0.");
+
+    const avantExclusions = await tables();
+    const gestesAvantExclusions = await gestes();
+    for (const [phrase, motif] of [
+      ["Montre le briefing", /briefing est indisponible/],
+      ["Lis les factures", /analytique est indisponible/],
+    ]) {
+      const reponse = await demander(phrase);
+      assert.equal(reponse.status, 200);
+      assert.match((await reponse.json()).reponse, motif);
+    }
+    const apresExclusions = await tables();
+    assert.deepEqual(Object.keys(apresExclusions).filter((t) =>
+      !["conso", "demandes"].includes(t) && apresExclusions[t] !== avantExclusions[t]), []);
+    assert.equal(await gestes(), gestesAvantExclusions + 2);
+    console.log("L4 — Briefing et factures explicitement exclus. Aucune écriture métier.");
+
+    const avantCorps = await gestes();
+    const tailleMax = 64 * 1024;
+    const enveloppe = JSON.stringify({ phrase: "Bonjour", autre: "" }).length;
+    assert.equal((await demander("Bonjour", { autre: "a".repeat(tailleMax - enveloppe) })).status, 200);
+    const tropGrand = await demander("Bonjour", { autre: "é".repeat(tailleMax / 2) });
+    assert.equal(tropGrand.status, 413);
+    assert.equal(tropGrand.headers.get("Access-Control-Allow-Origin"), origine);
+    assert.equal((await demander("")).status, 400);
+    assert.equal((await demander("Au-delà du quota")).status, 429);
+    assert.equal(await gestes(), avantCorps + 1);
+    console.log("L4 — Corps de 64 Kio accepté, corps UTF-8 dépassant 64 Kio refusé, sans consommation supplémentaire.");
   }
-  console.log("L4 — Table comportement réel → simulé : refus, limite, réponse vide et erreurs 400, 401, 403, 429, 500 et 529 rendues comme en production.");
-
-  // 5. Consommation rangée à part, sans coût.
-  const conso = await (await appeler("/conso", { jeton })).json();
-  const mois = conso.mois.find((m) => m.usages.simule);
-  assert.ok(mois, "la consommation simulée est visible");
-  assert.equal(mois.usages.sigma, undefined, "aucune consommation réelle comptée");
-  assert.equal(mois.cout_estime.total, 0);
-  assert.equal(mois.usages.simule.entree, 0);
-  assert.equal(mois.usages.simule.sortie, 0);
-  console.log("L4 — Un geste admis compte une simulation, y compris avec un outil ou une erreur simulée. Coût 0.");
-
-  const avantExclusions = await tables();
-  const gestesAvantExclusions = await gestes();
-  for (const [phrase, motif] of [
-    ["Montre le briefing", /briefing est indisponible/],
-    ["Lis les factures", /analytique est indisponible/],
-  ]) {
-    const reponse = await demander(phrase);
-    assert.equal(reponse.status, 200);
-    assert.match((await reponse.json()).reponse, motif);
-  }
-  const apresExclusions = await tables();
-  assert.deepEqual(Object.keys(apresExclusions).filter((t) =>
-    !["conso", "demandes"].includes(t) && apresExclusions[t] !== avantExclusions[t]), []);
-  assert.equal(await gestes(), gestesAvantExclusions + 2);
-  console.log("L4 — Briefing et factures explicitement exclus. Aucune écriture métier.");
-
-  const avantCorps = await gestes();
-  const tailleMax = 64 * 1024;
-  const enveloppe = JSON.stringify({ phrase: "Bonjour", autre: "" }).length;
-  assert.equal((await demander("Bonjour", { autre: "a".repeat(tailleMax - enveloppe) })).status, 200);
-  const tropGrand = await demander("Bonjour", { autre: "é".repeat(tailleMax / 2) });
-  assert.equal(tropGrand.status, 413);
-  assert.equal(tropGrand.headers.get("Access-Control-Allow-Origin"), origine);
-  assert.equal((await demander("")).status, 400);
-  assert.equal((await demander("Au-delà du quota")).status, 429);
-  assert.equal(await gestes(), avantCorps + 1);
-  console.log("L4 — Corps de 64 Kio accepté, corps UTF-8 dépassant 64 Kio refusé, sans consommation supplémentaire.");
 
   // 6. Écritures toujours bloquées et clé réelle toujours absente.
-  assert.equal((await appeler("/taches", { jeton, corps: { texte: "[ESSAI] tâche" } })).status, 403);
+  assert.equal((await appeler("/partage", { jeton, corps: { cle: "chantiers", valeur: [] } })).status, 403);
+  if (baseEssai !== "recette-lot-b") assert.equal((await appeler("/taches", { jeton, corps: { texte: "[ESSAI] tâche" } })).status, 403);
   assert.deepEqual(await (await appeler("/_banc/sorties")).json(), [{ url: "https://www.googleapis.com/oauth2/v3/certs", methode: "GET" }]);
   assert.equal(sortiesReelles, 0);
   console.log("L4 — Écritures métier toujours refusées ; seule la requête fictive de certificats Google a atteint le transport ; aucune sortie réelle.");

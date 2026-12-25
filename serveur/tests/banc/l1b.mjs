@@ -138,11 +138,16 @@ try {
   assert.equal((await programmeActif.dispatchFetch(origine + "/_banc/preparer")).status, 204);
   assert.equal((await programmeActif.dispatchFetch(origine + "/_banc/preparer?controle-commun")).status, 204);
   const { journal, briefing } = await (await programmeActif.dispatchFetch(origine + "/_banc/resultat")).json();
-  assert.equal(journal[0].etat, "ok");
-  assert.equal(briefing.auteur, "regles");
-  assert.match(briefing.texte, /Commune fictive/);
   assert.equal(sorties, 0);
-  console.log("L1b — Témoin positif via le gestionnaire commun : briefing écrit sur Coffre SQLite fictif, météo simulée et aucune sortie.");
+  if (baseEssai === "recette-lot-b") {
+    assert.deepEqual({ journal, briefing }, { journal: null, briefing: null });
+    console.log("L1b — Base des lots A et B : le programme commun est coupé, aucun briefing écrit malgré un réglage actif.");
+  } else {
+    assert.equal(journal[0].etat, "ok");
+    assert.equal(briefing.auteur, "regles");
+    assert.match(briefing.texte, /Commune fictive/);
+    console.log("L1b — Témoin positif via le gestionnaire commun : briefing écrit sur Coffre SQLite fictif, météo simulée et aucune sortie.");
+  }
 } finally {
   await programmeActif.dispose();
 }

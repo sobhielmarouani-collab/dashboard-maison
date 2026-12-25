@@ -126,9 +126,15 @@ try {
     const texte = await r.text();
     assert.equal(r.status, 200, texte);
     const { resultat, messages, sql } = JSON.parse(texte);
-    const attendu = { assistant: 200, briefing: "ia", refaire: "ia", programme: "ok", facture: 422 };
+    const iaCoupee = cas === "assistant" && baseEssai === "recette-lot-b";
+    const attendu = { assistant: iaCoupee ? 503 : 200, briefing: "ia", refaire: "ia", programme: "ok", facture: 422 };
     assert.equal(resultat, attendu[cas], `${cas} : ${texte.slice(0, 350)}`);
-    assert.equal(messages.length, cas === "assistant" ? 2 : 1, cas);
+    assert.equal(messages.length, iaCoupee ? 0 : cas === "assistant" ? 2 : 1, cas);
+    if (iaCoupee) {
+      assert.ok(sql.every(({ phrase }) => /^SELECT email FROM sessions\b/i.test(phrase)), texte);
+      console.log("R5 — Base des lots A et B : assistant coupé, aucune donnée lue ni transmise.");
+      continue;
+    }
     const capture = JSON.stringify(messages);
     assert.doesNotMatch(capture, /TRACEUR-EXCLU/i, cas);
     if (cas === "assistant") {

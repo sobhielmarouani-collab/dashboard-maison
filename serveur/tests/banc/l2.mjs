@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { convertV4MiniflareOptions, Miniflare } from "miniflare";
-import { environnementLecture, INVENTAIRE_L2 } from "../../src/essai/politique-l2.js";
+import { ECRITURES_AB, ecritureOuverte, environnementLecture, INVENTAIRE_L2 } from "../../src/essai/politique-l2.js";
 
 const baseEssai = process.env.SIGMA_BASE_BANC ?? "principal";
 
@@ -45,6 +45,14 @@ for (const fichier of ["coffre.js", "essai-recette.js"]) {
 assert.deepEqual(ecrituresTrouvees.sort(), ecrituresSQL.sort());
 console.log(`L2 — ${ecrituresSQL.length} méthodes avec SQL d’écriture recensées dans le Coffre commun et ses outils.`);
 
+for (const geste of Object.keys(ECRITURES_AB)) {
+  assert.equal(INVENTAIRE_L2[geste], "refus", `${geste} : refusé par défaut`);
+  assert.equal(ecritureOuverte({ MODE_TEST: "1", BASE_ESSAI: "recette-lot-b" }, geste), true);
+  for (const env of [{}, { MODE_TEST: "1" }, { BASE_ESSAI: "recette-lot-b" }, { MODE_TEST: "0", BASE_ESSAI: "recette-lot-b" },
+    ...["principal", "recette-a4", "recette-a5", "recette-validation", "recette-lot-b "].map((base) => ({ MODE_TEST: "1", BASE_ESSAI: base }))]) {
+    assert.equal(ecritureOuverte(env, geste), false, `${geste} : ${JSON.stringify(env)}`);
+  }
+}
 const appelsLotB = [];
 const vueLecture = environnementLecture({ COFFRE: { idFromName: (nom) => nom, get: () => ({ lotB: (...args) => appelsLotB.push(args) }) } }, "lecture").COFFRE.get("base");
 vueLecture.lotB("compte", "/rapports-lot-b", "GET", "corps ignoré");
@@ -116,6 +124,11 @@ try {
   for (const [cle, regle] of Object.entries(INVENTAIRE_L2)) {
     if (regle !== "refus") continue;
     const [methode, chemin] = cle.split(" ");
+    // Dans la base des lots A et B, ces gestes sont ouverts et contrôlés par ecritures-ab.mjs ; sans session, rien ne passe.
+    if (ecritureOuverte({ MODE_TEST: "1", BASE_ESSAI: baseEssai }, cle)) {
+      assert.equal((await appeler(chemin, methode, pieges, "session-inconnue-0123456789")).status, 401, cle);
+      continue;
+    }
     const r = await appeler(chemin, methode, methode === "POST" ? pieges : undefined);
     assert.equal(r.status, 403, cle);
     assert.doesNotMatch(await r.text(), /TRACEUR|temoin@example|0612345678/);

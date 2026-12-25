@@ -8,7 +8,7 @@ import worker, { Coffre as CoffreCommun } from "./index.js";
 import { aujourdhuiParis } from "./agenda.js";
 import { rubriqueSimulee } from "./essai/simulations.js";
 import { configurationAutorisee, protegerReponse, recevoirRapportCsp, serviceArrete } from "./essai/protection.js";
-import { environnementLecture, INVENTAIRE_L2, refuserRequeteL2 } from "./essai/politique-l2.js";
+import { ecritureOuverte, environnementLecture, INVENTAIRE_L2, refuserRequeteL2 } from "./essai/politique-l2.js";
 import { configurationP3, inscrireComptesP3, ROUTE_COMPTES_P3, routeComptesP3 } from "./essai/comptes-p3.js";
 
 export class Coffre extends CoffreCommun {
@@ -91,7 +91,8 @@ export default {
     const url = new URL(requete.url);
     if (!configurationAutorisee(env, url)) return serviceArrete();
     const chemin = url.pathname;
-    const regle = INVENTAIRE_L2[`${requete.method} ${chemin}`];
+    const geste = `${requete.method} ${chemin}`;
+    const regle = INVENTAIRE_L2[geste];
     if (regle === "inscription-p3") return routeComptesP3(requete, env);
     if (chemin === ROUTE_COMPTES_P3) {
       if (!configurationP3(env)) return refuserRequeteL2(requete, env, 404);
@@ -107,6 +108,9 @@ export default {
     if (chemin === "/" && requete.method === "GET") return worker.fetch(requete, env, ctx, rubriqueSimulee, true);
     if (requete.method === "OPTIONS" && Object.keys(INVENTAIRE_L2).some((cle) => cle.endsWith(` ${chemin}`))) {
       return worker.fetch(requete, environnementLecture(env, "lecture"), ctx, rubriqueSimulee, true);
+    }
+    if (regle === "refus" && ecritureOuverte(env, geste)) {
+      return worker.fetch(requete, environnementLecture(env, geste), ctx, rubriqueSimulee, true);
     }
     if (regle === "refus") return refuserRequeteL2(requete, env, 403);
     if (regle === "assistant") {
