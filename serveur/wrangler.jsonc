@@ -6,6 +6,9 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "assistant-dashboard-travail",
   "main": "src/index.js",
+  // l'adresse du serveur reste ouverte ; celles des anciennes versions restent fermées, même après une publication
+  "workers_dev": true,
+  "preview_urls": false,
   "compatibility_date": "2026-11-01",
   "observability": { "enabled": true },
   "vars": {
