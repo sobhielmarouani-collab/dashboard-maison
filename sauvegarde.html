@@ -57,6 +57,7 @@ async function lire(parametres) {
   const r = await fetch(`${serveur}/sauvegarde?${new URLSearchParams(parametres)}`, { cache: "no-store", headers: { Authorization: "Bearer " + s.jeton } });
   if (r.status === 401) throw definitive("Session expirée : reconnectez-vous.");
   if (r.status === 403) throw definitive("Réservé au propriétaire.");
+  if (r.status === 409) throw definitive((await r.json()).erreur);
   if (!r.ok) throw new Error(`Lecture impossible (réponse ${r.status}). Aucun fichier n'a été créé.`);
   return r.json();
 }

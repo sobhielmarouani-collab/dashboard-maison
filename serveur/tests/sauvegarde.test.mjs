@@ -121,6 +121,11 @@ try {
   gene = Infinity;
   await assert.rejects(creerSauvegarde(derange, phrase), /a changé pendant la lecture/);
   await assert.rejects(creerSauvegarde(lire, "court"), /trop courte/);
+  // Un contenu non pris en charge est refusé avec son motif, lisible par la page.
+  await sql("CREATE VIEW imprevue AS SELECT 1");
+  const impossible = await appeler("direction@example.com");
+  assert.deepEqual([impossible.status, impossible.headers.get("Access-Control-Allow-Origin")], [409, origine]);
+  assert.match((await impossible.json()).erreur, /Sauvegarde impossible : « imprevue »/);
   await refusees;
   console.log(`Sauvegarde et restauration : ${resume.tables} tables, ${resume.lignes} lignes, fichier de ${(texte.length / 1e6).toFixed(1)} Mo ; contenu identique, altérations refusées.`);
 } finally {

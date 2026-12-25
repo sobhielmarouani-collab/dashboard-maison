@@ -9,7 +9,11 @@ function b64(octets) {
   for (let i = 0; i < octets.length; i += 32768) s += String.fromCharCode.apply(null, octets.subarray(i, i + 32768));
   return btoa(s);
 }
-const de64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+function de64(s) {
+  const t = atob(s), o = new Uint8Array(t.length);
+  for (let i = 0; i < t.length; i++) o[i] = t.charCodeAt(i);
+  return o;
+}
 
 async function deriver(phrase, sel, iterations, usage) {
   const brut = await crypto.subtle.importKey("raw", enc.encode(phrase.normalize("NFC")), "PBKDF2", false, ["deriveKey"]);
