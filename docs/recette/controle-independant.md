@@ -748,3 +748,11 @@ Rapport corrigé : empreinte de référence `bc1bc21f…`, identique à celle du
 - **G-08 validé sur P2** (rejeu v5, 24-25 décembre 2026), sous réserve de l'accord du propriétaire.
 
 **25 décembre 2026, 16 h 30** : G-08 validé par le propriétaire (décision 135).
+
+**25 décembre 2026 · G-00 : clôture proposée avec preuve incomplète (lecture de Claude)**
+
+- **Établi** : connexion du profil Mesure le 21 décembre à 10 h 12 min 09,050 s UTC (`POST /connexion`), confirmée par le propriétaire ; relevé d'état de référence à 10 h 12 min 37,398 s UTC le même jour (24 tables, 7 lignes, structure `a22e3d62…`). Le relevé de 9 h 56 UTC est écarté : il précède cette connexion.
+- **Établi** : la sauvegarde chiffrée du 18 décembre est retrouvée et son empreinte vérifiée. Elle est antérieure à la session Mesure.
+- **Non prouvé** : aucun export chiffré du 21 décembre n'a été retrouvé. Le contenu de la base au moment du relevé de référence n'est donc pas conservé ; seuls ses compteurs et ses empreintes le sont. Le code de réponse de la connexion n'a pas été vérifié.
+- **Conséquence** : la sauvegarde du 18 décembre ne permet pas de revenir à l'état exact du 21 décembre. G-00 n'est pas déclaré conforme ; il est proposé de le clore comme **non prouvé**, sans rejeu.
+- **Pour la suite** : avant toute nouvelle séance, faire l'export chiffré juste après le relevé de référence, depuis la même session.
