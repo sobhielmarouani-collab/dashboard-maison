@@ -739,3 +739,10 @@ Rapport corrigé : empreinte de référence `bc1bc21f…`, identique à celle du
 
 - Le détail de l'événement de 8 h 55 min 30,534 s UTC porte `evenement: programme-essai`, `decision: arrete-l2`, déclenchement `scheduled` par la règle `*/5 3-8 * * *`, script `sigma-test`, sur la version P2 en service (identifiants de version, de compte et de trace gardés hors du dépôt).
 - **Critère 2 (72 passages `arrete-l2`) : conforme.** Critère 3 : conforme. **Seul reste le critère 1**, la comparaison des états de la base entre 22 h 27 UTC le 24 et 15 h 13 UTC le 25 décembre.
+
+**25 décembre 2026 · G-08 v5 : comparaison des états et clôture**
+
+- Relevés d'état comparés ligne à ligne par Claude, en ignorant la date et la durée : 24 décembre à 22 h 27 min 11,634 s UTC et 25 décembre à 15 h 13 min 16,460 s UTC. **Identiques** : même base, même structure (`a22e3d62…`), mêmes contrôles et repères, mêmes 24 tables avec le même nombre de lignes (7 au total : `conso` 3, `demandes` 1, `sessions` 3), mêmes empreintes de table et de colonnes.
+- **Critère 1 (états identiques) : conforme.** Critère 2 (72 passages `arrete-l2`, un par créneau de 3 h 00 à 8 h 55 UTC) : conforme. Critère 3 (aucune requête utilisateur hors relevés, de 22 h 29 min 47 s UTC le 24 à 15 h 13 min 14 s UTC le 25) : conforme.
+- Écarts notés : la borne finale a eu lieu à 15 h 13 UTC au lieu de 9 h 05, donc fenêtre plus longue et plus exigeante ; les deux exports chiffrés n'ont pas été déchiffrés pour ce contrôle, la comparaison reposant sur les relevés d'état.
+- **G-08 validé sur P2** (rejeu v5, 24-25 décembre 2026), sous réserve de l'accord du propriétaire.
