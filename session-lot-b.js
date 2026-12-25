@@ -54,41 +54,41 @@ void saisies.purger();
 window.saisieLotBCommencee = async cle => !!(await saisies.lire(cle));
 
 // Garde un formulaire à chaque frappe et le remplit de nouveau à sa réouverture. Renvoie la fonction à appeler après un envoi réussi.
-// depart : ce que contenait la fiche à l'ouverture. S'il a changé entre-temps (autre appareil), la personne choisit : rien n'est remplacé d'office.
+// depart : ce que contenait la fiche à l'ouverture. S'il a changé entre-temps (autre appareil), la personne choisit avant de continuer : rien n'est remplacé ni effacé d'office.
 window.garderSaisieLotB = (form, cle, { lire, poser, recommencer, depart = "" }) => {
   const noter = () => void saisies.garder(cle, lire(), depart);
   form.addEventListener("input", noter);
   form.addEventListener("change", noter);
   form.inert = true; // le temps de lire la saisie précédente : une frappe trop rapide l'écraserait
   void saisies.lire(cle).then(s => {
-    form.inert = false;
+    const change = !!s && s.depart !== depart;
+    form.inert = change;
     if (!s || !form.isConnected) return;
-    const change = s.depart !== depart;
     if (!change) poser(s.valeur);
     const avis = document.createElement("p");
     avis.dataset.saisieReprise = "";
     avis.setAttribute("role", "status");
     const quand = new Date(s.le).toLocaleString("fr-FR", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
     avis.textContent = change
-      ? `Cette fiche a été modifiée ailleurs depuis votre saisie du ${quand}, qui n'a pas été envoyée. La fiche ci-dessous est la plus récente. `
+      ? `Cette fiche a changé depuis votre saisie du ${quand}, dont l'envoi n'a pas été confirmé. La fiche ci-dessous est la plus récente : que gardez-vous ? `
       : `Saisie non envoyée reprise (${quand}). `;
     if (change) {
       const reprendre = document.createElement("button");
       reprendre.type = "button";
       reprendre.textContent = "Reprendre ma saisie";
-      reprendre.addEventListener("click", () => { poser(s.valeur); noter(); reprendre.remove(); });
+      reprendre.addEventListener("click", () => { form.inert = false; poser(s.valeur); noter(); avis.remove(); });
       avis.append(reprendre, " ");
     }
     const effacer = document.createElement("button");
     effacer.type = "button";
-    effacer.textContent = "Effacer cette saisie";
+    effacer.textContent = change ? "Garder la fiche récente" : "Effacer cette saisie";
     effacer.addEventListener("click", async () => {
       if (!confirm("Effacer cette saisie non envoyée ?")) return;
       await saisies.oublier(cle);
       recommencer();
     });
     avis.append(effacer);
-    form.prepend(avis);
+    form.before(avis);
   });
   return () => saisies.oublier(cle);
 };

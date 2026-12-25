@@ -129,7 +129,7 @@ const avantPhotos=photosEnBase();
 const {id:second}=await appel("chef",rp,{chantier:alpha,date:"2026-12-10",action:"enregistrer",photos:[photo,photo]});
 const lireSecond=async()=>(await appel("chef",rp)).rapports.find(r=>r.id===second).photos;
 const refs=await lireSecond();
-await appel("chef",rp,{id:second,action:"enregistrer",photos:[ref]},400);
+await appel("chef",rp,{id:second,action:"enregistrer",photos:[ref]},409);
 await appel("chef",rp,{id:second,action:"enregistrer",photos:[refs[1]]});
 assert.deepEqual(await lireSecond(),[refs[1]]);
 assert.equal(photosEnBase(),avantPhotos+1);
@@ -142,6 +142,13 @@ await appel("chef",rp,{...essai,travaux:"Autre texte",action:"transmettre"},409)
 await appel("chef",rp,{...essai,envoi:crypto.randomUUID(),action:"enregistrer"},409);
 const recu=(await appel("chef",rp)).rapports.find(r=>r.id===troisieme);
 assert.deepEqual([recu.travaux,recu.version,recu.etat],["Coulage dalle",1,"transmis"]);
+// brouillon complété depuis la liste : l'ancien envoi, repris ensuite, ne l'écrase pas
+const vieux={chantier:alpha,date:"2026-12-12",travaux:"Vieux",envoi:crypto.randomUUID()};
+const {id:quatrieme}=await appel("chef",rp,{...vieux,action:"enregistrer"});
+await appel("chef",rp,{id:quatrieme,action:"enregistrer",travaux:"Récent"});
+await appel("chef",rp,{...vieux,action:"transmettre"},409);
+const garde=(await appel("chef",rp)).rapports.find(r=>r.id===quatrieme);
+assert.deepEqual([garde.travaux,garde.etat],["Récent","brouillon"]);
 assert.deepEqual(final.effectifs,[{chantier:alpha,date,effectif:2}]);
 assert.equal((await appel("sec",pt)).feuilles[0].etat,"verifie");
 assert.equal((await appel("chef",sg)).signalements.find(s=>s.id===signal).etat,"resolu");

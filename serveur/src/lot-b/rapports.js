@@ -59,12 +59,17 @@ export function creerRegistreRapports(effectifsPour = () => [], etat = { rapport
         if (identique) return ok({ id: rapport.id });
         return erreur(409, "Ce rapport est déjà transmis. Pour le corriger, demandez au Conducteur de vous le renvoyer.");
       }
+      // modifié depuis la liste : l'envoi d'origine ne peut plus le retrouver, donc un ancien texte ne peut plus le remplacer
+      const directe = !!id;
       const { chantier, date } = rapport || corps;
       if (!autorises.includes(chantier) || !jourValide(date)) return erreur(400, "Chantier ou date invalide.");
       const travaux = texte(corps.travaux);
       const difficultes = texte(corps.difficultes);
       if (travaux.length > 5000 || difficultes.length > 5000) return erreur(400, "Limite de 5 000 caractères par champ.");
       if (action === "transmettre" && !travaux) return erreur(400, "Décris les travaux avant de transmettre.");
+      if (Array.isArray(corps.photos) && corps.photos.some(p => String(p).startsWith("photo:") && !(rapport && photosDe(rapport).includes(p)))) {
+        return erreur(409, "Une photo de cette saisie n'est plus dans le rapport. Retirez-la ici, puis renvoyez.");
+      }
       const recues = corps.photos ?? rapport?.photos ?? [], connues = rapport ? photosDe(rapport) : [];
       if (!Array.isArray(recues) || recues.length > 3 || !recues.every(p => connues.includes(p) || photoPrepareeValide(p))) {
         return erreur(400, "Seules trois copies PNG préparées et sans métadonnées sont acceptées.");
@@ -76,6 +81,7 @@ export function creerRegistreRapports(effectifsPour = () => [], etat = { rapport
         rapport = { id: crypto.randomUUID(), envoi, auteur: qui, chantier, date, etat: "brouillon", historique: [], version: 0 };
         rapports.push(rapport);
       }
+      if (directe) rapport.envoi = "";
       rapport.travaux = travaux;
       rapport.difficultes = difficultes;
       const anciennes = rapport.photos ?? [];
