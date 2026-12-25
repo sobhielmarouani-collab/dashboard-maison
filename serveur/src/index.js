@@ -519,7 +519,7 @@ export default {
       }
       const apres = Number(p.get("apres"));
       const m = Number.isSafeInteger(apres) ? await c.sauvegardeMorceau(p.get("table"), apres) : null;
-      return m ? json(m, 200, autorisee) : json({ erreur: "Demande invalide." }, 400, autorisee);
+      return m ? new Response(m, { headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", ...entetesCors(autorisee) } }) : json({ erreur: "Demande invalide." }, 400, autorisee);
     }
     if (chemin === "/comptes" || chemin === "/journal") return comptes(chemin, requete, env, autorisee, session);
     if (chemin === "/deconnexion") {

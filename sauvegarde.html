@@ -21,8 +21,11 @@
 <main>
 <h1>Sauvegarde de SIGMA</h1>
 <p>Réservé au propriétaire. Le fichier est chiffré dans ce navigateur : la phrase secrète n'est envoyée nulle part. <strong>Sans elle, la sauvegarde est perdue.</strong> Gardez-la dans votre coffre de mots de passe.</p>
+<p>La sauvegarde contient les données de SIGMA, documents compris. Elle ne contient ni les connexions en cours, ni les liaisons avec Google Agenda, ni les clés du serveur : après une restauration, chacun se reconnecte et relie son agenda.</p>
+<p>Restaurer se fait pour l'instant sur un ordinateur, dans une base séparée. Ce fichier ne permet pas de remettre directement SIGMA en ligne.</p>
 <section>
 <h2>Créer une sauvegarde</h2>
+<p>À faire quand personne n'utilise SIGMA, de préférence le soir : toute modification pendant la lecture la fait recommencer.</p>
 <label for="p1">Phrase secrète (12 caractères au moins)</label><input id="p1" type="password" autocomplete="new-password">
 <label for="p2">La même, une seconde fois</label><input id="p2" type="password" autocomplete="new-password">
 <button id="creer" type="button">Créer et télécharger</button>
@@ -39,24 +42,28 @@
 <p><a href="index.html">Retour au tableau de bord</a></p>
 </main>
 <script type="module">
-import { creerSauvegarde, lireSauvegarde } from "./sauvegarde.js";
+import { creerSauvegarde, lireSauvegarde } from "./sauvegarde.js?v=1"; // changer ce numéro à chaque modification : sw.js sert les scripts depuis son cache
 const $ = (i) => document.getElementById(i);
 const dire = (i, texte, classe = "") => { $(i).textContent = texte; $(i).className = classe; };
-const resume = (r) => `${r.tables} tables, ${r.lignes} lignes, ${new Date(r.quand).toLocaleString("fr-FR")}`;
+const morceaux = async function* (blob) { const l = blob.stream().pipeThrough(new TextDecoderStream()).getReader(); for (let m; !(m = await l.read()).done;) yield m.value; };
+const definitive = (texte) => Object.assign(new Error(texte), { definitive: true });
+const resume = (r) => `${r.lignes} lignes, ${new Date(r.quand).toLocaleString("fr-FR")}`;
 
 async function lire(parametres) {
   let s = null;
   try { s = JSON.parse(localStorage.getItem("dashboard-maison-session")); } catch { /* traité comme absent */ }
   const serveur = (localStorage.getItem("dashboard-maison-assistant") || "").replace(/\/+$/, "").replace(/\/assistant$/, "");
-  if (!serveur || !s?.jeton || s.expire <= Date.now()) throw new Error("Connectez-vous d'abord au tableau de bord dans ce navigateur, puis revenez ici.");
+  if (!serveur || !s?.jeton || s.expire <= Date.now()) throw definitive("Connectez-vous d'abord au tableau de bord dans ce navigateur, puis revenez ici.");
   const r = await fetch(`${serveur}/sauvegarde?${new URLSearchParams(parametres)}`, { cache: "no-store", headers: { Authorization: "Bearer " + s.jeton } });
-  if (!r.ok) throw new Error(r.status === 401 ? "Session expirée : reconnectez-vous." : r.status === 403 ? "Réservé au propriétaire." : `Lecture impossible (réponse ${r.status}).`);
+  if (r.status === 401) throw definitive("Session expirée : reconnectez-vous.");
+  if (r.status === 403) throw definitive("Réservé au propriétaire.");
+  if (!r.ok) throw new Error(`Lecture impossible (réponse ${r.status}). Aucun fichier n'a été créé.`);
   return r.json();
 }
 
 async function geste(bouton, message, action) {
   $(bouton).disabled = true;
-  try { await action(); } catch (e) { dire(message, e.message, "ko"); }
+  try { await action(); } catch (e) { dire(message, e instanceof TypeError ? "Connexion interrompue. Recommencez." : e.message, "ko"); }
   $(bouton).disabled = false;
 }
 $("creer").onclick = () => geste("creer", "m1", async () => {
@@ -65,7 +72,7 @@ $("creer").onclick = () => geste("creer", "m1", async () => {
   const r = await creerSauvegarde(lire, $("p1").value, (table) => dire("m1", `Lecture… ${table}`));
   const blob = new Blob(r.fichier), a = document.createElement("a");
   // relecture du fichier tel qu'il sera enregistré, avant d'annoncer qu'il est bon
-  await lireSauvegarde(await blob.text(), $("p1").value, () => {});
+  await lireSauvegarde(morceaux(blob), $("p1").value, () => {});
   a.href = URL.createObjectURL(blob);
   a.download = `sigma-${r.quand.replace(/[:.]/g, "-")}.sauvegarde`;
   a.click();
@@ -77,7 +84,7 @@ $("verifier").onclick = () => geste("verifier", "m2", async () => {
   const f = $("f").files[0];
   if (!f) throw new Error("Choisissez un fichier.");
   dire("m2", "Contrôle…");
-  dire("m2", `Sauvegarde complète et lisible : ${resume(await lireSauvegarde(await f.text(), $("p3").value, () => {}))}.`, "ok");
+  dire("m2", `Sauvegarde complète et lisible : ${resume(await lireSauvegarde(morceaux(f), $("p3").value, () => {}))}.`, "ok");
 });
 </script>
 </body>

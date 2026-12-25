@@ -568,7 +568,6 @@ export class Coffre extends DurableObject {
 
   sauvegardeMorceau(table, apres) {
     this.vie ??= crypto.randomUUID();
-    const m = morceau(this.sql, table, apres);
-    return m && { repere: repere(this.sql, this.vie), ...m };
+    return morceau(this.sql, table, apres, repere(this.sql, this.vie));
   }
 }

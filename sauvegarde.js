@@ -12,17 +12,25 @@ function b64(octets) {
 const de64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 
 async function deriver(phrase, sel, iterations, usage) {
-  const brut = await crypto.subtle.importKey("raw", enc.encode(phrase), "PBKDF2", false, ["deriveKey"]);
+  const brut = await crypto.subtle.importKey("raw", enc.encode(phrase.normalize("NFC")), "PBKDF2", false, ["deriveKey"]);
   return crypto.subtle.deriveKey({ name: "PBKDF2", hash: "SHA-256", salt: sel, iterations }, brut, { name: "AES-GCM", length: 256 }, false, [usage]);
 }
+
+/* Une coupure réseau d'un instant ne doit pas faire perdre toute la lecture. Une erreur marquée « definitive » n'est pas réessayée. */
+const insister = (lire) => async (p) => {
+  for (let essai = 1; ; essai++) {
+    try { return await lire(p); } catch (e) { if (e.definitive || essai === 3) throw e; }
+    await new Promise((suite) => setTimeout(suite, essai * 1000));
+  }
+};
 
 /* lire(parametres) interroge le serveur. Renvoie les lignes du fichier et un résumé sans contenu. */
 export async function creerSauvegarde(lire, phrase, avancer = () => {}) {
   if (phrase.length < 12) throw new Error("Phrase secrète trop courte : 12 caractères au moins.");
   for (let essai = 1; ; essai++) {
-    const r = await uneLecture(lire, phrase, avancer);
+    const r = await uneLecture(insister(lire), phrase, avancer);
     if (r) return r;
-    if (essai === 3) throw new Error("La base a changé pendant la lecture, trois fois de suite. Recommencez à un moment calme.");
+    if (essai === 3) throw new Error("La base a changé pendant la lecture, trois fois de suite. Recommencez à un moment calme, par exemple le soir.");
   }
 }
 
@@ -57,19 +65,32 @@ async function uneLecture(lire, phrase, avancer) {
   return { fichier, quand: plan.quand, tables: plan.tables.length, lignes: total };
 }
 
-/* Parcourt une sauvegarde. recevoir({plan}) puis recevoir({table, lignes}). Lève une erreur si elle est altérée ou incomplète. */
-export async function lireSauvegarde(texte, phrase, recevoir) {
-  const lignes = texte.split("\n");
-  if (lignes.pop() !== "") throw new Error("Fichier coupé.");
-  const entete = lignes.shift();
+/* Lignes complètes d'un texte reçu par morceaux : le fichier entier peut dépasser la taille maximale d'une chaîne. */
+async function* lignesDe(source) {
+  let reste = [];
+  for await (const m of typeof source === "string" ? [source] : source) {
+    const l = m.split("\n");
+    reste.push(l.shift());
+    for (const suivante of l) { yield reste.join(""); reste = [suivante]; }
+  }
+  if (reste.join("")) throw new Error("Fichier coupé.");
+}
+
+/* Parcourt une sauvegarde : source est un texte, ou une suite de morceaux de texte. recevoir({plan}) puis recevoir({table, lignes}). Lève une erreur si elle est altérée ou incomplète. */
+export async function lireSauvegarde(source, phrase, recevoir) {
+  const lignes = lignesDe(source);
+  const entete = (await lignes.next()).value;
   let e;
   try { e = JSON.parse(entete); } catch { /* refusé ci-dessous */ }
   if (e?.format !== FORMAT) throw new Error("Ce fichier n'est pas une sauvegarde SIGMA.");
   const cle = await deriver(phrase, de64(e.derivation.sel), e.derivation.iterations, "decrypt");
   const comptes = new Map();
-  let plan;
-  for (const [rang, ligne] of lignes.entries()) {
-    const fin = rang === lignes.length - 1, [iv, donnees] = ligne.split(".");
+  let plan, rang = -1, suivante = await lignes.next();
+  while (!suivante.done) {
+    const [iv, donnees] = suivante.value.split(".");
+    suivante = await lignes.next();
+    rang++;
+    const fin = !!suivante.done;
     let contenu;
     try {
       contenu = JSON.parse(dec.decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: de64(iv), additionalData: enc.encode(`${entete}|${rang}|${fin}`) }, cle, de64(donnees))));

@@ -278,6 +278,12 @@ Si toutes les sources d'une rubrique sont en échec, Sigma le dit au lieu d'inve
 - **Appareil perdu :** retirez temporairement l'adresse concernée, puis remettez-la et reconnectez vos autres appareils.
 - **Changer la limite :** `LIMITE_PAR_HEURE` (60 questions par heure et par adresse) et `JOURS_SESSION` (30 jours) se modifient dans `wrangler.jsonc`.
 
+## Sauvegarder la base
+
+Ouvrir `sauvegarde.html` sur le site du tableau de bord, avec le compte propriétaire, de préférence le soir. Le fichier est chiffré dans le navigateur : sans la phrase secrète, il est inutilisable. Il ne contient ni les connexions, ni les liaisons Google Agenda, ni les clés Cloudflare.
+
+Contrôler ou restaurer sur un ordinateur : `node outils/restaurer-sauvegarde.mjs <sauvegarde> [<base neuve.sqlite>]`. Aucun outil ne remet encore cette base en ligne.
+
 ## Sécurité
 
 - Le serveur vérifie la signature du jeton Google avec les clés publiques de Google, ainsi que son émetteur, sa date d'expiration et son destinataire (votre ID client). Il exige aussi une adresse confirmée par Google, présente dans votre liste.

@@ -1,4 +1,5 @@
 // Sauvegarde puis restauration complètes, sur le vrai serveur construit et des données fictives. Aucun réseau.
+// Depuis la racine : node --import ./serveur/tests/enregistrer.mjs serveur/tests/sauvegarde.test.mjs
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
@@ -35,7 +36,7 @@ export default { async fetch(r, env, ctx) {
 } };`;
 const mf = new Miniflare(convertV4MiniflareOptions({
   modules: [{ type: "ESModule", path: "banc.js", contents: banc }, { type: "ESModule", path: "serveur.js", contents: outputFiles[0].text }],
-  compatibilityDate: "2026-11-01", compatibilityFlags: ["nodejs_compat"],
+  cf: false, compatibilityDate: "2026-11-01", compatibilityFlags: ["nodejs_compat"],
   bindings: { ORIGINES_AUTORISEES: origine, ADRESSES_AUTORISEES: "direction@example.com" },
   durableObjects: { COFFRE: { className: "CoffreBanc", useSQLite: true } },
   outboundService: { node: () => { throw new Error("Aucune sortie attendue."); } },
@@ -83,23 +84,44 @@ try {
   m.fermer();
 
   await assert.rejects(restaurer(texte, phrase, chemin), /EEXIST/);
-  const neuf = join(dossier, "refusee.sqlite"), l = texte.split("\n");
+  const l = texte.split("\n");
   const abimer = (s) => s.slice(0, 40) + (s[40] === "A" ? "B" : "A") + s.slice(41);
-  for (const [nom, mauvais, avec] of [["phrase", texte, "une autre phrase"], ["modifié", [...l.slice(0, 5), abimer(l[5]), ...l.slice(6)].join("\n"), phrase],
+  // restaurer() lit avec lireSauvegarde() : les deux sont éprouvés ensemble, pendant la suite du test
+  const refusees = Promise.all([["phrase", texte, "une autre phrase"], ["modifié", [...l.slice(0, 5), abimer(l[5]), ...l.slice(6)].join("\n"), phrase],
     ["morceau retiré", [...l.slice(0, 5), ...l.slice(6)].join("\n"), phrase], ["ordre changé", [...l.slice(0, 5), l[6], l[5], ...l.slice(7)].join("\n"), phrase],
-    ["fin retirée", [...l.slice(0, -2), ""].join("\n"), phrase], ["coupé", texte.slice(0, -20), phrase], ["en-tête", texte.replace(r.quand, "2020-01-01T00:00:00.000Z"), phrase]]) {
-    await assert.rejects(lireSauvegarde(mauvais, avec, () => {}), Error, nom);
+    ["fin retirée", [...l.slice(0, -2), ""].join("\n"), phrase], ["coupé", texte.slice(0, -20), phrase], ["en-tête", texte.replace(r.quand, "2020-01-01T00:00:00.000Z"), phrase]].map(async ([nom, mauvais, avec], i) => {
+    const neuf = join(dossier, `refusee${i}.sqlite`);
     await assert.rejects(restaurer(mauvais, avec, neuf), Error, nom);
     assert.throws(() => readFileSync(neuf), /ENOENT/, `${nom} : aucune base partielle`);
-  }
+  }));
+
+  // Lecture par tranches quelconques, phrase accentuée tapée autrement, coupures réseau passagères ou durables.
+  const tranches = function* () { for (let i = 0; i < texte.length; i += 99_991) yield texte.slice(i, i + 99_991); };
+  assert.equal((await lireSauvegarde(tranches(), phrase, () => {})).lignes, r.lignes);
+  await assert.rejects(lireSauvegarde("", phrase, () => {}), /pas une sauvegarde/);
+  let coupures = 2;
+  const capricieux = async (p) => { if (p.table === "photos" && coupures-- > 0) throw new TypeError("coupure"); return lire(p); };
+  const accents = await creerSauvegarde(capricieux, "phrase été fictive".normalize("NFC"));
+  assert.equal((await lireSauvegarde(accents.fichier, "phrase été fictive".normalize("NFD"), () => {})).lignes, r.lignes + 1, "une ligne de journal de plus");
+  let refus = 0;
+  await assert.rejects(creerSauvegarde(async () => { refus++; throw Object.assign(new Error("refusé"), { definitive: true }); }, phrase), /refusé/);
+  assert.equal(refus, 1);
+
+  // Ce que la restauration ne saurait pas refaire est refusé dès le départ ; le binaire volumineux passe.
+  const { morceau, plan } = await import("../src/sauvegarde.js");
+  const essai = (...ordres) => { const d = new DatabaseSync(":memory:"); for (const o of ordres) d.exec(o); return { exec: (q, ...v) => { const l = d.prepare(q).all(...v).map((x) => Object.fromEntries(Object.entries(x).map(([k, y]) => [k, y instanceof Uint8Array ? y.slice().buffer : y]))); return Object.assign(l, { toArray: () => l, one: () => l[0] }); } }; };
+  for (const ordre of ["CREATE VIEW v AS SELECT 1", "CREATE TRIGGER g AFTER INSERT ON t BEGIN SELECT 1; END", "CREATE TABLE w (a TEXT PRIMARY KEY) WITHOUT ROWID", "CREATE TABLE m (Majuscule)", "CREATE TABLE c (a, b AS (a))"]) assert.throws(() => plan(essai("CREATE TABLE t (a)", ordre)), /pas pris en charge/, ordre);
+  assert.throws(() => morceau(essai("CREATE TABLE t (a)", "INSERT INTO t VALUES (9e999)"), "t", 0, "x"), /trop grand/);
+  assert.equal(JSON.parse(morceau(essai("CREATE TABLE t (a)", "INSERT INTO t VALUES (zeroblob(500000))"), "t", 0, "x")).lignes[0][0].binaire.length, 666668);
 
   // Une écriture pendant la lecture : on recommence ; si cela dure, aucun fichier n'est produit.
   let gene = 1;
   const derange = async (p) => { if (p.table === "photos" && gene-- > 0) await sql("UPDATE idees SET etat = etat"), await sql("INSERT INTO idees (auteur, auteur_nom, texte, quand) VALUES ('a', 'a', '[ESSAI]', 1)"); return lire(p); };
-  assert.equal((await creerSauvegarde(derange, phrase)).lignes, r.lignes + 3, "une idée et deux lignes de journal de plus");
+  assert.equal((await creerSauvegarde(derange, phrase)).lignes, r.lignes + 4, "une idée et trois lignes de journal de plus");
   gene = Infinity;
   await assert.rejects(creerSauvegarde(derange, phrase), /a changé pendant la lecture/);
   await assert.rejects(creerSauvegarde(lire, "court"), /trop courte/);
+  await refusees;
   console.log(`Sauvegarde et restauration : ${resume.tables} tables, ${resume.lignes} lignes, fichier de ${(texte.length / 1e6).toFixed(1)} Mo ; contenu identique, altérations refusées.`);
 } finally {
   await mf.dispose();
