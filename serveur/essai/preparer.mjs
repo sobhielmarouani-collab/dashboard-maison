@@ -36,6 +36,27 @@ for (const fichier of readdirSync(sortie).filter((nom) => nom.endsWith(".html"))
       .replace(tester, (bouton) => bouton.replace(">", " hidden disabled>"))
       .replace(/<\/head>/i, "<style>#a-tester[hidden]{display:none!important}</style></head>");
 
+    const boutonSortir = /<button\b[^>]*\bid="a-sortir"[^>]*>/;
+    const actionTester = "$('a-tester').addEventListener('click',function(){";
+    if (!boutonSortir.test(html) || html.split(actionTester).length !== 2) {
+      throw new Error("Les commandes de l’assistant ont changé.");
+    }
+    html = html.replace(boutonSortir, '<button class="bouton ok" type="button" id="a-essai-ecrit">Poser « Quelles sont mes tâches aujourd’hui ? »</button>$&')
+      .replace(actionTester, `$('a-essai-ecrit').addEventListener('click',async function(){
+    var bouton=this, message=$('a-msg');
+    bouton.disabled=true;
+    message.textContent='Simulation en cours…';
+    try {
+      var r=await demanderServeur('Quelles sont mes tâches aujourd’hui ?');
+      message.textContent=r.reponse;
+    } catch (erreur) {
+      message.textContent='Échec de la simulation : '+erreur.message;
+    } finally {
+      bouton.disabled=false;
+    }
+  });
+  ` + actionTester);
+
     const appels = html.match(/fetch\(['"]https:\/\/(?:geocoding-api|api)\.open-meteo\.com/g) ?? [];
     if (appels.length !== 3 || !html.includes("fetch(url).then(function(r)")) {
       throw new Error("Les appels météo de la page ont changé.");

@@ -15,7 +15,8 @@ const routes = [...declaration.matchAll(/"(\/[^"]*)"\s*:\s*("(?:GET|POST)"|\["(?
 const motifs = routes.flatMap(([, chemin, methodes]) =>
   [...methodes.matchAll(/"(GET|POST)"/g)].map(([, methode]) => `${methode} ${chemin}`));
 assert.equal(declaration.replace(/"\/[^"]*"\s*:\s*(?:"(?:GET|POST)"|\["(?:GET|POST)"(?:,\s*"(?:GET|POST)")*\])\s*,?/g, "").trim(), "");
-assert.deepEqual(motifs.sort(), Object.keys(INVENTAIRE_L2).sort());
+assert.equal(INVENTAIRE_L2["POST /essai/p3/comptes"], "inscription-p3");
+assert.deepEqual([...motifs, "POST /essai/p3/comptes"].sort(), Object.keys(INVENTAIRE_L2).sort());
 console.log(`L2 — ${motifs.length} couples méthode/route recensés, aucun couple orphelin.`);
 
 const ecrituresSQL = [
@@ -112,6 +113,9 @@ try {
   }
   for (const chemin of ["/essai/restaurer", "/restore", "/essai/import", "/route-inconnue"]) {
     assert.equal((await appeler(chemin, "POST", pieges)).status, 404);
+  }
+  for (const methode of ["GET", "POST", "OPTIONS"]) {
+    assert.equal((await appeler("/essai/p3/comptes", methode)).status, 404);
   }
   // L4 : l'assistant est ouvert en simulation ; un corps illisible est réduit à une phrase vide et refusé
   // avant toute écriture ou tout appel à l'IA simulée.

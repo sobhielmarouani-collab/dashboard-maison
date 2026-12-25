@@ -11,10 +11,10 @@ import { estEssai } from "./essai.js";
 
 /*
  * Les bases de recette admises, nommées une à une : `recette-a4` (recette de migration du 6 décembre, conservée telle
- * quelle) et `recette-a5` (recette des permissions, base indépendante). Toute autre valeur arrête le service ; il n'y a
+ * quelle), `recette-a5` (recette des permissions) et `recette-validation` (recette P2 et P3). Toute autre valeur arrête le service ; il n'y a
  * jamais de repli sur la base d'origine. Hors de SIGMA TEST, le réglage est ignoré : la base est « principal ».
  */
-export const BASES_ESSAI = ["recette-a4", "recette-a5"];
+export const BASES_ESSAI = ["recette-a4", "recette-a5", "recette-validation"];
 export class BaseEssaiInconnue extends Error {}
 /*
  * La base à ouvrir. En production, le réglage BASE_ESSAI n'existe pas et reste ignoré. En essai : absent ou vide,

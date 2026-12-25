@@ -28,6 +28,7 @@ export const INVENTAIRE_L2 = Object.freeze(Object.fromEntries([
   ["POST /connexion", "connexion"], ["POST /deconnexion", "deconnexion"],
   // L4 : l'assistant répond par l'IA simulée ; seules ses écritures techniques sont admises.
   ["POST /assistant", "assistant"],
+  ["POST /essai/p3/comptes", "inscription-p3"],
 ]));
 
 const methodesLecture = new Set([

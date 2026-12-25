@@ -14,8 +14,8 @@ const ESSAI = { MODE_TEST: "1", BASE_ESSAI: "principal", CLE_ETAT_ESSAI: CLE };
 // --- choix de la base : « principal » partout, sauf la seule base de recette, et seulement dans l'essai
 assert.equal(nomBase({}), "principal"); assert.equal(nomBase({ BASE_ESSAI: "recette-a4" }), "principal", "ignoré en production");
 assert.equal(nomBase({ MODE_TEST: "1", BASE_ESSAI: "recette-a4" }), "recette-a4");
-// deux bases de recette admises, nommées une à une ; rien d'approchant ne passe, et jamais de repli sur la base d'origine
-assert.deepEqual((await import(R + "essai-recette.js")).BASES_ESSAI, ["recette-a4", "recette-a5"]);
+// trois bases de recette admises, nommées une à une ; rien d'approchant ne passe, et jamais de repli sur la base d'origine
+assert.deepEqual((await import(R + "essai-recette.js")).BASES_ESSAI, ["recette-a4", "recette-a5", "recette-validation"]);
 assert.equal(nomBase({ MODE_TEST: "1", BASE_ESSAI: "recette-a5" }), "recette-a5"); assert.equal(nomBase({ BASE_ESSAI: "recette-a5" }), "principal", "hors de SIGMA TEST : réglage ignoré");
 for (const v of ["recette-a", "recette-a50", "recette-a5 ", "RECETTE-A5", "recette_a5", "recette-a4,recette-a5", ["recette-a5"], { 0: "recette-a5" }]) assert.throws(() => nomBase({ MODE_TEST: "1", BASE_ESSAI: v }), (await import(R + "essai-recette.js")).BaseEssaiInconnue, `valeur ${JSON.stringify(v)}`);
 // aucun repli : dans SIGMA TEST, un réglage absent ou vide n'ouvre rien ; « principal » s'écrit en toutes lettres
@@ -180,7 +180,7 @@ assert.ok(!JSON.stringify(t.secrets).includes("PROGBAT") && !JSON.stringify(t.se
 assert.equal(t.define.__SIGMA_BASE_ESSAI__, JSON.stringify(t.vars.BASE_ESSAI));
 assert.equal(t.name, "sigma-test"); assert.deepEqual(t.migrations, [{ tag: "v1", new_sqlite_classes: ["Coffre"] }], "déclaration de la base : ne jamais la changer");
 assert.deepEqual(t.durable_objects.bindings, [{ name: "COFFRE", class_name: "Coffre" }]);
-assert.ok(["principal", "recette-a4", "recette-a5"].includes(t.vars.BASE_ESSAI), "la configuration de SIGMA TEST nomme toujours sa base : une ligne oubliée ferait échouer ce test, puis arrêterait le service"); assert.equal(p.vars.BASE_ESSAI, undefined); assert.equal(p.vars.MODE_TEST, undefined);
+assert.ok(["principal", "recette-a4", "recette-a5", "recette-validation"].includes(t.vars.BASE_ESSAI), "la configuration de SIGMA TEST nomme toujours sa base : une ligne oubliée ferait échouer ce test, puis arrêterait le service"); assert.equal(p.vars.BASE_ESSAI, undefined); assert.equal(p.vars.MODE_TEST, undefined);
 assert.equal(readFileSync(new URL("../src/coffre.js", import.meta.url), "utf8").includes("essai"), false, "coffre.js ne contient rien de l'essai");
 // --- les détecteurs détectent : chaque contrôle d'intégrité, le compteur de doublons, l'ordre des lignes
 const { remplirEssai } = await import(R + "essai.js");
