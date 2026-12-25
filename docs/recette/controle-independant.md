@@ -728,3 +728,9 @@ Rapport corrigé : empreinte de référence `bc1bc21f…`, identique à celle du
 - Journal Cloudflare de `sigma-test` sur la période affichée (du 24 décembre 22 h 29 min 10 s UTC jusqu'à peu avant le relevé de 15 h 13) : **152 événements, 0 erreur** = 8 événements des deux exports de 22 h 29 + 72 passages planifiés × 2 événements. Premier passage à 3 h 00 min 30 s UTC, dernier à 8 h 55 min 30 s UTC, un par créneau de 5 minutes. **Aucune requête utilisateur** ni requête Agenda entre 22 h 29 min 47 s et la fin de la période ; histogramme vide après 9 h 00 UTC.
 - **Critères 2 (72 passages) et 3 (absence de trafic) : conformes**, sous deux réserves mineures : confirmer en ouvrant une ligne que le second événement de chaque passage est bien `programme-essai` / `arrete-l2` ; étendre la vue jusqu'au relevé de 15 h 13 min 16 s pour couvrir les dernières minutes.
 - **Critère 1 (états identiques) : en attente.** Il faut le texte du relevé d'état de 22 h 27, ou l'empreinte du contenu en clair de l'export de 22 h 29 min 47 s, ou la comparaison faite par le propriétaire après déchiffrement.
+
+**25 décembre 2026 · G-08 v5 : fin de fenêtre couverte**
+
+- Après le dernier passage (8 h 55 min 30,534 s UTC), aucun événement jusqu'au relevé final : `GET /sauvegarde.html` à 15 h 13 min 14,654 s, `GET /essai/etat` à 15 h 13 min 16,473 s, `GET /essai/export` à 15 h 13 min 57,471 s UTC (ouverture de la page de relevé, relevé, export).
+- **Critère 3 (aucune requête utilisateur hors relevés) : conforme sur toute la fenêtre**, de 22 h 29 min 47 s UTC le 24 décembre à 15 h 13 min 14 s UTC le 25.
+- Reste : le critère 1, comparaison des états. Et, pour le critère 2, la confirmation que la seconde ligne de chaque passage porte bien `arrete-l2`.
