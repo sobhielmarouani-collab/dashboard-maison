@@ -734,3 +734,8 @@ Rapport corrigé : empreinte de référence `bc1bc21f…`, identique à celle du
 - Après le dernier passage (8 h 55 min 30,534 s UTC), aucun événement jusqu'au relevé final : `GET /sauvegarde.html` à 15 h 13 min 14,654 s, `GET /essai/etat` à 15 h 13 min 16,473 s, `GET /essai/export` à 15 h 13 min 57,471 s UTC (ouverture de la page de relevé, relevé, export).
 - **Critère 3 (aucune requête utilisateur hors relevés) : conforme sur toute la fenêtre**, de 22 h 29 min 47 s UTC le 24 décembre à 15 h 13 min 14 s UTC le 25.
 - Reste : le critère 1, comparaison des états. Et, pour le critère 2, la confirmation que la seconde ligne de chaque passage porte bien `arrete-l2`.
+
+**25 décembre 2026 · G-08 v5 : contenu d'un passage vérifié**
+
+- Le détail de l'événement de 8 h 55 min 30,534 s UTC porte `evenement: programme-essai`, `decision: arrete-l2`, déclenchement `scheduled` par la règle `*/5 3-8 * * *`, script `sigma-test`, sur la version P2 en service (identifiants de version, de compte et de trace gardés hors du dépôt).
+- **Critère 2 (72 passages `arrete-l2`) : conforme.** Critère 3 : conforme. **Seul reste le critère 1**, la comparaison des états de la base entre 22 h 27 UTC le 24 et 15 h 13 UTC le 25 décembre.
