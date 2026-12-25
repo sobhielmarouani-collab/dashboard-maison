@@ -15,6 +15,9 @@
  *   - un serveur d'une version antérieure ne connaît pas cette page : il répond « Introuvable ». Dans ce cas, c'est la
  *     page de gestion des comptes de cette version antérieure qui sert.
  */
+// Ici et non dans index.js : Cloudflare refuse de démarrer un point d'entrée qui exporte un texte ou un nombre.
+export const MOT_URGENCE = "DESACTIVER";
+export const MINUTES_SESSION_URGENCE = 20;
 const jeton = () => { const o = new Uint8Array(18); crypto.getRandomValues(o); return btoa(String.fromCharCode(...o)); };
 
 const CORPS = `<main>

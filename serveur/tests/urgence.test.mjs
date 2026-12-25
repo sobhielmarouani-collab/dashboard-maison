@@ -6,7 +6,8 @@ import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 const R = (f) => new URL("../src/" + f, import.meta.url).href;
 const { Coffre } = await import(R("coffre.js"));
-const { default: serveur, MOT_URGENCE } = await import(R("index.js"));
+const { default: serveur } = await import(R("index.js"));
+const { MINUTES_SESSION_URGENCE, MOT_URGENCE } = await import(R("urgence-page.js"));
 
 const db = new DatabaseSync(":memory:");
 const sql = { exec(requete, ...p) { if (!p.length && /;\s*\S/.test(requete)) { db.exec(requete); return { toArray: () => [], one: () => null }; } const s = db.prepare(requete); const l = /^\s*(SELECT|PRAGMA|WITH)/i.test(requete) || /RETURNING/i.test(requete) ? s.all(...p) : (s.run(...p), []); return { toArray: () => l, one: () => l[0], [Symbol.iterator]: () => l[Symbol.iterator]() }; } };
@@ -78,7 +79,6 @@ const OK = (email) => ({ email, confirmation: `${MOT_URGENCE} ${email}` });
 
 // ===== session courte pour la page d'urgence =====
 {
-  const { MINUTES_SESSION_URGENCE } = await import(R("index.js"));
   assert.equal(MINUTES_SESSION_URGENCE, 20);
   const source = (await import("node:fs")).readFileSync(new URL("../src/index.js", import.meta.url), "utf8");
   assert.ok(source.includes('corps.duree === "courte" ? MINUTES_SESSION_URGENCE * 60 * 1000 :'), "la connexion honore la durée courte");

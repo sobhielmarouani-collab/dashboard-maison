@@ -64,7 +64,7 @@ import { verifierJetonGoogle } from "./google.js";
 import { demanderAuModele, nettoyerHistorique, LONGUEUR_MAX_PHRASE } from "./modele.js";
 import { lireRubriques, enregistrerRubriques, validerRubriques, trouverRubrique, lireRubrique, lireFlux, RUBRIQUES_PAR_DEFAUT } from "./actualites.js";
 import { compteDe, validerCompte, listerComptes, estProprietaire, PROFILS, DROITS, FORMULAIRE, ACCORDABLES, PageAncienne, MESSAGE_PAGE_ANCIENNE, nomCourt } from "./comptes.js";
-import { pageUrgence } from "./urgence-page.js";
+import { MINUTES_SESSION_URGENCE, MOT_URGENCE, pageUrgence } from "./urgence-page.js";
 import { lireTaches, agirTache, TacheRefusee } from "./taches.js";
 import { lireAgendaCommun, agirAgendaCommun, AgendaRefuse } from "./agenda-commun.js";
 import { listerIdees, agirIdee, IdeeRefusee } from "./idees.js";
@@ -504,8 +504,6 @@ async function comptes(chemin, requete, env, origine, session) {
  *     propriétaire ; le dernier compte de direction actif ne se désactive jamais ;
  *   - chaque opération, réussie ou refusée pour une raison de fond, est écrite au journal.
  */
-export const MOT_URGENCE = "DESACTIVER";
-export const MINUTES_SESSION_URGENCE = 20;
 async function urgence(chemin, requete, env, origine, session) {
   // second verrou : le droit « administration » (réservé au profil direction) est déjà exigé à la porte d'entrée
   if (session.compte.profil !== "direction") return json({ erreur: "Réservé à la direction." }, 403, origine);
