@@ -1371,6 +1371,57 @@ html[data-theme="clair"] .do-c .reg{background:rgba(255,255,255,.75);color:#0B1B
   .do-rail.acc .do-c .reg{width:24px;height:24px;font-size:13px;top:2px;left:2px}
 }
 html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B33}
+
+/* ===== lot A : agenda commun, centre de validation (styles communs aux quatre postes) ===== */
+.sx{--sx-d:var(--c-d,var(--a-d,#9FB4CE));--sx-r:var(--c-r,var(--a-r,#FF5267));--sx-v:var(--c-v,var(--a-v,#00E5A0));--sx-n:var(--c-n,var(--a-n,#00BFFF));--sx-o:var(--c-o,var(--a-o,#FFB020));--sx-t:var(--c-trait,var(--a-trait,rgba(255,255,255,.18)));display:flex;flex-direction:column;gap:6px;min-height:0}
+.cc-bloc>.sx{flex:1;min-height:0;overflow:auto;padding-right:4px}
+.sx-acces{position:sticky;top:0;z-index:2;padding:2px 0 6px;background:inherit}
+.sx-acces button{font-weight:700}
+.sx-acces .sx-chaud{border-color:var(--sx-o);background:rgba(255,176,32,.22)}
+#sx-val-c{flex:none}
+.sx-barre{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:14px}
+.sx-barre button,.sx-barre select{font:inherit;font-size:13.5px;color:inherit;min-height:30px;padding:0 9px;max-width:100%;border-radius:999px;border:1px solid var(--sx-t);background:rgba(255,255,255,.05);cursor:pointer}
+.sx-barre button[aria-pressed="true"]{border-color:var(--sx-n);background:rgba(0,150,255,.30);font-weight:700}
+.sx-barre .sx-p{margin-left:auto}
+.sx-barre select{flex:1 1 130px;min-width:0}
+#adm .sx-barre select,#adm .sx-barre button{min-height:28px;font-size:12.5px;padding:0 7px}
+.sx-barre b{min-width:150px;text-align:center}
+.sx-jour{font-size:13px;font-weight:700;color:var(--sx-d);text-transform:uppercase;letter-spacing:.04em;padding:6px 0 2px}
+.sx-r{display:flex;gap:10px;align-items:flex-start;padding:6px 0;border-top:1px solid var(--sx-t);font-size:15px;line-height:1.3}
+.sx-r time{flex:none;width:96px;font-weight:700}
+.sx-r span{flex:1;min-width:0}
+.sx-r small{display:block;color:var(--sx-d);font-size:13px}
+.sx-r.occ{color:var(--sx-d);font-style:italic}
+.sx-tg{display:inline-block;font-size:11.5px;font-weight:700;padding:1px 7px;border-radius:999px;margin-left:4px;border:1px solid currentColor;font-style:normal}
+.sx-tg.reunion{color:var(--sx-n)}.sx-tg.livraison{color:var(--sx-o)}.sx-tg.visite{color:var(--sx-v)}.sx-tg.administratif{color:#B388FF}.sx-tg.conflit{color:var(--sx-r);background:rgba(255,82,103,.12)}.sx-tg.valider{color:var(--sx-o)}.sx-tg.renvoi{color:var(--sx-r)}
+.sx-mois{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;font-size:12px}
+.sx-mois i{font-style:normal;color:var(--sx-d);text-align:center;font-weight:700}
+.sx-mois button{font:inherit;color:inherit;min-height:38px;border-radius:8px;border:1px solid var(--sx-t);background:rgba(255,255,255,.04);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.sx-mois button.auj{border-color:var(--sx-n)}
+.sx-mois button em{font-style:normal;font-size:11px;padding:0 6px;border-radius:999px;background:rgba(0,150,255,.35)}
+.sx-mois button em.c{background:rgba(255,82,103,.5)}
+.sx-vide{color:var(--sx-d);font-size:14.5px;padding:8px 0}
+.sx-act{display:flex;gap:6px;flex:none;flex-wrap:wrap;justify-content:flex-end}
+#adm .sx-act button{height:32px!important;padding:0 9px;font-size:13px}
+#adm .sx-r{flex-wrap:wrap}
+.sx-act button{min-height:34px;font-size:14px;white-space:nowrap}
+.sx-sec{font-size:13px;font-weight:700;color:var(--sx-d);text-transform:uppercase;letter-spacing:.04em;margin-top:4px}
+#sx-fen[hidden]{display:none}
+#sx-fen{position:fixed;inset:0;z-index:9000;background:rgba(2,6,16,.65);display:flex;align-items:center;justify-content:center}
+#sx-fen>div{width:min(560px,94vw);max-height:90vh;overflow:auto;background:linear-gradient(160deg,#16284a,#0c172a);border:1px solid rgba(0,191,255,.45);border-radius:16px;padding:18px 20px;color:#F3F7FC;display:flex;flex-direction:column;gap:10px;font-size:16px}
+#sx-fen h3{margin:0;font-size:21px}
+#sx-fen label{display:flex;flex-direction:column;gap:3px;font-size:13px;font-weight:700;color:#9FB4CE}
+#sx-fen input,#sx-fen select,#sx-fen textarea{font:inherit;font-size:16px;font-weight:400;color:#F3F7FC;background:rgba(5,13,28,.7);border:1px solid rgba(159,180,206,.5);border-radius:10px;min-height:42px;padding:0 10px}
+#sx-fen textarea{min-height:90px;padding:8px 10px}
+#sx-fen .lg{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+#sx-fen .pp{display:flex;flex-wrap:wrap;gap:6px 14px;font-weight:400;color:#F3F7FC;font-size:15px}
+#sx-fen .pp label{flex-direction:row;align-items:center;gap:6px;color:#F3F7FC;font-weight:400;font-size:15px}
+#sx-fen .pp input{min-height:0;width:18px;height:18px}
+#sx-fen .bt{display:flex;gap:8px;justify-content:flex-end}
+#sx-fen .bt button{font:inherit;min-height:44px;padding:0 18px;border-radius:10px;border:1px solid rgba(159,180,206,.5);background:transparent;color:#F3F7FC;cursor:pointer}
+#sx-fen .bt button.ok{border-color:#35B6FF;background:linear-gradient(180deg,#19A8FF,#2F7DF0);color:#03101F;font-weight:700}
+#sx-fen .msg{font-size:14.5px;padding:8px 10px;border-radius:10px;background:rgba(255,176,32,.14);border:1px solid rgba(255,176,32,.5)}
+#sx-fen .msg.err{background:rgba(255,82,103,.14);border-color:rgba(255,82,103,.55)}
 </style>
 </head>
 <body>
@@ -1475,18 +1526,18 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
             <h2><span><svg class="i"><use href="#n-chantiers"/></svg>Chantiers en cours <em id="c2-nb"></em></span><button class="cc-lien" type="button" data-aller="chantiers">Voir tout →</button></h2>
             <ul class="cc-ch" id="c2-liste"></ul>
           </article>
-          <article class="carte cc-bloc">
-            <h2><span><svg class="i"><use href="#n-agenda"/></svg><span id="p2-titre">Planning des 7 prochains jours</span></span><span><button class="rdv-bouton" type="button" data-rdv-suppr hidden></button><span id="p2-vues" hidden><button class="cc-lien" type="button" id="p2-prec" aria-label="Précédent">‹</button><button class="cc-lien" type="button" id="p2-auj">Aujourd'hui</button><button class="cc-lien" type="button" id="p2-suiv" aria-label="Suivant">›</button><button class="cc-lien" type="button" data-vue="semaine">Semaine</button><button class="cc-lien" type="button" data-vue="mois">Mois</button></span><button class="cc-lien" type="button" id="p2-gerer" data-pour="direction">Saisir</button><button class="cc-lien" type="button" id="p2-voir">Voir planning →</button></span></h2>
-            <div class="cc-pl" id="p2"></div>
+          <article class="carte cc-bloc" data-pour="direction conducteur" id="sx-ag-art">
+            <h2><span><svg class="i"><use href="#n-agenda"/></svg>Agenda commun <em id="sx-ag-nb"></em></span><button class="cc-lien" type="button" data-aller="agenda">Agenda Google →</button></h2>
+            <div class="sx" id="sx-ag"></div>
           </article>
         </div>
       </div>
     </div>
 
     <div class="cc-bas">
-      <article class="carte cc-bloc" data-pour="direction">
-        <h2><span><svg class="i" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 2.500h6v3H9zM9 11h6M9 15h6"/></svg>Tâches à traiter <em id="t2-nb"></em></span><button class="cc-lien" type="button" data-aller="taches">Voir tout →</button></h2>
-        <ul id="a-taches"></ul>
+      <article class="carte cc-bloc" data-pour="direction" id="sx-val-art">
+        <h2><span><svg class="i" viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/><rect x="3" y="3" width="18" height="18" rx="3"/></svg>Centre de validation <em id="sx-val-nb"></em></span><button class="cc-lien" type="button" data-aller="tachesp">Voir tout →</button></h2>
+        <div class="sx" id="sx-val-d"></div>
       </article>
       <article class="carte cc-bloc" data-pour="direction">
         <h2><span><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M12 12V3.500M12 12l6 6"/></svg>Finances <em id="f2-an"></em></span><button class="cc-lien" type="button" data-aller="gestion">Détail →</button></h2>
@@ -1502,6 +1553,7 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
       </article>
       <article class="carte cc-bloc" data-pour="conducteur secretaire">
         <h2><span><svg class="i" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 2.500h6v3H9zM9 11h6M9 15h6"/></svg>Tâches à traiter <em id="tc-nb"></em></span><button class="cc-lien" type="button" data-aller="tachesp">Voir tout →</button></h2>
+        <div class="sx" id="sx-val-c"></div>
         <ul class="pf-l pf-t" id="tc"></ul>
       </article>
       <article class="carte cc-bloc" data-pour="conducteur">
@@ -1520,6 +1572,15 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
 
     <!-- fenêtres en réserve : on les pose sur l'accueil depuis le mode Personnaliser -->
     <div id="ps-reserve" hidden>
+      <!-- lot A : le planning Google et les tâches personnelles restent disponibles en réserve (mode Personnaliser) -->
+      <article class="carte cc-bloc">
+            <h2><span><svg class="i"><use href="#n-agenda"/></svg><span id="p2-titre">Planning des 7 prochains jours</span></span><span><button class="rdv-bouton" type="button" data-rdv-suppr hidden></button><span id="p2-vues" hidden><button class="cc-lien" type="button" id="p2-prec" aria-label="Précédent">‹</button><button class="cc-lien" type="button" id="p2-auj">Aujourd'hui</button><button class="cc-lien" type="button" id="p2-suiv" aria-label="Suivant">›</button><button class="cc-lien" type="button" data-vue="semaine">Semaine</button><button class="cc-lien" type="button" data-vue="mois">Mois</button></span><button class="cc-lien" type="button" id="p2-gerer" data-pour="direction">Saisir</button><button class="cc-lien" type="button" id="p2-voir">Voir planning →</button></span></h2>
+            <div class="cc-pl" id="p2"></div>
+          </article>
+      <article class="carte cc-bloc" data-pour="direction">
+        <h2><span><svg class="i" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 2.500h6v3H9zM9 11h6M9 15h6"/></svg>Tâches à traiter <em id="t2-nb"></em></span><button class="cc-lien" type="button" data-aller="taches">Voir tout →</button></h2>
+        <ul id="a-taches"></ul>
+      </article>
       <article class="carte cc-bloc" data-pour="direction">
         <h2><span><svg class="i"><use href="#n-personnel"/></svg>Personnel <em id="pe2-nb"></em></span><button class="cc-lien" type="button" data-aller="personnel">Voir tout →</button></h2>
         <div class="cc-pers" id="pe2"></div>
@@ -2557,7 +2618,7 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
   function surJetonGoogle(r){
     var m=$('a-msg'); m.textContent='Connexion en cours…';
     appelServeur('/connexion',{corps:{jeton_google:r.credential}}).then(function(j){
-      ecrire(CLE_SESSION,JSON.stringify({jeton:j.session,email:j.email,expire:j.expire})); historique=[];
+      ecrire(CLE_SESSION,JSON.stringify({jeton:j.session,email:j.email,expire:j.expire})); historique=[]; document.dispatchEvent(new Event('sigma-lot-b-connexion'));
       afficherCompte(); m.textContent='Connexion réussie. Vous pouvez parler à l\'assistant.';
     },function(x){ m.textContent= x.statut===403 ? 'Ce compte Google n\'est pas autorisé sur ce serveur.' : 'Connexion impossible ('+x.message+').'; });
   }
@@ -4036,7 +4097,8 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
     /* où en est une tâche donnée à quelqu'un : en attente, prise en charge (avec le dernier point), terminée */
     function suiviTache(t){
       if(t.auteur===t.pour) return '';
-      var e = t.fait ? ['Terminée','#00E5A0'] : t.pris ? ['Prise en charge','#00BFFF'] : ['En attente','#9FB4CE'];
+      var e = t.fait ? ['Terminée','#00E5A0'] : t.a_valider ? ['À valider','#FFB020'] : t.renvoi ? ['Renvoyée','#FF5267'] : t.pris ? ['Prise en charge','#00BFFF'] : ['En attente','#9FB4CE'];
+      if(t.auteur===T.moi&&t.a_valider&&!t.fait) return '<span style="display:flex;gap:6px"><button class="bouton ok" type="button" data-sxv="'+t.id+'" style="height:36px;padding:0 12px;font-size:14.5px">Valider</button><button class="bouton" type="button" data-sxr="'+t.id+'" style="height:36px;padding:0 12px;font-size:14.5px">Renvoyer</button></span>';
       if(t.pour===T.moi&&!t.fait&&!t.pris) return '<button class="bouton ok" type="button" data-tprendre="'+t.id+'" style="height:36px;padding:0 12px;font-size:14.5px;white-space:nowrap">Prendre en charge</button>';
       return etq(e[0],e[1]);
     }
@@ -4122,7 +4184,7 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
       var tt=T.taches||[], aFaire=tt.filter(function(t){ return !t.fait; }), vues=aFaire.concat(tt.filter(function(t){ return t.fait; })).slice(0,5);
       $('tc-nb').textContent=aFaire.length?'('+aFaire.length+')':'';
       $('tc').innerHTML = nd ? '<li style="display:block;border:0">'+vide(nd)+'</li>' : vues.length ? vues.map(function(t){ var pr=PRIOS[t.priorite]||PRIOS.normale, tard=!t.fait&&t.limite&&t.limite<a;
-        return '<li class="'+(t.fait?'fait':'')+'"><input type="checkbox" data-tache="'+t.id+'"'+(t.fait?' checked':'')+(t.pour!==T.moi?' disabled':'')+' aria-label="Terminer"><span>'+(t.priorite!=='normale'&&!t.fait?'<i class="prio" style="--k:'+pr[1]+'" title="'+pr[0]+'"></i>':'')+esc(t.texte)+(t.auteur!==t.pour?'<small>'+(t.pour===T.moi?'De '+esc(t.auteur_nom):'Pour '+esc(t.pour_nom))+' · '+(t.fait?'terminée':t.pris?'prise en charge':'en attente')+'</small>':'')+'</span>'+'<span style="display:flex;gap:6px;align-items:center">'+(t.limite&&!t.fait?etq(dateCourte(t.limite),tard?'#FF5267':'#9FB4CE'):'')+(t.pour===T.moi&&t.auteur!==T.moi&&!t.fait&&!t.pris?'<button class="bouton ok" type="button" data-tprendre="'+t.id+'" title="Confirmer la prise en charge" style="height:30px;padding:0 10px;font-size:14px">Prendre</button>':'')+'</span></li>'; }).join('')
+        return '<li class="'+(t.fait?'fait':'')+'"><input type="checkbox" data-tache="'+t.id+'"'+(t.fait?' checked':'')+(t.pour!==T.moi?' disabled':'')+' aria-label="Terminer"><span>'+(t.priorite!=='normale'&&!t.fait?'<i class="prio" style="--k:'+pr[1]+'" title="'+pr[0]+'"></i>':'')+esc(t.texte)+(t.auteur!==t.pour?'<small>'+(t.pour===T.moi?'De '+esc(t.auteur_nom):'Pour '+esc(t.pour_nom))+' · '+esc(sxEtat(t))+'</small>':'')+'</span>'+'<span style="display:flex;gap:6px;align-items:center">'+(t.limite&&!t.fait?etq(dateCourte(t.limite),tard?'#FF5267':'#9FB4CE'):'')+(t.pour===T.moi&&t.auteur!==T.moi&&!t.fait&&!t.pris?'<button class="bouton ok" type="button" data-tprendre="'+t.id+'" title="Confirmer la prise en charge" style="height:30px;padding:0 10px;font-size:14px">Prendre</button>':'')+'</span></li>'; }).join('')
         : '<li style="display:block;border:0">'+vide('Aucune tâche.')+'</li>';
     }
     /* accueil du poste administratif (secrétaire de direction) : tâches, mails, agenda, dossiers. Aucune donnée de chantier ni de finances. */
@@ -4548,18 +4610,18 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
       h+='</section>';
       // actions rapides
       h+='<section class="c-carte" style="grid-area:ac"><h2>'+ci(CI.plus)+'Actions rapides</h2><div class="c-act">'
-        +'<button type="button" disabled>'+ci(CI.pointage)+'<span>Pointage</span></button><button type="button" disabled>'+ci(CI.rapport)+'<span>Rapport journalier</span></button><button type="button" disabled>'+ci(CI.photo)+'<span>Prendre une photo</span></button><button type="button" disabled>'+ci(CI.commande)+'<span>Demande de commande</span></button>'
-        +'<button type="button" disabled>'+ci(CI.panne)+'<span>Signaler une panne</span></button><button type="button" disabled>'+ci(CI.anomalie)+'<span>Signaler une anomalie</span></button>'
+        +'<button type="button" disabled data-pointage>'+ci(CI.pointage)+'<span>Pointage</span></button><button type="button" disabled data-rapport-journalier>'+ci(CI.rapport)+'<span>Rapport journalier</span></button><button type="button" disabled>'+ci(CI.photo)+'<span>Prendre une photo</span></button><button type="button" disabled>'+ci(CI.commande)+'<span>Demande de commande</span></button>'
+        +'<button type="button" disabled data-signalement="panne">'+ci(CI.panne)+'<span>Signaler une panne</span></button><button type="button" disabled data-signalement="anomalie">'+ci(CI.anomalie)+'<span>Signaler une anomalie</span></button>'
         +'<button type="button" data-chef="plans"'+(c&&c.dossier?'':' disabled')+'>'+ci(CI.plans)+'<span>Consulter les plans</span></button><button type="button" data-chef="parler">'+ci(CI.micro)+'<span>Dicter à Sigma</span></button></div></section>';
       // alertes
       h+='<section class="c-carte" style="grid-area:al" id="chef-al"><h2>'+ci(CI.anomalie)+'Alertes<small>'+(alertes.length||'')+'</small></h2>'+(alertes.length?alertes.slice(0,8).map(function(a){ return cl(a[0],a[1],ce(a[2][0],a[2][1])); }).join(''):cvide('Aucune alerte.'))+'</section>';
       // tâches et instructions
       h+='<section class="c-carte" style="grid-area:ta" id="chef-ta"><h2>'+ci(CI.taches)+'Tâches et instructions<small>'+(taches.length||'')+'</small></h2>'+(taches.length?taches.slice(0,12).map(function(t){
           var de=t.auteur===t.pour?'Ma tâche':(t.auteur_nom||'Direction'), quand=t.limite?' · avant le '+dateCourte(t.limite):'';
-          var b = t.auteur!==t.pour&&!t.pris ? '<button class="c-b ok" type="button" data-chef-prendre="'+t.id+'" style="height:44px">Prendre</button>' : '<button class="c-b" type="button" data-chef-fait="'+t.id+'" style="height:44px">'+ci(CI.ok)+'Fait</button>';
-          return cl(t.texte,de+quand+(t.pris&&t.auteur!==t.pour?' · prise en charge':''),b); }).join(''):cvide((T.taches?'Aucune tâche en attente.':'Chargement…')))+'</section>';
+          var b = t.a_valider ? ce('À valider','o') : t.auteur!==t.pour&&!t.pris ? '<button class="c-b ok" type="button" data-chef-prendre="'+t.id+'" style="height:44px">Prendre</button>' : '<button class="c-b" type="button" data-chef-fait="'+t.id+'" style="height:44px">'+ci(CI.ok)+'Terminer</button>';
+          return cl(t.texte,de+quand+(t.auteur!==t.pour?' · '+sxEtat(t):''),b); }).join(''):cvide((T.taches?'Aucune tâche en attente.':'Chargement…')))+'</section>';
       // travaux et planning
-      h+='<section class="c-carte" style="grid-area:tr"><h2>'+ci(CI.planning)+'Travaux et planning</h2>'+(plan.length?plan.slice().sort(function(x,y){ return String(x.debut).localeCompare(String(y.debut)); }).filter(function(x){ return x.fin>=auj(); }).slice(0,8).map(function(x){ var a=auj(), e=x.debut>a?['À venir','d']:['En cours','n']; return cl(x.lot,'Du '+dateCourte(x.debut)+' au '+dateCourte(x.fin),ce(e[0],e[1])); }).join('')||cvide('Rien de prévu dans les prochains jours.'):cvide('Planning non renseigné pour ce chantier.'))+'</section>';
+      h+='<section class="c-carte" style="grid-area:tr"><h2>'+ci(CI.planning)+'Travaux et planning</h2>'+(plan.length?plan.slice().sort(function(x,y){ return String(x.debut).localeCompare(String(y.debut)); }).filter(function(x){ return x.fin>=auj(); }).slice(0,8).map(function(x){ var a=auj(), e=x.debut>a?['À venir','d']:['En cours','n']; return cl(x.lot,'Du '+dateCourte(x.debut)+' au '+dateCourte(x.fin),ce(e[0],e[1])); }).join('')||cvide('Rien de prévu dans les prochains jours.'):cvide('Planning non renseigné pour ce chantier.'))+'<h2 style="margin-top:14px">'+ci(CI.planning)+'Agenda de mes chantiers</h2><div class="sx">'+sxAgendaHtml('chef')+'</div></section>';
       // personnel
       h+='<section class="c-carte" style="grid-area:pe"><h2>'+ci(CI.equipe)+'Personnel<small>'+(equipes.length?effectif+' affecté'+(effectif>1?'s':''):'')+'</small></h2>'+(equipes.length?equipes.map(function(x){ return cl(x.equipe,(+x.effectif||0)+' personne'+((+x.effectif||0)>1?'s':''),''); }).join(''):cvide('Aucune équipe affectée à ce chantier.'))+'<div class="c-vide" style="font-size:13.5px">Le pointage arrive à l\'étape suivante.</div></section>';
       // livraisons
@@ -4678,12 +4740,12 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
         +'</div><div class="a-pied"><button class="a-b" type="button" data-adm-va="mails">Ouvrir</button></div></section>';
       /* agenda */
       var rd=[]; try{ rd=rendezVousDuJour('accueil'); }catch(z){}
-      h+='<section class="a-carte a-fenetre"><h2>'+ai('agenda')+'Agenda<small>Aujourd\'hui</small></h2><div class="a-defile">'+(rd.length?rd.slice(0,7).map(function(r){ return al((r.h?r.h+' · ':'')+(r.t||''),r.d||'',''); }).join(''):avide('Rien de prévu aujourd\'hui.'))+'</div><div class="a-pied"><button class="a-b" type="button" data-adm-va="agenda">Ouvrir</button></div></section>';
+      h+='<section class="a-carte a-fenetre"><h2>'+ai('agenda')+'Agenda commun<small>'+((SX.ag&&SX.ag.rdv||[]).filter(function(r){ return !r.occupe; }).length||'')+'</small></h2><div class="a-defile sx">'+sxAgendaHtml('adm')+'</div><div class="a-pied"><button class="a-b" type="button" data-adm-va="agenda">Agenda Google</button></div></section>';
       /* tâches, messages et demandes de documents reçus */
       h+='<section class="a-carte a-fenetre"><h2>'+ai('taches')+'Tâches à traiter<small>'+(taches.length||'')+'</small></h2><div class="a-defile">'+(taches.length?taches.slice(0,8).map(function(t){
           var de=t.auteur===t.pour?'Ma tâche':(t.auteur_nom||'Direction'), g=t.genre==='message'?'Message · ':t.genre==='document'?'Document demandé · ':'';
-          var b=t.auteur!==t.pour&&!t.pris?'<button class="a-b ok" type="button" data-adm-prendre="'+t.id+'" style="height:34px">Prendre</button>':'<button class="a-b" type="button" data-adm-fait="'+t.id+'" style="height:34px">Fait</button>';
-          return al(t.texte,g+de+(t.limite?' · avant le '+dateCourte(t.limite):'')+(t.limite&&t.limite<a?' · en retard':''),b); }).join(''):avide(T.taches?'Aucune tâche en attente.':'Chargement…'))
+          var b=t.a_valider?ae('À valider','o'):t.auteur!==t.pour&&!t.pris?'<button class="a-b ok" type="button" data-adm-prendre="'+t.id+'" style="height:34px">Prendre</button>':'<button class="a-b" type="button" data-adm-fait="'+t.id+'" style="height:34px">Terminer</button>';
+          return al(t.texte,g+de+(t.limite?' · avant le '+dateCourte(t.limite):'')+(t.limite&&t.limite<a?' · en retard':'')+(t.auteur!==t.pour?' · '+sxEtat(t):''),b); }).join(''):avide(T.taches?'Aucune tâche en attente.':'Chargement…'))+(sxAValider().length?'<div class="sx"><div class="sx-sec">À valider</div>'+sxValHtml('adm',4)+'</div>':'')
         +'</div><div class="a-pied"><button class="a-b" type="button" data-adm-va="tachesp">Tout voir et écrire</button></div></section>';
       /* gestion analytique */
       h+='<section class="a-carte a-fenetre"><h2>'+ai('analytique')+'Gestion analytique</h2>';
@@ -4773,7 +4835,154 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
     /* la fenêtre analytique a pu changer des factures : on relit au retour sur l'application */
     window.addEventListener('focus',function(){ if(admActif()&&!document.documentElement.hasAttribute('data-adm-fond')) { admChargerAn(Date.now()-admAnQuand>15000); admChargerSu(Date.now()-admSuQuand>15000); admChargerAl(Date.now()-admAlQuand>15000); } });
     setInterval(function(){ if(!admPret||!admActif()) return; var n=new Date(), h=$('adm-heure'); if(h) h.textContent=p2(n.getHours())+':'+p2(n.getMinutes()); admChargerAn(false); admChargerSu(false); admChargerAl(false); },20000);
-    function peindre(){ var p=vu(); if(p==='conducteur') dessinerConducteur(); else if(p==='secretaire') dessinerSecretaire(); else dessinerChantiers(etatDonnees); dessinerPages(); dessinerDossiers(); chefSync='ok'; chefDessiner(); admDessiner(); }
+
+    /* ===== lot A : agenda commun, centre de validation et circuit des tâches (droits vérifiés par le serveur) ===== */
+    var SX={ag:null,dispo:'',vue:'semaine',ref:(function(){ var d=new Date(), j=d.getDay(); if(j===6||j===0) d.setDate(d.getDate()+(j===6?2:1)); return jourISO(d); })(),chantier:'',genre:'',quand:0,cle:'',erreur:''};
+    var SX_JOURS=['dim.','lun.','mar.','mer.','jeu.','ven.','sam.'], SX_MOIS=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+    function sxD(iso){ return new Date(iso+'T12:00:00'); }
+    function sxIso(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+    function sxPlus(iso,n){ var d=sxD(iso); d.setDate(d.getDate()+n); return sxIso(d); }
+    function sxPeriode(){ var r=SX.ref, d=sxD(r);
+      if(SX.vue==='jour') return [r,r];
+      if(SX.vue==='mois'){ var a=new Date(d.getFullYear(),d.getMonth(),1), b=new Date(d.getFullYear(),d.getMonth()+1,0); return [sxIso(a),sxIso(b)]; }
+      var l=sxPlus(r,-((d.getDay()+6)%7)); return [l,sxPlus(l,6)]; }
+    function sxTitrePeriode(){ var p=sxPeriode(), d=sxD(SX.ref);
+      if(SX.vue==='jour') return SX_JOURS[d.getDay()]+' '+d.getDate()+' '+SX_MOIS[d.getMonth()];
+      if(SX.vue==='mois') return SX_MOIS[d.getMonth()].replace(/^./,function(c){ return c.toUpperCase(); })+' '+d.getFullYear();
+      return 'Semaine du '+dateCourte(p[0])+' au '+dateCourte(p[1]); }
+    function sxCharger(force){
+      var p=sxPeriode(), cle=SX.vue+p[0]+SX.dispo;
+      if(!force&&SX.cle===cle&&Date.now()-SX.quand<60000) return;
+      SX.cle=cle; SX.quand=Date.now();
+      appelServeur('/agenda-commun?du='+p[0]+'&au='+p[1]+(SX.dispo?'&dispo='+encodeURIComponent(SX.dispo):''),{methode:'GET'}).then(function(j){ SX.ag=j; SX.erreur=''; sxRepeindre(); },function(x){ SX.erreur=x&&x.message||'erreur'; sxRepeindre(); });
+    }
+    function sxRepeindre(){ try{ peindre(); }catch(z){ sxPeindre(); } }
+    function sxBtn(theme){ return theme==='chef'?'c-b':theme==='adm'?'a-b':'bouton'; }
+    function sxVisibles(){ var l=(SX.ag&&SX.ag.rdv)||[]; return l.filter(function(r){ return (!SX.chantier||r.occupe||r.chantier===SX.chantier)&&(!SX.genre||r.occupe||r.genre===SX.genre); }); }
+    function sxLigne(r){
+      var h=r.debut.slice(11)+' – '+r.fin.slice(11);
+      if(r.occupe) return '<div class="sx-r occ"><time>'+h+'</time><span>Occupé'+(r.qui?' · '+esc(r.qui):'')+'</span></div>';
+      return '<div class="sx-r"><time>'+h+'</time><span>'+esc(r.titre)+'<em class="sx-tg '+r.genre+'">'+esc(r.genre_nom)+'</em>'+(r.conflits&&r.conflits.length?'<em class="sx-tg conflit">Conflit horaire</em>':'')
+        +'<small>'+esc([r.chantier_nom,(r.participants_noms||[]).join(', ')].filter(Boolean).join(' · '))+'</small></span>'
+        +(r.modifiable?'<span class="sx-act"><button type="button" data-sx="modifier" data-id="'+r.id+'" aria-label="Modifier">✎</button></span>':'')+'</div>';
+    }
+    /* agenda commun : vues Jour, Semaine, Mois ; filtres chantier et type ; conflits signalés, jamais corrigés tout seuls */
+    function sxAgendaHtml(theme){
+      sxCharger(false);
+      var A=SX.ag, h='<div class="sx-barre">';
+      [['jour','Jour'],['semaine','Semaine'],['mois','Mois']].forEach(function(v){ h+='<button type="button" data-sx="vue" data-v="'+v[0]+'" aria-pressed="'+(SX.vue===v[0])+'">'+v[1]+'</button>'; });
+      h+='<button type="button" data-sx="prec" aria-label="Période précédente">‹</button><b>'+esc(sxTitrePeriode())+'</b><button type="button" data-sx="suiv" aria-label="Période suivante">›</button>';
+      if(A&&A.chantiers&&A.chantiers.length>1&&vu()!=='secretaire') h+='<select data-sx="chantier" aria-label="Filtrer par chantier"><option value="">Tous mes chantiers</option>'+A.chantiers.map(function(c){ return '<option value="'+esc(c.id)+'"'+(SX.chantier===c.id?' selected':'')+'>'+esc(c.nom)+'</option>'; }).join('')+'</select>';
+      h+='<select data-sx="genre" aria-label="Filtrer par type"><option value="">Tous les types</option>'+[['reunion','Réunion'],['livraison','Livraison'],['visite','Visite'],['administratif','Administratif']].map(function(g){ return '<option value="'+g[0]+'"'+(SX.genre===g[0]?' selected':'')+'>'+g[1]+'</option>'; }).join('')+'</select>';
+      if(A&&vu()==='secretaire'&&A.personnes&&A.personnes.length) h+='<select data-sx="dispo" aria-label="Disponibilités d\'une personne"><option value="">Plages occupées (sans détail)</option>'+A.personnes.filter(function(x){ return x.email!==A.moi; }).map(function(x){ return '<option value="'+esc(x.email)+'"'+(SX.dispo===x.email?' selected':'')+'>Disponibilités de '+esc(x.nom)+'</option>'; }).join('')+'</select>';
+      if(A&&A.peut_creer) h+='<button type="button" class="sx-p" data-sx="nouveau">+ Rendez-vous</button>'; else if(A) h+='<span class="sx-p" style="color:var(--sx-d)">Lecture seule</span>';
+      h+='</div>';
+      if(!A) return h+'<div class="sx-vide">'+(SX.erreur?'Agenda non disponible ('+esc(SX.erreur)+').':'Chargement…')+'</div>';
+      var l=sxVisibles(), p=sxPeriode();
+      if(SX.vue==='mois'){
+        var d=sxD(p[0]), dec=(d.getDay()+6)%7, n=sxD(p[1]).getDate();
+        h+='<div class="sx-mois">'+['L','M','M','J','V','S','D'].map(function(x){ return '<i>'+x+'</i>'; }).join('');
+        for(var k=0;k<dec;k++) h+='<span></span>';
+        for(var j=1;j<=n;j++){ var iso=p[0].slice(0,8)+String(j).padStart(2,'0'), du=l.filter(function(r){ return r.debut.slice(0,10)===iso; }), cf=du.some(function(r){ return r.conflits&&r.conflits.length; });
+          h+='<button type="button" data-sx="jour" data-d="'+iso+'" class="'+(iso===auj()?'auj':'')+'">'+j+(du.length?'<em class="'+(cf?'c':'')+'">'+du.length+'</em>':'')+'</button>'; }
+        return h+'</div>';
+      }
+      if(!l.length) return h+'<div class="sx-vide">Aucun rendez-vous sur cette période.</div>';
+      var jours={}; l.forEach(function(r){ (jours[r.debut.slice(0,10)]=jours[r.debut.slice(0,10)]||[]).push(r); });
+      Object.keys(jours).sort().forEach(function(iso){ var d=sxD(iso); if(SX.vue!=='jour') h+='<div class="sx-jour">'+SX_JOURS[d.getDay()]+' '+d.getDate()+' '+SX_MOIS[d.getMonth()]+'</div>'; h+=jours[iso].map(sxLigne).join(''); });
+      return h;
+    }
+    /* état d'une tâche, en mots */
+    function sxEtat(t){ return t.fait?'terminée':t.a_valider?'terminée, à valider':t.renvoi?'renvoyée : '+t.renvoi:t.pris?'prise en charge':'en attente'; }
+    /* tâches que la personne a données et qui attendent sa validation */
+    function sxAValider(){ return (T.taches||[]).filter(function(t){ return t.auteur===T.moi&&t.pour!==T.moi&&t.a_valider&&!t.fait; }); }
+    function sxValHtml(theme,max){
+      var l=sxAValider(), b=sxBtn(theme), h='';
+      h+=l.length?l.slice(0,max||6).map(function(t){ return '<div class="sx-r"><span>'+esc(t.texte)+'<em class="sx-tg valider">À valider</em><small>Terminée par '+esc(t.pour_nom)+(t.a_valider_le?' · le '+new Date(t.a_valider_le).toLocaleDateString('fr-FR'):'')+'</small></span>'
+        +'<span class="sx-act"><button class="'+b+' ok" type="button" data-sxv="'+t.id+'">Valider</button><button class="'+b+'" type="button" data-sxr="'+t.id+'">Renvoyer</button></span></div>'; }).join('')
+        :'<div class="sx-vide">Rien à valider.</div>';
+      return h;
+    }
+    /* centre de validation de la Direction : à valider, tâches reçues, dernières notifications */
+    function sxCentreHtml(){
+      var h=sxAcces()+'<div class="sx-sec">À valider</div>'+sxValHtml('acc',3);
+      var recues=(T.taches||[]).filter(function(t){ return t.pour===T.moi&&t.auteur!==T.moi&&!t.fait; });
+      h+='<div class="sx-sec">Tâches reçues</div>'+(recues.length?recues.slice(0,2).map(function(t){ return '<div class="sx-r"><span>'+esc(t.texte)+(t.renvoi&&!t.a_valider?'<em class="sx-tg renvoi">Renvoyée</em>':'')+'<small>De '+esc(t.auteur_nom)+' · '+esc(sxEtat(t))+'</small></span>'+(t.a_valider?'':'<span class="sx-act"><button class="bouton" type="button" data-sxt="'+t.id+'">Terminer</button></span>')+'</div>'; }).join(''):'<div class="sx-vide">Aucune tâche reçue en cours.</div>');
+      var av=(T.avis_recents||[]).slice(0,2);
+      h+='<div class="sx-sec">Notifications</div>'+(av.length?av.map(function(a){ return '<div class="sx-r"'+(a.lu?' style="opacity:.65"':'')+'><span>'+esc(a.texte)+'</span></div>'; }).join(''):'<div class="sx-vide">Aucune notification.</div>');
+      return h;
+    }
+    /* barre d'accès toujours visible : à valider et notifications, même quand la carte est petite */
+    function sxAcces(){
+      var n=sxAValider().length, nv=(T.avis||[]).length;
+      return '<div class="sx-barre sx-acces"><button type="button" data-sx="validations"'+(n?' class="sx-chaud"':'')+'>À valider · '+n+'</button><button type="button" data-sx="notifications">Notifications · '+nv+'</button></div>';
+    }
+    function sxPeindre(){
+      var p=vu(), e;
+      if((e=$('sx-ag'))&&(p==='direction'||p==='conducteur')) e.innerHTML=sxAgendaHtml('acc');
+      if((e=$('sx-ag-nb'))) e.textContent=SX.ag?sxVisibles().filter(function(r){ return !r.occupe; }).length||'':'';
+      if((e=$('sx-val-d'))&&p==='direction') e.innerHTML=sxCentreHtml();
+      if((e=$('sx-val-nb'))) e.textContent=sxAValider().length||'';
+      if((e=$('sx-val-c'))) e.innerHTML=p==='conducteur'?sxAcces():'';
+    }
+    /* fenêtre de saisie : renvoi avec motif, rendez-vous */
+    function sxFenetre(h){ var f=$('sx-fen'); if(!f){ f=document.createElement('div'); f.id='sx-fen'; document.body.appendChild(f); } f.innerHTML='<div role="dialog" aria-modal="true">'+h+'</div>'; f.hidden=false; var i=f.querySelector('input,textarea,select'); if(i) i.focus(); }
+    function sxFermer(){ var f=$('sx-fen'); if(f){ f.hidden=true; f.innerHTML=''; } }
+    function sxMsg(t,err){ var m=document.querySelector('#sx-fen .msg'); if(m){ m.textContent=t; m.hidden=!t; m.className='msg'+(err?' err':''); } }
+    function sxFenRdv(r){
+      var A=SX.ag||{}, d=r?r.debut.slice(0,10):SX.ref, h='<h3>'+(r?'Modifier le rendez-vous':'Nouveau rendez-vous')+'</h3>';
+      h+='<label>Titre<input id="sx-titre" maxlength="120" value="'+esc(r?r.titre:'')+'"></label>';
+      h+='<label>Type<select id="sx-genre">'+(A.genres||[]).map(function(g){ return '<option value="'+g.cle+'"'+(r&&r.genre===g.cle?' selected':'')+'>'+esc(g.nom)+'</option>'; }).join('')+'</select></label>';
+      h+='<label>Chantier<select id="sx-chantier">'+(vu()==='conducteur'?'':'<option value="">Aucun chantier</option>')+(A.chantiers||[]).map(function(c){ return '<option value="'+esc(c.id)+'"'+(r&&r.chantier===c.id?' selected':'')+'>'+esc(c.nom)+'</option>'; }).join('')+'</select></label>';
+      h+='<div class="lg"><label>Date<input id="sx-date" type="date" value="'+d+'"></label><label>Début<input id="sx-debut" type="time" value="'+(r?r.debut.slice(11):'09:00')+'"></label><label>Fin<input id="sx-fin" type="time" value="'+(r?r.fin.slice(11):'10:00')+'"></label></div>';
+      var pp=r?r.participants:[T.moi||A.moi];
+      h+='<label>Participants<span class="pp">'+(A.personnes||[]).map(function(x){ return '<label><input type="checkbox" class="sx-pp" value="'+esc(x.email)+'"'+(pp.indexOf(x.email)>=0?' checked':'')+'>'+esc(x.nom)+'</label>'; }).join('')+'</span></label>';
+      h+='<div class="msg" hidden></div><p style="margin:0;font-size:13.5px;color:#9FB4CE">Rappel interne aux participants. Un conflit horaire est signalé ; rien n\'est déplacé automatiquement.</p>';
+      h+='<div class="bt">'+(r?'<button type="button" data-sx="supprimer" data-id="'+r.id+'">Supprimer</button>':'')+'<button type="button" data-sx="fermer">Annuler</button><button type="button" class="ok" data-sx="enregistrer"'+(r?' data-id="'+r.id+'"':'')+'>Enregistrer</button></div>';
+      sxFenetre(h);
+    }
+    var sxEnAttente=null;
+    function sxEnvoyerRdv(corps){
+      var p=sxPeriode();
+      return appelServeur('/agenda-commun?du='+p[0]+'&au='+p[1]+(SX.dispo?'&dispo='+encodeURIComponent(SX.dispo):''),{corps:corps}).then(function(j){ SX.ag=j; SX.quand=Date.now(); sxEnAttente=null; sxRepeindre(); sxFermer(); },function(x){
+        // conflit : rien n'est enregistré ; la personne choisit de conserver le rendez-vous ou de changer l'horaire
+        if(x&&x.statut===409&&corps.action!=='supprimer'){ sxEnAttente=corps; sxMsg(x.message,false);
+          var bt=document.querySelector('#sx-fen .bt'); if(bt&&!bt.querySelector('[data-sx="conserver"]')) bt.insertAdjacentHTML('afterbegin','<button type="button" class="ok" data-sx="conserver">Conserver malgré le conflit</button>'); return; }
+        sxMsg('Non enregistré : '+(x.message||'erreur')+'.',true); });
+    }
+    document.addEventListener('change',function(e){ var s=e.target.closest('select[data-sx]'); if(!s) return; SX[s.getAttribute('data-sx')]=s.value; if(s.getAttribute('data-sx')==='dispo') sxCharger(true); sxRepeindre(); });
+    document.addEventListener('input',function(e){
+      // renvoi : le message d'erreur disparaît dès que le motif est valide
+      if(e.target.id==='sx-motif'&&e.target.value.trim().length>=3) sxMsg('',false);
+      // rendez-vous : toute modification après un avertissement de conflit annule la confirmation proposée
+      if(e.target.closest('#sx-fen')&&sxEnAttente&&e.target.id!=='sx-motif'){ sxEnAttente=null; sxMsg('',false); var k=document.querySelector('#sx-fen [data-sx="conserver"]'); if(k) k.remove(); }
+    });
+    document.addEventListener('click',function(e){
+      var b=e.target.closest('[data-sx],[data-sxv],[data-sxr],[data-sxt]'); if(!b||b.tagName==='SELECT') return;
+      var a=b.getAttribute('data-sx'), id;
+      if((id=b.getAttribute('data-sxv'))){ b.disabled=true; var dansFen=!!b.closest('#sx-fen'); tache({action:'valider',id:+id}).then(function(){ if(dansFen){ if(sxAValider().length) b.closest('#sx-fen').querySelector('.sx').innerHTML=sxValHtml('acc',50); else sxFermer(); } },function(z){ dire(NOM,'Non enregistré : '+(z.message||'erreur')+'.',false); }); return; }
+      if((id=b.getAttribute('data-sxt'))){ b.disabled=true; tache({action:'terminer',id:+id}).then(null,function(z){ dire(NOM,'Non enregistré : '+(z.message||'erreur')+'.',false); }); return; }
+      if((id=b.getAttribute('data-sxr'))){ var t=(T.taches||[]).filter(function(x){ return x.id===+id; })[0];
+        sxFenetre('<h3>Renvoyer la tâche</h3><p style="margin:0">'+esc(t?t.texte:'')+'</p><label>Motif du renvoi (obligatoire)<textarea id="sx-motif" maxlength="200" placeholder="Ce qu\'il reste à faire ou à corriger"></textarea></label><div class="msg" hidden></div><div class="bt"><button type="button" data-sx="fermer">Annuler</button><button type="button" class="ok" data-sx="renvoyer" data-id="'+id+'">Renvoyer</button></div>'); return; }
+      e.preventDefault();
+      if(a==='fermer'){ sxFermer(); return; }
+      if(a==='renvoyer'){ var m=($('sx-motif').value||'').trim(); if(m.length<3){ sxMsg('Le motif est obligatoire.',true); return; }
+        tache({action:'renvoyer',id:+b.getAttribute('data-id'),motif:m}).then(sxFermer,function(z){ sxMsg('Non enregistré : '+(z.message||'erreur')+'.',true); }); return; }
+      if(a==='vue'){ SX.vue=b.getAttribute('data-v'); sxCharger(true); sxRepeindre(); return; }
+      if(a==='prec'||a==='suiv'){ var s=a==='prec'?-1:1; if(SX.vue==='jour') SX.ref=sxPlus(SX.ref,s); else if(SX.vue==='semaine') SX.ref=sxPlus(SX.ref,7*s); else { var d=sxD(SX.ref); SX.ref=sxIso(new Date(d.getFullYear(),d.getMonth()+s,1)); } sxCharger(true); sxRepeindre(); return; }
+      if(a==='jour'){ SX.ref=b.getAttribute('data-d'); SX.vue='jour'; sxCharger(true); sxRepeindre(); return; }
+      if(a==='nouveau'){ sxFenRdv(null); return; }
+      if(a==='modifier'){ var r=((SX.ag&&SX.ag.rdv)||[]).filter(function(x){ return x.id===+b.getAttribute('data-id'); })[0]; if(r) sxFenRdv(r); return; }
+      if(a==='supprimer'){ sxEnvoyerRdv({action:'supprimer',id:+b.getAttribute('data-id')}); return; }
+      if(a==='conserver'){ if(sxEnAttente){ var c=Object.assign({},sxEnAttente,{confirmer_conflit:true}); sxEnvoyerRdv(c); } return; }
+      if(a==='validations'){ sxFenetre('<h3>À valider</h3><div class="sx">'+sxValHtml('acc',50)+'</div><div class="bt"><button type="button" data-sx="fermer">Fermer</button></div>'); return; }
+      if(a==='notifications'){ var cl=$('cc-cloche'); if(cl) cl.click(); return; }
+      if(a==='enregistrer'){ var j=$('sx-date').value;
+        var corps={action:b.getAttribute('data-id')?'modifier':'creer',id:+b.getAttribute('data-id')||undefined,titre:$('sx-titre').value,genre:$('sx-genre').value,chantier:$('sx-chantier').value,debut:j+'T'+$('sx-debut').value,fin:j+'T'+$('sx-fin').value,
+          participants:[].map.call(document.querySelectorAll('#sx-fen .sx-pp:checked'),function(x){ return x.value; })};
+        sxEnvoyerRdv(corps); return; }
+    });
+    function peindre(){ var p=vu(); if(p==='conducteur') dessinerConducteur(); else if(p==='secretaire') dessinerSecretaire(); else dessinerChantiers(etatDonnees); dessinerPages(); dessinerDossiers(); chefSync='ok'; chefDessiner(); admDessiner(); sxPeindre(); }
 
     /* ---- gestes ---- */
     document.addEventListener('submit',function(e){
@@ -4848,10 +5057,10 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
     var CLE_D='dashboard-disposition-v1', R=document.documentElement, V=$('v-accueil');
     var GRILLES=[['kpis','.cc-kpis'],['deux','.cc-deux'],['bas','.cc-bas']];
     /* fenêtres affichées au départ pour chaque profil ; les autres fenêtres permises attendent en réserve */
-    var DEPART={direction:{deux:['c3-nb','p2-titre'],bas:['t2-nb','f2-an','e2-nb','m2-nb']},conducteur:{deux:['c3-nb','p2-titre'],bas:['tc-nb','af-nb','lv-nb','al-nb']},secretaire:{deux:['tc-nb','p2-titre'],bas:['m2-nb','do-nb','mi-nb']}};
+    var DEPART={direction:{deux:['c3-nb','sx-ag-nb'],bas:['sx-val-nb','f2-an','e2-nb','m2-nb']},conducteur:{deux:['c3-nb','sx-ag-nb'],bas:['tc-nb','af-nb','lv-nb','al-nb']},secretaire:{deux:['tc-nb','p2-titre'],bas:['m2-nb','do-nb','mi-nb']}};
     /* bouton du menu → fenêtre correspondante */
     var DU_MENU={dossiers:'do-nb',lchantiers:'c3-nb',chantiers:'c3-nb',gestion:'f2-an',personnel:'pe2-nb',agenda:'p2-titre',taches:'t2-nb',tachesp:'tc-nb',laffectations:'af-nb',llivraisons:'lv-nb',mails:'m2-nb',minuteur:'mi-nb'};
-    var TITRES={'c3-nb':'Chantiers','p2-titre':'Agenda / planning','t2-nb':'Tâches','f2-an':'Finances','e2-nb':'Échéances','m2-nb':'Mails','pe2-nb':'Personnel','mi-nb':'Minuteur','do-nb':'Mes dossiers','tc-nb':'Tâches','af-nb':'Affectations','lv-nb':'Livraisons','al-nb':'Alertes'};
+    var TITRES={'sx-ag-nb':'Agenda commun','sx-val-nb':'Centre de validation','c3-nb':'Chantiers','p2-titre':'Agenda / planning','t2-nb':'Tâches','f2-an':'Finances','e2-nb':'Échéances','m2-nb':'Mails','pe2-nb':'Personnel','mi-nb':'Minuteur','do-nb':'Mes dossiers','tc-nb':'Tâches','af-nb':'Affectations','lv-nb':'Livraisons','al-nb':'Alertes'};
     var tout=(function(){ try{ var o=JSON.parse(lire(CLE_D)||'null'); if(o&&typeof o==='object') return o; }catch(e){} return {}; })();
     function profil(){ return R.getAttribute('data-profil')||'direction'; }
     function D(){ var p=profil(); if(!tout[p]) tout[p]={}; return tout[p]; }
@@ -4880,6 +5089,10 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
       if(d.ordre&&d.ordre.kpis) d.ordre.kpis.forEach(function(k){ var e=fen(k); if(e&&e.parentNode===c0) c0.appendChild(e); });
       // fenêtres : tout part en réserve, puis celles choisies (ou celles de départ du profil) prennent leur place
       var plan={deux:(d.ordre&&d.ordre.deux)||(DEPART[profil()]||DEPART.direction).deux, bas:(d.ordre&&d.ordre.bas)||(DEPART[profil()]||DEPART.direction).bas};
+      // lot A : une disposition enregistrée avant le lot A reçoit l'agenda commun et le centre de validation à la place des anciennes cartes
+      if(profil()==='direction'||profil()==='conducteur'){ var tousIds=plan.deux.concat(plan.bas);
+        if(tousIds.indexOf('sx-ag-nb')<0){ ['deux','bas'].forEach(function(n){ plan[n]=plan[n].map(function(k){ return k==='p2-titre'?'sx-ag-nb':k; }); }); if(plan.deux.concat(plan.bas).indexOf('sx-ag-nb')<0) plan.deux=plan.deux.concat(['sx-ag-nb']).slice(-2); }
+        if(profil()==='direction'&&tousIds.indexOf('sx-val-nb')<0){ ['deux','bas'].forEach(function(n){ plan[n]=plan[n].map(function(k){ return k==='t2-nb'?'sx-val-nb':k; }); }); if(plan.deux.concat(plan.bas).indexOf('sx-val-nb')<0) plan.bas=['sx-val-nb'].concat(plan.bas).slice(0,4); } }
       blocs().forEach(function(e){ RES.appendChild(e); });
       ['deux','bas'].forEach(function(n){ var c=boite(n==='deux'?'.cc-deux':'.cc-bas'); c.style.gridTemplateColumns=''; plan[n].forEach(function(k){ var e=fen(k); if(e&&permise(e)&&e.parentNode===RES) c.appendChild(e); }); });
       // la rangée du haut ne reste jamais vide
@@ -5013,7 +5226,7 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
     var mesure=document.createRange();
     function deborde(z){
       // quelques pixels de dépassement existent déjà dans la mise en page d'origine : on ne réagit qu'au-delà
-      if(z.classList.contains('cc-mails')) return false;   // la liste des mails défile : on ne la rapetisse pas
+      if(z.classList.contains('cc-mails')||z.classList.contains('sx')) return false;   // lot A : l'agenda et le centre de validation défilent   // la liste des mails défile : on ne la rapetisse pas
       if(z.scrollHeight>z.clientHeight+8||z.scrollWidth>z.clientWidth+8) return true;
       var l=z.querySelectorAll('*'), n=Math.min(l.length,400);
       for(var i=0;i<n;i++){ var e=l[i]; if(!e.clientWidth||e.closest('.cc-mails,.barre-p,.cc-fil,svg,canvas,.bar,.cc-anneau,.pf-al span span,.cc-sem,.cc-mois,#p2-vues,.rdv-bouton,.cal-leg,.do-rail,.do-points')) continue;
@@ -5056,5 +5269,10 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
   peindre();
 })();
 </script>
+<script src="session-lot-b.js" defer></script>
+<script src="photos-rapports-lot-b.js" defer></script>
+<script src="rapports-lot-b.js" defer></script>
+<script src="pointages-lot-b.js" defer></script>
+<script src="signalements-lot-b.js" defer></script>
 </body>
 </html>

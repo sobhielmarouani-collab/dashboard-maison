@@ -160,6 +160,20 @@ export class Coffre extends DurableObject {
         modifie  INTEGER NOT NULL
       );
       CREATE INDEX IF NOT EXISTS taches_pour ON taches (pour);
+      CREATE TABLE IF NOT EXISTS agenda_commun (
+        id           INTEGER PRIMARY KEY AUTOINCREMENT,
+        titre        TEXT NOT NULL,
+        genre        TEXT NOT NULL,
+        chantier     TEXT NOT NULL DEFAULT '',
+        debut        TEXT NOT NULL,
+        fin          TEXT NOT NULL,
+        lieu         TEXT NOT NULL DEFAULT '',
+        participants TEXT NOT NULL DEFAULT '[]',
+        auteur       TEXT NOT NULL,
+        cree         INTEGER NOT NULL,
+        modifie      INTEGER NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS agenda_commun_debut ON agenda_commun (debut);
       CREATE TABLE IF NOT EXISTS avis (
         id    INTEGER PRIMARY KEY AUTOINCREMENT,
         pour  TEXT NOT NULL,
@@ -244,6 +258,10 @@ export class Coffre extends DurableObject {
     if (!colT.includes("note")) this.sql.exec("ALTER TABLE taches ADD COLUMN note TEXT NOT NULL DEFAULT ''");
     // nature de l'envoi : tâche, message ou demande de document (les lignes d'avant sont des tâches)
     if (!colT.includes("genre")) this.sql.exec("ALTER TABLE taches ADD COLUMN genre TEXT NOT NULL DEFAULT 'tache'");
+    // lot A : une tâche donnée par quelqu'un d'autre est terminée « à valider » ; celui qui l'a donnée la valide ou la renvoie avec un motif
+    if (!colT.includes("a_valider")) this.sql.exec("ALTER TABLE taches ADD COLUMN a_valider INTEGER NOT NULL DEFAULT 0");
+    if (!colT.includes("renvoi")) this.sql.exec("ALTER TABLE taches ADD COLUMN renvoi TEXT NOT NULL DEFAULT ''");
+    if (!colT.includes("valide_par")) this.sql.exec("ALTER TABLE taches ADD COLUMN valide_par TEXT NOT NULL DEFAULT ''");
     // circuit de validation d'une facture : soumission, retour, avis technique, validation comptable, autorisation de paiement
     const colF = this.sql.exec("PRAGMA table_info(an_factures)").toArray().map((c) => c.name);
     if (!colF.includes("suivi")) this.sql.exec("ALTER TABLE an_factures ADD COLUMN suivi TEXT NOT NULL DEFAULT '{}'");
@@ -575,7 +593,22 @@ export class Coffre extends DurableObject {
 
   cocherTache(id, fait) {
     const m = Date.now();
-    this.sql.exec("UPDATE taches SET fait = ?, modifie = ? WHERE id = ?", fait ? m : 0, m, id);
+    this.sql.exec("UPDATE taches SET fait = ?, a_valider = 0, modifie = ? WHERE id = ?", fait ? m : 0, m, id);
+  }
+
+  /* lot A : terminée par le destinataire, en attente de la validation de celui qui l'a donnée */
+  terminerTache(id) {
+    const m = Date.now();
+    this.sql.exec("UPDATE taches SET a_valider = ?, pris = CASE WHEN pris = 0 THEN ? ELSE pris END, modifie = ? WHERE id = ?", m, m, m, id);
+  }
+
+  validerTache(id, par) {
+    const m = Date.now();
+    this.sql.exec("UPDATE taches SET fait = ?, a_valider = 0, renvoi = '', valide_par = ?, modifie = ? WHERE id = ?", m, par, m, id);
+  }
+
+  renvoyerTache(id, motif) {
+    this.sql.exec("UPDATE taches SET a_valider = 0, renvoi = ?, modifie = ? WHERE id = ?", motif, Date.now(), id);
   }
 
   accepterTache(id) {
@@ -589,6 +622,31 @@ export class Coffre extends DurableObject {
 
   supprimerTache(id) {
     this.sql.exec("DELETE FROM taches WHERE id = ?", id);
+  }
+
+  /* ---------- agenda commun (lot A ; les règles d'accès sont dans agenda-commun.js) ---------- */
+
+  listerRendezVous(du, au) {
+    return this.sql.exec("SELECT * FROM agenda_commun WHERE debut < ? AND fin > ? ORDER BY debut, id", au, du).toArray();
+  }
+
+  lireRendezVous(id) {
+    return this.sql.exec("SELECT * FROM agenda_commun WHERE id = ?", id).toArray()[0] || null;
+  }
+
+  creerRendezVous(r, auteur) {
+    const m = Date.now();
+    return this.sql.exec("INSERT INTO agenda_commun (titre, genre, chantier, debut, fin, lieu, participants, auteur, cree, modifie) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id",
+      r.titre, r.genre, r.chantier, r.debut, r.fin, r.lieu, JSON.stringify(r.participants), auteur, m, m).toArray()[0].id;
+  }
+
+  modifierRendezVous(id, r) {
+    this.sql.exec("UPDATE agenda_commun SET titre = ?, genre = ?, chantier = ?, debut = ?, fin = ?, lieu = ?, participants = ?, modifie = ? WHERE id = ?",
+      r.titre, r.genre, r.chantier, r.debut, r.fin, r.lieu, JSON.stringify(r.participants), Date.now(), id);
+  }
+
+  supprimerRendezVous(id) {
+    this.sql.exec("DELETE FROM agenda_commun WHERE id = ?", id);
   }
 
   /* ---------- avis internes (une tâche reçue, une tâche terminée…) ---------- */

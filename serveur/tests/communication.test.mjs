@@ -17,6 +17,8 @@ const LIGNES = [
 const T = [], avis = [], journal = [];
 const coffre = {
   lireCompte: async (e) => LIGNES.find((l) => l.email === e) || null, listerComptes: async () => LIGNES,
+  // lot A : le destinataire d'une tâche donnée par un autre la termine « à valider »
+  terminerTache: async (i) => { const t = T.find((x) => x.id === i); t.a_valider = Date.now(); },
   creerTache: async (texte, auteur, pour, priorite, limite, fait = 0, genre = "tache") => { T.push({ id: T.length + 1, texte, auteur, pour, priorite, limite, fait, genre, pris: 0, note: "", cree: 1 }); return T.length; },
   lireTache: async (id) => T.find((t) => t.id === id) || null, listerTaches: async (e) => T.filter((t) => !e || t.pour === e || t.auteur === e),
   accepterTache: async (id) => { T.find((t) => t.id === id).pris = 1; }, noterTache: async (id, n) => { T.find((t) => t.id === id).note = n; }, cocherTache: async (id, f) => { T.find((t) => t.id === id).fait = f ? 1 : 0; },

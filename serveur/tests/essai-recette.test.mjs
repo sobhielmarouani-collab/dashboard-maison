@@ -53,7 +53,7 @@ assert.deepEqual([t1.taches.lignes, t1.comptes.lignes, t1.an_factures.lignes, t1
 const actuel = new Coffre(m.ctx, ESSAI);
 const E2 = await actuel.essaiLire(false, "recette-a4");
 const t2 = Object.fromEntries(E2.tables.map((t) => [t.nom, t]));
-assert.deepEqual(E2.tables.map((t) => t.nom).filter((n) => !t1[n]).sort(), ["adm_historique", "adm_pieces", "alertes", "alertes_historique"], "quatre tables nouvelles, pas une de plus");
+assert.deepEqual(E2.tables.map((t) => t.nom).filter((n) => !t1[n]).sort(), ["adm_historique", "adm_pieces", "agenda_commun", "alertes", "alertes_historique"], "cinq tables nouvelles (dont l'agenda commun du lot A), pas une de plus");
 for (const n of ["adm_historique", "adm_pieces", "alertes", "alertes_historique"]) assert.equal(t2[n].lignes, 0, `${n} naît vide`);
 const ajoutees = [];
 for (const t of E1.tables) {
@@ -62,7 +62,7 @@ for (const t of E1.tables) {
   for (const c of t.colonnes) assert.equal(c2[c.nom]?.empreinte, c.empreinte, `contenu intact : ${t.nom}.${c.nom}`);
   for (const c of t2[t.nom].colonnes) if (!t.colonnes.some((x) => x.nom === c.nom)) { ajoutees.push(`${t.nom}.${c.nom}`); assert.ok(c.obligatoire && c.defaut !== null, `colonne ajoutée avec une valeur par défaut : ${c.nom}`); }
 }
-assert.deepEqual(ajoutees.sort(), ["an_factures.suivi", "taches.genre"], "deux colonnes ajoutées aux tables existantes");
+assert.deepEqual(ajoutees.sort(), ["an_factures.suivi", "taches.a_valider", "taches.genre", "taches.renvoi", "taches.valide_par"], "colonnes ajoutées aux tables existantes (dont les trois du circuit de validation du lot A), toutes avec une valeur par défaut");
 assert.ok(t2.adm_pieces.colonnes.some((c) => c.nom === "retenue"));
 assert.deepEqual(E2.numerotation.filter((n) => E1.numerotation.some((x) => x.table === n.table)), E1.numerotation, "numérotation inchangée");
 assert.deepEqual(Object.values(E2.controles), [0, 0, 0, 0, 0]);

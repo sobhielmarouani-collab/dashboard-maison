@@ -8,9 +8,10 @@
  */
 import { Coffre as CoffreDeBase } from "./coffre.js";
 import { estEssai } from "./essai.js";
+import { BASE_LOT_B, ROUTES_LOT_B, lotBActif, preparerStockageLotB, traiterLotB } from "./lot-b/stockage.js";
 
 /* Une seule base supplémentaire est admise. Toute autre valeur, ou le mode production, donne « principal ». */
-export const BASES_ESSAI = ["recette-a4"];
+export const BASES_ESSAI = ["recette-a4", BASE_LOT_B];
 export class BaseEssaiInconnue extends Error {}
 /*
  * La base à ouvrir. En production, le réglage BASE_ESSAI n'existe pas et reste ignoré. En essai : absent ou vide,
@@ -51,6 +52,17 @@ const empreinteSalee = async (cle, valeur) => hexa(await crypto.subtle.sign("HMA
 const lisible = (v) => (v instanceof ArrayBuffer || ArrayBuffer.isView(v) ? { binaire: btoa(String.fromCharCode(...new Uint8Array(v.buffer || v))) } : v);
 
 export class Coffre extends CoffreDeBase {
+  constructor(ctx, env) {
+    super(ctx, env);
+    if (lotBActif(env)) preparerStockageLotB(this.sql);
+  }
+
+  lotB(compte, chemin, methode, corps) {
+    if (!lotBActif(this.env) || !Object.hasOwn(ROUTES_LOT_B, chemin)) {
+      return { status: 404, data: { message: "Introuvable." } };
+    }
+    return traiterLotB(this, compte, chemin, methode, corps);
+  }
   /* Lecture seule. complet = false : état (aucune ligne). complet = true : export (lignes, moins ce qui est masqué). */
   async essaiLire(complet, nom) {
     if (!estEssai(this.env)) throw new Error("Réservé à SIGMA TEST.");

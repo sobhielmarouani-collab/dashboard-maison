@@ -65,12 +65,14 @@ import { demanderAuModele, nettoyerHistorique, LONGUEUR_MAX_PHRASE } from "./mod
 import { lireRubriques, enregistrerRubriques, validerRubriques, trouverRubrique, lireRubrique, lireFlux, RUBRIQUES_PAR_DEFAUT } from "./actualites.js";
 import { compteDe, validerCompte, listerComptes, PROFILS, DROITS } from "./comptes.js";
 import { lireTaches, agirTache, TacheRefusee } from "./taches.js";
+import { lireAgendaCommun, agirAgendaCommun, AgendaRefuse } from "./agenda-commun.js";
 import { listerIdees, agirIdee, IdeeRefusee } from "./idees.js";
 import { lireSuivi, agirSuivi, lireHistoriqueSuivi, SuiviRefuse } from "./suivi.js";
 import { lireAlertes, agirAlerte, lireHistoriqueAlerte, AlerteRefusee } from "./alertes.js";
 import { briefingDuJour, traitementProgramme, ProactifRefuse } from "./proactif.js";
 import { lireConsommation, reglerSeuil } from "./conso.js";
 import { aujourdhuiParis } from "./agenda.js";
+import { ROUTES_LOT_B, lotBActif } from "./lot-b/stockage.js";
 import { estEssai, verrouEssai, remplirEssai } from "./essai.js";
 import { nomBase, BaseEssaiInconnue, routeRecette, ROUTES_RECETTE } from "./essai-recette.js";
 import { lireAnalytique, agirAnalytique, lireOriginal, lireHistorique, AnalytiqueRefuse } from "./analytique.js";
@@ -463,6 +465,7 @@ const ROUTES = {
   "/actualites/sources": ["GET", "POST"],
   "/preferences": ["GET", "POST"],
   "/taches": ["GET", "POST"],
+  "/agenda-commun": ["GET", "POST"],
   "/partage": ["GET", "POST"],
   "/photos": ["GET", "POST"],
   "/idees": ["GET", "POST"],
@@ -479,11 +482,17 @@ const ROUTES = {
   "/conso": ["GET", "POST"],
   "/essai": "POST",
   ...ROUTES_RECETTE,
+  ...ROUTES_LOT_B,
 };
 
 export default {
   async fetch(requete, envRecu) {
-    const env = verrouEssai(envRecu);
+    const candidatSansIA = lotBActif(envRecu);
+    const essai = verrouEssai(envRecu);
+    const env = candidatSansIA ? Object.create(essai, {
+      ANTHROPIC_API_KEY: { value: undefined },
+      GOOGLE_TTS_CLE: { value: undefined },
+    }) : essai;
     const chemin = new URL(requete.url).pathname;
     // (SIGMA TEST sert lui-même son interface : une lecture venant de sa propre page n'annonce pas d'origine)
     const origine = requete.headers.get("Origin") || (estEssai(env) && requete.headers.get("Sec-Fetch-Site") === "same-origin" ? new URL(requete.url).origin : null);
@@ -499,7 +508,7 @@ export default {
     // SIGMA TEST sert lui-même son interface : la racine mène à la page d'accueil (les pages ne répondent qu'à leur adresse exacte)
     if (estEssai(env) && chemin === "/" && requete.method === "GET") return new Response(null, { status: 302, headers: { Location: "/index.html", "Cache-Control": "no-store" } });
     // les outils de l'essai n'existent pas hors de SIGMA TEST : « Introuvable » avant tout autre contrôle
-    if (!ROUTES[chemin] || (chemin.startsWith("/essai") && !estEssai(env))) return json({ erreur: "Introuvable." }, 404, autorisee);
+    if (!Object.hasOwn(ROUTES, chemin) || (chemin.startsWith("/essai") && !estEssai(env)) || (Object.hasOwn(ROUTES_LOT_B, chemin) && !lotBActif(env))) return json({ erreur: "Introuvable." }, 404, autorisee);
     if (!autorisee) return json({ erreur: "Origine non autorisée." }, 403, null);
     if (requete.method === "OPTIONS") {
       return new Response(null, { status: 204, headers: entetesCors(autorisee) });
@@ -515,6 +524,7 @@ export default {
           // dans l'essai : ni agenda ni mails réels, quels que soient les secrets présents
           agenda: env.GOOGLE_CLIENT_SECRET && !estEssai(env) ? { perimetre: [PERIMETRE_AGENDA, ...PERIMETRES_MAIL].join(" ") } : null,
           test: estEssai(env),
+          lot_b: lotBActif(env),
         },
         200,
         autorisee,
@@ -527,6 +537,21 @@ export default {
     if (!session) return json({ erreur: "Connexion requise." }, 401, autorisee);
 
     const { compte } = session;
+    if (candidatSansIA && ["/assistant", "/briefing", "/voix"].includes(chemin)) {
+      return json({ configure: false, erreur: "Fonction IA désactivée pendant la recette A+B." }, 503, autorisee);
+    }
+    if (Object.hasOwn(ROUTES_LOT_B, chemin)) {
+      let corps;
+      if (requete.method === "POST") {
+        try {
+          const limite = chemin === "/rapports-lot-b" ? 12_050_000 : 16_000;
+          if (Number(requete.headers.get("Content-Length")) > limite) return json({ message: "Requête trop volumineuse." }, 413, autorisee);
+          corps = await lireCorps(requete, limite);
+        } catch { return json({ message: "Requête JSON invalide ou trop volumineuse." }, 400, autorisee); }
+      }
+      const resultat = await coffre(env).lotB(compte, chemin, requete.method, corps);
+      return json(resultat.data, resultat.status, autorisee);
+    }
     if (chemin === "/session") return json({ email: session.email, profil: compte.profil, nom: compte.nom, droits: compte.droits, chantiers: compte.chantiers, preferences: await coffre(env).lirePreferences(session.email) }, 200, autorisee);
     if (chemin === "/preferences") {
       const c = coffre(env);
@@ -588,6 +613,9 @@ export default {
             corps = await lireCorps(requete, 6_000_000); // un PDF de facture, en base64
           } catch {
             return json({ erreur: "Fichier trop lourd ou envoi invalide (4 Mo au plus par facture)." }, 400, autorisee);
+          }
+          if (candidatSansIA && corps?.action === "importer") {
+            return json({ erreur: "La lecture automatique des factures est désactivée pendant la recette A+B." }, 503, autorisee);
           }
           reponse = await agirAnalytique(env, c, compte, corps);
           if (corps?.action === "importer") return json(reponse, 200, autorisee);
@@ -652,10 +680,15 @@ export default {
       try {
         if (requete.method === "POST") {
           const corps = await lireCorps(requete);
+          if (candidatSansIA && corps?.programme) {
+            return json({ erreur: "Le programme automatique est désactivé pendant la recette A+B." }, 409, autorisee);
+          }
           await reglerSeuil(c, corps);
           if (corps?.programme) await c.noter(session.email, "Traitement programmé réglé", typeof corps.programme.actif === "boolean" ? (corps.programme.actif ? "activé" : "désactivé") : "horaires des briefings");
         }
-        return json(await lireConsommation(env, c), 200, autorisee);
+        const bilan = await lireConsommation(env, c);
+        if (candidatSansIA) bilan.reglages_programme.actif = false;
+        return json(bilan, 200, autorisee);
       } catch (e) {
         console.error("Consommation :", e);
         return json({ erreur: "Consommation indisponible pour le moment." }, 500, autorisee);
@@ -761,6 +794,28 @@ export default {
         return json({ erreur: "Erreur du serveur." }, 500, autorisee);
       }
     }
+    if (chemin === "/agenda-commun") {
+      // lot A : agenda commun aux quatre postes, propre à SIGMA (les droits sont dans agenda-commun.js)
+      const c = coffre(env);
+      try {
+        let resultat = {};
+        if (requete.method === "POST") {
+          let corps;
+          try {
+            corps = await lireCorps(requete);
+          } catch {
+            return json({ erreur: "Corps JSON invalide." }, 400, autorisee);
+          }
+          resultat = await agirAgendaCommun(env, c, compte, corps);
+        }
+        const p = new URL(requete.url).searchParams;
+        return json({ ...(await lireAgendaCommun(env, c, compte, p.get("du"), p.get("au"), String(p.get("dispo") || "").toLowerCase())), ...resultat }, 200, autorisee);
+      } catch (e) {
+        if (e instanceof AgendaRefuse) return json({ erreur: e.message }, e.statut, autorisee);
+        console.error("Agenda commun :", e);
+        return json({ erreur: "Erreur du serveur." }, 500, autorisee);
+      }
+    }
     if (chemin.startsWith("/agenda/")) return agenda(chemin, requete, env, autorisee, session);
     if (chemin.startsWith("/actualites")) return actualites(chemin, requete, env, autorisee);
     if (chemin === "/mails") {
@@ -807,6 +862,7 @@ export default {
 
   /* Traitement programmé (Cron Trigger) : prépare le briefing d'une personne par passage, postes éteints. */
   async scheduled(evenement, envRecu, ctx) {
+    if (lotBActif(envRecu)) return;
     const env = verrouEssai(envRecu);
     // réglage de base non reconnu : le passage échoue ici, visiblement, sans ouvrir de base ni appeler l'IA
     ctx.waitUntil(

@@ -11,6 +11,10 @@
  *   - une tâche est cochée par son destinataire (ou la direction) ;
  *   - modifier ou supprimer : celui qui l'a donnée, ou la direction ;
  *   - une tâche terminée est gardée (rayée à l'écran), elle n'est pas effacée.
+ * Lot A (circuit de validation) :
+ *   - une tâche donnée par quelqu'un d'autre n'est pas close par son destinataire : « terminer » la met « à valider » ;
+ *   - seule la personne qui l'a donnée la valide, ou la renvoie avec un motif obligatoire (le destinataire est averti) ;
+ *   - une tâche qu'on s'est donnée à soi-même se termine directement.
  */
 import { compteDe, listerComptes, PROFILS } from "./comptes.js";
 
@@ -49,6 +53,9 @@ function presenter(t, noms) {
     auteur_nom: noms[t.auteur] || t.auteur.split("@")[0], pour_nom: noms[t.pour] || t.pour.split("@")[0],
     priorite: PRIORITES[t.priorite] || "normale", limite: t.limite || "", fait: !!t.fait, fait_le: t.fait || null, cree: t.cree,
     pris: !!t.pris, pris_le: t.pris || null, note: t.note || "", genre: nettoyerGenre(t.genre),
+    // lot A : circuit de validation par la personne qui a donné la tâche
+    a_valider: !!t.a_valider && !t.fait, a_valider_le: t.a_valider || null, renvoi: t.renvoi || "", valide_par: t.valide_par || "",
+    etat: t.fait ? "faite" : t.a_valider ? "a_valider" : t.renvoi ? "renvoyee" : t.pris ? "en_cours" : "a_prendre",
   };
 }
 
@@ -160,9 +167,52 @@ export async function agirTache(env, coffre, compte, corps) {
     return;
   }
 
+  // lot A : le destinataire termine ; si la tâche vient de quelqu'un d'autre, elle attend la validation de celui-ci
+  const terminer = async () => {
+    if (t.fait || t.a_valider) return;
+    if (t.auteur === t.pour) {
+      await coffre.cocherTache(id, true);
+      return;
+    }
+    await coffre.terminerTache(id);
+    await coffre.creerAvis(t.auteur, `${nomDe(moi)} a terminé, à valider : ${t.texte}`);
+    await coffre.noter(moi, "Tâche terminée, à valider", t.texte);
+  };
+
+  if (action === "terminer") {
+    if (t.pour !== moi) throw new TacheRefusee("Seul le destinataire peut terminer cette tâche.", 403);
+    await terminer();
+    return;
+  }
+
+  if (action === "valider" || action === "renvoyer") {
+    // seule la personne qui a donné la tâche la valide ou la renvoie (pas la direction à sa place, pas le destinataire)
+    if (t.auteur !== moi || t.pour === moi) throw new TacheRefusee("Seule la personne qui a donné cette tâche peut la valider ou la renvoyer.", 403);
+    if (!t.a_valider || t.fait) throw new TacheRefusee("Cette tâche n'attend pas de validation.", 409);
+    if (action === "valider") {
+      await coffre.validerTache(id, moi);
+      await coffre.creerAvis(t.pour, `${nomDe(moi)} a validé : ${t.texte}`);
+      await coffre.noter(moi, "Tâche validée", t.texte);
+      return;
+    }
+    const motif = String(corps.motif ?? "").replace(/[\u0000-\u001f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, 200);
+    if (motif.length < 3) throw new TacheRefusee("Le motif du renvoi est obligatoire.");
+    await coffre.renvoyerTache(id, motif);
+    await coffre.creerAvis(t.pour, `${nomDe(moi)} a renvoyé « ${t.texte} » : ${motif}`);
+    await coffre.noter(moi, "Tâche renvoyée", `${t.texte} : ${motif}`);
+    return;
+  }
+
   if (action === "cocher") {
     if (!direction && t.pour !== moi) throw new TacheRefusee("Cette tâche est à cocher par son destinataire.", 403);
     const fait = corps.fait !== false;
+    // le destinataire d'une tâche donnée par quelqu'un d'autre ne la clôt pas : elle passe « à valider »
+    if (fait && t.pour === moi && t.auteur !== moi) {
+      await terminer();
+      return;
+    }
+    // personne ne clôt à la place du destinataire : celui qui a donné la tâche la valide une fois terminée
+    if (fait && t.pour !== moi) throw new TacheRefusee("Cette tâche est terminée par son destinataire, puis validée par la personne qui l'a donnée.", 403);
     if (!!t.fait === fait) return;
     await coffre.cocherTache(id, fait);
     if (t.auteur !== moi) await coffre.creerAvis(t.auteur, fait ? `${nomDe(moi)} a terminé : ${t.texte}` : `${nomDe(moi)} a rouvert : ${t.texte}`);
@@ -261,6 +311,7 @@ const jourFr = (ms) => new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Pari
 
 function etatTache(t) {
   if (t.fait) return `terminée ${jourFr(t.fait_le)}`;
+  if (t.a_valider) return `terminée ${jourFr(t.a_valider_le)}, en attente de validation`;
   return (t.pris ? `prise en charge ${jourFr(t.pris_le)}` : "pas encore prise en charge") + (t.note ? ` ; dernier point : ${t.note}` : "");
 }
 
@@ -307,6 +358,7 @@ export async function suivrePourSigma(env, coffre, compte, entree) {
     return `Point d'avancement enregistré sur « ${t.texte} ».${qui}`;
   }
   await agirTache(env, coffre, compte, { action: "cocher", id: t.id, fait: action === "terminer" });
+  if (action === "terminer" && t.auteur !== moi) return `Tâche « ${t.texte} » marquée terminée : elle attend la validation de ${noms[t.auteur] || "la personne qui l'a donnée"}, qui en est averti.`;
   return `Tâche « ${t.texte} » ${action === "terminer" ? "marquée terminée" : "rouverte"}.${qui}`;
 }
 
