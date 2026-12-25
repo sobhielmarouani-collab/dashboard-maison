@@ -10,6 +10,7 @@
  * Le jeton de session lui-même n'est jamais stocké : seulement son empreinte SHA-256.
  */
 import { DurableObject } from "cloudflare:workers";
+import { morceau, plan, repere } from "./sauvegarde.js";
 
 const UNE_HEURE = 60 * 60 * 1000;
 
@@ -556,5 +557,18 @@ export class Coffre extends DurableObject {
     }
     this.sql.exec("INSERT INTO demandes (email, quand) VALUES (?, ?)", email, maintenant);
     return { accepte: true, restant: limite - recentes.length - 1, reessayerDans: 0 };
+  }
+
+  /* ---------- sauvegarde (lecture seule, réservée au propriétaire : voir sauvegarde.js) ---------- */
+
+  sauvegardePlan() {
+    this.vie ??= crypto.randomUUID();
+    return { quand: new Date().toISOString(), repere: repere(this.sql, this.vie), ...plan(this.sql) };
+  }
+
+  sauvegardeMorceau(table, apres) {
+    this.vie ??= crypto.randomUUID();
+    const m = morceau(this.sql, table, apres);
+    return m && { repere: repere(this.sql, this.vie), ...m };
   }
 }

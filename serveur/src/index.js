@@ -455,6 +455,7 @@ const ROUTES = {
   "/comptes": ["GET", "POST"],
   "/journal": "GET",
   "/conso": ["GET", "POST"],
+  "/sauvegarde": "GET",
 };
 
 export default {
@@ -509,6 +510,17 @@ export default {
     }
     const exige = DROIT_EXIGE[chemin];
     if (exige && !compte.droits[exige]) return json({ erreur: "Accès non autorisé pour ce profil.", refuse: exige }, 403, autorisee);
+    if (chemin === "/sauvegarde") {
+      if (!compte.proprietaire) return json({ erreur: "Réservé au propriétaire." }, 403, autorisee);
+      const p = new URL(requete.url).searchParams, c = coffre(env);
+      if (!p.has("table")) {
+        await c.noter(session.email, "Sauvegarde demandée");
+        return json(await c.sauvegardePlan(), 200, autorisee);
+      }
+      const apres = Number(p.get("apres"));
+      const m = Number.isSafeInteger(apres) ? await c.sauvegardeMorceau(p.get("table"), apres) : null;
+      return m ? json(m, 200, autorisee) : json({ erreur: "Demande invalide." }, 400, autorisee);
+    }
     if (chemin === "/comptes" || chemin === "/journal") return comptes(chemin, requete, env, autorisee, session);
     if (chemin === "/deconnexion") {
       await coffre(env).supprimerSession(session.empreinte);
