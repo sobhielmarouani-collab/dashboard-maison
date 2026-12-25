@@ -746,3 +746,5 @@ Rapport corrigé : empreinte de référence `bc1bc21f…`, identique à celle du
 - **Critère 1 (états identiques) : conforme.** Critère 2 (72 passages `arrete-l2`, un par créneau de 3 h 00 à 8 h 55 UTC) : conforme. Critère 3 (aucune requête utilisateur hors relevés, de 22 h 29 min 47 s UTC le 24 à 15 h 13 min 14 s UTC le 25) : conforme.
 - Écarts notés : la borne finale a eu lieu à 15 h 13 UTC au lieu de 9 h 05, donc fenêtre plus longue et plus exigeante ; les deux exports chiffrés n'ont pas été déchiffrés pour ce contrôle, la comparaison reposant sur les relevés d'état.
 - **G-08 validé sur P2** (rejeu v5, 24-25 décembre 2026), sous réserve de l'accord du propriétaire.
+
+**25 décembre 2026, 16 h 30** : G-08 validé par le propriétaire (décision 135).
