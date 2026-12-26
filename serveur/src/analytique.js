@@ -462,11 +462,19 @@ async function prevenir(env, coffre, compte, texte) {
   } catch {}
 }
 
+/* La page envoie la version affichée. */
+const memeVersion = (corps, f) => { if (Number.isSafeInteger(corps.maj) && corps.maj !== f.maj) throw new AnalytiqueRefuse(MODIFIEE_AILLEURS, 409); };
+/* Un avis ne change pas la version : la page dit aussi quel est le dernier avis affiché, pour qu'une contestation toute récente soit lue avant de signer. */
+const avisLus = (corps, f, compte) => {
+  const dernier = (visibles(compte, [presenter(f)])[0]?.suivi.avis || []).at(-1)?.quand || 0;
+  if (Number.isSafeInteger(corps.dernier_avis) && corps.dernier_avis !== dernier) throw new AnalytiqueRefuse("Un avis a été ajouté sur cette facture depuis son affichage. Rien n'a été enregistré : rechargez la page pour le lire.", 409);
+};
+
 async function circuit(env, coffre, compte, action, corps) {
   const f = await factureVisible(coffre, compte, corps.id);
   if (f.etat === "corbeille") throw new AnalytiqueRefuse(EN_CORBEILLE, 409);
-  // la page envoie la version affichée : on ne valide ni n'autorise un paiement sur un contenu qui a changé
-  if (Number.isSafeInteger(corps.maj) && corps.maj !== f.maj) throw new AnalytiqueRefuse(MODIFIEE_AILLEURS, 409);
+  // on ne valide ni n'autorise un paiement sur un contenu qui a changé depuis l'affichage
+  memeVersion(corps, f);
   const suivi = lireSuivi(f), moi = { qui: compte.email, quand: Date.now() };
   const ecrire = async (s) => { if (!(await coffre.anSuivi(f.id, JSON.stringify(s), { maj: f.maj, suivi: f.suivi }))) throw new AnalytiqueRefuse(MODIFIEE_AILLEURS, 409); };
   if (action === "soumettre") {
@@ -547,6 +555,7 @@ async function circuit(env, coffre, compte, action, corps) {
     exiger(compte, "an_comptable");
     if (f.etat !== "validee") throw new AnalytiqueRefuse("La validation comptable vient après la validation analytique.", 409);
     const retirer = corps.retirer === true;
+    if (!retirer) avisLus(corps, f, compte);
     if (retirer && suivi.paiement) throw new AnalytiqueRefuse("Le paiement est déjà autorisé : retirez d'abord cette autorisation.", 409);
     await ecrire({ ...suivi, comptable: retirer ? null : moi });
     await coffre.anNoter(f.id, compte.email, retirer ? "Validation comptable retirée" : "Validation comptable", "");
@@ -554,6 +563,7 @@ async function circuit(env, coffre, compte, action, corps) {
     exiger(compte, "an_paiement");
     const retirer = corps.retirer === true;
     if (!retirer && (f.etat !== "validee" || !suivi.comptable)) throw new AnalytiqueRefuse("L'autorisation de paiement vient après la validation analytique et la validation comptable.", 409);
+    if (!retirer) avisLus(corps, f, compte);
     await ecrire({ ...suivi, paiement: retirer ? null : moi });
     // SIGMA n'exécute aucun règlement : cette autorisation est une décision consignée, rien de plus
     await coffre.anNoter(f.id, compte.email, retirer ? "Autorisation de paiement retirée" : "Paiement autorisé", "");
@@ -588,9 +598,9 @@ export async function agirAnalytique(env, coffre, compte, corps) {
     // défaire une validation analytique est une décision de validation ; le reste relève de la saisie
     else if (f.etat === "validee") exiger(compte, "an_validation");
     else if (!a(compte, "an_validation")) exiger(compte, "an_saisie");
-    await coffre.anEtat(f.id, corps.etat);
+    memeVersion(corps, f);
     const suivi = lireSuivi(f);
-    await coffre.anSuivi(f.id, JSON.stringify({ ...suivi, soumise: null, validee: null, comptable: null, paiement: null }));
+    if (!(await coffre.anEtat(f.id, corps.etat, f, JSON.stringify({ ...suivi, soumise: null, validee: null, comptable: null, paiement: null })))) throw new AnalytiqueRefuse(MODIFIEE_AILLEURS, 409);
     await coffre.anNoter(f.id, compte.email, f.etat === "corbeille" ? "Sortie de la corbeille" : { a_valider: "Remise à valider", doublon: "Marquée comme doublon", rejetee: "Écartée" }[corps.etat], suivi.comptable || suivi.paiement ? "validation comptable et autorisation de paiement annulées" : "");
     return relire(f.id);
   }
@@ -600,7 +610,8 @@ export async function agirAnalytique(env, coffre, compte, corps) {
     exiger(compte, "an_suppression");
     const f = await factureVisible(coffre, compte, corps.id);
     if (f.etat !== "corbeille") {
-      await coffre.anEtat(f.id, "corbeille");
+      memeVersion(corps, f);
+      if (!(await coffre.anEtat(f.id, "corbeille", f, f.suivi))) throw new AnalytiqueRefuse(MODIFIEE_AILLEURS, 409);
       await coffre.anNoter(f.id, compte.email, "Mise à la corbeille", "");
       await coffre.noter(compte.email, "Facture mise à la corbeille (analytique)", `${f.fournisseur} ${f.numero}`.trim());
     }

@@ -279,7 +279,8 @@ html[data-essai] body{box-sizing:border-box;padding-top:26px}
   function controle(){ if(!brouillon) return ''; var s=Math.round(brouillon.lignes.reduce(function(t,l){ return t+l.ht; },0)*100)/100, ok=Math.abs(s-brouillon.total_ht)<=0.02, sans=brouillon.lignes.filter(function(l){ return !l.chantier; }).length;
     return '<div class="controle" style="--k:'+(ok&&!sans?'var(--vert)':'var(--rouge)')+'">Contrôle : lignes '+euros(s)+(ok?' = ':' ≠ ')+'total HT '+euros(brouillon.total_ht)+(ok?'':' (écart '+euros(s-brouillon.total_ht)+')')+(sans?' · '+sans+' ligne(s) sans chantier':'')+'</div>'; }
   function envoyerFiche(valider,puis){ if(!brouillon) return; var id=brouillon.id; return agir({action:'facture',id:id,maj:brouillon.maj,fournisseur:brouillon.fournisseur,numero:brouillon.numero,date:brouillon.date,total_ht:brouillon.total_ht,type:brouillon.type,lignes:brouillon.lignes,valider:valider,memoriser:valider&&!!($('memoriser')&&$('memoriser').checked)},valider?'Affectation validée.':'Enregistré.').then(function(){ brouillon=null; if(puis) return puis(id); dessiner(); },function(){}); }
-  function circuit(corps,ok){ var vue=facture(corps.id); if(vue) corps.maj=vue.maj; return agir(corps,ok).then(function(){ brouillon=null; dessiner(); },function(){}); }
+  function versionVue(corps){ var vue=facture(corps.id); if(vue){ var av=(vue.suivi&&vue.suivi.avis)||[]; corps.maj=vue.maj; corps.dernier_avis=av.length?av[av.length-1].quand:0; } return corps; }
+  function circuit(corps,ok){ versionVue(corps); return agir(corps,ok).then(function(){ brouillon=null; dessiner(); },function(){}); }
 
   /* file d'analyse : une facture à la fois, pour rester dans les limites du serveur */
   function ajouter(fichiers){ if(!enCours&&!file.length) bilan={faites:0,total:0,erreurs:[]};
@@ -398,10 +399,10 @@ html[data-essai] body{box-sizing:border-box;padding-top:26px}
     if(e.target.closest('#prop-ecarter')&&brouillon){ circuit({action:'ecarter',id:brouillon.id},'Proposition écartée.'); return; }
     if(e.target.closest('#avis-envoyer')&&brouillon){ circuit({action:'avis',id:brouillon.id,sens:$('avis-sens').value,texte:$('avis-texte').value.trim()},'Avis enregistré.'); return; }
     if((t=e.target.closest('[data-circuit]'))&&brouillon){ var a=t.getAttribute('data-circuit'), r=t.getAttribute('data-retirer')==='1'; circuit({action:a,id:brouillon.id,retirer:r},a==='comptable'?(r?'Validation comptable retirée.':'Validation comptable enregistrée.'):(r?'Autorisation retirée.':'Paiement autorisé.')); return; }
-    if((t=e.target.closest('[data-etat]'))&&brouillon){ agir({action:'etat',id:brouillon.id,etat:t.getAttribute('data-etat')}).then(function(){ brouillon=null; dessiner(); },function(){}); return; }
-    if((t=e.target.closest('[data-restaurer]'))){ agir({action:'etat',id:t.getAttribute('data-restaurer'),etat:'a_valider'},'Facture restaurée : elle est à valider.').then(function(){ filtre='a_valider'; dessiner(); },function(){}); return; }
+    if((t=e.target.closest('[data-etat]'))&&brouillon){ agir(versionVue({action:'etat',id:brouillon.id,etat:t.getAttribute('data-etat')})).then(function(){ brouillon=null; dessiner(); },function(){}); return; }
+    if((t=e.target.closest('[data-restaurer]'))){ agir(versionVue({action:'etat',id:t.getAttribute('data-restaurer'),etat:'a_valider'}),'Facture restaurée : elle est à valider.').then(function(){ filtre='a_valider'; dessiner(); },function(){}); return; }
     if(e.target.closest('#supprimer')){ var fs=facture(choisie); if(!fs) return; var fin=fs.etat==='corbeille';
-      if(!fin){ agir({action:'corbeille',id:fs.id},'Facture mise à la corbeille.').then(function(){ brouillon=null; choisie=''; dessiner(); },function(){}); return; }
+      if(!fin){ agir(versionVue({action:'corbeille',id:fs.id}),'Facture mise à la corbeille.').then(function(){ brouillon=null; choisie=''; dessiner(); },function(){}); return; }
       $('voile').innerHTML='<div class="carte"><p>Supprimer définitivement cette facture et son PDF d\'origine ? Une facture est une pièce comptable, à conserver dix ans : ne le faites que pour un document importé par erreur.</p><div class="rang"><button class="b d" type="button" id="supprimer-oui">Supprimer définitivement</button><button class="b" type="button" data-fermer>Annuler</button></div></div>'; $('voile').classList.add('ouvert'); return; }
     if(e.target.closest('#supprimer-oui')){ $('voile').classList.remove('ouvert'); agir({action:'supprimer_definitivement',id:choisie},'Facture supprimée.').then(function(){ brouillon=null; choisie=''; dessiner(); },function(){}); return; }
     if((t=e.target.closest('[data-chantier]'))){ chantierVu=t.getAttribute('data-chantier'); aller('chantiers'); return; }

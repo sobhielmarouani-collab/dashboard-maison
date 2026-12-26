@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { baseMemoire } from "./base-memoire.mjs";
 import { Coffre } from "../src/coffre.js";
 import { ecrirePartage, ecrirePhoto, lirePartage, modifierListe } from "../src/partage.js";
-import { agirAnalytique, analytiquePourSigma, lireAnalytique, lireFactures, lireOriginal } from "../src/analytique.js";
+import { agirAnalytique, analytiquePourSigma, lireAnalytique, lireFactures, lireHistorique, lireOriginal } from "../src/analytique.js";
 import { exigerQuota, lireConsommation } from "../src/conso.js";
 import { programmeArrete, reglerProgramme, surveillerProgramme, traitementProgramme } from "../src/proactif.js";
 import { verifierAction } from "../src/dashboard.js";
@@ -127,6 +127,8 @@ assert.equal(avis().filter((t) => /ne se déclenchent plus/.test(t)).length, 1, 
 await reglerProgramme(coffre, { actif: false });
 assert.equal(await programmeArrete(coffre, a(12)), "", "arrêt volontaire : pas d'alerte");
 await reglerProgramme(coffre, { actif: true });
+await reglerProgramme(coffre, { utilisateur: { email: direction.email, jours_en_plus: [jour] } }); // vrai aussi un week-end ou un jour férié
+assert.ok((await lireConsommation(env, coffre)).utilisateurs.find((u) => u.email === direction.email).aujourdhui, "l'écran de consommation dit le briefing du jour");
 assert.equal(await programmeArrete(coffre, a(12)), "", "remise en marche : on attend le prochain passage");
 
 let meteo = 0;
@@ -165,10 +167,12 @@ const affichee = p3().maj;
 await agirAnalytique({}, coffre, direction, { action: "facture", id: "f3", maj: affichee, total_ht: 100, numero: "CORRIGE", lignes: JSON.parse(p3().lignes) });
 await assert.rejects(agirAnalytique({}, coffre, comptable, { action: "paiement", id: "f3", maj: affichee }), refus(409, /modifiée entre-temps/), "pas de paiement sur un contenu qui a changé depuis l'affichage");
 assert.equal(circuitDe("f3").paiement, undefined);
+// la seconde demande part à tous les moments possibles de la première
+const decaler = (n, un, deux) => Promise.allSettled([un(), (async () => { for (let k = 0; k < n; k++) await null; return deux(); })()]);
 for (let i = 10; i < 30; i++) {
   await agirAnalytique({}, coffre, comptable, { action: "comptable", id: "f" + i });
   const { maj } = vrai.anLireFacture("f" + i);
-  await Promise.allSettled([agirAnalytique({}, coffre, direction, { action: "facture", id: "f" + i, maj, total_ht: 999 }), agirAnalytique({}, coffre, comptable, { action: "paiement", id: "f" + i, maj })]);
+  await decaler(i - 10, () => agirAnalytique({}, coffre, direction, { action: "facture", id: "f" + i, maj, total_ht: 999 }), () => agirAnalytique({}, coffre, comptable, { action: "paiement", id: "f" + i, maj }));
   const f = vrai.anLireFacture("f" + i);
   assert.ok(!(f.total_ht === 999 && circuitDe("f" + i).paiement), "jamais un paiement autorisé sur un montant modifié au même moment");
 }
@@ -176,6 +180,58 @@ const suiviAvant = p3().maj;
 await agirAnalytique({}, coffre, direction, { action: "avis", id: "f3", sens: "favorable" });
 await agirAnalytique({}, coffre, direction, { action: "facture", id: "f3", maj: suiviAvant, numero: "SUITE" });
 assert.equal(circuitDe("f3").avis.length, 1, "un avis donné pendant une correction ne la fait pas refuser et n'est pas perdu");
+
+let refusees = 0;
+for (let i = 30; i < 90; i++) {
+  const id = "f" + i, n = (i - 30) % 30, action = i < 60 ? { action: "etat", etat: "a_valider" } : { action: "corbeille" };
+  const [avis, etat] = await decaler(n, () => agirAnalytique({}, coffre, conduc, { action: "avis", id, sens: "contestation", texte: "Quantité" }), () => agirAnalytique({}, coffre, direction, { ...action, id }));
+  if (avis.status === "fulfilled") assert.equal(circuitDe(id).avis?.length, 1, "un avis accepté n'est jamais perdu quand l'état change au même moment");
+  if (etat.status === "rejected") { assert.equal(etat.reason.statut, 409); refusees++; }
+}
+assert.ok(refusees > 0, "les deux demandes se sont vraiment croisées");
+for (let i = 90; i < 120; i++) {
+  const id = "f" + i;
+  vrai.anEcrireFacture(facture(id, "a_valider"));
+  const { maj } = vrai.anLireFacture(id);
+  const [ecarter, valider] = await decaler(i - 90, () => agirAnalytique({}, coffre, saisie, { action: "etat", id, etat: "rejetee" }), () => agirAnalytique({}, coffre, direction, { action: "facture", id, maj, valider: true, lignes: JSON.parse(lignes(100)) }));
+  if (valider.status === "fulfilled") assert.equal(vrai.anLireFacture(id).etat, "validee", "une validation n'est jamais défaite par quelqu'un qui n'a pas ce droit");
+  else assert.equal(ecarter.status, "fulfilled");
+}
+const f4 = vrai.anLireFacture("f4").maj;
+await agirAnalytique({}, coffre, direction, { action: "facture", id: "f4", maj: f4, numero: "NEUF" });
+for (const action of [{ action: "etat", etat: "a_valider" }, { action: "corbeille" }]) await assert.rejects(agirAnalytique({}, coffre, direction, { ...action, id: "f4", maj: f4 }), refus(409, /modifiée entre-temps/), "une page dépassée ne change pas l'état");
+
+const avis5 = () => circuitDe("f5").avis.at(-1).quand;
+await agirAnalytique({}, coffre, conduc, { action: "avis", id: "f5", sens: "contestation", texte: "Non livré" });
+await assert.rejects(agirAnalytique({}, coffre, comptable, { action: "comptable", id: "f5", dernier_avis: 0 }), refus(409, /avis a été ajouté/));
+await agirAnalytique({}, coffre, comptable, { action: "comptable", id: "f5", dernier_avis: avis5() });
+await assert.rejects(agirAnalytique({}, coffre, comptable, { action: "paiement", id: "f5", dernier_avis: 0 }), refus(409, /avis a été ajouté/), "pas de paiement sans avoir vu une contestation");
+await agirAnalytique({}, coffre, comptable, { action: "paiement", id: "f5", dernier_avis: avis5() });
+await agirAnalytique({}, coffre, comptable, { action: "paiement", id: "f5", retirer: true, dernier_avis: 0 });
+
+await agirAnalytique({}, coffre, direction, { action: "facture", id: "f5", maj: vrai.anLireFacture("f5").maj, lignes: [{ libelle: "Essai", ht: 100, chantier: "", categorie: "Béton" }] });
+assert.deepEqual([vrai.anLireFacture("f5").etat, circuitDe("f5").comptable, circuitDe("f5").validee], ["a_valider", null, null], "une facture qui n'est plus validée perd ses validations");
+
+vrai.anEcrireFichier("hjetee", "JVBERi0x");
+for (const lire of [lireOriginal, lireHistorique]) {
+  await assert.rejects(lire(coffre, comptable, "jetee"), refus(404, /introuvable/), "PDF et historique d'une facture jetée : fermés sans le droit");
+  await assert.rejects(lire(coffre, conduc, "jetee"), refus(403, /non autorisé/));
+  assert.ok(await lire(coffre, direction, "jetee"));
+}
+
+for (let i = 120; i < 150; i++) {
+  const id = "f" + i;
+  await agirAnalytique({}, coffre, direction, { action: "etat", id, etat: "a_valider" });
+  await agirAnalytique({}, coffre, conduc, { action: "proposer", id, lignes: [{ n: 0, chantier: vue.id, categorie: "Aciers" }] });
+  const { maj } = vrai.anLireFacture(id);
+  const [corr] = await decaler(29 - (i - 120), () => agirAnalytique({}, coffre, direction, { action: "facture", id, maj, numero: "GARDE" }), () => agirAnalytique({}, coffre, saisie, { action: "appliquer", id }));
+  if (corr.status === "fulfilled") assert.equal(vrai.anLireFacture(id).numero, "GARDE", "appliquer une proposition n'efface pas une correction");
+  const autre = "f" + (i + 30);
+  await agirAnalytique({}, coffre, direction, { action: "etat", id: autre, etat: "a_valider" });
+  await agirAnalytique({}, coffre, conduc, { action: "proposer", id: autre, lignes: [{ n: 0, chantier: vue.id, categorie: "Aciers" }] });
+  const [avis] = await decaler(i - 120, () => agirAnalytique({}, coffre, conduc, { action: "avis", id: autre, sens: "favorable" }), () => agirAnalytique({}, coffre, saisie, { action: "appliquer", id: autre }));
+  if (avis.status === "fulfilled") assert.equal(circuitDe(autre).avis?.length, 1, "appliquer une proposition n'efface pas un avis");
+}
 
 /* ---------- la voix ne supprime pas un chantier ---------- */
 const ecran = { chantiers: [{ nom: "[ESSAI] Alpha", avancement: 1 }], taches: [], agenda: [] };

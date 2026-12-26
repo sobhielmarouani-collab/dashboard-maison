@@ -413,8 +413,12 @@ export class Coffre extends DurableObject {
     return true;
   }
 
-  anEtat(id, etat) {
-    this.sql.exec("UPDATE an_factures SET etat = ?, auto = 0, maj = MAX(?, maj + 1) WHERE id = ?", etat, Date.now(), id);
+  /* L'état et le circuit changent dans le même geste, seulement si la facture est encore celle qui a été lue (sinon renvoie false). */
+  anEtat(id, etat, vue, suivi) {
+    const f = this.anLireFacture(id);
+    if (!f || f.maj !== vue.maj || f.suivi !== vue.suivi) return false;
+    this.sql.exec("UPDATE an_factures SET etat = ?, suivi = ?, auto = 0, maj = MAX(?, maj + 1) WHERE id = ?", etat, suivi, Date.now(), id);
+    return true;
   }
 
   /* ---------- alertes et rappels ---------- */

@@ -48,7 +48,7 @@ export const DROITS = {
   an_validation: { court: "validation analytique", nom: "Analytique : valider définitivement, corriger ou retourner une facture (donne la lecture de toutes les factures)", par_defaut: [], nouveau: true },
   an_comptable: { court: "validation comptable", nom: "Analytique : validation comptable d'une facture déjà validée (donne la lecture de toutes les factures)", par_defaut: [], nouveau: true },
   an_paiement: { court: "autorisation de paiement", nom: "Analytique : autorisation de paiement (donne la lecture de toutes les factures)", par_defaut: [], nouveau: true },
-  an_suppression: { court: "suppression de factures", nom: "Analytique : supprimer définitivement une facture (donne la lecture de toutes les factures)", par_defaut: [], nouveau: true },
+  an_suppression: { court: "suppression de factures", nom: "Analytique : mettre une facture à la corbeille et la restaurer (donne la lecture de toutes les factures)", par_defaut: [], nouveau: true },
   suivi_admin: { court: "suivi administratif des chantiers", nom: "Suivi administratif des chantiers : pièces, échéances, retenues de garantie (conducteur : seulement ses chantiers autorisés)", par_defaut: [], nouveau: true },
   communication: { court: "communication avec tous", nom: "Envoyer messages, tâches et demandes de documents à tout le monde (sans cette permission, un conducteur n'écrit qu'aux chefs de chantier)", par_defaut: [], nouveau: true },
 };
