@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#050D1C">
+<meta name="theme-color" content="#15342E">
 <title>SIGNATURE · Gestion analytique</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icones/icone-192.png">
@@ -85,7 +85,8 @@ label{display:grid;gap:4px;font-size:13px;color:var(--discret)}
 @media (max-width:820px){.corps{flex-direction:column}nav{width:auto;flex-direction:row;flex-wrap:wrap}nav button{width:auto}nav p{display:none}.grille2{grid-template-columns:1fr}}
 html[data-essai] body{box-sizing:border-box;padding-top:26px}
 </style>
-<script>try{ if(localStorage.getItem('dashboard-theme')==='clair') document.documentElement.setAttribute('data-theme','clair'); }catch(e){}</script>
+<link rel="stylesheet" href="charte-fenetres.css">
+<script>document.documentElement.setAttribute('data-theme','clair'); try{ if(localStorage.getItem('dashboard-theme')==='sombre') document.documentElement.removeAttribute('data-theme'); }catch(e){}</script>
 </head>
 <body>
 <script>/* SIGMA TEST seulement : bandeau permanent, aussi sur les fenêtres secondaires. Sans effet ailleurs. */
@@ -311,6 +312,9 @@ html[data-essai] body{box-sizing:border-box;padding-top:26px}
       +'<div id="controle">'+controle()+'</div>'
       +'</fieldset><div id="saisie">'+rappelSaisie()+'</div>'+boutonsFiche(f,modif);
   }
+  /* le cartouche des trois visas : qui a signé, à qui le tour */
+  function visas(f){ var S=su(f), fait=f.etat==='validee', tour=!fait?0:!S.comptable?1:!S.paiement?2:3, roles=['validation','comptable','paiement'];
+    return '<div class="visa">'+[['1. Validation analytique',fait?S.validee||{}:null],['2. Validation comptable',S.comptable],['3. Autorisation de paiement',S.paiement]].map(function(v,i){ var x=v[1]; return '<span class="'+(x?'fait':i===tour&&peut(roles[i])?'vous':'att')+'"><small>'+v[0]+'</small><strong>'+(x?esc(qui(x)||'Faite')+(x.auto?' (automatique)':''):i===tour?(peut(roles[i])?'À vous':'À faire'):'En attente')+'</strong>'+(x&&x.quand?'<small>le '+quand(x)+'</small>':'')+'</span>'; }).join('')+'</div>'; }
   /* Ce que la facture a traversé : soumission, retour, avis technique, puis les trois validations, chacune avec son auteur. */
   function suiviFiche(f){ var S=su(f), l=[];
     if(retournee(f)) l.push('<div class="controle" style="--k:var(--rouge)"><b>Retournée pour correction</b> par '+esc(qui(S.retour))+', le '+quand(S.retour)+' : '+esc(S.retour.motif||'')+'</div>');
@@ -320,7 +324,7 @@ html[data-essai] body{box-sizing:border-box;padding-top:26px}
     /* correction d'affectation proposée par le conducteur : elle attend la décision de la saisie ou de la validation */
     if(S.proposition&&(S.proposition.lignes||[]).length) l.push('<div class="controle" style="--k:var(--violet);display:block"><b>Affectation proposée</b> par '+esc(qui(S.proposition))+', le '+quand(S.proposition)+(S.proposition.texte?' : '+esc(S.proposition.texte):'')+'<ul style="margin:6px 0 0;padding-left:18px">'+S.proposition.lignes.map(function(x){ var li=(f.lignes||[]).filter(function(y,i){ return (y.n==null?i:y.n)===x.n; })[0]; return '<li>'+esc(li?li.libelle:'Ligne '+(x.n+1))+' → <b>'+esc(nomChantier(x.chantier))+'</b>'+(x.categorie?' · '+esc(x.categorie):'')+'</li>'; }).join('')+'</ul>'
       +(peut('saisie')||peut('validation')?'<div class="rang" style="margin-top:8px"><button class="b ok" type="button" id="prop-appliquer">Appliquer cette proposition</button><button class="b" type="button" id="prop-ecarter">Écarter</button></div>':'')+'</div>');
-    if(f.etat==='validee') l.push('<div class="info" style="margin:6px 0">1. Validation analytique : '+(S.validee?esc(qui(S.validee))+', le '+quand(S.validee)+(S.validee.auto?' (automatique)':''):'faite')+' · 2. Validation comptable : '+(S.comptable?esc(qui(S.comptable))+', le '+quand(S.comptable):'<b>à faire</b>')+' · 3. Autorisation de paiement : '+(S.paiement?esc(qui(S.paiement))+', le '+quand(S.paiement):'<b>non donnée</b>')+'</div>');
+    if(f.etat==='validee'||f.etat==='a_valider') l.push(visas(f));
     return l.join(''); }
   /* Les boutons proposés suivent les droits ; le serveur refuse de toute façon ce qui n'est pas permis. */
   function boutonsFiche(f,modif){ var S=su(f), h='', voir=(f.pdf===false?'':'<button class="b" type="button" data-pdf="'+esc(f.id)+'">Voir le PDF</button>')+'<button class="b" type="button" data-histo="'+esc(f.id)+'">Historique</button>';
@@ -516,8 +520,12 @@ html[data-essai] body{box-sizing:border-box;padding-top:26px}
   ['dragleave','drop'].forEach(function(n){ document.addEventListener(n,function(e){ if(vue!=='factures') return; e.preventDefault(); if($('depot')) $('depot').classList.remove('survol'); if(n==='drop'&&e.dataTransfer&&e.dataTransfer.files.length) ajouter(e.dataTransfer.files); }); });
   document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&$('message').classList.contains('ouvert')){ compris(); return; } if(e.key==='Escape'&&$('voile').classList.contains('ouvert')){ $('voile').classList.remove('ouvert'); $('voile').innerHTML=''; } });
   window.addEventListener('beforeunload',function(e){ if(enCours||Object.keys(saisies).some(function(k){ return commencee(saisies[k]); })){ e.preventDefault(); e.returnValue=''; } });
-  window.addEventListener('storage',function(e){ if(e.key==='dashboard-theme'){ if(e.newValue==='clair') document.documentElement.setAttribute('data-theme','clair'); else document.documentElement.removeAttribute('data-theme'); } });
-  menu(); charger();
+  window.addEventListener('storage',function(e){ if(e.key==='dashboard-theme'){ if(e.newValue!=='sombre') document.documentElement.setAttribute('data-theme','clair'); else document.documentElement.removeAttribute('data-theme'); } });
+  /* facture demandée depuis le tableau de bord (#facture=…) : ouverte ici sans recharger la page, donc sans perdre une saisie */
+  function demandee(){ var m=/^#facture=(.+)$/.exec(location.hash), id=''; if(!m) return; try{ id=decodeURIComponent(m[1]); }catch(e){} history.replaceState(null,'','#');
+    charger().then(function(lu){ if(!lu) return; if(!facture(id)){ alerte('Cette facture n\'est plus dans la liste. Elle a peut-être été retirée.'); return; } choisie=id; filtre='toutes'; vue='factures'; dessiner(); if($('fiche')) $('fiche').scrollIntoView({block:'nearest'}); }); }
+  window.addEventListener('hashchange',demandee);
+  menu(); if(/^#facture=/.test(location.hash)) demandee(); else charger();
 })();
 </script>
 

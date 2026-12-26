@@ -1,0 +1,39 @@
+/* Charte SIGMA pour les fenêtres indépendantes (gestion analytique, suivi administratif) : mêmes couleurs que l'accueil. */
+@font-face{font-family:"Archivo";src:url(polices/archivo.woff2) format("woff2");font-weight:400 700;font-display:swap}
+:root{--sapin:#0d211d;--sapin2:#1d463d;--signal:#ffc928;--fond:#0f1a18;--carte:#182824;--creux:#20332e;--trait:#30443e;--texte:#edf3f0;--discret:#a9bab4;--neon:#5cc4a4;--sur-neon:#08201a;--vert:#5cc4a4;--orange:#ffc928;--rouge:#ff8b7e;--violet:#b9aef0;--piste:#30443e;--ligne:#20332e;--bord:#5f756e}
+html[data-theme="clair"]{--sapin:#15342e;--sapin2:#1f4a41;--signal:#ffc928;--fond:#e9edeb;--carte:#fff;--creux:#f7f9f8;--trait:#d5dbd8;--texte:#17211e;--discret:#566460;--neon:#17614f;--sur-neon:#fff;--vert:#17614f;--orange:#7d5600;--rouge:#b4231a;--violet:#5b4b9a;--piste:#dfe5e2;--ligne:#eef3f1;--bord:#9eaaa6}
+body{font-family:"Archivo","Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+html:not([data-theme="clair"]) body{background:var(--fond)}
+header,html:not([data-theme="clair"]) header{background:var(--sapin);color:#fff;border:0;min-height:60px}
+header img{height:38px}header b{display:none}header span{font-size:16px;font-weight:700;color:#fff}#etat-serveur{font-weight:400;font-size:14px;color:#d9e6e1}
+nav{background:var(--sapin);border:0;gap:2px}
+nav button{border-radius:6px;font-weight:400;color:#dfeae6}nav button:hover{background:rgba(255,255,255,.07)}
+nav button[aria-current="page"]{background:var(--sapin2);color:#fff;font-weight:700}
+nav button em{background:var(--signal);color:#17211e;border-radius:4px;font-weight:700}
+nav p{border:0;border-radius:6px;background:var(--sapin2);color:#d9e6e1}
+nav :focus-visible{outline-color:var(--signal)!important}
+.carte,html:not([data-theme="clair"]) .carte{background:var(--carte);border:1px solid var(--trait);border-radius:8px;box-shadow:none}
+.ch,html:not([data-theme="clair"]) .ch,.kp,html:not([data-theme="clair"]) .kp{background:var(--carte);border:1px solid var(--trait);border-radius:6px}
+.ch[aria-current="true"],html:not([data-theme="clair"]) .ch[aria-current="true"]{background:var(--ligne);border-color:var(--neon);box-shadow:inset 4px 0 0 var(--neon)}
+.kpi b{font-size:26px}
+th{text-transform:none;letter-spacing:0;font-size:13.5px;font-weight:400}
+.barre>span,.barre i{border-radius:2px}
+.etq{border:0;border-radius:4px;background:color-mix(in srgb,var(--k) 14%,var(--carte));font-weight:700}
+button.b,a.b{border-radius:6px;background:var(--carte);border-color:var(--bord)}button.b:hover:enabled,a.b:hover{border-color:var(--texte)}
+button.b.p,button.b.ok{background:var(--neon);border-color:var(--neon);color:var(--sur-neon)}button.b.d{border-color:var(--rouge)}
+input,select,textarea{border-radius:6px;background:var(--carte);border-color:var(--bord)}
+label{font-size:14px}
+.filtres button{border-radius:6px}.filtres button[aria-pressed="true"]{background:var(--sapin2);border-color:var(--sapin2);color:#fff}
+#depot{border-width:1px;border-radius:8px;background:var(--creux)}
+.ligne{border-radius:6px}.ligne button.x{border-radius:6px;border-color:var(--bord)}
+.controle{border:0;border-radius:4px;background:color-mix(in srgb,var(--k) 11%,var(--carte))}.controle::before{border-radius:2px}
+.voile{background:rgba(9,22,18,.55)}
+.visa{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:10px 0;border:1px solid var(--bord);border-radius:3px;overflow:hidden}
+.visa>span{padding:6px 11px 7px;min-width:0;border-left:1px solid var(--bord);line-height:1.3}.visa>span:first-child{border-left:0}
+.visa small,.visa strong{display:block;overflow-wrap:anywhere}.visa small{font-size:13px;color:var(--discret)}.visa strong{font-size:16px}
+.visa .att strong{font-weight:400;color:var(--discret)}.visa .vous{background:var(--signal)}.visa .vous small,.visa .vous strong{color:#17211e}
+#essai-bandeau{background:#8c1a12!important;color:#fff!important}
+@media (max-width:820px){header{flex-wrap:wrap}nav{padding:6px 8px}nav button{min-height:44px;padding:8px 11px}main{padding:14px 12px}}
+@media (max-width:480px){.visa{grid-template-columns:1fr}.visa>span+span{border-left:0;border-top:1px solid var(--bord)}}
+@media (max-width:820px){nav{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}nav button{flex:none}#depot{flex-wrap:wrap}#depot button{width:100%}.cols{display:flex;flex-direction:column;overflow:auto}.cols>*{flex:none}.cols .col,.cols>.carte{overflow:visible}}
+@media (max-width:480px){#essai-bandeau{font-size:12px!important;letter-spacing:0!important}}

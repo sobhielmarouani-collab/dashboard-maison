@@ -1,19 +1,21 @@
 #sigma-signalements-entree { position: fixed; right: 1rem; bottom: 11.5rem; z-index: 1000; }
 #sigma-signalements {
   width: min(42rem, calc(100% - 1.5rem)); max-height: 90vh; overflow: auto;
-  padding: 1.2rem; background: #13203b; color: #f5f8ff;
-  border: 1px solid #577398; border-radius: 1rem;
+  padding: 1.2rem; background: var(--feuille); color: var(--texte);
+  border: 1px solid var(--trait); border-radius: 8px;
 }
-#sigma-signalements::backdrop { background: #050a16c9; }
+#sigma-signalements::backdrop { background: rgba(9,22,18,.55); }
 #sigma-signalements header { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
 #sigma-signalements form { display: grid; gap: .65rem; margin-block: .8rem; }
 #sigma-signalements label { display: grid; gap: .25rem; }
 #sigma-signalements button, #sigma-signalements-entree, #sigma-signalements :is(input, select, textarea) {
-  padding: .55rem .75rem; font: inherit; color: #fff;
-  background: #224d79; border: 1px solid #79a9d8; border-radius: .45rem;
+  padding: .55rem .75rem; font: inherit; color: var(--texte);
+  background: var(--feuille); border: 1px solid var(--discret); border-radius: 6px;
 }
 #sigma-signalements button, #sigma-signalements-entree { cursor: pointer; }
 #sigma-signalements li { margin-block: .45rem; }
-#sigma-signalements [role=status] { color: #ffdc8c; }
+#sigma-signalements [role=status] { color: var(--texte); }
 #sigma-signalements .signalement-detail { white-space: pre-wrap; overflow-wrap: anywhere; }
 [data-lot-b] > #sigma-signalements-entree { position: static; margin: .2rem 0; font-size: .9rem; padding: .4rem .7rem; }
+#sigma-signalements form button:not([type=button]) { background: var(--action); border-color: var(--action); color: var(--sur-action); }
+#sigma-signalements [role=status]:not(:empty) { padding: .5rem .7rem; border-radius: 4px; background: color-mix(in srgb, var(--signal) 22%, var(--feuille)); }

@@ -6,7 +6,7 @@
 <title>SIGNATURE</title>
 <!-- application installable (PWA) : manifeste, icônes, couleurs de la fenêtre -->
 <link rel="manifest" href="manifest.webmanifest?v=2">
-<meta name="theme-color" content="#050D1C">
+<meta name="theme-color" content="#15342E">
 <meta name="application-name" content="SIGNATURE">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -15,8 +15,7 @@
 <link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
 <link rel="icon" type="image/png" sizes="48x48" href="icones/favicon-48.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icones/icone-192.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Titillium+Web:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="preload" href="polices/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 /* Scène large de 1600, haute de 900 à 1060 selon l'écran (16:9 Echo Show 15, 16:10 Echo Show 11), mise à l'échelle.
    Zone de vue en haut (Accueil ou un onglet), barre de navigation tactile en bas. */
@@ -270,7 +269,7 @@ input:checked+span{color:var(--discret);text-decoration:line-through}
 .clients{flex:1;min-height:0;display:grid;align-content:space-evenly;gap:8px}
 .client{display:grid;grid-template-columns:210px 1fr auto;gap:12px;align-items:center;font-size:16px}
 .client span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.client .t{height:18px;border-radius:0 4px 4px 0;background:#2f8ff2;min-width:2px}
+.client .t{height:18px;border-radius:0 4px 4px 0;background:var(--action);min-width:2px}
 .client b{font-variant-numeric:tabular-nums;font-weight:600}
 .g-boite{width:980px;max-height:860px;overflow:auto;gap:12px}
 .g-boite .cols{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
@@ -665,7 +664,7 @@ html[data-essai] #chef,html[data-essai] #adm{top:26px}
 </style>
 <script>
 /* thème appliqué avant l'affichage, pour éviter un éclair de la mauvaise couleur */
-(function(){ var R=document.documentElement, p='direction'; try{ if(localStorage.getItem('dashboard-theme')==='clair') R.setAttribute('data-theme','clair');
+(function(){ var R=document.documentElement, p='direction'; R.setAttribute('data-theme','clair'); try{ if(localStorage.getItem('dashboard-theme')==='sombre') R.removeAttribute('data-theme');
   var o=JSON.parse(localStorage.getItem('dashboard-profil')||'null'), v=localStorage.getItem('dashboard-voir-comme');
   if(o&&(o.profil==='conducteur'||o.profil==='secretaire')){ p=o.profil; if(p==='secretaire') R.setAttribute('data-adm',''); } else if(o&&o.profil==='chef'){ p='conducteur'; R.setAttribute('data-lecture',''); R.setAttribute('data-chef',''); } else if(v==='chef'){ p='conducteur'; R.setAttribute('data-chef',''); } else if(v==='conducteur'||v==='secretaire'){ p=v; if(v==='secretaire') R.setAttribute('data-adm',''); } }catch(e){} R.setAttribute('data-profil',p); })();
 </script>
@@ -1565,6 +1564,346 @@ html[data-tel] #adm .a-b{min-height:44px}
 html[data-tel] #adm .sx-barre button,html[data-tel] #adm .sx-barre select{min-height:40px;font-size:14px}
 html[data-tel] #adm-retour,html[data-tel] #chef-retour{bottom:calc(84px + env(safe-area-inset-bottom))}
 </style>
+<style>
+/* ============ CHARTE SIGMA : feuille blanche, rail sapin, visas ============
+   Une seule surface divisée par des traits. Jaune = à vous. Rouge = retard ou dépassement. Aucun dégradé, aucun halo.
+   Ce bloc passe après tous les autres : il fixe les couleurs, la police et la disposition des quatre postes. */
+@font-face{font-family:"Archivo";src:url(polices/archivo.woff2) format("woff2");font-weight:400 700;font-display:swap}
+:root{--sapin:#0d211d;--sapin2:#1d463d;--action:#5cc4a4;--sur-action:#08201a;--signal:#ffc928;--feuille:#182824;--marge:#14221f;--sol:#0f1a18;
+  --fond:var(--sol);--texte:#edf3f0;--discret:#a9bab4;--trait:#30443e;--creux:#20332e;--champ:#13211e;--panneau:var(--feuille);
+  --bleu:var(--action);--neon:var(--action);--vert:#5cc4a4;--jaune:#ffc928;--orange:#ffc928;--rouge:#ff8b7e;--violet:#b9aef0;
+  --police:"Archivo","Segoe UI",sans-serif;--rien:0 0 0 transparent;
+  --verre:var(--feuille);--verre-bord:var(--trait);--verre-reflet:var(--rien);--verre-ombre:var(--rien);--verre-flou:none}
+html[data-theme="clair"]{--sapin:#15342e;--sapin2:#1f4a41;--action:#17614f;--sur-action:#fff;--feuille:#fff;--marge:#f7f9f8;--sol:#e9edeb;
+  --fond:var(--sol);--texte:#17211e;--discret:#566460;--trait:#d5dbd8;--creux:#f0f3f2;--champ:#fff;
+  --bleu:var(--action);--neon:var(--action);--vert:#17614f;--jaune:#7d5600;--orange:#7d5600;--rouge:#b4231a;--violet:#5b4b9a;
+  --verre:var(--feuille);--verre-bord:var(--trait);--verre-reflet:var(--rien);--verre-ombre:var(--rien);--verre-flou:none}
+html *,html *::before,html *::after{text-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+body{font-variant-numeric:tabular-nums}
+:focus-visible{outline:3px solid var(--action);outline-offset:2px}
+.bas :focus-visible,.a-nav :focus-visible{outline-color:var(--signal);outline-offset:-3px}
+#scene,html[data-theme="clair"] #scene{background:var(--sol)}
+.carte,button.carte:hover,a.carte:hover{background:var(--feuille);border:1px solid var(--trait);border-radius:8px;box-shadow:none}
+button.carte:hover{background:var(--creux)}
+h2 svg,.entete h1 svg,.do-bloc h2 svg{color:var(--discret)}
+
+/* rail */
+html:not([data-tel]) #scene{padding:0;gap:0;grid-template-columns:224px minmax(0,1fr)}
+html:not([data-tel]) #vues{padding:16px 26px 22px}
+html:not([data-tel]) .bas{display:flex;flex-direction:column;gap:2px;padding:20px 12px 14px;background:var(--sapin);overflow:hidden auto;scrollbar-width:none}
+html:not([data-tel]) .bas::before{content:"";flex:none;height:56px;margin:0 8px 20px;background:url(logo-signature.png) left center/contain no-repeat}
+html:not([data-tel]) .bas .nav{flex:0 0 48px;display:flex;align-items:center;justify-content:flex-start;gap:13px;padding:0 14px;font-size:17px;font-weight:400;color:#dfeae6;background:none;border:0;border-radius:6px;text-align:left}
+html:not([data-tel]) .bas .nav svg{width:23px;height:23px;flex:none;stroke-width:1.8;color:inherit}
+html:not([data-tel]) .bas .nav:hover{background:rgba(255,255,255,.07)}
+html:not([data-tel]) .bas .nav.actif{background:var(--sapin2);color:#fff;font-weight:700}
+html:not([data-tel]) .bas .nav[data-aller="reglages"]{margin-top:auto}
+.nav small{position:static;margin-left:auto;font-size:14px;color:var(--signal)}
+.nav .pastille-n{position:static;margin-left:auto;background:var(--signal);box-shadow:none}
+
+/* en-tête de l'accueil */
+html:not([data-tel]) .cc-tete .logo{display:none}
+.cc-tete{gap:14px;position:relative;z-index:8}
+.cc-date{order:-2;font-size:24px;font-weight:700;color:var(--texte);flex:none}
+.cc-heure{order:-1;font-size:24px;font-weight:400;color:var(--discret);margin:0}
+.cc-sep{height:30px;width:1px}
+.cc-meteo .l1{font-size:17px}.cc-meteo>svg{width:38px;height:38px}#a-jours{font-size:14.5px;color:var(--discret)}
+.cc-actions{margin:0;gap:2px}.cc-tete .cc-rond{width:42px;height:42px;border-radius:6px}.cc-tete .cc-rond svg{width:23px;height:23px;stroke-width:1.8}
+#cc-idee svg{color:inherit}.cc-rond .nb,html[data-theme="clair"] .cc-rond .nb,#cc-musique .nb{background:var(--signal);color:#17211e;box-shadow:none;border-radius:4px}
+.cc-profil{width:42px;height:42px;margin-left:6px;border:0;border-radius:6px;background:var(--sapin2);color:#fff;font-size:17px;box-shadow:none}.cc-profil i{right:-3px;bottom:-3px}
+#cc-musique.joue{border-color:var(--action);box-shadow:none}
+
+/* SIGMA : un bouton, et sa réponse dessous quand il parle */
+.ia-place{position:relative;flex:none;margin-left:auto}
+.cc-tete .ia{display:block;width:auto;height:44px;overflow:visible;background:var(--feuille);border:1px solid var(--trait);border-radius:6px;box-shadow:none;color:var(--texte);animation:none}
+.cc-tete .ia:hover{border-color:var(--texte)}
+.cc-tete .ia::before,.cc-tete .ia::after{display:none}
+.cc-tete .ia .cc-pilule{height:100%;margin:0;padding:0 15px 0 12px;gap:9px;border:0;background:none;box-shadow:none;font-size:16px;white-space:nowrap}
+.cc-tete .ia .micro,.cc-tete .ia.veille .micro{width:22px;height:22px;background:none;color:inherit;box-shadow:none;animation:none!important}
+.cc-tete .ia .micro svg{width:21px;height:21px;stroke-width:1.8}
+.cc-tete .ia.ecoute,.cc-tete .ia.pense,.cc-tete .ia.parle{background:var(--signal);border-color:var(--signal);color:#17211e;box-shadow:none}
+.ia-dit canvas.visage{transform:none!important}
+.ia-dit{display:none;position:absolute;right:0;top:calc(100% + 8px);width:430px;padding:16px;grid-template-columns:72px minmax(0,1fr);gap:14px;align-items:start;background:var(--feuille);color:var(--texte);border:1px solid var(--trait);border-radius:8px;box-shadow:0 12px 28px rgba(10,25,20,.2);cursor:default}
+.ia.dit+.ia-dit{display:grid}
+.ia-dit #ia-entendu{font-size:13.5px!important;color:var(--discret)}
+.ia-dit #ia-fermer{position:absolute;right:6px;top:6px;width:34px;height:34px;border:0;border-radius:6px;background:none;color:var(--discret);font:inherit;font-size:20px;line-height:1;cursor:pointer}.ia-dit #ia-fermer:hover{background:var(--creux);color:var(--texte)}
+.ia-dit canvas.visage{position:static!important;transform:none!important;width:72px;height:88px;border-radius:6px;background:#10201c url(sigma-5.jpg) 55% 12%/170% auto no-repeat}
+.ia-dit>span{display:grid;gap:4px;min-width:0;white-space:normal}
+.ia-dit .cc-nom{display:block}.ia-dit .cc-nom b{font-size:16px;letter-spacing:0;display:inline}.ia-dit .cc-nom span{font-size:14px;color:var(--discret)}.ia-dit .cc-nom>span>span{margin-left:6px}
+.ia-dit #ia-etat{font-size:14px;font-weight:400;color:var(--discret)}.ia-dit #ia-texte{font-size:16px;line-height:1.4;max-height:220px;overflow:auto}
+#pb-barre{left:auto!important;top:calc(100% + 8px)!important;right:0;align-items:center;padding:10px 12px;background:var(--feuille);border:1px solid var(--trait);border-radius:8px;box-shadow:0 12px 28px rgba(10,25,20,.2);z-index:9}
+#pb-barre::before{content:"Votre briefing est prêt.";margin-right:6px;font-size:15px}
+#pb-barre button{border-radius:6px;background:var(--feuille);color:var(--texte);border-color:var(--trait)}#pb-barre #pb-ecouter{background:var(--action);border-color:var(--action);color:var(--sur-action)}
+
+/* accueil : une feuille, les décisions à gauche, l'agenda et les chiffres à droite */
+.cc-bloc,.cc-fondu,.cc-actus{animation:none!important}
+html:not([data-tel]) .vue.active#v-accueil{grid-template-columns:minmax(0,1fr) var(--cote,410px);grid-template-rows:56px auto minmax(0,1fr);gap:0}
+html:not([data-tel]) .cc-tete{grid-column:1/-1;margin-bottom:12px}
+html:not([data-tel]) .cc-centre,html:not([data-tel]) .cc-droite{display:contents}
+html:not([data-tel]) .cc-kpis{grid-column:1/-1;grid-row:2;gap:0;background:var(--feuille);border:1px solid var(--trait);border-bottom:0;border-radius:8px 8px 0 0;overflow:hidden}
+.cc-kpi,html[data-theme="clair"] .cc-kpi{display:block;background:none;border:0;border-radius:0;box-shadow:none;text-align:left}
+html:not([data-tel]) .cc-kpis .cc-kpi{padding:13px 22px 14px;border-left:1px solid var(--trait)}
+html:not([data-tel]) .cc-kpis .cc-kpi:first-child,html[data-profil="conducteur"]:not([data-tel]) .cc-kpis [data-fen="kc-ch"]{border-left:0}
+.cc-kpi .ic{display:none}
+.cc-kpi .t{font-size:15px;color:var(--discret);line-height:1.3}
+.cc-kpi .v,.cc-kpi.coul .v,html[data-theme="clair"] .cc-kpi.coul .v{font-size:24px;line-height:1.25;color:var(--texte)}
+.cc-kpi .v small{font-size:16px;font-weight:400;margin-left:4px;color:var(--discret)}
+.cc-kpi .v.nd{font-size:16px;color:var(--discret);line-height:1.6}
+.cc-kpi .s{font-size:14.5px;color:var(--discret);line-height:1.3}
+html:not([data-tel]) .cc-deux{grid-column:1;grid-row:3;display:grid;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:var(--haut,minmax(0,1.25fr));grid-auto-rows:minmax(0,1fr);gap:0;background:var(--feuille);border:1px solid var(--trait);border-radius:0 0 0 8px;overflow:hidden}
+html:not([data-tel]) .cc-bas{grid-column:2;grid-row:3;display:flex;flex-direction:column;gap:0;background:var(--marge);border:1px solid var(--trait);border-left:0;border-radius:0 0 8px 0;overflow:hidden auto;scrollbar-width:thin}
+.cc-deux .cc-bloc,.cc-bas .cc-bloc{background:none}
+html:not([data-tel]) .cc-deux .cc-bloc,html:not([data-tel]) .cc-bas .cc-bloc{border:0;border-radius:0;padding:14px 22px 12px}
+html:not([data-tel]) .cc-deux .cc-bloc+.cc-bloc,html:not([data-tel]) .cc-bas .cc-bloc+.cc-bloc{border-top:1px solid var(--trait)}
+html:not([data-tel]) .cc-bas .cc-bloc{flex:none;overflow:visible;padding-bottom:16px}
+.cc-bloc h2,.cc-bas .cc-bloc h2{font-size:19px;line-height:1.3}
+.cc-bloc h2 svg{display:none}.cc-bloc h2 em,.cc-bas .cc-bloc h2 em{font-size:16px;color:var(--discret)}
+.cc-lien,.cc-bas .cc-bloc h2 .cc-lien{font-size:15px;font-weight:700;color:var(--action);border:0;padding:4px 0;text-decoration:underline!important;text-underline-offset:3px;text-decoration-thickness:1px}
+.cc-lien:hover{background:none;color:var(--texte)}
+.cc-nd{font-size:15.5px;text-align:left;margin:6px 0 0}
+.cc-bas .pf-l,.cc-bas .cc-ech,.cc-bas .pf-al{display:block;overflow:visible}
+.cc-bas .pf-l li,.cc-bas .cc-ech li{padding:9px 0;border-top:1px solid var(--trait);font-size:16px}.cc-bas .pf-l li:first-child,.cc-bas .cc-ech li:first-child{border-top:0}
+.pf-l li>span,.cc-ech li span{white-space:normal}
+.cc-ech li{grid-template-columns:1fr auto}.cc-ech li svg{display:none}
+.pf-l li.total{background:none;border:0;border-top:2px solid var(--texte);border-radius:0;padding:9px 0}
+.pf-al div{border:0;border-left:0;background:color-mix(in srgb,var(--rouge) 9%,var(--feuille));border-radius:4px;padding:9px 12px;grid-template-columns:1fr;margin-top:8px}.pf-al svg{display:none}.pf-al b{font-size:16px}
+.pf-al span span{color:var(--texte)}
+html:not([data-tel]) .cc-bas .cc-mails{max-height:300px}
+.cc-bas .sx{overflow:visible!important}
+.cc-bas .cc-anneau{width:96px!important;height:96px!important}.cc-anneau circle+circle{stroke:var(--action)!important;filter:none!important}.cc-anneau circle:first-child{stroke:var(--trait)}
+.cc-anneau .c small{color:var(--discret)}.cc-anneau .c b{font-size:15px!important}
+
+/* étiquettes et petits états */
+.pf-etq,html[data-theme="clair"] .pf-etq,.cc-ech em,html[data-theme="clair"] .cc-ech em{border:0;border-radius:4px;padding:2px 9px;font-size:14px;font-weight:700;background:color-mix(in srgb,var(--k,var(--action)) 16%,var(--feuille));color:color-mix(in srgb,var(--k,var(--action)) 45%,var(--texte))}
+.pf-t .prio,.ag-c .pts i,.ag-c .pts i.j,.ag-liste i,.ag-liste li.j i,.ag-liste li.fiche i,.cc-pers .l i,.do-points i.a,.cc-ch .st{box-shadow:none!important}
+.cc-mails a:hover{background:var(--creux)}.cc-mails .bu{border-radius:6px;width:36px;height:36px}.cc-mails .nl .bu::after{background:var(--signal);border-color:var(--marge);box-shadow:none}
+
+/* chantiers de l'accueil : un tableau, avec le travail réalisé */
+html .cc-bloc .do-rail.acc:not(.mini){container-type:normal;display:block;height:auto;min-height:0;flex:1;overflow:auto}
+.do-rail.acc:not(.mini)>.rond{display:none}
+#c3-liste{display:block;height:auto}
+#c3-liste .do-c{display:grid;grid-template-columns:auto minmax(0,1.5fr) minmax(130px,1fr) 124px auto;grid-template-rows:auto auto;gap:0;align-items:center;padding:9px 0;border:0;border-top:1px solid var(--trait);border-radius:0;background:none;min-height:58px;box-shadow:none;transform:none}
+#c3-liste .do-c:hover{background:var(--creux)}
+#c3-liste .do-c .vg{display:contents}#c3-liste .vg>svg,#c3-liste .vg.ph::after{display:none}
+#c3-liste .vg>img{position:static;grid-column:1;grid-row:1/3;width:56px;height:42px;border-radius:4px;margin-right:14px}
+#c3-liste .do-c b{grid-column:2;grid-row:1;font-size:17px;font-weight:700;padding:0}
+#c3-liste .do-c small{grid-column:2;grid-row:2;font-size:14.5px;color:var(--discret);padding:0}
+#c3-liste .do-c .av{grid-column:3;grid-row:1/3;padding:0 22px 0 0;gap:12px}
+#c3-liste .do-c .pf-etq{grid-column:4;grid-row:1/3;position:static;justify-self:start}
+#c3-liste .do-c .reg,#c3-liste .do-c .fav{position:static;grid-column:5;grid-row:1/3;width:36px;height:36px;font-size:17px;border:0;background:none!important;color:var(--discret);border-radius:6px}
+#c3-liste .do-c .fav{margin-left:38px}#c3-liste .do-c .fav.oui{color:var(--jaune)}#c3-liste .do-c .reg:hover,#c3-liste .do-c .fav:hover{background:var(--creux)!important;color:var(--texte)}
+.do-c .av .bar{height:8px;border-radius:2px;background:color-mix(in srgb,var(--trait) 70%,transparent)}.do-c .av .bar i{border-radius:2px;background:var(--action)}
+.cc-bloc>.do-points{display:none}
+
+/* visas : le cartouche d'un plan, affectation puis comptabilité puis paiement */
+.visa{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid color-mix(in srgb,var(--discret) 60%,var(--feuille));border-radius:3px;overflow:hidden;background:var(--feuille);text-align:left}
+.visa>span{padding:3px 9px 5px;min-width:0;border-left:1px solid color-mix(in srgb,var(--discret) 60%,var(--feuille));line-height:1.25}.visa>span:first-child{border-left:0}
+.visa small,.visa strong{display:block!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.visa small{font-size:13px!important;color:var(--discret)}.visa strong{font-size:15px;font-weight:700}
+.visa .att strong{font-weight:400;color:var(--discret)}.visa .vous{background:var(--signal)}.visa .vous small,.visa .vous strong{color:#17211e}
+.fv{display:grid;grid-template-columns:minmax(120px,1fr) auto minmax(300px,330px) auto;gap:4px 18px;align-items:center;padding:9px 0;border-top:1px solid var(--trait)}
+.fv b,.fv small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fv b{font-size:17px}.fv>span>small{font-size:14.5px;color:var(--discret)}
+.fv .m{font-size:16px;font-weight:700;white-space:nowrap;text-align:right}
+.fv-titre{font-size:15.5px;color:var(--discret);padding-bottom:8px}
+
+/* boutons et champs */
+.bouton,.rond{background:var(--feuille);border:1px solid color-mix(in srgb,var(--discret) 45%,var(--feuille));box-shadow:none;color:var(--texte);border-radius:6px}
+.bouton{height:46px;font-size:17px;padding:0 18px}.bouton:hover,.rond:hover{border-color:var(--texte)}
+.rond{border-radius:6px;width:46px;height:46px}
+.bouton.ok,html[data-theme="clair"] .bouton.ok{background:var(--action);border-color:var(--action);color:var(--sur-action);box-shadow:none}.bouton.ok:hover{background:color-mix(in srgb,var(--action) 85%,#000)}
+.bouton.danger,.rond.suppr{background:var(--feuille);border-color:color-mix(in srgb,var(--rouge) 50%,var(--feuille));color:var(--rouge)}
+.bouton:disabled{opacity:.5}
+input,select,textarea,.n-boite fieldset textarea,.g-boite textarea,.mu-vol input{background:var(--champ);border:1px solid color-mix(in srgb,var(--discret) 45%,var(--feuille));border-radius:6px;color:var(--texte)}
+input:focus,select:focus,textarea:focus{border-color:var(--action)}
+input[type=checkbox]{border:2px solid var(--discret);border-radius:4px!important}input[type=checkbox]:checked,#a-taches input[type=checkbox]:checked{background:var(--action);border-color:var(--action);box-shadow:none}input[type=checkbox]:checked::after,#a-taches input[type=checkbox]:checked::after{border-color:var(--sur-action)}
+html[data-theme="clair"] .ag-form input,html[data-theme="clair"] #adm input,html[data-theme="clair"] #fi-form input{color-scheme:light}
+
+/* pages */
+html:not([data-tel]) .page{gap:12px}
+html:not([data-tel]) .entete{height:52px}
+.entete h1{font-size:26px;letter-spacing:-.01em}.entete h1 svg{display:none}.entete .h{font-size:22px;font-weight:400}
+.form h2{font-size:20px}.form label,.info{color:var(--discret)}.form label{font-weight:400;font-size:16px}
+.sous,.l-jour,.pf-tab th,.ag-sem,.ag-jour h2.ag-sous,.sx-jour,.sx-sec,.cc-liste small,.mu-encours small,#av-bandeau b{text-transform:none;letter-spacing:0}
+.sous,.l-jour,.sx-sec,.sx-jour,.ag-jour h2.ag-sous{color:var(--texte);font-weight:700;font-size:16px}
+.ligne,.l-jour,.n-art,.n-src,.rdv,.pe-ligne,.tache,.semaine div,.pf-tab td,.ag-jour h2.ag-sous{border-color:var(--trait)}
+.barre,.kpi .bar{background:var(--trait)}.barre b{background:var(--action)}
+.n-rubriques button,.st-b,.cc-tout,.pe-choix button,.cc-pilule,.mu-encours,.cc-liste button,.cc-liste div,.cc-rang{border-radius:6px;box-shadow:none;background:var(--feuille)}
+.n-rubriques button[aria-pressed="true"],.pe-choix button[aria-pressed=true]{background:var(--sapin2);border-color:var(--sapin2);color:#fff;box-shadow:none}
+.pe-choix button.abs[aria-pressed=true]{background:var(--rouge);border-color:var(--rouge);color:var(--feuille);box-shadow:none}
+.heures small,.semaine small{color:var(--action)}
+.avatar{border-radius:6px}.avatar svg{border-radius:6px}
+.ag-c,.ag-c.we{background:var(--feuille);border:1px solid var(--trait);border-radius:4px}.ag-c.we{background:var(--marge)}
+.ag-c.auj{border-color:var(--action)}.ag-c.auj b{color:var(--action)}.ag-c.choisi{background:var(--sapin2);border-color:var(--sapin2);box-shadow:none}.ag-c.choisi b,html[data-theme="clair"] .ag-c.choisi b{color:#fff}
+.ag-liste li{background:none;border:0;border-top:1px solid var(--trait);border-radius:0;padding-left:0}.ag-liste li:first-child{border-top:0}
+.do-c,.do-t,.av-carte{background:var(--feuille);border:1px solid var(--trait);border-radius:8px;box-shadow:none!important;transform:none!important}
+.do-c:hover,.do-t:hover,.av-carte:hover{border-color:var(--action);background:var(--creux)}
+.do-c .vg{background:var(--creux);border:0;border-radius:4px}.do-c .vg>svg{color:var(--discret);opacity:.7}.do-c .vg.ph::after{display:none}
+.do-c .vg .pf-etq{background:color-mix(in srgb,var(--k) 16%,var(--feuille))}
+.do-c .reg,.do-c .fav,html[data-theme="clair"] .do-c .reg,html[data-theme="clair"] .do-c .fav{background:var(--feuille);color:var(--texte);border-radius:6px}.do-c .fav.oui{color:var(--jaune);border-color:var(--trait)}
+.do-t svg{color:var(--action);filter:none;fill:none}.do-t.choisi,.av-carte.choisi{border:2px solid var(--action)}
+.av-carte .ph,.av-grand{border-radius:6px;box-shadow:none}.av-carte em{border-radius:4px}
+.mn-cadran .p{stroke:var(--action);filter:none!important}.mn-cadran .f{stroke:var(--trait)}.mn-son .bouton[aria-pressed=true]{border-color:var(--action);box-shadow:none}
+.mois.vu,.mois:hover{background:var(--creux)}.plot .zone{border-color:var(--discret)}.plot .zone .grille{border-color:var(--trait)}
+.pf-avis{background:color-mix(in srgb,var(--signal) 18%,var(--feuille));border-color:color-mix(in srgb,var(--signal) 70%,var(--feuille));border-radius:6px}
+.demo{border-radius:4px}
+.cc-sem .sem-j.auj b,.cc-mois>div.auj b{background:var(--action);color:var(--sur-action);box-shadow:none;border-radius:4px}
+.rdv-bouton,.rdv-bouton.arme{background:var(--rouge);border:0;border-radius:6px;box-shadow:none;color:var(--feuille)}
+.tuile.sonne{animation:none;background:var(--signal)}
+
+/* agenda commun et centre de validation */
+.sx{--sx-d:var(--discret);--sx-r:var(--rouge);--sx-v:var(--vert);--sx-n:var(--action);--sx-o:var(--orange);--sx-t:var(--trait)}
+.sx-barre button,.sx-barre select{border-radius:6px;background:var(--feuille);border-color:color-mix(in srgb,var(--discret) 40%,var(--feuille));font-size:15px;min-height:36px}
+.sx-barre button[aria-pressed="true"]{background:var(--sapin2);border-color:var(--sapin2);color:#fff}
+.sx-acces{position:static}.sx-acces .sx-chaud{background:var(--signal);border-color:var(--signal);color:#17211e}
+.sx-r{font-size:16px;border-color:var(--trait)}.sx-r small{font-size:14.5px}.sx-vide{font-size:15.5px;padding:4px 0 8px}
+.sx-tg{border:0;border-radius:4px;font-size:13px;background:var(--creux)}.sx-tg.administratif{color:var(--violet)}.sx-tg.conflit{background:color-mix(in srgb,var(--rouge) 12%,var(--feuille))}.sx-tg.valider{background:var(--signal);color:#17211e}
+.sx-mois button{background:var(--feuille);border-radius:4px}.sx-mois button em{background:var(--sapin2);color:#fff;border-radius:4px}.sx-mois button em.c{background:var(--rouge);color:var(--feuille)}
+.sx-act .bouton{height:auto;min-height:38px;padding:0 13px;font-size:15px}
+
+/* fenêtres */
+.voile,html[data-theme="clair"] .voile,#sx-fen,#adm .a-voile,#chef .c-voile{background:rgba(9,22,18,.55)}
+.boite,html[data-theme="clair"] .boite,#sx-fen>div,#adm .a-fen,#chef .c-fen{background:var(--feuille);color:var(--texte);border:1px solid var(--trait);border-radius:8px;box-shadow:0 18px 44px rgba(9,22,18,.28)}
+.boite h3{font-size:24px}
+#sx-fen .msg{color:var(--texte);border-radius:6px}
+#sx-fen label,#sx-fen .pp,#sx-fen .pp label{color:var(--texte);font-weight:400;font-size:15px}
+#sx-fen input,#sx-fen select,#sx-fen textarea{color:var(--texte);background:var(--champ);border:1px solid color-mix(in srgb,var(--discret) 45%,var(--feuille));border-radius:6px}
+#sx-fen .bt button{color:var(--texte);border-color:color-mix(in srgb,var(--discret) 45%,var(--feuille));border-radius:6px}#sx-fen .bt button.ok{background:var(--action);border-color:var(--action);color:var(--sur-action)}
+#av-bandeau{background:var(--feuille);color:var(--texte);border:1px solid var(--action);border-radius:8px;box-shadow:0 12px 28px rgba(10,25,20,.2)}
+#ps-barre,#rdv-barre,#pf-apercu{border-radius:8px;box-shadow:0 12px 28px rgba(10,25,20,.2)}#ps-barre button,#rdv-barre button,#pf-apercu button{border-radius:6px}
+#ps-msg{color:var(--texte)}.ps-trait::before{background:var(--action);box-shadow:none}.ps-trait:hover::before{background:var(--texte)}
+html.perso #v-accueil [data-fen],html.perso #nav .nav{outline-color:var(--action)}
+.app-bandeau{border-radius:6px;background:var(--signal);color:#17211e}.app-bandeau.app-maj{background:var(--feuille);border-color:var(--action);box-shadow:0 12px 28px rgba(10,25,20,.2)}
+#essai-bandeau{background:#8c1a12;letter-spacing:0}
+#adm-retour,#chef-retour{border:0;border-radius:6px;background:var(--action);color:var(--sur-action);box-shadow:0 8px 20px rgba(10,25,20,.25)}
+
+/* ---- secrétaire ---- */
+#adm,html[data-tel] #adm{--a-tx:var(--texte);--a-d:var(--discret);--a-n:var(--action);--a-v:var(--vert);--a-o:var(--orange);--a-r:var(--rouge);--a-m:var(--violet);--a-trait:var(--trait);--a-creux:var(--feuille);background:var(--sol)}
+html[data-adm]:not([data-tel]) #adm{padding:0 22px 20px 0;gap:0 22px;grid-template-columns:208px minmax(0,1fr);grid-template-rows:auto auto auto minmax(0,1fr)}
+html:not([data-tel]) #adm .a-apercu{grid-area:1/1/2/3;margin-right:-22px;border-radius:0}
+html:not([data-tel]) #adm .a-nav{grid-area:2/1/5/2;gap:2px;padding:18px 10px 14px;background:var(--sapin)}
+html:not([data-tel]) #adm .a-nav::before{content:"";flex:none;height:50px;margin:0 8px 16px;background:url(logo-signature.png) left center/contain no-repeat}
+html:not([data-tel]) #adm .a-nav button{flex:0 0 44px;min-height:44px;flex-direction:row;justify-content:flex-start;gap:12px;padding:0 12px;font-size:15px;font-weight:400;color:#dfeae6;background:none;border:0;border-radius:6px;text-align:left}
+html:not([data-tel]) #adm .a-nav button br{display:none}
+html:not([data-tel]) #adm .a-nav button:hover:enabled{background:rgba(255,255,255,.07)}
+html:not([data-tel]) #adm .a-nav button.actif{background:var(--sapin2);color:#fff;font-weight:700;box-shadow:none}
+html:not([data-tel]) #adm .a-nav button em{position:static;margin-left:auto;font-size:12.5px;font-weight:400;color:#a9c0b9}
+html:not([data-tel]) #adm .a-nav button:disabled{opacity:.7}
+html:not([data-tel]) #adm .a-tete{grid-area:2/2/3/3;min-height:72px}
+html:not([data-tel]) #adm .a-tete img{display:none}
+#adm .a-tete .date{font-size:21px;font-weight:700;padding:0;border:0}#adm .a-tete .heure{font-size:21px;font-weight:400;color:var(--discret)}
+#adm .a-pastille{border:0;border-radius:4px;background:color-mix(in srgb,var(--k,var(--discret)) 14%,var(--feuille))}
+#adm .a-rond{border-radius:6px}#adm .a-rond i{background:var(--signal);color:#17211e;border-radius:4px}
+html:not([data-tel]) #adm .a-sigma{grid-area:3/2/4/3;margin-bottom:12px}
+#adm .a-sigma .img{display:none}
+#adm .a-carte{background:var(--feuille);border:1px solid var(--trait);border-radius:8px;box-shadow:none}
+html:not([data-tel]) #adm .a-sigma .txt{display:flex;align-items:center;gap:12px;padding:10px 16px}
+html:not([data-tel]) #adm .a-sigma p{flex:1;min-width:0;max-height:40px}html:not([data-tel]) #adm .a-sigma small{display:none}
+#adm .a-sigma .nom{font-size:17px}#adm .a-sigma .txt .a-b{padding:0 14px;font-size:14.5px}
+#adm .a-b{border-radius:6px;background:var(--feuille);border-color:color-mix(in srgb,var(--discret) 45%,var(--feuille))}#adm .a-b.ok{background:var(--action);border-color:var(--action);color:var(--sur-action)}
+#adm.ecoute .a-parler{background:var(--signal);border-color:var(--signal);color:#17211e;box-shadow:none}
+html:not([data-tel]) #adm .a-zone{grid-area:4/2/5/3;gap:0;background:var(--feuille);border:1px solid var(--trait);border-radius:8px;overflow:hidden}
+html:not([data-tel]) #adm .a-zone>.a-carte{border:0;border-radius:0;border-left:1px solid var(--trait);border-top:1px solid var(--trait);margin:-1px 0 0 -1px;padding:14px 18px}
+#adm .a-kpi .ic{display:none}#adm .a-kpi b{font-size:25px;line-height:1.2}#adm .a-kpi span.l{font-size:14.5px}#adm .a-kpi:hover:enabled{background:var(--creux)}
+#adm .a-fenetre h2 svg.ai{display:none}#adm .a-l b{font-size:15.5px;font-weight:700}#adm .a-l i{font-size:14px}#adm .a-vide{padding:4px 0;font-size:15px}
+#adm .a-e{border:0;border-radius:4px;background:color-mix(in srgb,var(--k) 14%,var(--feuille));font-size:13px}
+#adm .a-stats div,#adm .a-tuiles a,#adm .a-tuiles span,#adm .a-regle,#adm .a-onglets button{border-radius:6px}
+#adm .a-tuiles span{opacity:.75}
+
+/* ---- chef de chantier ---- */
+#chef{--c-fond:var(--sol);--c-tx:var(--texte);--c-d:var(--discret);--c-n:var(--action);--c-v:var(--vert);--c-o:var(--orange);--c-r:var(--rouge);--c-trait:var(--trait);--c-creux:var(--feuille);--c-barre:var(--feuille);--c-carte:var(--feuille);--c-bord:1px solid var(--trait);--c-ombre:none;--c-ok:var(--action);--c-ok-tx:var(--sur-action);--c-ok-bord:1px solid var(--action);background:var(--c-fond)}
+#chef[data-ext]{--c-fond:#fff;--c-tx:#000;--c-d:#26332f;--c-n:#0b4a3b;--c-v:#0b4a3b;--c-o:#6b4700;--c-r:#8c1a12;--c-trait:#5c6b66;--c-creux:#fff;--c-barre:#fff;--c-carte:#fff;--c-bord:2px solid #000;--c-ok:#0b4a3b;--c-ok-tx:#fff;--c-ok-bord:2px solid #000;color-scheme:light}
+#chef .c-tete{background:var(--sapin);color:#fff;margin-bottom:14px}#chef[data-ext] .c-logo{filter:none}
+#chef .c-date{color:#c6d6d0}#chef .c-heure{font-size:26px}
+#chef .c-tete .c-b{background:var(--sapin2);color:#fff;border:0}#chef .c-tete select.c-b option{color:#17211e;background:#fff}
+#chef .c-tete .c-sync{border:0;background:#fff;color:#15342e;border-radius:4px}
+#chef .c-b,#chef .c-nav button,#chef .c-act button,#chef .c-k .ic,#chef .c-ph{border-radius:6px}#chef .c-carte,#chef .c-k>div,#chef[data-ext] .c-carte{border-radius:8px}
+#chef .c-nb{background:var(--signal);color:#17211e;border-radius:4px}
+#chef h2 svg.ci{display:none}#chef .c-e{border:0;border-radius:4px;background:color-mix(in srgb,var(--k) 14%,var(--feuille))}#chef[data-ext] .c-e{border:1.5px solid var(--k);background:#fff}
+#chef .c-s img{display:none}#chef .c-s .nom{font-size:18px;letter-spacing:0}
+#chef .c-parler{border-radius:6px}#chef.ecoute .c-mic,#chef.ecoute .c-parler{background:var(--signal);color:#17211e;box-shadow:none}
+#chef .c-k .ic{display:none}#chef .c-k b{font-size:25px;line-height:1.2}
+#chef .c-act button{min-height:96px;font-size:16px;border:1px solid color-mix(in srgb,var(--c-d) 45%,var(--c-carte))}#chef[data-ext] .c-act button{border:2px solid #000}
+#chef .c-act svg.ci{color:var(--c-tx)}
+#chef .c-act>#sigma-pointage-entree,#chef .c-act>button[data-chef="pointage"]{background:var(--c-ok);color:var(--c-ok-tx)}
+#chef .c-nav{background:var(--c-barre)}
+#chef .c-nav button,#chef[data-ext] .c-nav button{background:none;border:0;border-radius:0;box-shadow:none;font-weight:400;color:var(--c-d)}
+#chef .c-nav button.actif,#chef[data-ext] .c-nav button.actif{background:none;color:var(--c-tx);font-weight:700;box-shadow:inset 0 3px 0 var(--c-n)}
+#chef .c-nav .c-mic,#chef[data-ext] .c-nav .c-mic{background:var(--c-ok);color:var(--c-ok-tx);border-radius:8px;box-shadow:none!important}
+#chef .c-jours div,#chef .c-note{border-radius:4px}#chef .c-apercu,#adm .a-apercu{background:var(--signal);color:#17211e}#chef .c-apercu button,#adm .a-apercu button{border-radius:6px;background:var(--sapin2)}
+@media (min-width:1500px) and (min-height:820px){#chef .c-nav{margin:-14px 0 0;padding:14px 0 16px;width:112px;border-right:1px solid var(--c-trait)}#chef .c-nav button.actif,#chef[data-ext] .c-nav button.actif{box-shadow:inset 4px 0 0 var(--c-n)}#chef .c-nav .c-mic{margin:0 10px}#chef .c-act button{min-height:0}}
+
+/* ---- téléphone ---- */
+html[data-tel] .cc-tete{margin:-10px -12px 0;padding:10px 12px;background:var(--sapin);color:#fff}
+html[data-tel] .cc-tete .cc-rond{width:44px;height:44px}html[data-tel] .cc-tete .cc-rond:hover{background:var(--sapin2)}
+html[data-tel] .cc-tete .logo{filter:none}
+html[data-tel] .cc-heure{font-size:19px;color:#fff;order:0}
+html[data-tel] .ia-place{order:9;flex:1 0 100%;margin:0}html[data-tel] .cc-tete .ia{width:100%;height:48px}html[data-tel] .cc-tete .cc-pilule{justify-content:center}
+html[data-tel] .ia-dit{left:0;right:0;width:auto}html[data-tel] #pb-barre{left:0!important;right:0;flex-wrap:wrap}
+html[data-tel] .cc-kpis{gap:0;background:var(--feuille);border:1px solid var(--trait);border-radius:8px;overflow:hidden}
+html[data-tel] .cc-kpis .cc-kpi{padding:12px 14px;box-shadow:0 0 0 .5px var(--trait)}
+html[data-tel] .cc-kpi .v{font-size:21px}html[data-tel] .cc-kpi .v.nd{font-size:15px}
+html[data-tel] .cc-deux .cc-bloc,html[data-tel] .cc-bas .cc-bloc{background:var(--feuille)}
+html[data-tel] .cc-bloc>.do-rail.acc:not(.mini){height:auto}
+html[data-tel] #c3-liste .do-c{grid-template-columns:auto minmax(0,1fr) auto auto;grid-template-rows:auto auto auto;gap:2px 8px;padding:12px 0}
+html[data-tel] #c3-liste .do-c .pf-etq{grid-column:3;grid-row:1}html[data-tel] #c3-liste .do-c .av{grid-column:2/-1;grid-row:3;padding:4px 0 0}
+html[data-tel] #c3-liste .do-c .reg{display:none}html[data-tel] #c3-liste .do-c .fav{grid-column:4;grid-row:1;margin:0;width:40px;height:40px}
+html[data-tel] .fv{grid-template-columns:minmax(0,1fr) auto;padding:12px 0}html[data-tel] .fv .visa,html[data-tel] .fv .bouton{grid-column:1/-1;width:100%;margin-top:4px}
+html[data-tel] .bas{gap:0;padding:0 0 env(safe-area-inset-bottom);background:var(--feuille)}
+html[data-tel] .bas .nav{display:grid;height:62px;font-size:13px;font-weight:400;color:var(--discret);background:none;border:0;border-radius:0}html[data-tel] .bas .nav svg{color:inherit;stroke-width:1.8}
+html[data-tel] .bas .nav.actif{color:var(--texte);font-weight:700;box-shadow:inset 0 3px 0 var(--action)}
+html[data-tel] #adm .a-tete{margin:-10px -12px 0;padding:10px 12px;background:var(--sapin);color:#fff}html[data-tel] #adm .a-tete .heure{font-size:19px;color:#fff}html[data-tel] #adm .a-rond{background:var(--sapin2);border:0}
+html[data-tel] #adm .a-pastille{background:#fff;color:#15342e}
+html[data-tel] #adm .a-nav{gap:0;padding:0 0 env(safe-area-inset-bottom);background:var(--feuille)}html[data-tel] #adm .a-nav button{min-height:62px;font-size:13px;font-weight:400;color:var(--discret);background:none;border:0;border-radius:0}html[data-tel] #adm .a-nav button.actif{color:var(--texte);font-weight:700;box-shadow:inset 0 3px 0 var(--action)}
+
+/* réglages fins, vus à l'écran */
+.cc-kpi.coul .v.nd,html[data-theme="clair"] .cc-kpi.coul .v.nd{font-size:16px;color:var(--discret);line-height:1.6}
+.fv{grid-template-columns:minmax(120px,1fr) auto 318px 118px}.fv .bouton{padding:0 8px}
+.sx{scrollbar-width:thin}
+#c3-liste .do-c .pf-etq{background:color-mix(in srgb,var(--k) 16%,var(--feuille))}
+.reg svg{width:19px;height:19px;stroke-width:1.8;display:block;margin:auto;color:inherit}
+#scene .sx-barre select,#adm .sx-barre select{height:36px;padding:0 8px;font-size:15px}#adm .sx-barre button{min-height:36px;font-size:14.5px}
+#adm .sx-barre button[aria-pressed="true"]{color:#fff}
+#scene .cc-bas .sx-barre:not(.sx-acces),#adm .sx-barre:not(.sx-acces){display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:4px 0 6px}
+.cc-bas .sx-barre [data-sx="vue"],#adm .sx-barre [data-sx="vue"]{grid-column:span 2}
+.cc-bas .sx-barre b,#adm .sx-barre b{grid-column:span 4;min-width:0;font-size:15px}
+.cc-bas .sx-barre select,.cc-bas .sx-barre .sx-p,#adm .sx-barre select,#adm .sx-barre .sx-p{grid-column:span 3;margin:0}
+.cc-bas .sx-barre select:nth-of-type(2)+.sx-p,#adm .sx-barre select:nth-of-type(2)+.sx-p{grid-column:span 6}
+[data-lot-b]{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}[data-lot-b]:empty{display:none}
+#scene [data-lot-b]>button,#adm [data-lot-b]>button{position:static;margin:0;min-height:40px;padding:0 14px;font:inherit;font-size:15px;font-weight:700;border-radius:6px;background:var(--feuille);color:var(--texte);border:1px solid color-mix(in srgb,var(--discret) 45%,var(--feuille))}
+html[data-adm]:not([data-tel]) #adm{padding-bottom:0;grid-template-columns:224px minmax(0,1fr)}html:not([data-tel]) #adm .a-zone{margin-bottom:20px}
+@media (max-width:1499px),(max-height:819px){#chef .c-nav .c-mic{width:76px;height:58px;margin-top:0}}
+@media (min-width:1100px) and (max-width:1499px),(min-width:1100px) and (max-height:819px){#chef .c-grille{grid-template-areas:"s s" "k k" "al ac" "ta ac" "li ch" "tr pe" "me me"}}
+.sx-r .sx-act{flex:none}.sx-act button svg{width:17px;height:17px;stroke-width:1.8;display:block}
+.sx-act button[data-sx="modifier"]{width:36px;height:36px;padding:0;display:grid;place-items:center;border:0;border-radius:6px;background:none;color:var(--discret);cursor:pointer}.sx-act button[data-sx="modifier"]:hover{background:var(--creux);color:var(--texte)}
+.cc-bas .sx-r time,#adm .sx-r time{width:50px;font-size:15px;line-height:1.3}
+#c3-liste,.do-rail.acc{scrollbar-width:thin}
+@media (min-width:1100px) and (max-width:1499px),(min-width:1100px) and (max-height:819px){#chef .c-act{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.cc-bas .sx-r time,#adm .sx-r time{width:58px}
+html:not([data-tel]) .bas .nav.actif,html:not([data-tel]) .bas .nav{box-shadow:none}
+.ia-dit canvas.visage{filter:saturate(.4)}
+html:not([data-tel]) .pf-tab th:first-child{width:32%}html:not([data-tel]) .pf-tab td:first-child{min-width:210px}
+#ps-barre,#rdv-barre,#pf-apercu{z-index:30}.ps-trait::before{background:var(--signal)}
+.bouton{height:auto;min-height:46px}
+.kpi .v small{display:block;font-size:17px}
+#scene .pf-tab .bouton,.sx-act .bouton{min-height:38px}html[data-tel] #scene .pf-tab .bouton,html[data-tel] .sx-act .bouton{min-height:44px}
+html:not([data-tel]) .pf-tab td:first-child{min-width:0}html:not([data-tel]) .pf-tab th:first-child{width:26%}
+html:not([data-tel]) .pf-tab td input:not([type=checkbox]){width:150px;min-width:0}
+html[data-tel] #chef .c-nav .c-mic{width:58px}
+html:not([data-tel]) .pf-tab td input[data-tnote]{width:150px!important}
+html:not([data-tel]) .bas{box-shadow:-600px 0 0 600px var(--sapin);clip-path:inset(-100vh 0 -100vh -600px)}
+#chef .sx-barre select{height:40px;padding:0 8px;font-size:15px}#chef .sx-barre button[aria-pressed="true"]{color:#fff}
+#chef .sx-barre:not(.sx-acces){display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:4px 0 6px}
+#chef .sx-barre [data-sx="vue"]{grid-column:span 2}#chef .sx-barre b{grid-column:span 4;min-width:0;font-size:15px}#chef .sx-barre select,#chef .sx-barre .sx-p{grid-column:span 3;margin:0}
+#adm .a-sigma,#adm .a-tete{min-width:0}
+@media (max-width:1250px){
+  html[data-adm]:not([data-tel]) #adm{gap:0 16px;padding-right:16px}
+  html:not([data-tel]) #adm .a-sigma .txt{flex-wrap:wrap}html:not([data-tel]) #adm .a-sigma p{flex:1 1 60%;max-height:none}
+  html:not([data-tel]) #adm .a-zone{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:none;grid-auto-rows:auto;overflow:hidden auto}
+  html:not([data-tel]) #adm .a-fenetre{min-height:270px;max-height:420px}
+}
+html[data-adm]:not([data-tel]) #adm{min-width:0;min-height:0}
+@media (max-width:1250px){html:not([data-tel]) #adm .a-zone{grid-auto-rows:max-content}}
+#chef .c-act button[disabled]::after{position:static;order:9;font-size:13px;font-weight:600;color:inherit}
+@media (min-width:1500px) and (min-height:820px){#chef .c-nav .c-nb{top:calc(50% - 40px);right:22px}#chef .c-act{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -1619,6 +1958,20 @@ html[data-tel] #adm-retour,html[data-tel] #chef-retour{bottom:calc(84px + env(sa
         <span><span class="l1"><span id="a-ville">Albi</span><b id="a-temp">–°C</b></span><span id="a-jours"></span></span>
         <span id="a-ciel" hidden></span>
       </button>
+      <div class="ia-place">
+        <button class="ia veille" id="ia" type="button" aria-label="Demander à SIGMA : parler à l'assistant ou écouter le résumé du jour">
+          <span class="cc-pilule"><span class="micro"><svg class="i" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span><b id="ia-bouton">Demander à SIGMA</b></span>
+        </button>
+        <div class="ia-dit" id="ia-dit" role="status">
+          <canvas class="visage" id="ia-visage" aria-hidden="true"></canvas>
+          <span><span class="cc-nom"><span><b>SIGMA</b><span>Assistant IA</span></span></span>
+            <span id="ia-etat">Sigma</span>
+            <span id="ia-texte">Je vous écoute, ou je vous lis le résumé du jour si le micro n'est pas disponible.</span>
+            <small id="ia-entendu"></small></span>
+          <button type="button" id="ia-fermer" aria-label="Fermer la réponse de SIGMA">×</button>
+        </div>
+        <div id="pb-barre" hidden><button type="button" id="pb-ecouter">Écouter</button><button type="button" id="pb-lire">Lire</button><button type="button" id="pb-tard">Plus tard</button></div>
+      </div>
       <div class="cc-actions">
         <button class="cc-rond" type="button" id="cc-musique" aria-label="Musique : radios en ligne" title="Musique"><svg class="i" viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="16.500" cy="16" r="2.500"/></svg><span class="nb" id="mu-point" hidden>♪</span></button>
         <button class="cc-rond" type="button" id="cc-chercher" aria-label="Recherche"><svg class="i" viewBox="0 0 24 24"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500L21 21"/></svg></button>
@@ -1631,45 +1984,32 @@ html[data-tel] #adm-retour,html[data-tel] #chef-retour{bottom:calc(84px + env(sa
     </header>
 
     <div class="cc-centre">
-      <div id="pb-barre" hidden><button type="button" id="pb-ecouter">▶ Écouter</button><button type="button" id="pb-lire">Lire</button><button type="button" id="pb-tard">Plus tard</button></div>
-      <button class="ia veille" id="ia" type="button" aria-label="Sigma, l'assistant : toucher pour parler ou écouter le résumé du jour">
-        <canvas class="visage" id="ia-visage" aria-hidden="true"></canvas>
-        <span class="lueur"></span>
-        <span class="bandeau">
-          <span class="cc-nom"><span><b>SIGMA</b><span>Assistant IA</span></span><span class="ondes"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span></span>
-          <span id="ia-texte">Je vous écoute, ou je vous lis le résumé du jour si le micro n'est pas disponible.</span>
-          <small id="ia-entendu" style="display:block;color:var(--discret);margin-top:2px"></small>
-          <span class="cc-pilule"><span class="micro"><svg class="i" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span><b id="ia-etat">Sigma · touchez mon visage</b></span>
-        </span>
-      </button>
-
       <div class="cc-droite">
         <div class="cc-kpis">
-          <button class="carte cc-kpi cc-bloc" data-pour="direction" type="button" data-aller="gestion" style="--c:#00BFFF"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M4 20V13M9 20V9M14 20v-6M19 20V7M4 9l5-4 5 3 6-5M16 3h4v4"/></svg><svg class="sp" id="k-ca-g" viewBox="0 0 66 24" preserveAspectRatio="none"></svg></span><span><span class="t" id="k-ca-t">Chiffre d'affaires</span><span class="v" id="k-ca">–</span><span class="s" id="k-ca-s"></span></span></button>
-          <button class="carte cc-kpi cc-bloc" data-pour="direction" type="button" data-aller="gestion" style="--c:#00E5A0"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 15.500h5M10 8.500h1.500"/></svg></span><span><span class="t" id="k-tr-t">Devis acceptés</span><span class="v" id="k-tr">–</span><span class="s" id="k-tr-s"></span></span></button>
-          <button class="carte cc-kpi cc-bloc coul" data-pour="direction" type="button" data-aller="gestion" style="--c:#FFB020"><span class="ic"><svg class="i" viewBox="0 0 24 24"><ellipse cx="9" cy="7" rx="5.500" ry="2.500"/><path d="M3.500 7v4c0 1.400 2.500 2.500 5.500 2.500M3.500 11v4c0 1.400 2.500 2.500 5.500 2.500"/><ellipse cx="15.500" cy="13.500" rx="5" ry="2.300"/><path d="M10.500 13.500v4c0 1.300 2.200 2.300 5 2.300s5-1 5-2.300v-4"/></svg></span><span><span class="t">À encaisser</span><span class="v" id="k-enc">–</span><span class="s" id="k-enc-s"></span></span></button>
-          <button class="carte cc-kpi cc-bloc coul" data-pour="direction" type="button" data-aller="gestion" style="--c:#FF5267"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M12 4L2.500 20h19zM12 10v4.500M12 17.200v.3"/></svg></span><span><span class="t">Impayés</span><span class="v" id="k-imp">–</span><span class="s" id="k-imp-s"></span></span></button>
-          <button class="carte cc-kpi cc-bloc coul" data-pour="conducteur" type="button" data-aller="lchantiers" style="--c:#00BFFF"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M6 21V4l12 3M6 8h13M16 8v4M3 21h18M10 21v-6h4v6"/></svg></span><span><span class="t">Chantiers en cours</span><span class="v" id="kc-ch">–</span><span class="s" id="kc-ch-s"></span></span></button>
-          <button class="carte cc-kpi cc-bloc coul" data-pour="conducteur" type="button" data-aller="laffectations" style="--c:#00E5A0"><span class="ic"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3"/><circle cx="5" cy="10" r="2.200"/><circle cx="19" cy="10" r="2.200"/><path d="M6.500 20a5.500 5.500 0 0 1 11 0"/></svg></span><span><span class="t">Personnel mobilisé</span><span class="v" id="kc-pe">–</span><span class="s" id="kc-pe-s"></span></span></button>
-          <button class="carte cc-kpi cc-bloc coul" data-pour="conducteur" type="button" data-aller="llivraisons" style="--c:#FFB020"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M2.500 6h11v10h-11zM13.500 9.500h4l3 3.500v3h-7"/><circle cx="7" cy="17.500" r="2"/><circle cx="17" cy="17.500" r="2"/></svg></span><span><span class="t">Livraisons à venir</span><span class="v" id="kc-li">–</span><span class="s" id="kc-li-s"></span></span></button>
-          <button class="carte cc-kpi cc-bloc coul" data-pour="conducteur" type="button" data-aller="lalertes" style="--c:#FF5267"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M12 4L2.500 20h19zM12 10v4.500M12 17.200v.3"/></svg></span><span><span class="t">Alertes chantier</span><span class="v" id="kc-al">–</span><span class="s" id="kc-al-s"></span></span></button>
-          <button class="carte cc-kpi cc-bloc coul" data-pour="secretaire" type="button" data-aller="tachesp" style="--c:#00BFFF"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M5 4h14v17H5zM9 9h6M9 13h6M9 17h3"/></svg></span><span><span class="t">Tâches à faire</span><span class="v" id="ks-ta">–</span><span class="s" id="ks-ta-s"></span></span></button>
-          <button class="carte cc-kpi cc-bloc coul" data-pour="secretaire" type="button" data-aller="tachesp" style="--c:#FF5267"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M12 4L2.500 20h19zM12 10v4.500M12 17.200v.3"/></svg></span><span><span class="t">Tâches en retard</span><span class="v" id="ks-re">–</span><span class="s" id="ks-re-s"></span></span></button>
-          <button class="carte cc-kpi cc-bloc coul" data-pour="secretaire" type="button" data-aller="mails" style="--c:#00E5A0"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M3 5h18v14H3zM3.500 7l8.500 6 8.500-6"/></svg></span><span><span class="t">Mails non lus</span><span class="v" id="ks-ma">–</span><span class="s" id="ks-ma-s"></span></span></button>
-          <button class="carte cc-kpi cc-bloc coul" data-pour="secretaire" type="button" data-aller="agenda" style="--c:#FFB020"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M3 5h18v16H3zM3 10h18M8 3v4M16 3v4"/></svg></span><span><span class="t">Rendez-vous du jour</span><span class="v" id="ks-rd">–</span><span class="s" id="ks-rd-s"></span></span></button>
+          <button class="carte cc-kpi cc-bloc" data-pour="direction" type="button" data-aller="gestion" style="--c:var(--action)"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M4 20V13M9 20V9M14 20v-6M19 20V7M4 9l5-4 5 3 6-5M16 3h4v4"/></svg><svg class="sp" id="k-ca-g" viewBox="0 0 66 24" preserveAspectRatio="none"></svg></span><span><span class="t" id="k-ca-t">Chiffre d'affaires</span><span class="v" id="k-ca">–</span><span class="s" id="k-ca-s"></span></span></button>
+          <button class="carte cc-kpi cc-bloc" data-pour="direction" type="button" data-aller="gestion" style="--c:var(--vert)"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 15.500h5M10 8.500h1.500"/></svg></span><span><span class="t" id="k-tr-t">Devis acceptés</span><span class="v" id="k-tr">–</span><span class="s" id="k-tr-s"></span></span></button>
+          <button class="carte cc-kpi cc-bloc coul" data-pour="direction" type="button" data-aller="gestion" style="--c:var(--orange)"><span class="ic"><svg class="i" viewBox="0 0 24 24"><ellipse cx="9" cy="7" rx="5.500" ry="2.500"/><path d="M3.500 7v4c0 1.400 2.500 2.500 5.500 2.500M3.500 11v4c0 1.400 2.500 2.500 5.500 2.500"/><ellipse cx="15.500" cy="13.500" rx="5" ry="2.300"/><path d="M10.500 13.500v4c0 1.300 2.200 2.300 5 2.300s5-1 5-2.300v-4"/></svg></span><span><span class="t">À encaisser</span><span class="v" id="k-enc">–</span><span class="s" id="k-enc-s"></span></span></button>
+          <button class="carte cc-kpi cc-bloc coul" data-pour="direction" type="button" data-aller="gestion" style="--c:var(--rouge)"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M12 4L2.500 20h19zM12 10v4.500M12 17.200v.3"/></svg></span><span><span class="t">Impayés</span><span class="v" id="k-imp">–</span><span class="s" id="k-imp-s"></span></span></button>
+          <button class="carte cc-kpi cc-bloc coul" data-pour="conducteur" type="button" data-aller="lchantiers" style="--c:var(--action)"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M6 21V4l12 3M6 8h13M16 8v4M3 21h18M10 21v-6h4v6"/></svg></span><span><span class="t">Chantiers en cours</span><span class="v" id="kc-ch">–</span><span class="s" id="kc-ch-s"></span></span></button>
+          <button class="carte cc-kpi cc-bloc coul" data-pour="conducteur" type="button" data-aller="laffectations" style="--c:var(--vert)"><span class="ic"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3"/><circle cx="5" cy="10" r="2.200"/><circle cx="19" cy="10" r="2.200"/><path d="M6.500 20a5.500 5.500 0 0 1 11 0"/></svg></span><span><span class="t">Personnel mobilisé</span><span class="v" id="kc-pe">–</span><span class="s" id="kc-pe-s"></span></span></button>
+          <button class="carte cc-kpi cc-bloc coul" data-pour="conducteur" type="button" data-aller="llivraisons" style="--c:var(--orange)"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M2.500 6h11v10h-11zM13.500 9.500h4l3 3.500v3h-7"/><circle cx="7" cy="17.500" r="2"/><circle cx="17" cy="17.500" r="2"/></svg></span><span><span class="t">Livraisons à venir</span><span class="v" id="kc-li">–</span><span class="s" id="kc-li-s"></span></span></button>
+          <button class="carte cc-kpi cc-bloc coul" data-pour="conducteur" type="button" data-aller="lalertes" style="--c:var(--rouge)"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M12 4L2.500 20h19zM12 10v4.500M12 17.200v.3"/></svg></span><span><span class="t">Alertes chantier</span><span class="v" id="kc-al">–</span><span class="s" id="kc-al-s"></span></span></button>
+          <button class="carte cc-kpi cc-bloc coul" data-pour="secretaire" type="button" data-aller="tachesp" style="--c:var(--action)"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M5 4h14v17H5zM9 9h6M9 13h6M9 17h3"/></svg></span><span><span class="t">Tâches à faire</span><span class="v" id="ks-ta">–</span><span class="s" id="ks-ta-s"></span></span></button>
+          <button class="carte cc-kpi cc-bloc coul" data-pour="secretaire" type="button" data-aller="tachesp" style="--c:var(--rouge)"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M12 4L2.500 20h19zM12 10v4.500M12 17.200v.3"/></svg></span><span><span class="t">Tâches en retard</span><span class="v" id="ks-re">–</span><span class="s" id="ks-re-s"></span></span></button>
+          <button class="carte cc-kpi cc-bloc coul" data-pour="secretaire" type="button" data-aller="mails" style="--c:var(--vert)"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M3 5h18v14H3zM3.500 7l8.500 6 8.500-6"/></svg></span><span><span class="t">Mails non lus</span><span class="v" id="ks-ma">–</span><span class="s" id="ks-ma-s"></span></span></button>
+          <button class="carte cc-kpi cc-bloc coul" data-pour="secretaire" type="button" data-aller="agenda" style="--c:var(--orange)"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M3 5h18v16H3zM3 10h18M8 3v4M16 3v4"/></svg></span><span><span class="t">Rendez-vous du jour</span><span class="v" id="ks-rd">–</span><span class="s" id="ks-rd-s"></span></span></button>
         </div>
         <div class="cc-deux">
           <article class="carte cc-bloc" data-pour="conducteur direction">
-            <h2><span><svg class="i"><use href="#n-chantiers"/></svg>Chantiers en cours <em id="c3-nb"></em></span><button class="cc-lien" type="button" data-aller="lchantiers">Voir tout →</button></h2>
-            <div class="do-rail acc"><button class="rond" type="button" id="c3-prec" aria-label="Chantiers précédents">‹</button><div class="do-cartes" id="c3-liste"></div><button class="rond" type="button" id="c3-suiv" aria-label="Chantiers suivants">›</button></div>
-            <div class="do-points" id="c3-points"></div>
+            <h2><span><svg class="i"><use href="#n-chantiers"/></svg>Chantiers en cours <em id="c3-nb"></em></span><button class="cc-lien" type="button" data-aller="lchantiers">Voir tout</button></h2>
+            <div class="do-rail acc"><div class="do-cartes" id="c3-liste"></div></div>
           </article>
           <article class="carte cc-bloc" data-pour="aucun">
-            <h2><span><svg class="i"><use href="#n-chantiers"/></svg>Chantiers en cours <em id="c2-nb"></em></span><button class="cc-lien" type="button" data-aller="chantiers">Voir tout →</button></h2>
+            <h2><span><svg class="i"><use href="#n-chantiers"/></svg>Chantiers en cours <em id="c2-nb"></em></span><button class="cc-lien" type="button" data-aller="chantiers">Voir tout</button></h2>
             <ul class="cc-ch" id="c2-liste"></ul>
           </article>
           <article class="carte cc-bloc" data-pour="direction conducteur" id="sx-ag-art">
-            <h2><span><svg class="i"><use href="#n-agenda"/></svg>Agenda commun <em id="sx-ag-nb"></em></span><button class="cc-lien" type="button" data-aller="agenda">Agenda Google →</button></h2>
+            <h2><span><svg class="i"><use href="#n-agenda"/></svg>Agenda commun <em id="sx-ag-nb"></em></span><button class="cc-lien" type="button" data-aller="agenda">Agenda Google</button></h2>
             <div class="sx" id="sx-ag"></div>
           </article>
         </div>
@@ -1678,37 +2018,37 @@ html[data-tel] #adm-retour,html[data-tel] #chef-retour{bottom:calc(84px + env(sa
 
     <div class="cc-bas">
       <article class="carte cc-bloc" data-pour="direction" id="sx-val-art">
-        <h2><span><svg class="i" viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/><rect x="3" y="3" width="18" height="18" rx="3"/></svg>Centre de validation <em id="sx-val-nb"></em></span><button class="cc-lien" type="button" data-aller="tachesp">Voir tout →</button></h2>
+        <h2><span><svg class="i" viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/><rect x="3" y="3" width="18" height="18" rx="3"/></svg>À décider <em id="sx-val-nb"></em></span><button class="cc-lien" type="button" data-aller="tachesp">Voir tout</button></h2>
         <div class="sx" id="sx-val-d"></div>
       </article>
       <article class="carte cc-bloc" data-pour="direction">
-        <h2><span><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M12 12V3.500M12 12l6 6"/></svg>Finances <em id="f2-an"></em></span><button class="cc-lien" type="button" data-aller="gestion">Détail →</button></h2>
+        <h2><span><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M12 12V3.500M12 12l6 6"/></svg>Finances <em id="f2-an"></em></span><button class="cc-lien" type="button" data-aller="gestion">Détail</button></h2>
         <div class="cc-fin" id="f2"></div>
       </article>
       <article class="carte cc-bloc" data-pour="direction">
-        <h2><span><svg class="i" viewBox="0 0 24 24"><path d="M13 2.500L5 13.500h6l-1 8 8-11h-6z"/></svg>Échéances <em id="e2-nb"></em></span><button class="cc-lien" type="button" id="e2-gerer">Voir tout →</button></h2>
+        <h2><span><svg class="i" viewBox="0 0 24 24"><path d="M13 2.500L5 13.500h6l-1 8 8-11h-6z"/></svg>Échéances <em id="e2-nb"></em></span><button class="cc-lien" type="button" id="e2-gerer">Voir tout</button></h2>
         <ul class="cc-ech" id="e2"></ul>
       </article>
       <article class="carte cc-bloc" data-pour="direction conducteur secretaire">
-        <h2><span><svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.500 7l8.500 6.500L20.500 7"/></svg>Mails <em id="m2-nb"></em></span><a class="cc-lien" id="m2-ouvrir" data-messagerie href="https://mail.google.com/mail/u/0/#inbox" target="_blank" rel="noopener noreferrer" style="text-decoration:none">Gmail →</a></h2>
+        <h2><span><svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.500 7l8.500 6.500L20.500 7"/></svg>Mails <em id="m2-nb"></em></span><a class="cc-lien" id="m2-ouvrir" data-messagerie href="https://mail.google.com/mail/u/0/#inbox" target="_blank" rel="noopener noreferrer" style="text-decoration:none">Gmail</a></h2>
         <ul class="cc-mails" id="m2"></ul>
       </article>
       <article class="carte cc-bloc" data-pour="conducteur secretaire">
-        <h2><span><svg class="i" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 2.500h6v3H9zM9 11h6M9 15h6"/></svg>Tâches à traiter <em id="tc-nb"></em></span><button class="cc-lien" type="button" data-aller="tachesp">Voir tout →</button></h2>
+        <h2><span><svg class="i" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 2.500h6v3H9zM9 11h6M9 15h6"/></svg>Tâches à traiter <em id="tc-nb"></em></span><button class="cc-lien" type="button" data-aller="tachesp">Voir tout</button></h2>
         <div class="sx" id="sx-val-c"></div>
         <div data-lot-b="conducteur"></div>
         <ul class="pf-l pf-t" id="tc"></ul>
       </article>
       <article class="carte cc-bloc" data-pour="conducteur">
-        <h2><span><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3"/><circle cx="5" cy="10" r="2.200"/><circle cx="19" cy="10" r="2.200"/><path d="M6.500 20a5.500 5.500 0 0 1 11 0"/></svg>Affectations <em id="af-nb"></em></span><button class="cc-lien" type="button" data-aller="laffectations">Voir tout →</button></h2>
+        <h2><span><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3"/><circle cx="5" cy="10" r="2.200"/><circle cx="19" cy="10" r="2.200"/><path d="M6.500 20a5.500 5.500 0 0 1 11 0"/></svg>Affectations <em id="af-nb"></em></span><button class="cc-lien" type="button" data-aller="laffectations">Voir tout</button></h2>
         <ul class="pf-l" id="af"></ul>
       </article>
       <article class="carte cc-bloc" data-pour="conducteur">
-        <h2><span><svg class="i" viewBox="0 0 24 24"><path d="M2.500 6h11v10h-11zM13.500 9.500h4l3 3.500v3h-7"/><circle cx="7" cy="17.500" r="2"/><circle cx="17" cy="17.500" r="2"/></svg>Livraisons à venir <em id="lv-nb"></em></span><button class="cc-lien" type="button" data-aller="llivraisons">Voir tout →</button></h2>
+        <h2><span><svg class="i" viewBox="0 0 24 24"><path d="M2.500 6h11v10h-11zM13.500 9.500h4l3 3.500v3h-7"/><circle cx="7" cy="17.500" r="2"/><circle cx="17" cy="17.500" r="2"/></svg>Livraisons à venir <em id="lv-nb"></em></span><button class="cc-lien" type="button" data-aller="llivraisons">Voir tout</button></h2>
         <ul class="pf-l" id="lv"></ul>
       </article>
       <article class="carte cc-bloc" data-pour="conducteur">
-        <h2><span><svg class="i" viewBox="0 0 24 24"><path d="M12 4L2.500 20h19zM12 10v4.500M12 17.200v.3"/></svg>Alertes chantier <em id="al-nb"></em></span><button class="cc-lien" type="button" data-aller="lalertes">Voir tout →</button></h2>
+        <h2><span><svg class="i" viewBox="0 0 24 24"><path d="M12 4L2.500 20h19zM12 10v4.500M12 17.200v.3"/></svg>Alertes chantier <em id="al-nb"></em></span><button class="cc-lien" type="button" data-aller="lalertes">Voir tout</button></h2>
         <div class="pf-al" id="al"></div>
       </article>
     </div>
@@ -1717,23 +2057,23 @@ html[data-tel] #adm-retour,html[data-tel] #chef-retour{bottom:calc(84px + env(sa
     <div id="ps-reserve" hidden>
       <!-- lot A : le planning Google et les tâches personnelles restent disponibles en réserve (mode Personnaliser) -->
       <article class="carte cc-bloc">
-            <h2><span><svg class="i"><use href="#n-agenda"/></svg><span id="p2-titre">Planning des 7 prochains jours</span></span><span><button class="rdv-bouton" type="button" data-rdv-suppr hidden></button><span id="p2-vues" hidden><button class="cc-lien" type="button" id="p2-prec" aria-label="Précédent">‹</button><button class="cc-lien" type="button" id="p2-auj">Aujourd'hui</button><button class="cc-lien" type="button" id="p2-suiv" aria-label="Suivant">›</button><button class="cc-lien" type="button" data-vue="semaine">Semaine</button><button class="cc-lien" type="button" data-vue="mois">Mois</button></span><button class="cc-lien" type="button" id="p2-gerer" data-pour="direction">Saisir</button><button class="cc-lien" type="button" id="p2-voir">Voir planning →</button></span></h2>
+            <h2><span><svg class="i"><use href="#n-agenda"/></svg><span id="p2-titre">Planning des 7 prochains jours</span></span><span><button class="rdv-bouton" type="button" data-rdv-suppr hidden></button><span id="p2-vues" hidden><button class="cc-lien" type="button" id="p2-prec" aria-label="Précédent">‹</button><button class="cc-lien" type="button" id="p2-auj">Aujourd'hui</button><button class="cc-lien" type="button" id="p2-suiv" aria-label="Suivant">›</button><button class="cc-lien" type="button" data-vue="semaine">Semaine</button><button class="cc-lien" type="button" data-vue="mois">Mois</button></span><button class="cc-lien" type="button" id="p2-gerer" data-pour="direction">Saisir</button><button class="cc-lien" type="button" id="p2-voir">Voir planning</button></span></h2>
             <div class="cc-pl" id="p2"></div>
           </article>
       <article class="carte cc-bloc" data-pour="direction">
-        <h2><span><svg class="i" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 2.500h6v3H9zM9 11h6M9 15h6"/></svg>Tâches à traiter <em id="t2-nb"></em></span><button class="cc-lien" type="button" data-aller="taches">Voir tout →</button></h2>
+        <h2><span><svg class="i" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 2.500h6v3H9zM9 11h6M9 15h6"/></svg>Tâches à traiter <em id="t2-nb"></em></span><button class="cc-lien" type="button" data-aller="taches">Voir tout</button></h2>
         <ul id="a-taches"></ul>
       </article>
       <article class="carte cc-bloc" data-pour="direction">
-        <h2><span><svg class="i"><use href="#n-personnel"/></svg>Personnel <em id="pe2-nb"></em></span><button class="cc-lien" type="button" data-aller="personnel">Voir tout →</button></h2>
+        <h2><span><svg class="i"><use href="#n-personnel"/></svg>Personnel <em id="pe2-nb"></em></span><button class="cc-lien" type="button" data-aller="personnel">Voir tout</button></h2>
         <div class="cc-pers" id="pe2"></div>
       </article>
       <article class="carte cc-bloc" data-pour="direction conducteur secretaire">
-        <h2><span><svg class="i"><use href="#n-dossiers"/></svg>Mes dossiers <em id="do-nb"></em></span><button class="cc-lien" type="button" data-aller="dossiers">Voir tout →</button></h2>
+        <h2><span><svg class="i"><use href="#n-dossiers"/></svg>Mes dossiers <em id="do-nb"></em></span><button class="cc-lien" type="button" data-aller="dossiers">Voir tout</button></h2>
         <div class="do-rail acc mini" id="do-rail-mini"><button class="rond" type="button" id="do-prec" aria-label="Dossiers précédents">‹</button><div class="do-tuiles mini" id="do-mini"></div><button class="rond" type="button" id="do-suiv" aria-label="Dossiers suivants">›</button></div>
       </article>
       <article class="carte cc-bloc" data-pour="direction conducteur secretaire">
-        <h2><span><svg class="i"><use href="#n-minuteur"/></svg>Minuteur <em id="mi-nb"></em></span><button class="cc-lien" type="button" data-aller="minuteur">Ouvrir →</button></h2>
+        <h2><span><svg class="i"><use href="#n-minuteur"/></svg>Minuteur <em id="mi-nb"></em></span><button class="cc-lien" type="button" data-aller="minuteur">Ouvrir</button></h2>
         <div class="ps-min"><b id="mi-reste">–</b><span id="mi-etat">Aucun minuteur en cours</span></div>
       </article>
     </div>
@@ -1741,7 +2081,7 @@ html[data-tel] #adm-retour,html[data-tel] #chef-retour{bottom:calc(84px + env(sa
     <section class="carte cc-actus" data-pour="aucun" aria-label="Actualités BTP" hidden>
       <h2><svg class="i"><use href="#n-actualites"/></svg>Actualités BTP</h2>
       <div class="cc-fil" id="n2"></div>
-      <div class="cc-fin-actus"><span class="cc-pages" id="n2-pages" hidden><button class="cc-rond" type="button" id="n2-prec" aria-label="Actualités précédentes"><svg class="i" viewBox="0 0 24 24"><path d="M14.500 6l-6 6 6 6"/></svg></button><b id="n2-num">1 / 1</b><button class="cc-rond" type="button" id="n2-suiv" aria-label="Actualités suivantes"><svg class="i" viewBox="0 0 24 24"><path d="M9.500 6l6 6-6 6"/></svg></button></span><button class="cc-tout" type="button" data-aller="actualites">Voir toute l'actualité →</button></div>
+      <div class="cc-fin-actus"><span class="cc-pages" id="n2-pages" hidden><button class="cc-rond" type="button" id="n2-prec" aria-label="Actualités précédentes"><svg class="i" viewBox="0 0 24 24"><path d="M14.500 6l-6 6 6 6"/></svg></button><b id="n2-num">1 / 1</b><button class="cc-rond" type="button" id="n2-suiv" aria-label="Actualités suivantes"><svg class="i" viewBox="0 0 24 24"><path d="M9.500 6l6 6-6 6"/></svg></button></span><button class="cc-tout" type="button" data-aller="actualites">Voir toute l'actualité</button></div>
     </section>
 
     <!-- éléments de l'ancienne mise en page, conservés hors écran car le code existant les alimente -->
@@ -1787,7 +2127,7 @@ html[data-tel] #adm-retour,html[data-tel] #chef-retour{bottom:calc(84px + env(sa
         </div>
         <h2>Alerte sonore</h2>
         <div class="mn-son"><button class="bouton" type="button" id="mn-son" aria-pressed="true">Son activé</button><button class="bouton" type="button" id="mn-test">Tester le son</button></div>
-        <p class="info">Le minuteur est calé sur l'heure de fin : il continue quand vous changez d'onglet ou rechargez la page, et le temps restant s'affiche sur le raccourci du bas. Vous pouvez aussi dire à Sigma « lance un minuteur de 10 minutes ».</p>
+        <p class="info">Le minuteur est calé sur l'heure de fin : il continue quand vous changez d'onglet ou rechargez la page, et le temps restant s'affiche sur le menu. Vous pouvez aussi dire à Sigma « lance un minuteur de 10 minutes ».</p>
       </div>
     </div>
   </section>
@@ -1877,7 +2217,7 @@ html[data-tel] #adm-retour,html[data-tel] #chef-retour{bottom:calc(84px + env(sa
         <label for="k-texte">Tâche<input id="k-texte" type="text" autocomplete="off" required></label>
         <button class="bouton ok" type="submit">Ajouter</button>
         <button class="bouton danger" type="button" data-act="purger">Supprimer les tâches terminées</button>
-        <button class="bouton" type="button" data-aller="tachesp" data-pour="direction">Tâches données à l'équipe →</button>
+        <button class="bouton" type="button" data-aller="tachesp" data-pour="direction">Tâches données à l'équipe</button>
       </form>
     </div>
   </section>
@@ -1925,7 +2265,7 @@ html[data-tel] #adm-retour,html[data-tel] #chef-retour{bottom:calc(84px + env(sa
       <article class="carte kpi"><h2>Devis acceptés</h2><div class="v" id="ge-acc">–</div><div class="s" id="ge-acc-s"></div></article>
       <article class="carte kpi"><h2>Devis en attente</h2><div class="v" id="ge-att">–</div><div class="s" id="ge-att-s"></div></article>
       <article class="carte graph">
-        <h2>Chiffre d'affaires par mois<span class="legende"><span><i style="background:#2f8ff2"></i>Chiffre d'affaires</span><span><i style="background:#1fa67a"></i>Acomptes</span></span></h2>
+        <h2>Chiffre d'affaires par mois<span class="legende"><span><i style="background:var(--action)"></i>Chiffre d'affaires</span><span><i style="background:var(--signal)"></i>Acomptes</span></span></h2>
         <div class="lecture" id="ge-lecture">Touchez un mois pour lire ses montants.</div>
         <div class="plot"><div class="axe" id="ge-axe"></div><div class="zone" id="ge-zone"></div></div>
       </article>
@@ -2020,7 +2360,7 @@ html[data-tel] #adm-retour,html[data-tel] #chef-retour{bottom:calc(84px + env(sa
   </div>
   <div class="voile" id="id-voile">
     <div class="boite" style="width:860px;max-height:900px">
-      <h3 style="display:flex;align-items:center;gap:12px"><svg class="i" viewBox="0 0 24 24" style="width:34px;height:34px;color:#FFB020"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.600 10.800c.700.600 1.100 1.300 1.100 2.200h5c0-.900.400-1.600 1.100-2.200A6 6 0 0 0 12 3z"/></svg>Boîte à idées</h3>
+      <h3 style="display:flex;align-items:center;gap:12px"><svg class="i" viewBox="0 0 24 24" style="width:34px;height:34px;color:var(--orange)"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.600 10.800c.700.600 1.100 1.300 1.100 2.200h5c0-.900.400-1.600 1.100-2.200A6 6 0 0 0 12 3z"/></svg>Boîte à idées</h3>
       <form id="id-form"><label for="id-texte">Votre idée pour améliorer le tableau de bord<textarea id="id-texte" maxlength="500" rows="3" placeholder="Exemple : ajouter la météo de chaque chantier…"></textarea></label>
         <div class="rang"><button class="bouton ok" type="submit">Envoyer mon idée</button><button class="bouton" type="button" data-fermer>Fermer</button><span class="info" id="id-msg"></span></div></form>
       <h4 id="id-titre"></h4>
@@ -2159,7 +2499,7 @@ html[data-tel] #adm-retour,html[data-tel] #chef-retour{bottom:calc(84px + env(sa
         <label for="pl-t">Intervention<input id="pl-t" type="text" autocomplete="off" required maxlength="60"></label>
         <label for="pl-d">Début<input id="pl-d" type="date" required></label>
         <label for="pl-f">Fin<input id="pl-f" type="date" required></label>
-        <label for="pl-k">Couleur<select id="pl-k"><option value="#00BFFF">Bleu</option><option value="#00E5A0">Vert</option><option value="#FFB020">Orange</option><option value="#8B7CFF">Violet</option><option value="#FF5267">Rouge</option></select></label>
+        <label for="pl-k">Couleur<select id="pl-k"><option value="var(--action)">Bleu</option><option value="var(--vert)">Vert</option><option value="var(--orange)">Orange</option><option value="#8B7CFF">Violet</option><option value="var(--rouge)">Rouge</option></select></label>
         <button class="bouton ok" type="submit">Ajouter</button>
       </form>
       <p class="info">Ces interventions restent sur cet appareil. Sans intervention saisie, le planning de l'accueil montre vos rendez-vous Google Agenda.</p>
@@ -3101,7 +3441,7 @@ html[data-tel] #adm-retour,html[data-tel] #chef-retour{bottom:calc(84px + env(sa
     if(!Reco){ afficherVeille('Ce navigateur ne propose pas la reconnaissance vocale : l\'écoute permanente est indisponible ici.'); return; }
     mainsLibres=!mainsLibres; try{ localStorage.setItem('dashboard-mains-libres',mainsLibres?'1':'0'); }catch(e){}
     if(mainsLibres){ afficherVeille('Activée. Dites « Sigma » une fois, puis parlez-lui librement ; « merci » met fin à l\'échange. Le micro reste ouvert tant que la page est affichée, et le navigateur envoie ce qu\'il entend à son service de reconnaissance vocale.'); demarrerVeille(); }
-    else { arreterVeille(); afficherVeille('Désactivée. Touchez le visage de Sigma pour lui parler.'); dire(NOM+' · touchez mon visage','L\'écoute permanente est arrêtée.',false); }
+    else { arreterVeille(); afficherVeille('Désactivée. Touchez « Demander à SIGMA » pour lui parler.'); dire(NOM,'L\'écoute permanente est arrêtée.',false); }
   });
   afficherVeille();
   if(mainsLibres){ demarrerVeille(); document.addEventListener('pointerdown',function(){ if(mainsLibres&&!veilleActive) demarrerVeille(); }); }
@@ -3135,12 +3475,12 @@ html[data-tel] #adm-retour,html[data-tel] #chef-retour{bottom:calc(84px + env(sa
     reco.onerror=function(e){ erreur=e.error||'erreur'; };
     reco.onend=function(){ clearTimeout(tFin); clearTimeout(tVide); ecoute=false; $('ia').classList.remove('ecoute');
       if(erreur==='not-allowed'||erreur==='service-not-allowed'||erreur==='audio-capture'){ suiteTactile=false; sansMicro=true; if(!suite) dire(NOM+' · résumé du jour',resume(),true); return; }
-      if(texte&&FIN_DISCUSSION.test(texte)){ suiteTactile=false; dire(NOM,'Entendu. Touchez mon visage quand vous avez besoin de moi.',true); return; }
+      if(texte&&FIN_DISCUSSION.test(texte)){ suiteTactile=false; dire(NOM,'Entendu. Touchez « Demander à SIGMA » quand vous avez besoin de moi.',true); return; }
       if(texte){ suiteTactile=true; repondre(texte); return; }
       // rien entendu : la discussion est terminée
       var encours=suiteTactile; suiteTactile=false;
-      if(suite||encours){ $('ia-etat').textContent=NOM+' · micro fermé, touchez mon visage pour reprendre'; if(avant) $('ia-texte').textContent=avant; }
-      else dire(NOM,'Je n\'ai rien entendu. Touchez mon visage pour réessayer.',false); };
+      if(suite||encours){ $('ia-etat').textContent=NOM+' · micro fermé, touchez « Demander à SIGMA » pour reprendre'; if(avant) $('ia-texte').textContent=avant; }
+      else dire(NOM,'Je n\'ai rien entendu. Touchez « Demander à SIGMA » pour réessayer.',false); };
     try{ reco.start(); }catch(e){ suiteTactile=false; if(!suite) dire(NOM+' · micro','Impossible de démarrer l\'écoute. Touchez pour réessayer.',false); }
   }
 
@@ -3176,7 +3516,7 @@ html[data-tel] #adm-retour,html[data-tel] #chef-retour{bottom:calc(84px + env(sa
       if(max<=0){ $('ge-axe').innerHTML=''; $('ge-zone').innerHTML='<div class="vide" style="grid-column:1/-1;align-self:center;text-align:center">Aucun chiffre mensuel. Touchez « Mettre à jour les chiffres ».</div>'; }
       else{
         for(i=0;i<=4;i++){ a+='<span style="bottom:'+(i*25)+'%">'+ke(haut*i/4)+'</span>'; if(i>0) z+='<div class="grille" style="bottom:'+(i*25)+'%"></div>'; }
-        for(i=0;i<12;i++){ z+='<button type="button" class="mois" data-m="'+i+'" aria-label="'+MOIS[i]+' : chiffre d\'affaires '+eur(g.mois[i]||0,fE0)+', acomptes '+eur(g.acomptes[i]||0,fE0)+'"><span class="b" style="height:'+((g.mois[i]||0)/haut*100)+'%;background:#2f8ff2"></span><span class="b" style="height:'+((g.acomptes[i]||0)/haut*100)+'%;background:#1fa67a"></span><span class="n">'+MOIS[i]+'</span></button>'; }
+        for(i=0;i<12;i++){ z+='<button type="button" class="mois" data-m="'+i+'" aria-label="'+MOIS[i]+' : chiffre d\'affaires '+eur(g.mois[i]||0,fE0)+', acomptes '+eur(g.acomptes[i]||0,fE0)+'"><span class="b" style="height:'+((g.mois[i]||0)/haut*100)+'%;background:var(--action)"></span><span class="b" style="height:'+((g.acomptes[i]||0)/haut*100)+'%;background:var(--signal)"></span><span class="n">'+MOIS[i]+'</span></button>'; }
         $('ge-axe').innerHTML=a; $('ge-zone').innerHTML=z;
       }
       /* meilleurs clients : une seule série, valeurs écrites */
@@ -3255,8 +3595,8 @@ html[data-tel] #adm-retour,html[data-tel] #chef-retour{bottom:calc(84px + env(sa
       /* vue annuelle : réalisé / prévision / portefeuille */
       var cible = x.prevision!=null ? x.prevision : null, part = (g.ca!=null&&cible) ? Math.max(0,Math.min(1,g.ca/cible)) : 0, C=2*Math.PI*54;
       if(g.ca==null && cible==null && x.portefeuille==null){ $('f2').innerHTML='<p class="cc-nd" style="grid-column:1/-1">Données non disponibles.<br>Saisissez vos chiffres dans Finances.</p>'; return; }
-      $('f2').innerHTML='<div class="cc-anneau"><svg viewBox="0 0 130 130"><circle cx="65" cy="65" r="54" fill="none" stroke="rgba(120,150,190,.28)" stroke-width="13"/><circle cx="65" cy="65" r="54" fill="none" stroke="#1ea7ff" stroke-width="13" stroke-linecap="round" stroke-dasharray="'+(part*C).toFixed(1)+' '+C.toFixed(1)+'" style="filter:drop-shadow(0 0 5px rgba(0,191,255,.8))"/></svg><div class="c"><small>CA '+ANNEE+'</small><b>'+(cible!=null?me(cible):(g.ca!=null?me(g.ca):'–'))+'</b><small>'+(cible!=null?'(prévision)':'(réalisé)')+'</small></div></div>'+
-        '<div class="cc-leg"><div><i style="background:#1ea7ff"></i><span>Réalisé</span><b>'+(g.ca!=null?me(g.ca):'–')+'</b></div><div><i style="background:#7fb6ff"></i><span>Prévision</span><b>'+(cible!=null?me(cible):'–')+'</b></div><div><i style="background:#6f86a3"></i><span>Portefeuille</span><b>'+(x.portefeuille!=null?me(x.portefeuille):'–')+'</b></div></div>';
+      $('f2').innerHTML='<div class="cc-anneau"><svg viewBox="0 0 130 130"><circle cx="65" cy="65" r="54" fill="none" style="stroke:var(--trait)" stroke-width="13"/><circle cx="65" cy="65" r="54" fill="none" stroke="currentColor" stroke-width="13" stroke-dasharray="'+(part*C).toFixed(1)+' '+C.toFixed(1)+'" style="stroke:var(--action)"/></svg><div class="c"><small>CA '+ANNEE+'</small><b>'+(cible!=null?me(cible):(g.ca!=null?me(g.ca):'–'))+'</b><small>'+(cible!=null?'(prévision)':'(réalisé)')+'</small></div></div>'+
+        '<div class="cc-leg"><div><i style="background:var(--action)"></i><span>Réalisé</span><b>'+(g.ca!=null?me(g.ca):'–')+'</b></div><div><i style="background:var(--trait)"></i><span>Prévision</span><b>'+(cible!=null?me(cible):'–')+'</b></div><div><i style="background:var(--discret)"></i><span>Portefeuille</span><b>'+(x.portefeuille!=null?me(x.portefeuille):'–')+'</b></div></div>';
     }
 
     var PHOTO='url(data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAQDAwQDAwQEBAQFBQQFBwsHBwYGBw4KCggLEA4RERAOEA8SFBoWEhMYEw8QFh8XGBsbHR0dERYgIh8cIhocHRz/2wBDAQUFBQcGBw0HBw0cEhASHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBz/wAARCAAtAFcDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDlrbwt4CttCXTIb3UbDxDGhAhe1EguJAM/vHX7wYg49BT/AAxDrlnd6XarZQWWmPATDdTBX8192Xwc9ewX0ruNT8PeHb74qXumwG5t9UFjuihvLgOj3GSDJ8vIwv8ADXRp8K7KS1mtdTkk1GGTaVjZfLWBl7x45U104TB1alRVItXV9U7bd+uvkeNiasYLll1+ZTltMKR3rPltHJPWu9OghUCqDgAAZ64AqnLopTOVPHt0r7qFZHzzgzgpNNLdQagbRz6Gu7XTQ7hVQs3ooyf0qjrWveFfDFrGdW1O2trkEl0MgdyOwCLk/nis8RmNHDJOrK39djWhgquIdqcbnIrpJU/dNWbexDEgDkHB9jUc/wATLKa0tLnQNEW8hu5GSK51FtsZ2sAf3a8nrxk1xnxH8f6h8PfinrMU8AawuZ0I8tflJ8pCcx9seorzf9YoOaSpvl7/AOS3PQ/sWahfnXN2/wCCeirphI+7TW0hiRhSSegFX/Anjrw342iVLS7ijvuhtpGwxPtnr9OtdydDw2dpVh0yMEV6NPMKdWPNTd0cE8JOm+WorHm+rfDO38V6b9j1a2CwZDJIzhJIyP7p689Pxor0VtCmmkBYlj7misJRVV802r+n/BOqNRU1ywTt6/8AANg+CNKt/jZ4gnttPt1mXSbaYy7cuHaRgSD6nvXVy6UqZyvTk143Z/tC6Knji98R6lYXcKajp8VkLeAq5V45CSc+mDXY6b+0N4Ev2h+2T3enySTeWkU8W/evZvl6A5718hhczpJcqkj3a+E5pXZU8S/EDwp4cLx3Gr20l0sTT/Zrdw77FGSx7AY9a8P8XfHmW41PSrLTNMmiS9iguobpLjEipKcK20DBx1IPFdn4itZdOggXTfBcepxC7v5IZDZbh5jr+5L7sZTnoeK5DXrPxyuoaXHYRWGm2kNjbJLcEW0CrL1lVSSSFHQAdKdXG156N2Xka08HRp6pXfmY1/e+PtR+Ia+HtQ1K+n0EliXtYPs6yr5ZKhnX364Nec+E/BlzpsuvXniDUdO0uN7OSMm4uRNOMt1KLlv1r1vxVqum6d47vrm916y+wo0Mo/08vhBH82EX3rxzST4M0648SXD+J7SOHU7aSCKKys5JpI9z7tzHHPFYymlLmvr95tGLcbWPcvBkXg7R/CPhtIoNW17YZZIp0VbaKQs4HIb5sAiud/aCuPDC/E+5t/EUGpW17BNDcJcaeFkjYMq4UqeeoxUHh3xt4U0bw/4Xhjl1i9tijR2sy2YQXLLJz1PHJxWZ8YvGvhW8+Jt+/iS21jTNWDQmSBLdJUjCgFRkH86uGIXMnfv0M6lB2at26nOJ4f0nVb7xQdJ122fUJLnz4bYKYp4syAsvzex7V9gfC7w/JYeE4opNQu74CVgst1JvbgAEA+mc8V8hm+8Fape+Jbi01YtcXzfaHlltJAIDuB9OOle4+Bvixd+EtIsdKtrax1PSIoi63ADRyTSOSzHceAM4raWY0sNarU0W1zmnhZSi4p+Z7282n2M0cd1e20DtyFlkCk8HtRXyh8XfiBDqPiyPVrRLiGKWziQRE/vAwLbhkcf/AFqK8+vxDUU2qMeaPR3M44NW97c8n8XC5tItOSx1nT3l8qR5EhG/bIW6bj049a3PAHhzTvE1mbvV/F+j6BqENyqiG8Y7pEGD5i4z9MVwcHhiO4topGuZAZFDcIvGfwqxF4XstPPnSvcTgdFDBB+grzGqMdHq15Ha5yep7vJp1x4nlvr1pneG4/tBILdtRZy++HbEQgOFBYZ56ZrzvxL8LfEV3q1mLDwrfzWg0yyjm8u3LqJQoEoyT1znNYFo8L4WG3WHPGQST/Sux0jTby2tvtI1i+VMZ8qGZ0H0+8f5V0U51qitGK+8qNVvoXvEvgfxBdfEiS903w7d/wBhiFYHmWAIu0RbcBe/NYN58GNau9aN7Z6edPsprLyZILp8SCXZjcFHYmu207x9r2lQpFa3SeUh+Xz4xK34s2Sa6jTvjZ4jsgDNHZzxjkqIzGT+Kn+ldk6NRvm0ubxq01HlZ5fF4V13wr4f8DaE2kPfyQySfari0jaVIC06kfNjjjJpv7Qukrb/ABi1FodAOpj7RBO8gidgF2Y25UfjXuukfGWXXLkwzaZPGzcFor9gPyKmtm9s7zXIjLFrF/ZRDJEMTjH54FZVa9aFvcvbzBU4Wbi9z5aMTaZ4g8XNZWtxFbTwAL+6YK/Tgcc1G91e+JZNPRbu909re2jtDF9mkYZBPzjaOmPWvfr/AEW6RQp1i+bB43NnFYV5oGpMSU8R6gg9Aa8jFZxUs6cqaVvO/wChPstbnliaBbappd7aXs+rHxFaX5jiuba0aWGW2CnkqQMHd0PvRXb6q2peHbKe9fWtQufK2/J5pTOTjrz60VwwxeIqrmpRVv67ov3Fuf/Z)';
@@ -3443,11 +3783,11 @@ html[data-tel] #adm-retour,html[data-tel] #chef-retour{bottom:calc(84px + env(sa
       var maint=new Date(), pm=((maint-j0)/864e5)/7*100;
       $('p2').innerHTML='<div></div><div class="jours">'+jours.map(function(d,k){ return '<span'+(k===0?' class="auj"':'')+'>'+maj(fJ.format(d).replace('.',''))+'</span>'; }).join('')+'</div>'+
         '<div class="cc-noms">'+lignes.map(function(l){ return '<span>'+esc(l.n)+'</span>'; }).join('')+'</div>'+
-        '<div class="zone"><i class="auj-l" style="left:'+pm.toFixed(2)+'%"></i>'+lignes.map(function(l){ return '<div class="ligne-p">'+l.b.map(function(x){ var g=pos(x.d,false), dr=pos(x.f,true); return '<span class="barre-p" title="'+esc(x.t)+'" style="left:calc('+g+'% + 3px);width:calc('+Math.max(dr-g,2)+'% - 6px);background:'+(/^#[0-9a-f]{6}$/i.test(x.k||'')?x.k:'#00BFFF')+'">'+esc(x.t)+'</span>'; }).join('')+'</div>'; }).join('')+'</div>';
+        '<div class="zone"><i class="auj-l" style="left:'+pm.toFixed(2)+'%"></i>'+lignes.map(function(l){ return '<div class="ligne-p">'+l.b.map(function(x){ var g=pos(x.d,false), dr=pos(x.f,true); return '<span class="barre-p" title="'+esc(x.t)+'" style="left:calc('+g+'% + 3px);width:calc('+Math.max(dr-g,2)+'% - 6px);background:'+(/^#[0-9a-f]{6}$/i.test(x.k||'')?x.k:'var(--action)')+'">'+esc(x.t)+'</span>'; }).join('')+'</div>'; }).join('')+'</div>';
     }
 
     /* ---- échéances et actions ---- */
-    var ETATS={urgent:['Urgent','#FF5267'],traiter:['À traiter','#FFB020'],cours:['En cours','#00BFFF'],relance:['Relance','#3B82F6']};
+    var ETATS={urgent:['Urgent','var(--rouge)'],traiter:['À traiter','var(--orange)'],cours:['En cours','var(--action)'],relance:['Relance','#3B82F6']};
     function echeances(){
       var l=lireJSON('dashboard-echeances-v1',[]).filter(function(x){ return x&&x.t; });
       $('e2-nb').textContent = l.length?'('+l.length+')':'';
@@ -3461,7 +3801,7 @@ html[data-tel] #adm-retour,html[data-tel] #chef-retour{bottom:calc(84px + env(sa
       var ch=pres.filter(function(m){ return m.l==='chantier'; }).length, bu=pres.filter(function(m){ return m.l==='bureau'; }).length, connu=ch+bu>0;
       $('pe2-nb').textContent='('+l.length+')';
       if(!l.length){ $('pe2').innerHTML='<p class="cc-nd" style="grid-column:1/-1">Aucun salarié enregistré.</p>'; return; }
-      $('pe2').innerHTML='<div class="cc-anneau"><svg viewBox="0 0 130 130"><circle cx="65" cy="65" r="54" fill="none" stroke="rgba(59,130,246,.55)" stroke-width="12"/><circle cx="65" cy="65" r="54" fill="none" stroke="#00E5A0" stroke-width="12" stroke-linecap="round" stroke-dasharray="'+(pres.length/l.length*C).toFixed(1)+' '+C.toFixed(1)+'" style="filter:drop-shadow(0 0 5px rgba(0,229,160,.8))"/></svg><div class="c"><b>'+pres.length+' / '+l.length+'</b><small>Présents</small></div></div>'+
+      $('pe2').innerHTML='<div class="cc-anneau"><svg viewBox="0 0 130 130"><circle cx="65" cy="65" r="54" fill="none" stroke="rgba(59,130,246,.55)" stroke-width="12"/><circle cx="65" cy="65" r="54" fill="none" style="stroke:var(--vert)" stroke-width="12" stroke-linecap="round" stroke-dasharray="'+(pres.length/l.length*C).toFixed(1)+' '+C.toFixed(1)+'" style="filter:drop-shadow(0 0 5px rgba(0,229,160,.8))"/></svg><div class="c"><b>'+pres.length+' / '+l.length+'</b><small>Présents</small></div></div>'+
         '<div class="l"><div><i></i><span>Sur chantier : <b>'+(connu?ch:'–')+'</b></span></div><div><svg class="i" viewBox="0 0 24 24"><path d="M5 21V4h10v17M15 9h4v12M3 21h18M8.500 8h3M8.500 12h3M8.500 16h3"/></svg><span>Bureau : <b>'+(connu?bu:'–')+'</b></span></div><div><svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Absent : <b>'+(l.length-pres.length)+'</b></span></div></div>';
       /* page Personnel */
       $('pe-liste').innerHTML=(etat.famille||[]).map(function(m,i){ if(!m.n) return ''; var e=m.la===false?'absent':(m.l||'present');
@@ -3515,7 +3855,7 @@ html[data-tel] #adm-retour,html[data-tel] #chef-retour{bottom:calc(84px + env(sa
       var o=outlook(); $('r-messagerie').textContent=o?'Outlook · passer à Gmail':'Gmail · passer à Outlook';
       [].forEach.call(document.querySelectorAll('[data-messagerie]'),function(a){
         if(o){ a.href='ms-outlook://'; a.removeAttribute('target'); } else { a.href='https://mail.google.com/mail/u/0/#inbox'; a.target='_blank'; }
-        a.textContent = a.id==='m2-ouvrir' ? (o?'Outlook →':'Gmail →') : (o?'Ouvrir Outlook':'Ouvrir Gmail'); });
+        a.textContent = a.id==='m2-ouvrir' ? (o?'Outlook':'Gmail') : (o?'Ouvrir Outlook':'Ouvrir Gmail'); });
     }
     window.reglerMessagerie=reglerMessagerie;
     $('r-messagerie').addEventListener('click',function(){ ecrire('dashboard-messagerie',outlook()?'gmail':'outlook'); reglerMessagerie(); mails(); if(window.redessinerMails) window.redessinerMails(); });
@@ -3524,11 +3864,11 @@ html[data-tel] #adm-retour,html[data-tel] #chef-retour{bottom:calc(84px + env(sa
     var PB=null, pbTard=null;
     function pbActif(){ return lire('dashboard-briefing')!=='non'; }
     function pbAnnonce(oui){ $('ia').classList.toggle('annonce',!!oui); $('pb-barre').hidden=!oui;
-      if(oui){ var b=$('pb-barre'), i=$('ia'); b.style.left=(i.offsetLeft+10)+'px'; b.style.top=(i.offsetTop+10)+'px'; $('ia-texte').textContent='Votre briefing du jour est prêt.'; } }
+      if(oui){ $('ia-texte').textContent='Votre briefing du jour est prêt.'; } }
     function pbDessiner(){
       if(!PB) return; var d=new Date(PB.jour+'T12:00:00');
       $('pb-titre').textContent='Briefing du '+d.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
-      $('pb-depuis').innerHTML=(PB.depuis||[]).map(function(x){ return '<span class="pf-etq" style="--k:#00BFFF">'+esc(x)+'</span>'; }).join('');
+      $('pb-depuis').innerHTML=(PB.depuis||[]).map(function(x){ return '<span class="pf-etq" style="--k:var(--action)">'+esc(x)+'</span>'; }).join('');
       $('pb-texte').innerHTML=String(PB.texte||'').split(/\n{2,}/).map(function(x){ return '<p>'+esc(x)+'</p>'; }).join('');
       $('pb-manque').textContent=(PB.indisponibles||[]).length?'Données non disponibles ce matin : '+PB.indisponibles.join(' ; ')+'.':'';
     }
@@ -3643,7 +3983,7 @@ html[data-tel] #adm-retour,html[data-tel] #chef-retour{bottom:calc(84px + env(sa
       var b=e.target.closest('[data-special]'); if(!b) return;
       if(b.getAttribute('data-special')==='analytique'){
         /* une seule fenêtre : si elle est déjà ouverte, elle revient devant */
-        var f=window.open('analytique.html','signature-analytique','popup=yes,width=1480,height=940,left=80,top=60');
+        var f=window.open('analytique.html#','signature-analytique','popup=yes,width=1480,height=940,left=80,top=60');
         if(f){ try{ f.focus(); }catch(z){} } else dire(NOM,'La fenêtre de gestion analytique a été bloquée par le navigateur. Autorisez les fenêtres pour cette application.',false);
         return; }
       aller('accueil'); setTimeout(function(){ $('ia').click(); },150);
@@ -3651,8 +3991,13 @@ html[data-tel] #adm-retour,html[data-tel] #chef-retour{bottom:calc(84px + env(sa
 
     /* ---- états visuels de SIGMA : veille, écoute, réflexion, réponse ---- */
     var direAvant=dire;
-    dire=function(titre,texte,parler){ $('ia').classList.toggle('pense',/réfléchis/i.test(String(titre))); return direAvant(titre,texte,parler); };
-    setInterval(function(){ var c=$('ia').classList; c.toggle('veille',!c.contains('ecoute')&&!c.contains('parle')&&!c.contains('pense')); },400);
+    /* sa réponse s'ouvre sous le bouton et se referme quelques secondes après la fin de l'échange */
+    var ditJusqua=0, ditFerme=false;
+    dire=function(titre,texte,parler){ $('ia').classList.toggle('pense',/réfléchis/i.test(String(titre))); ditFerme=false; ditJusqua=Date.now()+12000; $('ia').classList.add('dit'); return direAvant(titre,texte,parler); };
+    $('ia-fermer').addEventListener('click',function(){ ditFerme=true; $('ia').classList.remove('dit'); });
+    setInterval(function(){ var c=$('ia').classList, e=c.contains('ecoute'), p=c.contains('parle'), r=c.contains('pense'), t=e?'SIGMA écoute':r?'SIGMA réfléchit':p?'SIGMA parle':'Demander à SIGMA';
+      c.toggle('veille',!e&&!p&&!r); if(e||p||r||$('ia-dit').matches(':hover')) ditJusqua=Math.max(ditJusqua,Date.now()+8000);
+      c.toggle('dit',!ditFerme&&Date.now()<ditJusqua); if($('ia-bouton').textContent!==t) $('ia-bouton').textContent=t; },400);
 
 
     /* ---- minuteur : page complète, calée sur l'heure de fin, gardée d'un chargement à l'autre ---- */
@@ -3756,7 +4101,7 @@ html[data-tel] #adm-retour,html[data-tel] #chef-retour{bottom:calc(84px + env(sa
     function dateFr(i){ var p=String(i).split('-'); return p.length===3?p[2]+'/'+p[1]:''; }
     function listePlanning(){
       var l=lireJSON('dashboard-planning-v1',[])||[];
-      $('pl-liste').innerHTML=l.length?l.map(function(x,i){ return '<div class="cc-rang"><i style="background:'+(/^#[0-9a-f]{6}$/i.test(x.k||'')?x.k:'#00BFFF')+'"></i><span><b>'+esc(x.c)+'</b> · '+esc(x.t)+'</span><small>du '+dateFr(x.d)+' au '+dateFr(x.f)+'</small><button class="rond suppr" type="button" data-suppr="'+i+'" aria-label="Supprimer"><svg class="i"><use href="#corbeille"/></svg></button></div>'; }).join(''):'<p class="info">Aucune intervention saisie.</p>';
+      $('pl-liste').innerHTML=l.length?l.map(function(x,i){ return '<div class="cc-rang"><i style="background:'+(/^#[0-9a-f]{6}$/i.test(x.k||'')?x.k:'var(--action)')+'"></i><span><b>'+esc(x.c)+'</b> · '+esc(x.t)+'</span><small>du '+dateFr(x.d)+' au '+dateFr(x.f)+'</small><button class="rond suppr" type="button" data-suppr="'+i+'" aria-label="Supprimer"><svg class="i"><use href="#corbeille"/></svg></button></div>'; }).join(''):'<p class="info">Aucune intervention saisie.</p>';
       $('pl-chantiers').innerHTML=(etat.chantiers||[]).map(function(c){ return '<option value="'+esc(c.n)+'">'; }).join('');
     }
     function listeEcheances(){
@@ -4096,7 +4441,7 @@ html[data-tel] #adm-retour,html[data-tel] #chef-retour{bottom:calc(84px + env(sa
       while((m=re.exec(texte))){ if(m[2]){ file.push({t:t,o:0,r:0}); t+=(m[2]===','?170:330)/cadence; } else { var d=Math.max(110,m[1].length*62)/cadence; planifier(m[1],t,d*.9); t+=d; } }
     }
     /* ---- voix : celle du serveur (Google, avec minutage) si elle est réglée, sinon celle du navigateur ---- */
-    function diag(t){ try{ var e=$('ia-diag'); if(!e){ e=document.createElement('small'); e.id='ia-diag'; e.style.cssText='display:block;color:#FFB020;font-size:12px;line-height:1.25;margin-top:2px;max-height:46px;overflow:hidden'; $('ia-entendu').parentNode.insertBefore(e,$('ia-entendu').nextSibling); } e.textContent=t; e.style.color=/^Voix Google ·/.test(t)?'#00E5A0':'#FFB020'; }catch(x){} }
+    function diag(t){ try{ var e=$('ia-diag'); if(!e){ e=document.createElement('small'); e.id='ia-diag'; e.style.cssText='display:block;color:var(--orange);font-size:12px;line-height:1.25;margin-top:2px;max-height:46px;overflow:hidden'; $('ia-entendu').parentNode.insertBefore(e,$('ia-entendu').nextSibling); } e.textContent=t; e.style.color=/^Voix Google ·/.test(t)?'var(--vert)':'var(--orange)'; }catch(x){} }
     var lecteur=new Audio(), enCours=false, tour=0, piste=[], iPiste=0, voixServeur=true;
     function brancher(u){ try{
         u.addEventListener('start',function(){ file=[]; reperes=false; texteEnCours=u.text||''; cadence=u.rate||1; parleDepuis=performance.now();
@@ -4154,7 +4499,7 @@ html[data-tel] #adm-retour,html[data-tel] #chef-retour{bottom:calc(84px + env(sa
     var reduit=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;
     function taille(){ var r=cv.getBoundingClientRect(), d=Math.min(2,window.devicePixelRatio||1), w=Math.max(2,Math.min(1100,Math.round(r.width*d))), h=Math.max(2,Math.min(1100,Math.round(r.height*d))); if(cv.width!==w||cv.height!==h){ cv.width=w; cv.height=h; } gl.viewport(0,0,w,h); gl.uniform2f(U.R,w,h); }
     function image(now){
-      requestAnimationFrame(image); if(!pret||document.hidden) return;
+      requestAnimationFrame(image); if(!pret||document.hidden||!$('ia').classList.contains('dit')) return;
       var dt=Math.min(.1,(now-avant)/1000); avant=now; var s=now/1000, c=$('ia').classList, parle=c.contains('parle'), ecoute=c.contains('ecoute'), pense=c.contains('pense');
       /* bouche */
       if(fige){} else if(enCours&&piste.length){ var ct=lecteur.currentTime; if(iPiste>0&&piste[iPiste-1][0]>ct) iPiste=0; while(iPiste<piste.length&&piste[iPiste][0]<=ct){ cibleO=piste[iPiste][1]; cibleR=piste[iPiste][2]; iPiste++; } }
@@ -4198,10 +4543,10 @@ html[data-tel] #adm-retour,html[data-tel] #chef-retour{bottom:calc(84px + env(sa
       secretaire:[['accueil','Accueil','accueil'],['taches','Tâches','tachesp'],['mails','Mails','mails'],['agenda','Agenda','agenda'],['dossiers','Dossiers','dossiers'],['minuteur','Minuteur','minuteur'],['sigma','SIGMA',''],['reglages','Réglages','reglages']],
       conducteur:[['accueil','Accueil','accueil'],['chantiers','Chantiers','lchantiers'],['personnel','Personnel','laffectations'],['planning','Planning','lplanning'],['livraisons','Livraisons','llivraisons'],['dossiers','Dossiers','dossiers'],['agenda','Agenda','agenda'],['taches','Tâches','tachesp'],['mails','Mails','mails'],['minuteur','Minuteur','minuteur'],['sigma','SIGMA',''],['reglages','Réglages','reglages']]
     };
-    var STATUTS={en_cours:['En cours','#00E5A0'],preparation:['Préparation','#FFB020'],finition:['Finition','#00BFFF'],arret:['À l\'arrêt','#FF5267'],termine:['Terminé','#9FB4CE']};
-    var LIVR={prevue:['Prévue','#FFB020'],confirmee:['Confirmée','#00E5A0'],retard:['En retard','#FF5267'],livree:['Livrée','#9FB4CE']};
-    var NIVEAUX={bloquant:['Bloquant','#FF5267'],attention:['À surveiller','#FFB020']};
-    var PRIOS={normale:['Normale','#9FB4CE'],haute:['Haute','#FFB020'],urgente:['Urgente','#FF5267']};
+    var STATUTS={en_cours:['En cours','var(--vert)'],preparation:['Préparation','var(--orange)'],finition:['Finition','var(--action)'],arret:['À l\'arrêt','var(--rouge)'],termine:['Terminé','var(--discret)']};
+    var LIVR={prevue:['Prévue','var(--orange)'],confirmee:['Confirmée','var(--vert)'],retard:['En retard','var(--rouge)'],livree:['Livrée','var(--discret)']};
+    var NIVEAUX={bloquant:['Bloquant','var(--rouge)'],attention:['À surveiller','var(--orange)']};
+    var PRIOS={normale:['Normale','var(--discret)'],haute:['Haute','var(--orange)'],urgente:['Urgente','var(--rouge)']};
     function lib(o){ var r={}; Object.keys(o).forEach(function(k){ r[k]=o[k][0]; }); return r; }
     /* listes partagées : [champ, libellé, type, choix] — les mêmes champs que ceux acceptés par le serveur */
     var DEFS={
@@ -4238,7 +4583,7 @@ html[data-tel] #adm-retour,html[data-tel] #chef-retour{bottom:calc(84px + env(sa
       var p=vu();
       document.documentElement.setAttribute('data-profil',p); document.documentElement.toggleAttribute('data-lecture',reel.profil==='chef'); document.documentElement.toggleAttribute('data-chef',chefActif()); document.documentElement.removeAttribute('data-chef-fond'); document.documentElement.toggleAttribute('data-adm',admActif()); document.documentElement.removeAttribute('data-adm-fond');
       dessinerNav();
-      var s=document.querySelector('#ia .cc-nom>span>span'); if(s) s.textContent = p==='direction' ? 'Assistant IA' : 'Assistant IA – '+NOMS[reel.profil==='chef'?'chef':p];
+      var s=document.querySelector('#ia-dit .cc-nom>span>span'); if(s) s.textContent = p==='direction' ? 'Assistant IA' : 'Assistant IA – '+NOMS[reel.profil==='chef'?'chef':p];
       var b=$('pf-apercu'); b.hidden = !(reel.profil==='direction'&&p!=='direction'); $('pf-apercu-nom').textContent=NOMS[chefActif()?'chef':p];
       $('pf-voir-bloc').style.display = reel.profil==='direction' ? 'flex' : 'none'; $('pf-comptes').hidden = reel.profil!=='direction'; $('pf-conso').hidden = reel.profil!=='direction'; $('pf-essai').hidden = !(ESSAI&&reel.profil==='direction'); $('pf-voir').value = reel.profil==='direction'&&chefActif() ? 'chef' : p;
       $('pf-profil-nom').textContent=NOMS[reel.profil];
@@ -4294,7 +4639,7 @@ html[data-tel] #adm-retour,html[data-tel] #chef-retour{bottom:calc(84px + env(sa
     /* où en est une tâche donnée à quelqu'un : en attente, prise en charge (avec le dernier point), terminée */
     function suiviTache(t){
       if(t.auteur===t.pour) return '';
-      var e = t.fait ? ['Terminée','#00E5A0'] : t.a_valider ? ['À valider','#FFB020'] : t.renvoi ? ['Renvoyée','#FF5267'] : t.pris ? ['Prise en charge','#00BFFF'] : ['En attente','#9FB4CE'];
+      var e = t.fait ? ['Terminée','var(--vert)'] : t.a_valider ? ['À valider','var(--orange)'] : t.renvoi ? ['Renvoyée','var(--rouge)'] : t.pris ? ['Prise en charge','var(--action)'] : ['En attente','var(--discret)'];
       if(t.validable&&t.a_valider&&!t.fait) return '<span style="display:flex;gap:6px"><button class="bouton ok" type="button" data-sxv="'+t.id+'" style="height:36px;padding:0 12px;font-size:14.5px">Valider</button><button class="bouton" type="button" data-sxr="'+t.id+'" style="height:36px;padding:0 12px;font-size:14.5px">Renvoyer</button></span>';
       if(t.pour===T.moi&&!t.fait&&!t.pris) return '<button class="bouton ok" type="button" data-tprendre="'+t.id+'" style="height:36px;padding:0 12px;font-size:14.5px;white-space:nowrap">Prendre en charge</button>';
       return etq(e[0],e[1]);
@@ -4326,27 +4671,20 @@ html[data-tel] #adm-retour,html[data-tel] #chef-retour{bottom:calc(84px + env(sa
     /* une carte de chantier : image (ou pictogramme), statut, favori, réglage, nom, commune et, sur l'accueil, l'avancement */
     function carteChantier(c,fav,avancement){ var st=STATUTS[c.statut]||STATUTS.en_cours, f=fav.indexOf(c.nom)>=0, ph=photoDe(c);
       return '<div class="do-c" data-chantier="'+esc(c.nom)+'" title="'+esc(c.dossier?'Ouvrir le dossier du chantier dans Google Drive':'Aucun dossier Drive relié')+'"><span class="vg'+(ph?' ph':'')+'">'+(ph?'<img src="'+ph+'" alt="">':'<svg class="i"><use href="#n-chantiers"/></svg>')+etq(st[0],st[1])
-        +(peutRegler(c)?'<button type="button" class="reg" data-regler="'+esc(c.id)+'" aria-label="Image et dossier du chantier" title="Image et dossier du chantier">✎</button>':'')
+        +(peutRegler(c)?'<button type="button" class="reg" data-regler="'+esc(c.id)+'" aria-label="Image et dossier du chantier" title="Image et dossier du chantier"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/></svg></button>':'')
         +'<button type="button" class="fav'+(f?' oui':'')+'" data-fav="'+esc(c.nom)+'" aria-label="Favori" aria-pressed="'+f+'">'+(f?'★':'☆')+'</button></span><b>'+esc(c.nom)+'</b>'
         +(avancement?'<span class="av"><span class="bar"><i style="width:'+c.avancement+'%"></i></span><em>'+c.avancement+' %</em></span>':'')
         +'<small>'+esc([c.lieu,(c.dossier||avancement)?'':'dossier non relié'].filter(Boolean).join(' · '))+'</small></div>'; }
     function parFavoris(l){ var fav=favoris(); return l.slice().sort(function(a,b){ return (fav.indexOf(b.nom)>=0)-(fav.indexOf(a.nom)>=0); }); }
-    /* fenêtre « Chantiers en cours » de l'accueil : les chantiers défilent en cartes, autant que la largeur le permet */
-    var c3Page=0, c3Par=0, miniLarg=0;
+    /* fenêtre « Chantiers en cours » de l'accueil : une ligne par chantier, la liste défile */
+    var miniLarg=0;
     function dessinerChantiers(nd){
       if(!L.chantiers&&reel.profil==='direction') nd='';
       var ch=parFavoris(chantiersVus().filter(function(c){ return c.statut!=='termine'; })), boite=$('c3-liste');
-      var par=Math.max(1,Math.min(6,Math.floor((boite.clientWidth||600)/165))), pages=Math.max(1,Math.ceil(ch.length/par)); c3Par=par; if(c3Page>=pages) c3Page=pages-1;
       $('c3-nb').textContent=ch.length?'('+ch.length+')':'';
-      boite.style.gridTemplateColumns='repeat('+Math.min(par,Math.max(1,ch.length))+',minmax(0,1fr))';
-      boite.innerHTML = nd ? vide(nd) : ch.length ? ch.slice(c3Page*par,c3Page*par+par).map(function(c){ return carteChantier(c,favoris(),true); }).join('') : vide('Aucun chantier saisi.<br>Ouvrez « Chantiers » pour en ajouter.');
-      $('c3-prec').disabled=c3Page<=0; $('c3-suiv').disabled=c3Page>=pages-1; $('c3-prec').style.visibility=$('c3-suiv').style.visibility=pages>1?'':'hidden';
-      $('c3-points').innerHTML = pages>1 ? Array.apply(null,Array(pages)).map(function(_,i){ return '<i'+(i===c3Page?' class="a"':'')+'></i>'; }).join('') : '';
+      boite.innerHTML = nd ? vide(nd) : ch.length ? ch.map(function(c){ return carteChantier(c,favoris(),true); }).join('') : vide('Aucun chantier saisi.<br>Ouvrez « Chantiers » pour en ajouter.');
     }
     if(window.ResizeObserver) new ResizeObserver(function(){ var l=$('do-rail-mini').clientWidth; if(l&&Math.abs(l-(miniLarg||0))>20){ miniLarg=l; dessinerDossiers(); } }).observe($('do-rail-mini'));
-    $('c3-prec').addEventListener('click',function(){ c3Page=Math.max(0,c3Page-1); dessinerChantiers(etatDonnees); });
-    $('c3-suiv').addEventListener('click',function(){ c3Page++; dessinerChantiers(etatDonnees); });
-    if(window.ResizeObserver) new ResizeObserver(function(){ var b=$('c3-liste'), par=Math.max(1,Math.min(6,Math.floor((b.clientWidth||600)/165))); if(b.clientWidth&&par!==c3Par) dessinerChantiers(etatDonnees); }).observe($('c3-liste'));
     /* la liste partagée est recopiée dans la mémoire de l'appareil : Sigma, la recherche et le planning continuent de la lire là */
     var miroir=null, pret=false, confirme=false, CLE_REPRIS='dashboard-chantiers-repris', CLE_A_PART='dashboard-chantiers-a-reprendre', repriseEnVol=false;
     function versLocal(c){ return {n:c.nom,p:c.avancement,c:c.lieu||'',id:c.id,st:c.statut,dz:c.dossier||'',ph:c.photo||0}; }
@@ -4412,7 +4750,7 @@ html[data-tel] #adm-retour,html[data-tel] #chef-retour{bottom:calc(84px + env(sa
       var tt=T.taches||[], aFaire=tt.filter(function(t){ return !t.fait; }), vues=aFaire.concat(tt.filter(function(t){ return t.fait; })).slice(0,5);
       $('tc-nb').textContent=aFaire.length?'('+aFaire.length+')':'';
       $('tc').innerHTML = nd ? '<li style="display:block;border:0">'+vide(nd)+'</li>' : vues.length ? vues.map(function(t){ var pr=PRIOS[t.priorite]||PRIOS.normale, tard=!t.fait&&t.limite&&t.limite<a;
-        return '<li class="'+(t.fait?'fait':'')+'"><input type="checkbox" data-tache="'+t.id+'"'+(t.fait?' checked':'')+(t.pour!==T.moi?' disabled':'')+' aria-label="Terminer"><span>'+(t.priorite!=='normale'&&!t.fait?'<i class="prio" style="--k:'+pr[1]+'" title="'+pr[0]+'"></i>':'')+esc(t.texte)+(t.auteur!==t.pour?'<small>'+(t.pour===T.moi?'De '+esc(t.auteur_nom):'Pour '+esc(t.pour_nom))+' · '+esc(sxEtat(t))+'</small>':'')+'</span>'+'<span style="display:flex;gap:6px;align-items:center">'+(t.limite&&!t.fait?etq(dateCourte(t.limite),tard?'#FF5267':'#9FB4CE'):'')+(t.pour===T.moi&&t.auteur!==T.moi&&!t.fait&&!t.pris?'<button class="bouton ok" type="button" data-tprendre="'+t.id+'" title="Confirmer la prise en charge" style="height:30px;padding:0 10px;font-size:14px">Prendre</button>':'')+'</span></li>'; }).join('')
+        return '<li class="'+(t.fait?'fait':'')+'"><input type="checkbox" data-tache="'+t.id+'"'+(t.fait?' checked':'')+(t.pour!==T.moi?' disabled':'')+' aria-label="Terminer"><span>'+(t.priorite!=='normale'&&!t.fait?'<i class="prio" style="--k:'+pr[1]+'" title="'+pr[0]+'"></i>':'')+esc(t.texte)+(t.auteur!==t.pour?'<small>'+(t.pour===T.moi?'De '+esc(t.auteur_nom):'Pour '+esc(t.pour_nom))+' · '+esc(sxEtat(t))+'</small>':'')+'</span>'+'<span style="display:flex;gap:6px;align-items:center">'+(t.limite&&!t.fait?etq(dateCourte(t.limite),tard?'var(--rouge)':'var(--discret)'):'')+(t.pour===T.moi&&t.auteur!==T.moi&&!t.fait&&!t.pris?'<button class="bouton ok" type="button" data-tprendre="'+t.id+'" title="Confirmer la prise en charge" style="height:30px;padding:0 10px;font-size:14px">Prendre</button>':'')+'</span></li>'; }).join('')
         : '<li style="display:block;border:0">'+vide('Aucune tâche.')+'</li>';
     }
     /* accueil du poste administratif (secrétaire de direction) : tâches, mails, agenda, dossiers. Aucune donnée de chantier ni de finances. */
@@ -4447,7 +4785,7 @@ html[data-tel] #adm-retour,html[data-tel] #chef-retour{bottom:calc(84px + env(sa
 
       dessinerTc(nd,a);
 
-      $('af').innerHTML = nd ? '<li style="display:block;border:0">'+vide(nd)+'</li>' : af.length ? af.slice(0,4).map(function(x){ return '<li><span>'+esc(x.equipe)+' – '+esc(x.chantier)+'</span>'+etq(x.effectif+' pers.','#00BFFF')+'</li>'; }).join('')+'<li class="total"><span>Total mobilisé</span>'+etq(total+' pers.','#00BFFF')+'</li>'
+      $('af').innerHTML = nd ? '<li style="display:block;border:0">'+vide(nd)+'</li>' : af.length ? af.slice(0,4).map(function(x){ return '<li><span>'+esc(x.equipe)+' – '+esc(x.chantier)+'</span>'+etq(x.effectif+' pers.','var(--action)')+'</li>'; }).join('')+'<li class="total"><span>Total mobilisé</span>'+etq(total+' pers.','var(--action)')+'</li>'
         : '<li style="display:block;border:0">'+vide('Aucune équipe saisie.')+'</li>';
 
       $('lv-nb').textContent=lv.length?'('+lv.length+')':'';
@@ -4514,14 +4852,14 @@ html[data-tel] #adm-retour,html[data-tel] #chef-retour{bottom:calc(84px + env(sa
         +'<button class="bouton ok" type="button" id="av-valider">Valider mon avatar</button><button class="bouton" type="button" id="av-origine">Revenir à l\'avatar d\'origine</button>'
         +'<p class="info" id="av-msg">L\'avatar ne change que l\'image de SIGMA. Il est indépendant de votre profil et ne donne aucun droit.</p></div></div></section>';
       h+='<section class="vue page do-page" id="v-dossiers" data-pour="direction conducteur secretaire"><div class="entete"><h1><svg class="i"><use href="#n-dossiers"/></svg>Dossiers</h1><span class="h" data-heure></span></div>'
-        +'<div class="do-corps"><div class="carte do-bloc"><h2><span><svg class="i"><use href="#n-dossiers"/></svg>Mes dossiers <em id="dp-nb"></em></span><button class="cc-lien" type="button" data-aller="ldossiers" data-pour="direction">Configurer les dossiers →</button></h2><div class="do-tuiles" id="dp-tuiles"></div><p class="info" id="dp-msg"></p></div>'
+        +'<div class="do-corps"><div class="carte do-bloc"><h2><span><svg class="i"><use href="#n-dossiers"/></svg>Mes dossiers <em id="dp-nb"></em></span><button class="cc-lien" type="button" data-aller="ldossiers" data-pour="direction">Configurer les dossiers</button></h2><div class="do-tuiles" id="dp-tuiles"></div><p class="info" id="dp-msg"></p></div>'
         +'<div class="carte do-bloc" id="dp-ch-bloc"><h2><span><svg class="i"><use href="#do-casque"/></svg>Dossiers Chantiers <em id="dp-ch-nb"></em></span><button class="cc-lien" type="button" data-aller="lchantiers" data-pour="direction conducteur">+ Nouveau chantier</button></h2>'
         +'<div class="do-rail"><button class="rond" type="button" id="dp-prec" aria-label="Précédent">‹</button><div class="do-cartes" id="dp-cartes"></div><button class="rond" type="button" id="dp-suiv" aria-label="Suivant">›</button></div>'
         +'<div class="do-points" id="dp-points"></div></div></div></section>';
       h+='<datalist id="pf-chantiers"></datalist>';
       $('vues').insertAdjacentHTML('beforeend',h);
     }
-    function valeur(c,l){ var v=l[c[0]]; if(c[2]==='lien') return v?etq('Lien enregistré','#00E5A0'):'<span style="color:var(--discret)">—</span>'; if(c[2]==='choix') return etq(c[3][v]||v, (STATUTS[v]||LIVR[v]||NIVEAUX[v]||['','#00BFFF'])[1]); if(c[2]==='date') return v?esc(v.slice(8,10)+'/'+v.slice(5,7)+'/'+v.slice(0,4)):''; if(c[0]==='avancement') return v+' %'; return esc(v==null?'':v); }
+    function valeur(c,l){ var v=l[c[0]]; if(c[2]==='lien') return v?etq('Lien enregistré','var(--vert)'):'<span style="color:var(--discret)">—</span>'; if(c[2]==='choix') return etq(c[3][v]||v, (STATUTS[v]||LIVR[v]||NIVEAUX[v]||['','var(--action)'])[1]); if(c[2]==='date') return v?esc(v.slice(8,10)+'/'+v.slice(5,7)+'/'+v.slice(0,4)):''; if(c[0]==='avancement') return v+' %'; return esc(v==null?'':v); }
     function dessinerPages(){
       $('pf-chantiers').innerHTML=lignes('chantiers').map(function(c){ return '<option value="'+esc(c.nom)+'">'; }).join('');
       Object.keys(DEFS).forEach(function(cle){ var d=DEFS[cle], l=lignes(cle);
@@ -4529,7 +4867,7 @@ html[data-tel] #adm-retour,html[data-tel] #chef-retour{bottom:calc(84px + env(sa
           // les chantiers se présentent en cartes : image, statut, avancement et dossier Drive
           $('pl-'+cle).innerHTML='<div class="pc-cartes">'+l.map(function(x){ var st=STATUTS[x.statut]||STATUTS.en_cours, f=fv.indexOf(x.nom)>=0, ph=photoDe(x);
             return '<div class="do-c pc-c" data-chantier="'+esc(x.nom)+'"><span class="vg'+(ph?' ph':'')+'">'+(ph?'<img src="'+ph+'" alt="">':'<svg class="i"><use href="#n-chantiers"/></svg>')+etq(st[0],st[1])
-              +'<button type="button" class="reg" data-regler="'+esc(x.id)+'" aria-label="Image et dossier du chantier" title="Image et dossier du chantier">✎</button>'
+              +'<button type="button" class="reg" data-regler="'+esc(x.id)+'" aria-label="Image et dossier du chantier" title="Image et dossier du chantier"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/></svg></button>'
               +'<button type="button" class="fav'+(f?' oui':'')+'" data-fav="'+esc(x.nom)+'" aria-label="Favori" aria-pressed="'+f+'">'+(f?'★':'☆')+'</button></span>'
               +'<b>'+esc(x.nom)+'</b><small>'+esc(x.lieu||'Commune non renseignée')+'</small>'
               +'<span class="av"><span class="bar"><i style="width:'+x.avancement+'%"></i></span><em>'+x.avancement+' %</em></span>'
@@ -4551,13 +4889,13 @@ html[data-tel] #adm-retour,html[data-tel] #chef-retour{bottom:calc(84px + env(sa
       $('tp-avis').innerHTML = (T.avis||[]).length ? '<div class="pf-avis">'+T.avis.map(function(x){ return '<span>'+esc(x.texte)+'</span>'; }).join('')+'<button class="bouton" type="button" id="tp-lu" style="height:38px;font-size:15px;justify-self:start;padding:0 14px;margin-top:4px">Marquer comme lus</button></div>' : '';
       $('tp-liste').innerHTML = etatDonnees ? vide(etatDonnees) : tt.length ? '<table class="pf-tab"><thead><tr><th>Tâche</th><th>Priorité</th><th>Date limite</th><th>Donnée par</th><th>Suivi</th><th></th></tr></thead><tbody>'
         +tt.map(function(t){ var pr=PRIOS[t.priorite]||PRIOS.normale, tard=!t.fait&&t.limite&&t.limite<a;
-          return '<tr class="'+(t.fait?'fait':'')+'"><td><label style="display:flex;gap:12px;align-items:center;cursor:pointer"><input type="checkbox" data-tache="'+t.id+'"'+(t.fait?' checked':'')+(t.pour!==T.moi?' disabled':'')+' style="width:24px;height:24px;flex:none;margin:0">'+(t.genre==='message'?etq('Message','#00BFFF')+' ':t.genre==='document'?etq('Document demandé','#B388FF')+' ':'')+esc(t.texte)+'</label></td><td>'+etq(pr[0],pr[1])+'</td><td>'+(t.limite?etq(dateCourte(t.limite)+'/'+t.limite.slice(0,4),tard?'#FF5267':'#9FB4CE'):'')+'</td><td>'+(t.auteur===T.moi?(t.pour===T.moi?'Moi':'Moi → '+esc(t.pour_nom)):esc(t.auteur_nom))+'</td><td>'+suiviTache(t)
+          return '<tr class="'+(t.fait?'fait':'')+'"><td><label style="display:flex;gap:12px;align-items:center;cursor:pointer"><input type="checkbox" data-tache="'+t.id+'"'+(t.fait?' checked':'')+(t.pour!==T.moi?' disabled':'')+' style="width:24px;height:24px;flex:none;margin:0">'+(t.genre==='message'?etq('Message','var(--action)')+' ':t.genre==='document'?etq('Document demandé','#B388FF')+' ':'')+esc(t.texte)+'</label></td><td>'+etq(pr[0],pr[1])+'</td><td>'+(t.limite?etq(dateCourte(t.limite)+'/'+t.limite.slice(0,4),tard?'var(--rouge)':'var(--discret)'):'')+'</td><td>'+(t.auteur===T.moi?(t.pour===T.moi?'Moi':'Moi → '+esc(t.pour_nom)):esc(t.auteur_nom))+'</td><td>'+suiviTache(t)
             +(t.pour===T.moi&&t.auteur!==T.moi&&!t.fait?'<input type="text" data-tnote="'+t.id+'" value="'+esc(t.note||'')+'" maxlength="200" placeholder="Point d\'avancement…" aria-label="Point d\'avancement" style="display:block;margin-top:6px;width:230px;height:36px;font-size:15px;padding:0 10px;border-radius:10px">':(t.note&&t.auteur!==t.pour?'<div style="font-size:14.5px;color:var(--discret);margin-top:4px;max-width:240px">'+esc(t.note)+'</div>':''))+'</td><td class="a">'+(t.auteur===T.moi?'<button class="bouton danger" type="button" data-tsuppr="'+t.id+'">Supprimer</button>':'')+'</td></tr>'; }).join('')+'</tbody></table>'
         : vide('Aucune tâche.');
     }
     /* ---- dossiers : raccourcis vers Google Drive (liens enregistrés par la direction) et dossiers de chaque chantier ---- */
     var DOSSIERS_TYPE=[['Marchés','Contrats & avenants','dossier'],['Attestations','QUALIBAT, assurances…','dossier'],['Assurances','RC, décennale, chantiers','bouclier'],['Administratif','Société, légal, courriers','document'],['Chantiers','Dossiers d\'opérations','casque'],['Personnel','RH, contrats, formations','personnes'],['Plans','Plans, EXE, BET','plan'],['Modèles','DPGF, trames, documents type','boite']];
-    var DO_TEINTES=['#FFB020','#2D8CFF','#00E5A0','#8B7CFF','#00BFFF','#FF5267','#00E5A0','#FFB020'], DO_ICONE={bouclier:'#00E5A0',document:'#8B7CFF',casque:'#00BFFF',personnes:'#FF5267',plan:'#00E5A0',boite:'#FFB020'};
+    var DO_TEINTES=['var(--orange)','#2D8CFF','var(--vert)','#8B7CFF','var(--action)','var(--rouge)','var(--vert)','var(--orange)'], DO_ICONE={bouclier:'var(--vert)',document:'#8B7CFF',casque:'var(--action)',personnes:'var(--rouge)',plan:'var(--vert)',boite:'var(--orange)'};
     var doPage=0, doMsg='', CLE_FAV='dashboard-chantiers-favoris';
     function dossiersVus(){ var l=lignes('dossiers'); return l.length ? l : DOSSIERS_TYPE.map(function(d){ return {nom:d[0],detail:d[1],icone:d[2],lien:'',modele:true}; }); }
     function favoris(){ try{ var f=JSON.parse(lire(CLE_FAV)||'[]'); return Array.isArray(f)?f:[]; }catch(e){ return []; } }
@@ -4583,7 +4921,7 @@ html[data-tel] #adm-retour,html[data-tel] #chef-retour{bottom:calc(84px + env(sa
     }
     document.addEventListener('click',function(e){
       var f=e.target.closest('[data-fav]'), t, c;
-      if(f){ var l=favoris(), n=f.getAttribute('data-fav'), i=l.indexOf(n); if(i>=0) l.splice(i,1); else l.push(n); ecrire(CLE_FAV,JSON.stringify(l.slice(-50))); doMsg=''; c3Page=0; dessinerDossiers(); dessinerChantiers(etatDonnees); return; }
+      if(f){ var l=favoris(), n=f.getAttribute('data-fav'), i=l.indexOf(n); if(i>=0) l.splice(i,1); else l.push(n); ecrire(CLE_FAV,JSON.stringify(l.slice(-50))); doMsg=''; dessinerDossiers(); dessinerChantiers(etatDonnees); return; }
       if(e.target.closest('#do-prec')){ miniPage=Math.max(0,miniPage-1); dessinerDossiers(); return; }
       if(e.target.closest('#do-suiv')){ miniPage++; dessinerDossiers(); return; }
       if(e.target.closest('#dp-prec')){ doPage=Math.max(0,doPage-1); dessinerDossiers(); return; }
@@ -4601,7 +4939,7 @@ html[data-tel] #adm-retour,html[data-tel] #chef-retour{bottom:calc(84px + env(sa
     });
 
     /* ---- boîte à idées : chacun propose, la direction lit toutes les idées et leur donne une suite ---- */
-    var ID={idees:[],gestion:false,nouvelles:0}, ETATS_IDEE={nouvelle:['Nouvelle','#00BFFF'],retenue:['Retenue','#FFB020'],faite:['Faite','#00E5A0'],ecartee:['Écartée','#8FA3BF']};
+    var ID={idees:[],gestion:false,nouvelles:0}, ETATS_IDEE={nouvelle:['Nouvelle','var(--action)'],retenue:['Retenue','var(--orange)'],faite:['Faite','var(--vert)'],ecartee:['Écartée','#8FA3BF']};
     function recuIdees(j){ ID={idees:Array.isArray(j&&j.idees)?j.idees:[],gestion:!!(j&&j.gestion),nouvelles:(j&&+j.nouvelles)||0}; dessinerIdees(); }
     function dessinerIdees(){
       $('cc-idee-nb').hidden=!ID.nouvelles; $('cc-idee-nb').textContent=ID.nouvelles;
@@ -4719,7 +5057,7 @@ html[data-tel] #adm-retour,html[data-tel] #chef-retour{bottom:calc(84px + env(sa
           +'<label style="display:flex;align-items:center;gap:6px">Congés du<input type="date" name="du" value="'+esc(cg.du||'')+'" style="height:38px;font-size:15px;padding:0 6px"></label><label style="display:flex;align-items:center;gap:6px">au<input type="date" name="au" value="'+esc(cg.au||'')+'" style="height:38px;font-size:15px;padding:0 6px"></label><label style="display:flex;align-items:center;gap:6px">Samedi travaillé le<input type="date" name="plus" value="'+esc(sp)+'" style="height:38px;font-size:15px;padding:0 6px"></label>'
           +'<button class="bouton" type="submit" style="height:38px;padding:0 14px;font-size:15px;margin-left:auto">Enregistrer</button></span></form>'; }).join('') || vide('Aucun compte actif.');
       var p=CO.programme||[];
-      $('co-prog').innerHTML = p.length ? p.slice(0,8).map(function(x){ var d=new Date(x.quand), e=x.etat==='ok'?['Fait','#00E5A0']:x.etat==='deja'?['Déjà prêt','#9FB4CE']:x.etat==='erreur'?['Erreur','#FF5267']:x.etat==='coupe'?['Interrompu','#FF5267']:['En cours','#00BFFF'];
+      $('co-prog').innerHTML = p.length ? p.slice(0,8).map(function(x){ var d=new Date(x.quand), e=x.etat==='ok'?['Fait','var(--vert)']:x.etat==='deja'?['Déjà prêt','var(--discret)']:x.etat==='erreur'?['Erreur','var(--rouge)']:x.etat==='coupe'?['Interrompu','var(--rouge)']:['En cours','var(--action)'];
         return '<div style="display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--trait);font-size:16.5px"><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+p2(d.getDate())+'/'+p2(d.getMonth()+1)+' '+p2(d.getHours())+':'+p2(d.getMinutes())+' · '+esc(x.pour)+(x.ms!=null?' · '+(x.ms/1000).toLocaleString('fr-FR',{maximumFractionDigits:1})+' s':'')+'</span>'+etq(e[0],e[1])+'</div>'; }).join('') : vide('Aucun passage pour l\'instant. Le premier a lieu demain matin.');
       $('co-nd').innerHTML=(CO.non_disponible||[]).map(function(x){ return '<p style="margin:0 0 6px">'+esc(x)+'</p>'; }).join('');
     }
@@ -4731,7 +5069,7 @@ html[data-tel] #adm-retour,html[data-tel] #chef-retour{bottom:calc(84px + env(sa
     function dessinerComptes(){
       var l=(C&&C.comptes)||[];
       $('cp-liste').innerHTML='<table class="pf-tab"><thead><tr><th>Adresse</th><th>Prénom</th><th>Profil</th><th>État</th><th></th></tr></thead><tbody>'+l.map(function(c){
-        return '<tr><td>'+esc(c.email)+'</td><td>'+esc(c.nom||'')+'</td><td>'+esc(NOMS[c.profil]||c.profil)+(c.profil==='chef'?' <small style="color:var(--discret)">· '+((c.chantiers||[]).length)+' chantier'+((c.chantiers||[]).length>1?'s':'')+'</small>':c.portee?' <small style="color:'+(c.portee.a_confirmer?'var(--orange)':'var(--discret)')+'">· '+(c.portee.a_confirmer?'aucun chantier autorisé, à choisir':c.portee.tous?'tous les chantiers':(c.portee.chantiers.length||'aucun')+' chantier'+(c.portee.chantiers.length>1?'s':''))+'</small>':'')+(c.a_configurer&&c.actif?' <small style="color:var(--orange)">· permissions à configurer'+((c.herites||[]).length?' (droits détenus avant à maintenir ou retirer)':'')+'</small>':'')+'</td><td>'+(c.proprietaire?etq('Propriétaire','#00BFFF'):c.actif?etq('Actif','#00E5A0'):etq('Désactivé','#FF5267'))+'</td><td class="a">'+(c.proprietaire?'':c.profil==='direction'&&!proprietaire()?'<small style="color:var(--discret)">réservé au propriétaire</small>':'<button class="bouton" type="button" data-compte="'+esc(c.email)+'">Modifier</button>')+'</td></tr>'; }).join('')+'</tbody></table>';
+        return '<tr><td>'+esc(c.email)+'</td><td>'+esc(c.nom||'')+'</td><td>'+esc(NOMS[c.profil]||c.profil)+(c.profil==='chef'?' <small style="color:var(--discret)">· '+((c.chantiers||[]).length)+' chantier'+((c.chantiers||[]).length>1?'s':'')+'</small>':c.portee?' <small style="color:'+(c.portee.a_confirmer?'var(--orange)':'var(--discret)')+'">· '+(c.portee.a_confirmer?'aucun chantier autorisé, à choisir':c.portee.tous?'tous les chantiers':(c.portee.chantiers.length||'aucun')+' chantier'+(c.portee.chantiers.length>1?'s':''))+'</small>':'')+(c.a_configurer&&c.actif?' <small style="color:var(--orange)">· permissions à configurer'+((c.herites||[]).length?' (droits détenus avant à maintenir ou retirer)':'')+'</small>':'')+'</td><td>'+(c.proprietaire?etq('Propriétaire','var(--action)'):c.actif?etq('Actif','var(--vert)'):etq('Désactivé','var(--rouge)'))+'</td><td class="a">'+(c.proprietaire?'':c.profil==='direction'&&!proprietaire()?'<small style="color:var(--discret)">réservé au propriétaire</small>':'<button class="bouton" type="button" data-compte="'+esc(c.email)+'">Modifier</button>')+'</td></tr>'; }).join('')+'</tbody></table>';
     }
     function casesChantiers(coches){ var l=lignes('chantiers'), chef=$('cp-profil').value==='chef'; $('cp-chantiers').hidden=!chef; if(!chef) return;
       if(coches==null) coches=[].map.call($('cp-chantiers-l').querySelectorAll('input:checked'),function(i){ return i.value; });
@@ -4833,7 +5171,7 @@ html[data-tel] #adm-retour,html[data-tel] #chef-retour{bottom:calc(84px + env(sa
     function chefChantiers(){ return lignes('chantiers').filter(function(c){ return c.statut!=='termine'; }); }
     function chefChantier(){ var l=chefChantiers(), id=lire(CLE_CHEF_CH); return l.filter(function(c){ return c.id===id; })[0]||l[0]||null; }
     function duChantier(cle,c){ var n=cnorm(c&&c.nom); return c ? lignes(cle).filter(function(x){ return cnorm(x.chantier)===n; }) : []; }
-    var STATUTS={en_cours:['En cours','n'],preparation:['Préparation','o'],finition:['Finition','v'],arret:['À l\'arrêt','r'],termine:['Terminé','d']};
+    var STATUTS_CHEF={en_cours:['En cours','n'],preparation:['Préparation','o'],finition:['Finition','v'],arret:['À l\'arrêt','r'],termine:['Terminé','d']};
     var LIVS={prevue:['Prévue','n'],confirmee:['Confirmée','v'],retard:['En retard','r'],livree:['Livrée','d']};
     var JOURS=['Dim','Lun','Mar','Mer','Jeu','Ven','Sam'];
     function chefJour(iso){ var a=auj(); if(iso===a) return 'Aujourd\'hui'; var d=new Date(iso+'T12:00:00'), n=Math.round((d-new Date(a+'T12:00:00'))/864e5); return n===1?'Demain':JOURS[d.getDay()]+'. '+dateCourte(iso); }
@@ -4899,7 +5237,7 @@ html[data-tel] #adm-retour,html[data-tel] #chef-retour{bottom:calc(84px + env(sa
       // mon chantier
       h+='<section class="c-carte" style="grid-area:ch"><h2>'+ci(CI.home)+'Mon chantier</h2>';
       if(!c) h+=cvide(etatDonnees||(L.chantiers?'Aucun chantier ne vous est affecté pour l\'instant. Voyez avec la direction.':'Chargement…'));
-      else { var ph=photoDe(c), st=STATUTS[c.statut]||STATUTS.en_cours;
+      else { var ph=photoDe(c), st=STATUTS_CHEF[c.statut]||STATUTS_CHEF.en_cours;
         h+='<div style="display:flex;gap:14px"><div class="c-ph'+(ph?' img':'')+'"'+(ph?' style="background-image:url('+ph+')" role="img" aria-label="Photo du chantier"':'')+'>'+(ph?'':'Pas de photo du chantier')+'</div><div style="flex:1;min-width:0"><b style="font-size:21px;display:block">'+esc(c.nom)+'</b><div style="font-size:14px;color:var(--c-d);margin-bottom:8px">'+esc(c.lieu||'Commune non renseignée')+'</div>'+ce(st[0],st[1])
           +'<div style="margin-top:10px">'+(c.dossier?'<a class="c-b" href="'+esc(c.dossier)+'" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">'+ci(CI.plans)+'Dossier et plans</a>':'<span style="font-size:13.5px;color:var(--c-d)">Dossier du chantier non relié.</span>')+'</div></div></div>'
           +'<div style="display:flex;align-items:center;gap:10px;margin-top:12px"><span style="font-size:14px;color:var(--c-d)">Avancement</span><div class="c-barre"><i style="width:'+(+c.avancement||0)+'%"></i></div><b style="font-size:17px">'+(+c.avancement||0)+' %</b></div>'; }
@@ -5019,7 +5357,7 @@ html[data-tel] #adm-retour,html[data-tel] #chef-retour{bottom:calc(84px + env(sa
         +'<button class="a-rond" type="button" data-adm="cloche" aria-label="Alertes et notifications'+((avis+alN)?', '+(avis+alN)+' nouvelles':'')+'">'+ai('cloche')+((avis+alN)?'<i>'+(avis+alN)+'</i>':'')+'</button></span></header>';
       /* menu : les entrées sans module restent visibles, comme sur la maquette, mais inactives */
       function nv(k,t,cible,bientot){ return '<button type="button"'+(cible==='accueil'?' class="actif"':'')+(bientot?' disabled title="Module en cours de développement"':' data-adm-va="'+cible+'"')+'>'+ai(k)+'<span>'+t+'</span>'+(bientot?'<em>Bientôt</em>':'')+'</button>'; }
-      h+='<nav class="a-nav" aria-label="Menu">'+nv('accueil','Accueil','accueil')+nv('mails','Mails','mails')+nv('agenda','Agenda','agenda')+nv('taches','Tâches','tachesp')+nv('euro','Facturation','',true)+(admDroitAn()?nv('analytique','Analytique','analytique'):nv('analytique','Analytique','',true))+nv('personnel','Personnel','',true)+nv('prorata','Prorata','',true)+(admDroitSu()?nv('chantiers','Chantiers','suivi'):nv('chantiers','Chantiers','',true))+nv('offres','Appels<br>d\'offres','',true)+nv('dossiers','Dossiers','dossiers')+nv('reglages','Réglages','reglages')+'</nav>';
+      h+='<nav class="a-nav" aria-label="Menu">'+nv('accueil','Accueil','accueil')+nv('mails','Mails','mails')+nv('agenda','Agenda','agenda')+nv('taches','Tâches','tachesp')+nv('euro','Facturation','',true)+(admDroitAn()?nv('analytique','Analytique','analytique'):nv('analytique','Analytique','',true))+nv('personnel','Personnel','',true)+nv('prorata','Prorata','',true)+(admDroitSu()?nv('chantiers','Chantiers','suivi'):nv('chantiers','Chantiers','',true))+nv('offres','Appels <br>d\'offres','',true)+nv('dossiers','Dossiers','dossiers')+nv('reglages','Réglages','reglages')+'</nav>';
       h+='<section class="a-carte a-sigma"><div class="img" role="img" aria-label="Avatar SIGMA Secrétaire de direction" style="background-image:url(sigma-administratif.png)"></div><div class="txt"><div class="nom">SIGMA</div><small>Assistant IA · Secrétaire de direction</small><p id="adm-dit">'+esc($('ia-texte').textContent)+'</p>'
         +'<button class="a-b ok a-parler" type="button" data-adm="parler">'+ai('micro')+'<span id="adm-etat">Parler à Sigma</span></button>'
         +'<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px"><button class="a-b" type="button" data-adm="briefing">'+ai('soleil')+'Briefing matin</button><button class="a-b" type="button" disabled title="Arrive avec les alertes et rappels">'+ai('lune')+'Briefing soir</button></div></div></section>';
@@ -5108,7 +5446,7 @@ html[data-tel] #adm-retour,html[data-tel] #chef-retour{bottom:calc(84px + env(sa
         zone.innerHTML='<label>Reporter jusqu\'au <input type="date" min="'+dem+'" max="'+max+'" value="'+dem+'"></label> <button class="a-b ok" type="button" data-al="reporter-ok" data-al-cle="'+esc(cle)+'">Valider le report</button>'; return; }
       if(x==='reporter-ok'){ var i=zone&&zone.querySelector('input'); return envoyer({action:'reporter',cle:cle,jusqu:i?i.value:''}); }
       envoyer({action:x,cle:cle}); }
-    function admOuvrirAn(){ var f=window.open('analytique.html','signature-analytique','popup=yes,width=1480,height=940,left=80,top=60'); if(f){ try{ f.focus(); }catch(z){} } else dire(NOM,'La fenêtre de gestion analytique a été bloquée par le navigateur. Autorisez les fenêtres pour cette application.',false); }
+    function admOuvrirAn(id){ var f=window.open('analytique.html#'+(id?'facture='+encodeURIComponent(id):''),'signature-analytique','popup=yes,width=1480,height=940,left=80,top=60'); if(f){ try{ f.focus(); }catch(z){} } else dire(NOM,'La fenêtre de gestion analytique a été bloquée par le navigateur. Autorisez les fenêtres pour cette application.',false); }
     document.addEventListener('click',function(e){
       var b=e.target.closest('#adm [data-al],#adm [data-al-vue],#adm [data-adm],#adm [data-adm-va],#adm [data-adm-prendre],#adm [data-adm-fait],#adm-retour');
       if(!b){ if(e.target.id==='adm-voile'){ admAlVue=''; e.target.classList.remove('ouvert'); } return; }
@@ -5162,7 +5500,7 @@ html[data-tel] #adm-retour,html[data-tel] #chef-retour{bottom:calc(84px + env(sa
       if(r.occupe) return '<div class="sx-r occ"><time>'+h+'</time><span>Occupé'+(r.qui?' · '+esc(r.qui):'')+'</span></div>';
       return '<div class="sx-r"><time>'+h+'</time><span>'+esc(r.titre)+'<em class="sx-tg '+r.genre+'">'+esc(r.genre_nom)+'</em>'+(r.conflits&&r.conflits.length?'<em class="sx-tg conflit">Conflit horaire</em>':'')
         +'<small>'+esc([r.chantier_nom,(r.participants_noms||[]).join(', ')].filter(Boolean).join(' · '))+'</small></span>'
-        +(r.modifiable?'<span class="sx-act"><button type="button" data-sx="modifier" data-id="'+r.id+'" aria-label="Modifier">✎</button></span>':'')+'</div>';
+        +(r.modifiable?'<span class="sx-act"><button type="button" data-sx="modifier" data-id="'+r.id+'" aria-label="Modifier"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/></svg></button></span>':'')+'</div>';
     }
     /* agenda commun : vues Jour, Semaine, Mois ; filtres chantier et type ; conflits signalés, jamais corrigés tout seuls */
     function sxAgendaHtml(theme){
@@ -5201,9 +5539,37 @@ html[data-tel] #adm-retour,html[data-tel] #chef-retour{bottom:calc(84px + env(sa
         :'<div class="sx-vide">Rien à valider.</div>';
       return h;
     }
+    /* factures qui attendent une décision de la personne : les mêmes données et les mêmes droits que la fenêtre analytique, où se fait la signature.
+       Relues au plus toutes les cinq minutes, et au retour sur le tableau de bord après une signature. */
+    var VI=null, viQuand=0, viEur={format:function(n){ return n.toLocaleString('fr-FR',{style:'currency',currency:'EUR',minimumFractionDigits:n%1?2:0,maximumFractionDigits:2}); }};
+    function visaCharger(force){
+      if(reel.profil!=='direction'||!admDroitAn()||document.hidden||Date.now()-viQuand<(force?15000:300000)) return; viQuand=Date.now();
+      (function lire(avant,l){ return appelServeur('/analytique'+(avant?'?avant='+encodeURIComponent(avant):''),{methode:'GET'}).then(function(j){
+        if(!Array.isArray(j.factures)) throw new Error('réponse incomplète');
+        l=l.concat(j.factures); return j.suite&&j.suite!==avant?lire(j.suite,l):{factures:l,chantiers:j.chantiers||[],droits:j.droits||{}}; }); })('',[])
+        .then(function(v){ VI=v; sxPeindre(); },function(x){ VI={erreur:x.message||'erreur'}; sxPeindre(); });
+    }
+    window.addEventListener('focus',function(){ if(vu()==='direction') visaCharger(true); });
+    function visaEtape(f){ var S=f.suivi||{}, d=VI.droits; if(f.etat==='a_valider') return !S.retour&&d.validation===true?0:-1; if(f.etat!=='validee') return -1; return !S.comptable?(d.comptable===true?1:-1):(!S.paiement&&d.paiement===true?2:-1); }
+    function visaListe(){ return VI&&VI.factures?VI.factures.filter(function(f){ return visaEtape(f)>=0; }):[]; }
+    function visaBoite(f){ var S=f.suivi||{}, k=visaEtape(f);
+      return '<span class="visa">'+[['Affectation',f.etat==='validee'?S.validee||{}:null],['Comptabilité',S.comptable],['Paiement',S.paiement]].map(function(v,i){ var n=v[1]&&(v[1].qui?String(v[1].qui).split('@')[0].split(/[._-]/).map(function(x){ return x.length===1?x.toUpperCase()+'.':maj(x); }).join(' '):'Visé'), le=v[1]&&v[1].quand?new Date(v[1].quand).toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit'}):'';
+        return '<span class="'+(v[1]?'fait':i===k?'vous':'att')+'"'+(v[1]?' title="'+esc(n+(le?', le '+le:''))+'"':'')+'><small>'+v[0]+'</small><strong>'+(v[1]?esc(n):i===k?'À vous':'En attente')+'</strong></span>'; }).join('')+'</span>'; }
+    function visaHtml(){
+      if(reel.profil!=='direction'||!admDroitAn()) return '';
+      if(!VI) return '<div class="fv-titre">Lecture des factures…</div>';
+      if(VI.erreur) return '<div class="fv-titre">Factures non lues : '+esc(VI.erreur)+'.</div>';
+      var l=visaListe(), noms={}, total=l.reduce(function(t,f){ return t+(f.total_ht||0); },0); VI.chantiers.forEach(function(c){ noms[c.id]=c.nom; });
+      if(!l.length) return '<div class="fv-titre">Aucune facture ne vous attend.</div>';
+      l.sort(function(a,b){ return visaEtape(b)-visaEtape(a)||String(a.date||'9').localeCompare(String(b.date||'9')); });
+      return '<div class="fv-titre">'+l.length+' facture'+(l.length>1?'s attendent':' attend')+' votre visa, '+viEur.format(total)+' HT</div>'+l.slice(0,20).map(function(f){
+        var ch=[]; (f.lignes||[]).forEach(function(x){ var n=x.chantier==='fg'?'Frais généraux':noms[x.chantier]||'Sans chantier'; if(ch.indexOf(n)<0) ch.push(n); });
+        return '<div class="fv"><span><b>'+esc(f.fournisseur||f.fichier||'Facture')+'</b><small>'+esc([f.numero,ch.length>2?ch.length+' chantiers':ch.join(', ')].filter(Boolean).join(', '))+'</small></span><span class="m">'+viEur.format(f.total_ht||0)+'</span>'+visaBoite(f)+'<button class="bouton" type="button" data-visa="'+esc(f.id)+'">'+['Vérifier','Contrôler','Viser'][visaEtape(f)]+'</button></div>'; }).join('')
+        +(l.length>20?'<div class="fv-titre">Et '+(l.length-20)+' autres dans la gestion analytique.</div>':''); }
+    document.addEventListener('click',function(e){ var b=e.target.closest('[data-visa]'); if(b) admOuvrirAn(b.getAttribute('data-visa')); });
     /* centre de validation de la Direction : à valider, tâches reçues, dernières notifications */
     function sxCentreHtml(){
-      var h=sxAcces()+'<div class="sx-sec">À valider</div>'+sxValHtml('acc',3);
+      var h=visaHtml()+sxAcces()+'<div class="sx-sec">Tâches à valider</div>'+sxValHtml('acc',3);
       var recues=(T.taches||[]).filter(function(t){ return t.pour===T.moi&&t.auteur!==T.moi&&!t.fait; });
       h+='<div class="sx-sec">Tâches reçues</div>'+(recues.length?recues.slice(0,2).map(function(t){ return '<div class="sx-r"><span>'+esc(t.texte)+(t.renvoi&&!t.a_valider?'<em class="sx-tg renvoi">Renvoyée</em>':'')+'<small>De '+esc(t.auteur_nom)+' · '+esc(sxEtat(t))+'</small></span>'+(t.a_valider?'':'<span class="sx-act"><button class="bouton" type="button" data-sxt="'+t.id+'">Terminer</button></span>')+'</div>'; }).join(''):'<div class="sx-vide">Aucune tâche reçue en cours.</div>');
       var av=(T.avis_recents||[]).slice(0,2);
@@ -5220,7 +5586,7 @@ html[data-tel] #adm-retour,html[data-tel] #chef-retour{bottom:calc(84px + env(sa
       if((e=$('sx-ag'))&&(p==='direction'||p==='conducteur')) e.innerHTML=sxAgendaHtml('acc');
       if((e=$('sx-ag-nb'))) e.textContent=SX.ag?sxVisibles().filter(function(r){ return !r.occupe; }).length||'':'';
       if((e=$('sx-val-d'))&&p==='direction') e.innerHTML=sxCentreHtml();
-      if((e=$('sx-val-nb'))) e.textContent=sxAValider().length||'';
+      if((e=$('sx-val-nb'))){ var aDecider=sxAValider().length+(p==='direction'?visaListe().length:0); e.textContent=aDecider?'('+aDecider+')':''; } if(p==='direction') visaCharger(false);
       if((e=$('sx-val-c'))) e.innerHTML=p==='conducteur'?sxAcces():'';
     }
     /* fenêtre de saisie : renvoi avec motif, rendez-vous */
@@ -5235,7 +5601,7 @@ html[data-tel] #adm-retour,html[data-tel] #chef-retour{bottom:calc(84px + env(sa
       h+='<div class="lg"><label>Date<input id="sx-date" type="date" value="'+d+'"></label><label>Début<input id="sx-debut" type="time" value="'+(r?r.debut.slice(11):'09:00')+'"></label><label>Fin<input id="sx-fin" type="time" value="'+(r?r.fin.slice(11):'10:00')+'"></label></div>';
       var pp=r?r.participants:[T.moi||A.moi];
       h+='<label>Participants<span class="pp">'+(A.personnes||[]).map(function(x){ return '<label><input type="checkbox" class="sx-pp" value="'+esc(x.email)+'"'+(pp.indexOf(x.email)>=0?' checked':'')+'>'+esc(x.nom)+'</label>'; }).join('')+'</span></label>';
-      h+='<div class="msg" hidden></div><p style="margin:0;font-size:13.5px;color:#9FB4CE">Rappel interne aux participants. Un conflit horaire est signalé ; rien n\'est déplacé automatiquement.</p>';
+      h+='<div class="msg" hidden></div><p style="margin:0;font-size:13.5px;color:var(--discret)">Rappel interne aux participants. Un conflit horaire est signalé ; rien n\'est déplacé automatiquement.</p>';
       h+='<div class="bt">'+(r?'<button type="button" data-sx="supprimer" data-id="'+r.id+'">Supprimer</button>':'')+'<button type="button" data-sx="fermer">Annuler</button><button type="button" class="ok" data-sx="enregistrer"'+(r?' data-id="'+r.id+'"':'')+'>Enregistrer</button></div>';
       sxFenetre(h);
     }
@@ -5366,14 +5732,16 @@ html[data-tel] #adm-retour,html[data-tel] #chef-retour{bottom:calc(84px + env(sa
      Mode « Personnaliser » (Réglages) : glisser une fenêtre sur une autre les échange, tirer un trait change les tailles,
      glisser un bouton du menu change son ordre. La disposition est gardée sur l'appareil, pour chaque profil. */
   (function(){
-    var CLE_D='dashboard-disposition-v1', R=document.documentElement, V=$('v-accueil');
+    var CLE_D='dashboard-disposition-v2', R=document.documentElement, V=$('v-accueil');
     var GRILLES=[['kpis','.cc-kpis'],['deux','.cc-deux'],['bas','.cc-bas']];
     /* fenêtres affichées au départ pour chaque profil ; les autres fenêtres permises attendent en réserve */
-    var DEPART={direction:{deux:['c3-nb','sx-ag-nb'],bas:['sx-val-nb','f2-an','e2-nb','m2-nb']},conducteur:{deux:['c3-nb','sx-ag-nb'],bas:['tc-nb','af-nb','lv-nb','al-nb']},secretaire:{deux:['tc-nb','p2-titre'],bas:['m2-nb','do-nb','mi-nb']}};
+    var DEPART={direction:{deux:['sx-val-nb','c3-nb'],bas:['sx-ag-nb','f2-an','e2-nb','m2-nb']},conducteur:{deux:['tc-nb','c3-nb'],bas:['sx-ag-nb','al-nb','lv-nb','af-nb']},secretaire:{deux:['tc-nb','p2-titre'],bas:['m2-nb','do-nb','mi-nb']}};
     /* bouton du menu → fenêtre correspondante */
     var DU_MENU={dossiers:'do-nb',lchantiers:'c3-nb',chantiers:'c3-nb',gestion:'f2-an',personnel:'pe2-nb',agenda:'p2-titre',taches:'t2-nb',tachesp:'tc-nb',laffectations:'af-nb',llivraisons:'lv-nb',mails:'m2-nb',minuteur:'mi-nb'};
-    var TITRES={'sx-ag-nb':'Agenda commun','sx-val-nb':'Centre de validation','c3-nb':'Chantiers','p2-titre':'Agenda / planning','t2-nb':'Tâches','f2-an':'Finances','e2-nb':'Échéances','m2-nb':'Mails','pe2-nb':'Personnel','mi-nb':'Minuteur','do-nb':'Mes dossiers','tc-nb':'Tâches','af-nb':'Affectations','lv-nb':'Livraisons','al-nb':'Alertes'};
-    var tout=(function(){ try{ var o=JSON.parse(lire(CLE_D)||'null'); if(o&&typeof o==='object') return o; }catch(e){} return {}; })();
+    var TITRES={'sx-ag-nb':'Agenda commun','sx-val-nb':'À décider','c3-nb':'Chantiers','p2-titre':'Agenda / planning','t2-nb':'Tâches','f2-an':'Finances','e2-nb':'Échéances','m2-nb':'Mails','pe2-nb':'Personnel','mi-nb':'Minuteur','do-nb':'Mes dossiers','tc-nb':'Tâches','af-nb':'Affectations','lv-nb':'Livraisons','al-nb':'Alertes'};
+    var tout=(function(){ try{ var o=JSON.parse(lire(CLE_D)||'null'); if(o&&typeof o==='object') return o; }catch(e){}
+      /* disposition d'avant la refonte : l'ordre et le choix du menu restent, les tailles et les places n'ont plus de sens */
+      try{ var a=JSON.parse(lire('dashboard-disposition-v1')||'{}'), n={}; Object.keys(a).forEach(function(p){ n[p]={}; ['nav','menuCache'].forEach(function(k){ if(a[p]&&a[p][k]) n[p][k]=a[p][k]; }); }); return n; }catch(e){} return {}; })();
     function profil(){ return R.getAttribute('data-profil')||'direction'; }
     function D(){ var p=profil(); if(!tout[p]) tout[p]={}; return tout[p]; }
     function garderD(){ ecrire(CLE_D,JSON.stringify(tout)); }
@@ -5401,19 +5769,14 @@ html[data-tel] #adm-retour,html[data-tel] #chef-retour{bottom:calc(84px + env(sa
       if(d.ordre&&d.ordre.kpis) d.ordre.kpis.forEach(function(k){ var e=fen(k); if(e&&e.parentNode===c0) c0.appendChild(e); });
       // fenêtres : tout part en réserve, puis celles choisies (ou celles de départ du profil) prennent leur place
       var plan={deux:(d.ordre&&d.ordre.deux)||(DEPART[profil()]||DEPART.direction).deux, bas:(d.ordre&&d.ordre.bas)||(DEPART[profil()]||DEPART.direction).bas};
-      // lot A : une disposition enregistrée avant le lot A reçoit l'agenda commun et le centre de validation à la place des anciennes cartes
-      if(profil()==='direction'||profil()==='conducteur'){ var tousIds=plan.deux.concat(plan.bas);
-        if(tousIds.indexOf('sx-ag-nb')<0){ ['deux','bas'].forEach(function(n){ plan[n]=plan[n].map(function(k){ return k==='p2-titre'?'sx-ag-nb':k; }); }); if(plan.deux.concat(plan.bas).indexOf('sx-ag-nb')<0) plan.deux=plan.deux.concat(['sx-ag-nb']).slice(-2); }
-        if(profil()==='direction'&&tousIds.indexOf('sx-val-nb')<0){ ['deux','bas'].forEach(function(n){ plan[n]=plan[n].map(function(k){ return k==='t2-nb'?'sx-val-nb':k; }); }); if(plan.deux.concat(plan.bas).indexOf('sx-val-nb')<0) plan.bas=['sx-val-nb'].concat(plan.bas).slice(0,4); } }
       blocs().forEach(function(e){ RES.appendChild(e); });
       ['deux','bas'].forEach(function(n){ var c=boite(n==='deux'?'.cc-deux':'.cc-bas'); c.style.gridTemplateColumns=''; plan[n].forEach(function(k){ var e=fen(k); if(e&&permise(e)&&e.parentNode===RES) c.appendChild(e); }); });
       // la rangée du haut ne reste jamais vide
       var haut=boite('.cc-deux'), bas=boite('.cc-bas'); if(!visibles(haut).length&&visibles(bas).length) haut.appendChild(visibles(bas)[0]);
       dessinerChoix();
-      GRILLES.forEach(function(g){ var c=boite(g[1]), n=visibles(c).length, l=d.cols&&d.cols[g[0]], normal={kpis:4,deux:2,bas:4}[g[0]];
-        if(l&&l.length===n) c.style.gridTemplateColumns=l.map(function(x){ return x+'fr'; }).join(' '); else if(n&&n!==normal) c.style.gridTemplateColumns='repeat('+n+',minmax(0,1fr))'; });
-      boite('.cc-centre').style.gridTemplateColumns = d.sigma ? d.sigma+'px 1fr' : '';
-      V.style.gridTemplateRows = d.bas ? rangees(d) : '';
+      var ck=boite('.cc-kpis'), nk=visibles(ck).length, lk=d.cols&&d.cols.kpis;
+      if(lk&&lk.length===nk) ck.style.gridTemplateColumns=lk.map(function(x){ return x+'fr'; }).join(' '); else if(nk&&nk!==4) ck.style.gridTemplateColumns='repeat('+nk+',minmax(0,1fr))';
+      V.style.setProperty('--cote',visibles(bas).length?(d.cote||410)+'px':'0px'); if(d.haut&&visibles(haut).length>1) V.style.setProperty('--haut',d.haut+'px'); else V.style.removeProperty('--haut');
       menu();
       if(R.classList.contains('perso')) poignees();
     }
@@ -5460,7 +5823,6 @@ html[data-tel] #adm-retour,html[data-tel] #chef-retour{bottom:calc(84px + env(sa
 
     /* ---- traits de réglage des tailles ---- */
     var traits=[];
-    function rangees(d){ return '64px 1fr '+d.bas+'px'; }
     function poignees(){
       traits.forEach(function(t){ t.remove(); }); traits=[];
       var k=echelle(), base=V.getBoundingClientRect();
@@ -5473,18 +5835,17 @@ html[data-tel] #adm-retour,html[data-tel] #chef-retour{bottom:calc(84px + env(sa
             return function(dx){ var l=l0.slice(), n=Math.max(110,Math.min(s-110,l0[i]+dx)); l[i]=n; l[i+1]=s-n;
               var d=D(); if(!d.cols) d.cols={}; d.cols[g[0]]=l.map(function(x){ return Math.round(x); }); c.style.gridTemplateColumns=d.cols[g[0]].map(function(x){ return x+'fr'; }).join(' '); }; }); })(i); }
       });
-      var ia=r($('ia')), dr=r(boite('.cc-droite'));
-      pose((ia.x+ia.w+dr.x)/2-7,ia.y,14,ia.h,'v',function(){ var w0=$('ia').getBoundingClientRect().width/echelle();
-        return function(dx){ var d=D(); d.sigma=Math.round(Math.max(230,Math.min(560,w0+dx))); boite('.cc-centre').style.gridTemplateColumns=d.sigma+'px 1fr'; }; });
-      var ce=r(boite('.cc-centre')), ba=r(boite('.cc-bas'));
-      pose(0,(ce.y+ce.h+ba.y)/2-7,base.width/k,14,'h',function(){ var h0=boite('.cc-bas').getBoundingClientRect().height/echelle();
-        return function(dy){ var d=D(); d.bas=Math.round(Math.max(110,Math.min(460,h0-dy))); V.style.gridTemplateRows=rangees(d); }; });
+      var ba=r(boite('.cc-bas')), de=visibles(boite('.cc-deux'));
+      if(ba.w) pose(ba.x-7,ba.y,14,ba.h,'v',function(){ var w0=boite('.cc-bas').getBoundingClientRect().width/echelle();
+        return function(dx){ var d=D(); d.cote=Math.round(Math.max(300,Math.min(640,w0-dx))); V.style.setProperty('--cote',d.cote+'px'); }; });
+      if(de.length>1){ var p=r(de[0]); pose(p.x,p.y+p.h-7,p.w,14,'h',function(){ var h0=de[0].getBoundingClientRect().height/echelle(), t=boite('.cc-deux').getBoundingClientRect().height/echelle();
+        return function(dy){ var d=D(); d.haut=Math.round(Math.max(140,Math.min(t-140,h0+dy))); V.style.setProperty('--haut',d.haut+'px'); }; }); }
     }
     function tirer(e,sens,suivre){
       e.preventDefault(); e.stopPropagation();
       var k=echelle(), x0=e.clientX, y0=e.clientY;
       function bouge(ev){ suivre(sens==='v'?(ev.clientX-x0)/k:(ev.clientY-y0)/k); }
-      function fin(){ document.removeEventListener('pointermove',bouge); document.removeEventListener('pointerup',fin); garderD(); poignees(); ajuster(); }
+      function fin(){ document.removeEventListener('pointermove',bouge); document.removeEventListener('pointerup',fin); garderD(); poignees(); }
       document.addEventListener('pointermove',bouge); document.addEventListener('pointerup',fin);
     }
 
@@ -5531,37 +5892,7 @@ html[data-tel] #adm-retour,html[data-tel] #chef-retour{bottom:calc(84px + env(sa
     window.dispositionMenu=menu;
     new MutationObserver(function(){ appliquer(); }).observe(R,{attributes:true,attributeFilter:['data-profil']});
 
-    /* ---- le contenu s'adapte à la taille de la fenêtre ----
-       Quand une fenêtre est trop petite pour son contenu (texte coupé, lignes écrasées), son contenu est réduit
-       par paliers jusqu'à tenir en entier. Les mails et les actualités, toujours plus longs que la ligne, restent coupés. */
-    var PALIERS=[1,.94,.88,.82,.76,.7,.64,.58];
-    var mesure=document.createRange();
-    function deborde(z){
-      // quelques pixels de dépassement existent déjà dans la mise en page d'origine : on ne réagit qu'au-delà
-      if(z.classList.contains('cc-mails')||z.classList.contains('sx')) return false;   // lot A : l'agenda et le centre de validation défilent   // la liste des mails défile : on ne la rapetisse pas
-      if(z.scrollHeight>z.clientHeight+8||z.scrollWidth>z.clientWidth+8) return true;
-      var l=z.querySelectorAll('*'), n=Math.min(l.length,400);
-      for(var i=0;i<n;i++){ var e=l[i]; if(!e.clientWidth||e.closest('.cc-mails,.barre-p,.cc-fil,svg,canvas,.bar,.cc-anneau,.pf-al span span,.cc-sem,.cc-mois,#p2-vues,.rdv-bouton,.cal-leg,.do-rail,.do-points')) continue;
-        if(e.scrollWidth>e.clientWidth+6) return true;
-        if((e.tagName==='LI'||e.parentNode===z)&&e.scrollHeight>e.clientHeight+6) return true;
-        // texte coupé par « … » : on compare la largeur réelle du texte à celle de sa case
-        if(!e.firstElementChild&&e.firstChild){ var st=getComputedStyle(e); if(st.textOverflow==='ellipsis'||st.whiteSpace==='nowrap'){ mesure.selectNodeContents(e); if(mesure.getBoundingClientRect().width>e.getBoundingClientRect().width+2) return true; } } }
-      return false;
-    }
-    function ajusterZone(z){ if(!z) return; for(var i=0;i<PALIERS.length;i++){ z.style.zoom=PALIERS[i]===1?'':PALIERS[i]; if(!deborde(z)) return; } }
-    function ajuster(){
-      [].forEach.call(V.querySelectorAll('.cc-kpis>[data-fen], .cc-deux>[data-fen], .cc-bas>[data-fen]'),function(f){
-        if(getComputedStyle(f).display==='none') return;
-        if(f.classList.contains('cc-kpi')){ ajusterZone(f.lastElementChild); return; }
-        [].forEach.call(f.children,ajusterZone);
-      });
-    }
-    var tAj=null; function demanderAjustement(){ clearTimeout(tAj); tAj=setTimeout(ajuster,140); }
-    var obs=new MutationObserver(demanderAjustement);
-    GRILLES.forEach(function(g){ obs.observe(boite(g[1]),{childList:true,subtree:true,characterData:true}); });
-    if(window.ResizeObserver){ var ro=new ResizeObserver(demanderAjustement); GRILLES.forEach(function(g){ ro.observe(boite(g[1])); }); blocs().forEach(function(e){ ro.observe(e); }); }
-    window.addEventListener('resize',demanderAjustement);
-    appliquer(); demanderAjustement();
+    appliquer();
   })();
 
 })();
@@ -5573,7 +5904,7 @@ html[data-tel] #adm-retour,html[data-tel] #chef-retour{bottom:calc(84px + env(sa
   function clair(){ return R.getAttribute('data-theme')==='clair'; }
   function peindre(){
     var b=document.getElementById('r-theme'); if(b) b.textContent=clair()?'Clair · passer en sombre':'Sombre · passer en clair';
-    if(meta) meta.setAttribute('content',clair()?'#E4ECF7':'#040A18');
+    if(meta) meta.setAttribute('content',clair()?'#15342E':'#0D211D');
   }
   function regler(c){ if(c) R.setAttribute('data-theme','clair'); else R.removeAttribute('data-theme'); try{ localStorage.setItem('dashboard-theme',c?'clair':'sombre'); }catch(e){} peindre(); }
   window.themeSigma=function(nom){ regler(nom==='clair'); };

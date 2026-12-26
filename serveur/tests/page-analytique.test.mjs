@@ -109,6 +109,11 @@ const etapes = {
     assert.deepEqual([await p.valeur("#avis-sens"), await p.valeur("#avis-texte")], ["favorable", ""]);
     for (let i = 0; i < 3; i++) await collegue("conducteur", "b1", { action: "avis", sens: "favorable" }); await p.recharger(); assert.match(await p.texte("fiche"), /Non livré/, "une contestation reste affichée");
   },
+  async "facture ouverte depuis le tableau de bord : sans recharger, sans perdre une saisie"() {
+    await banc("poser", facture("w2")); const p = await avec("direction", "w1"); await p.taper(NUMERO, "EN COURS"); await p.ev("window.memePage=1;location.hash='#facture=w2'"); await p.quand("document.querySelector('#fiche h2')?.textContent==='w2.pdf'"); await p.calme();
+    await p.ev("location.hash='#facture=w1'"); await p.quand("document.querySelector('#fiche h2')?.textContent==='w1.pdf'"); assert.deepEqual([await p.valeur(NUMERO), await p.ev("window.memePage")], ["EN COURS", 1]);
+    await p.ev("location.hash='#facture=absente'"); await p.message(/n'est plus dans la liste/); assert.equal(await p.valeur(NUMERO), "EN COURS");
+  },
   async "soumission refusée : ni fausse alerte, ni fiche morte"() {
     const p = await avec("saisie", "c1", "a_valider"); await p.taper(TOTAL, "150"); retard = (c) => (c.action === "soumettre" ? 500 : 0); await p.clic("#soumettre");
     await p.quand("document.querySelector('[data-champ=total_ht]').value==='150'&&/Enregistrement/.test(document.getElementById('etat-serveur').textContent)"); await attente(250); assert.doesNotMatch(await p.texte("fiche"), /autre poste/);

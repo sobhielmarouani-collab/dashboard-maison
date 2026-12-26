@@ -13,7 +13,7 @@ const sortie = sortieLocale ?? join(ici, "public");
 if (sortieLocale && existsSync(sortieLocale)) throw new Error("Choisissez un répertoire de sortie neuf.");
 if (!sortieLocale && dirname(sortie) === ici) rmSync(sortie, { recursive: true, force: true });
 mkdirSync(sortie, { recursive: true });
-for (const f of ["index.html", "analytique.html", "suivi.html", "manifest.webmanifest", "logo-signature.png", "sigma-5.jpg", "sigma-directeur-2.jpg", "sigma-conducteur.png", "sigma-administratif.png", "sigma-chef-chantier.png", "icones", "session-lot-b.js", "photos-rapports-lot-b.js", "rapports-lot-b.js", "rapports-lot-b.css", "pointages-lot-b.js", "pointages-lot-b.css", "signalements-lot-b.js", "signalements-lot-b.css", "avancement-lot-c.js", "avancement-lot-c.css", "photo-chantier-fictive.png"]) {
+for (const f of ["index.html", "analytique.html", "suivi.html", "manifest.webmanifest", "logo-signature.png", "sigma-5.jpg", "sigma-directeur-2.jpg", "sigma-conducteur.png", "sigma-administratif.png", "sigma-chef-chantier.png", "icones", "polices", "charte-fenetres.css", "session-lot-b.js", "photos-rapports-lot-b.js", "rapports-lot-b.js", "rapports-lot-b.css", "pointages-lot-b.js", "pointages-lot-b.css", "signalements-lot-b.js", "signalements-lot-b.css", "avancement-lot-c.js", "avancement-lot-c.css", "photo-chantier-fictive.png"]) {
   if (existsSync(join(racine, f))) cpSync(join(racine, f), join(sortie, f), { recursive: true });
 }
 // page de sauvegarde chiffrée : elle n'existe que dans SIGMA TEST

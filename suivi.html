@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#050D1C">
+<meta name="theme-color" content="#15342E">
 <title>SIGNATURE · Suivi administratif des chantiers</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icones/icone-192.png">
@@ -107,7 +107,8 @@ td a{color:var(--neon)}
 @media (max-width:1100px){.cols{grid-template-columns:230px minmax(0,1fr)}.cols>.col:last-child{grid-column:1/-1}}
 html[data-essai] body{box-sizing:border-box;padding-top:26px}
 </style>
-<script>try{ if(localStorage.getItem('dashboard-theme')==='clair') document.documentElement.setAttribute('data-theme','clair'); }catch(e){}</script>
+<link rel="stylesheet" href="charte-fenetres.css">
+<script>document.documentElement.setAttribute('data-theme','clair'); try{ if(localStorage.getItem('dashboard-theme')==='sombre') document.documentElement.removeAttribute('data-theme'); }catch(e){}</script>
 </head>
 <body>
 <script>/* SIGMA TEST seulement : bandeau permanent, aussi sur les fenêtres secondaires. Sans effet ailleurs. */

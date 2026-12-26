@@ -1,24 +1,26 @@
 #sigma-avancement-entree { position: fixed; right: 1rem; bottom: 14.5rem; z-index: 1000; }
 #sigma-avancement {
   box-sizing: border-box; width: min(42rem, calc(100% - 1.5rem)); max-height: 90vh; overflow: auto;
-  padding: 1.2rem; margin: auto; background: #13203b; color: #f5f8ff;
-  border: 1px solid #577398; border-radius: 1rem;
+  padding: 1.2rem; margin: auto; background: var(--feuille); color: var(--texte);
+  border: 1px solid var(--trait); border-radius: 8px;
 }
-#sigma-avancement::backdrop { background: #050a16c9; }
+#sigma-avancement::backdrop { background: rgba(9,22,18,.55); }
 #sigma-avancement header { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
 #sigma-avancement form { display: grid; gap: .65rem; margin-block: .8rem; }
 #sigma-avancement label { display: grid; gap: .25rem; }
 #sigma-avancement button, #sigma-avancement-entree, #sigma-avancement :is(input, textarea) {
-  box-sizing: border-box; min-height: 44px; padding: .55rem .75rem; font: inherit; color: #fff;
-  background: #224d79; border: 1px solid #79a9d8; border-radius: .45rem;
+  box-sizing: border-box; min-height: 44px; padding: .55rem .75rem; font: inherit; color: var(--texte);
+  background: var(--feuille); border: 1px solid var(--discret); border-radius: 6px;
 }
 #sigma-avancement button, #sigma-avancement-entree { cursor: pointer; }
 #sigma-avancement nav { display: flex; flex-wrap: wrap; gap: .45rem; margin-block: .65rem; }
-#sigma-avancement nav [aria-pressed=true] { border-color: #a4e5ff; background: #10618a; }
-#sigma-avancement progress { width: 100%; accent-color: #54c9ff; }
+#sigma-avancement nav [aria-pressed=true] { border-color: var(--sapin2); background: var(--sapin2); color: #fff; }
+#sigma-avancement progress { width: 100%; accent-color: var(--action); }
 #sigma-avancement [data-contenu] > :is(button, h3, h4, section, p) { margin-block: .65rem; }
 #sigma-avancement li { margin-block: .45rem; }
-#sigma-avancement [role=status] { color: #ffdc8c; }
-#sigma-avancement [role=status]:not(:empty) { position: sticky; top: 0; z-index: 1; padding-block: .6rem; background: #13203b; }
+#sigma-avancement [role=status] { color: var(--texte); }
+#sigma-avancement [role=status]:not(:empty) { position: sticky; top: 0; z-index: 1; padding-block: .6rem; background: var(--feuille); }
 #sigma-avancement .avancement-note { margin-block: .25rem; white-space: pre-wrap; overflow-wrap: anywhere; }
 [data-lot-b] > #sigma-avancement-entree { position: static; margin: .2rem 0; font-size: .9rem; padding: .4rem .7rem; }
+#sigma-avancement form button:not([type=button]) { background: var(--action); border-color: var(--action); color: var(--sur-action); }
+#sigma-avancement [role=status]:not(:empty) { padding: .5rem .7rem; border-radius: 4px; background: color-mix(in srgb, var(--signal) 22%, var(--feuille)); }

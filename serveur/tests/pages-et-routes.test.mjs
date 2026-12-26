@@ -34,6 +34,6 @@ assert.equal(conf.assets.not_found_handling, "none");
 assert.equal(conf.assets.run_worker_first, true);
 assert.equal(conf.assets.binding, "ASSETS");
 // 5. chaque page ouverte par l'interface existe à son adresse exacte
-const liens = [...readFileSync(join(dossier, "index.html"), "utf8").matchAll(/window\.open\('([a-z-]+\.html)'/g)].map((m) => "/" + m[1]);
+const liens = [...readFileSync(join(dossier, "index.html"), "utf8").matchAll(/window\.open\('([a-z-]+\.html)#?'/g)].map((m) => "/" + m[1]);
 assert.ok(liens.length >= 2); for (const l of liens) assert.ok(adresses(l).includes(l) && fichiers.includes(l), `page ouverte mais non servie : ${l}`);
 console.log(`Pages et routes : ${fichiers.length} fichiers, aucun heurt (html_handling = ${mode})`);
