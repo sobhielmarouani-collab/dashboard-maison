@@ -451,7 +451,7 @@ async function modifierFacture(coffre, compte, corps) {
 const ficheVue = (c) => JSON.stringify([c.nom, c.lieu, c.adresse, c.reference, c.alias, c.marche, Object.entries(c.budgets || {}).sort(), !!c.archive]);
 
 const EN_CORBEILLE = "Cette facture est dans la corbeille : restaurez-la d'abord.";
-const MODIFIEE_AILLEURS = "Cette facture a été modifiée entre-temps sur un autre poste. Rien n'a été enregistré : rechargez la page pour voir la version à jour.";
+const MODIFIEE_AILLEURS = "Cette facture a été modifiée entre-temps sur un autre poste. Rien n'a été enregistré : vérifiez la version à jour, puis recommencez. Si elle ne s'affiche pas, rechargez la page.";
 const PAGE_ANCIENNE = "Cette page date d'avant la dernière mise à jour. Rien n'a été enregistré : rechargez-la.";
 
 async function enregistrerChantier(coffre, compte, corps) {
@@ -496,7 +496,7 @@ const memeVersion = (corps, f, exigee) => {
 const avisLus = (corps, f, compte) => {
   if (!Number.isSafeInteger(corps.dernier_avis)) throw new AnalytiqueRefuse(PAGE_ANCIENNE, 409);
   const dernier = (visibles(compte, [presenter(f)])[0]?.suivi.avis || []).at(-1)?.quand || 0;
-  if (corps.dernier_avis !== dernier) throw new AnalytiqueRefuse("Un avis a été ajouté sur cette facture depuis son affichage. Rien n'a été enregistré : rechargez la page pour le lire.", 409);
+  if (corps.dernier_avis !== dernier) throw new AnalytiqueRefuse("Un avis a été ajouté sur cette facture depuis son affichage. Rien n'a été enregistré : lisez-le, puis recommencez. S'il ne s'affiche pas, rechargez la page.", 409);
 };
 
 async function circuit(env, coffre, compte, action, corps) {

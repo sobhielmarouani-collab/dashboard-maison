@@ -78,6 +78,7 @@ label{display:grid;gap:4px;font-size:13px;color:var(--discret)}
 .controle::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--k);flex:none}
 .grille2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .voile{position:fixed;inset:0;background:rgba(2,6,16,.72);display:none;place-items:center;padding:20px;z-index:20}
+#fiche[inert]{opacity:.55}
 .voile.ouvert{display:grid}
 .voile>form,.voile>div{width:min(760px,100%);max-height:92vh;overflow:auto;display:grid;gap:12px}
 .vide{padding:26px;text-align:center;color:var(--discret)}
@@ -97,6 +98,7 @@ html[data-essai] body{box-sizing:border-box;padding-top:26px}
   <main id="page"></main>
 </div>
 <div class="voile" id="voile"></div>
+<div class="voile" id="message" style="z-index:30"></div>
 <input type="file" id="fichiers" accept="application/pdf,.pdf" multiple hidden>
 <script>
 (function(){
@@ -115,7 +117,7 @@ html[data-essai] body{box-sizing:border-box;padding-top:26px}
   function nombre(t){ var n=Number(String(t).replace(/\s/g,'').replace(',','.')); return isFinite(n)?Math.round(n*100)/100:0; }
 
   /* ---------- état ---------- */
-  var FG='fg', D={chantiers:[],categories:[],auto:true,proprietaire:false,factures:[],corbeille:[],regles:[],livraisons:[],droits:null}, vue='synthese', filtre='toutes', choisie='', brouillon=null, saisies={}, enVol={}, ecritures=0, chantierVu='', voirArchives=false, FI={chantier:'',fournisseur:'',du:'',au:'',numero:''}, file=[], enCours=false, PAS=500, montrees=PAS, ficheAvant=null, bilan={faites:0,total:0,erreurs:[]};
+  var FG='fg', D={chantiers:[],categories:[],auto:true,proprietaire:false,factures:[],corbeille:[],regles:[],livraisons:[],droits:null}, vue='synthese', filtre='toutes', choisie='', brouillon=null, saisies={}, enVol={}, ecritures=0, lue=false, chantierVu='', voirArchives=false, FI={chantier:'',fournisseur:'',du:'',au:'',numero:''}, file=[], enCours=false, PAS=500, montrees=PAS, ficheAvant=null, bilan={faites:0,total:0,erreurs:[]};
   var RUBRIQUES=[['synthese','Synthèse générale','M4 13h6V4H4zM14 20h6v-9h-6zM4 20h6v-3H4zM14 7h6V4h-6z'],['factures','Factures','M7 3h8l4 4v14H7zM15 3v4h4M10 12h6M10 16h6'],['chantiers','Par chantier','M3 20h18M6 20V9l6-4 6 4v11M10 20v-5h4v5'],['fournisseurs','Fournisseurs','M3 7h11v9H3zM14 10h4l3 3v3h-7M7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM17 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z'],['analyses','Analyses','M4 20V10M10 20V4M16 20v-7M22 20H2'],['parametres','Paramètres','M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0M16 4v4M10 10v4M18 16v4']];
   var ETATS={validee:['Validée','var(--vert)'],a_valider:['À valider','var(--orange)'],doublon:['Doublon ?','var(--rouge)'],rejetee:['Écartée','var(--discret)'],corbeille:['Corbeille','var(--discret)']};
   /* Droits de la personne, donnés par le serveur. Ils ne servent ici qu'à l'affichage : le serveur revérifie chaque action. */
@@ -154,16 +156,33 @@ html[data-essai] body{box-sizing:border-box;padding-top:26px}
   /* toutes les factures, lot par lot : rien n'est affiché ni additionné tant qu'il en manque */
   function lireTout(j,avant,prets){ var l=(prets||[]).concat(j.factures||[]); if(!j.suite){ var tout=avant||j; tout.factures=l; return tout; }
     etat('Chargement… '+l.length+' factures'); return appel('/analytique?avant='+j.suite).then(function(k){ return lireTout(k,avant||j,l); }); }
-  function charger(){ if(!adresse()||!session()){ $('page').innerHTML='<div class="carte vide">Aucune connexion trouvée. Ouvrez le tableau de bord, connectez Sigma dans Réglages, puis rouvrez cette fenêtre.</div>'; return; }
+  /* répond vrai si la liste est à jour. Une liste déjà affichée le reste si la connexion manque : rien de ce qui est tapé ne s'efface. */
+  function charger(){ if(!adresse()||!session()){ $('page').innerHTML='<div class="carte vide">Aucune connexion trouvée. Ouvrez le tableau de bord, connectez Sigma dans Réglages, puis rouvrez cette fenêtre.</div>'; return Promise.resolve(false); }
     /* une liste demandée avant un enregistrement est déjà dépassée quand elle arrive : on la redemande */
-    var n=ecritures; etat('Chargement…'); appel('/analytique').then(function(j){ return lireTout(j); }).then(function(j){ if(n!==ecritures) return charger(); etat(''); recu(j); },function(x){ etat(''); $('page').innerHTML='<div class="carte vide">'+esc(x.statut===403?'Ce compte n\'a pas accès à la gestion analytique.':'Lecture impossible : '+x.message+'.')+'</div>'; }); }
-  /* avant : ce que la page doit retenir de la réussite, avant de tout redessiner. La même demande n'est pas envoyée deux fois de suite (double clic). */
-  function agir(corps,ok,avant){ var cle=corps.action+' '+(corps.id||''), envoye=corps.action==='facture'?saisi(corps):null, maj=corps.maj;
-    if(enVol[cle]) return Promise.reject(new Error('déjà en cours')); enVol[cle]=true; etat('Enregistrement…');
-    return appel('/analytique',corps).then(function(j){ delete enVol[cle]; ecritures++; etat(ok||'Enregistré.'); setTimeout(function(){ etat(''); },2500); if(saisies[corps.id]) adopter(corps.id,envoye,maj,j.facture); if(avant) avant(j); recu(j);
-      if((j.annulees||[]).length){ var deux=j.annulees.length>1; alerte('C\'est enregistré. '+(deux?'La validation comptable et l\'autorisation de paiement de cette facture sont annulées : elles sont':j.annulees[0]==='paiement'?'L\'autorisation de paiement de cette facture est annulée : elle est':'La validation comptable de cette facture est annulée : elle est')+' à refaire.'); }
-      return j; },function(x){ delete enVol[cle]; etat(''); alerte(x.message); throw x; }); }
-  function alerte(t){ $('voile').innerHTML='<div class="carte" role="alertdialog" aria-label="Message"><p>'+esc(t)+'</p><div><button class="b p" type="button" data-fermer>Compris</button></div></div>'; $('voile').classList.add('ouvert'); }
+    var n=ecritures; etat('Chargement…'); return appel('/analytique').then(function(j){ return lireTout(j); }).then(function(j){ if(n!==ecritures) return charger(); etat(''); lue=true; recu(j); return true; },function(x){ if(lue&&x.statut!==403){ etat('Liste non mise à jour : '+x.message+'.'); return false; } etat(''); $('page').innerHTML='<div class="carte vide">'+esc(x.statut===403?'Ce compte n\'a pas accès à la gestion analytique.':'Lecture impossible : '+x.message+'.')+'</div>'; return false; }); }
+  /* Pendant un envoi sur une facture, sa fiche est figée : ni frappe ni second geste sur un contenu que le serveur est en train de changer. Les autres factures restent libres. */
+  function figer(){ if($('fiche')) $('fiche').inert=!!enVol['facture '+choisie]; }
+  /* avant : ce que la page doit retenir de la réussite, avant de tout redessiner. */
+  function agir(corps,ok,avant){ var id=corps.action!=='chantier'&&corps.id, cle=id?'facture '+id:corps.action+' '+(corps.id||corps.cle||''), envoye=corps.action==='facture'?saisi(corps):null, f0=id&&facture(id), S0=su(f0||{}), q=repere(document.activeElement);
+    if(enVol[cle]) return Promise.reject(new Error('déjà en cours')); enVol[cle]=true; figer(); etat('Enregistrement…');
+    function liberer(){ delete enVol[cle]; figer(); if(id&&id===choisie&&q&&document.activeElement===document.body&&$('page').querySelector(q)) $('page').querySelector(q).focus({preventScroll:true}); }
+    function dire(t){ etat(t); setTimeout(function(){ if($('etat-serveur').textContent===t) etat(''); },2500); }
+    return appel('/analytique',corps).then(function(j){ ecritures++; delete enVol[cle]; dire(ok||'Enregistré.'); if(saisies[id]) adopter(id,envoye,j.facture); if(avant) avant(j); recu(j); liberer(); annoncer(j.annulees); return j; },
+      function(x){
+        if(!id||(x.statut&&[403,404,409].indexOf(x.statut)<0)){ liberer(); etat(''); alerte(x.message); throw x; }
+        /* facture changée ou partie ailleurs, ou réponse perdue : la liste est relue, et c'est elle qui dit si l'enregistrement avait eu lieu */
+        var neuf=envoye&&f0&&(envoye!==saisi(contenuDe(f0))||(corps.valider&&f0.etat!=='validee'));
+        return charger().then(function(lu){ var f=facture(id); delete enVol[cle]; ecritures++;
+          if(lu&&f&&neuf&&saisi(contenuDe(f))===envoye&&(!corps.valider||f.etat==='validee')){ if(saisies[id]) adopter(id,envoye,f); dessiner(); liberer(); dire(ok||'Enregistré.'); annoncer(['comptable','paiement'].filter(function(k){ return S0[k]&&!su(f)[k]; })); return {facture:f}; }
+          dessiner(); liberer(); alerte(x.statut?x.message:'La connexion a été coupée. '+(lu?'La page vient d\'être remise à jour : vérifiez la facture, puis recommencez si besoin.':'On ne sait pas si c\'est enregistré. Ce que vous avez tapé est gardé : recommencez quand la connexion revient.')); throw x; }); }); }
+  function annoncer(l){ if(!l||!l.length) return; alerte('C\'est enregistré. '+(l.length>1?'La validation comptable et l\'autorisation de paiement de cette facture sont annulées : elles sont':l[0]==='paiement'?'L\'autorisation de paiement de cette facture est annulée : elle est':'La validation comptable de cette facture est annulée : elle est')+' à refaire.'); }
+  /* Les messages ont leur propre fenêtre, par-dessus un formulaire ou un historique ouvert. Plusieurs messages s'ajoutent, aucun n'en remplace un autre. */
+  var avantMessage=null;
+  function alerte(t){ var m=$('message'), a=document.activeElement; if(m.classList.contains('ouvert')){ m.querySelector('#message-texte').insertAdjacentHTML('beforeend','<p>'+esc(t)+'</p>'); return; }
+    m.innerHTML='<div class="carte" role="alertdialog" aria-label="Message" aria-describedby="message-texte"><div id="message-texte" style="display:grid;gap:10px"><p>'+esc(t)+'</p></div><div><button class="b p" type="button" data-compris>Compris</button></div></div>'; m.classList.add('ouvert');
+    /* pas de saut du curseur pendant une frappe : une espace fermerait le message sans qu'il soit lu */
+    if(!a||!/^(INPUT|TEXTAREA)$/.test(a.tagName)){ avantMessage=a; m.querySelector('button').focus(); } }
+  function compris(){ var a=avantMessage; avantMessage=null; $('message').classList.remove('ouvert'); $('message').innerHTML=''; if(a&&a.isConnected) a.focus({preventScroll:true}); }
 
   /* ---------- menu ---------- */
   function menu(){ var n=attente().length;
@@ -175,7 +194,7 @@ html[data-essai] body{box-sizing:border-box;padding-top:26px}
     var cat={}; v.forEach(function(f){ f.lignes.forEach(function(l){ cat[l.categorie||'']=(cat[l.categorie||'']||0)+l.ht; }); }); var maxCat=Math.max.apply(null,Object.keys(cat).map(function(k){ return cat[k]; }).concat([1]));
     var lignes=D.chantiers.filter(function(c){ return !c.archive; }).map(function(c){ var d=(dep[c.id]||{total:0}).total, b=budgetDe(c);
       return '<tr class="choix" data-chantier="'+esc(c.id)+'"><td><b>'+esc(c.nom)+'</b><div class="info">'+esc(c.reference||c.lieu||'')+'</div></td><td class="n">'+(c.marche?euros(c.marche):'—')+'</td><td class="n">'+(b?euros(b):'—')+'</td><td class="n">'+euros(d)+'</td><td>'+(b?barre(d/b*100):'<span class="info">budget non saisi</span>')+'</td><td class="n"'+(b&&d>b?' style="color:var(--rouge);font-weight:600"':'')+'>'+(b?euros(b-d):'—')+'</td></tr>'; }).join('');
-    var fg=(dep[FG]||{total:0}).total;
+    var fg=(dep[FG]||{total:0}).total, perdus=Object.keys(dep).filter(supprime).reduce(function(s,k){ return s+dep[k].total; },0), aPerdus=Object.keys(dep).some(supprime);
     return '<div><h1>Synthèse générale</h1><p class="info">Factures fournisseurs et affectation aux chantiers. Seules les affectations validées sont comptées.</p></div>'
       +'<div class="rang">'
       +'<div class="carte kpi"><small>Factures importées</small><b>'+D.factures.length+'</b><span>'+D.factures.filter(function(f){ return f.type==='avoir'; }).length+' avoir(s)</span></div>'
@@ -184,7 +203,7 @@ html[data-essai] body{box-sizing:border-box;padding-top:26px}
       +'<div class="carte kpi"><small>Sans chantier identifié</small><b style="color:var(--rouge)">'+sans+'</b><span>'+D.factures.filter(function(f){ return f.etat==='doublon'; }).length+' doublon(s) probable(s)</span></div></div>'
       +'<div class="rang"><section class="carte" style="flex:3 1 560px;min-width:0"><div class="rang" style="align-items:center;margin-bottom:6px"><h2>Dépenses par chantier</h2><span class="info">montants HT validés</span></div><div class="defile"><table><thead><tr><th>Opération</th><th class="n">Marché HT</th><th class="n">Budget achats</th><th class="n">Dépensé</th><th>Consommation</th><th class="n">Reste</th></tr></thead><tbody>'
       +(lignes||'<tr><td colspan="6" class="vide">Aucun chantier. Ajoutez-en dans « Par chantier ».</td></tr>')
-      +'<tr><td><b>Frais généraux</b><div class="info">hors chantier</div></td><td class="n">—</td><td class="n">—</td><td class="n">'+euros(fg)+'</td><td></td><td class="n">—</td></tr></tbody></table></div></section>'
+      +'<tr><td><b>Frais généraux</b><div class="info">hors chantier</div></td><td class="n">—</td><td class="n">—</td><td class="n">'+euros(fg)+'</td><td></td><td class="n">—</td></tr>'+(aPerdus?'<tr><td><b>Chantiers supprimés</b><div class="info">factures à réaffecter</div></td><td class="n">—</td><td class="n">—</td><td class="n">'+euros(perdus)+'</td><td></td><td class="n">—</td></tr>':'')+'</tbody></table></div></section>'
       +'<div style="flex:2 1 320px;min-width:0;display:grid;gap:12px"><section class="carte"><div class="rang" style="align-items:center;margin-bottom:8px"><h2>À valider</h2><button class="b" type="button" data-vue="factures" data-filtre="a_valider" style="margin-left:auto;min-height:36px">Tout voir</button></div>'
       +(a.length?'<table><tbody>'+a.slice(0,6).map(function(f){ return '<tr class="choix" data-facture="'+esc(f.id)+'"><td><b>'+esc(f.fournisseur||f.fichier)+'</b><div class="info">'+esc((f.motifs||[])[0]||'')+'</div></td><td class="n">'+euros(f.total_ht)+'</td></tr>'; }).join('')+'</tbody></table>':'<p class="info">Rien à valider.</p>')+'</section>'
       +'<section class="carte"><h2 style="margin-bottom:10px">Répartition par catégorie</h2>'+(Object.keys(cat).length?Object.keys(cat).sort(function(x,y){ return cat[y]-cat[x]; }).map(function(k){ return '<div style="display:grid;grid-template-columns:130px 1fr 96px;gap:8px;align-items:center;margin:6px 0"><span>'+esc(nomCategorie(k))+'</span><span class="barre" style="min-width:0"><span><i style="width:'+Math.max(2,cat[k]/maxCat*100)+'%"></i></span></span><span style="text-align:right;font-variant-numeric:tabular-nums">'+euros(cat[k])+'</span></div>'; }).join(''):'<p class="info">Aucune dépense validée pour le moment.</p>')+'</section></div></div>';
@@ -218,11 +237,11 @@ html[data-essai] body{box-sizing:border-box;padding-top:26px}
       +(!peut('importer')?'':'<div class="rang" style="align-items:stretch"><div id="depot"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 3h8l4 4v14H7zM15 3v4h4M12 17v-6M9.500 13.500L12 11l2.500 2.500"/></svg><div style="flex:1;min-width:0"><b style="font-size:16px">Déposez ici vos factures PDF</b><div class="info">Plusieurs dizaines à la fois, 4 Mo au plus par fichier. Les originaux sont conservés.</div></div><button class="b p" type="button" id="choisir">Choisir des fichiers</button></div>'
       +'<div class="carte" style="flex:1 1 280px" id="avancement">'+avancement()+'</div></div>')
       +'<div class="filtres">'+F.map(function(x){ return '<button type="button" data-filtre="'+x[0]+'" aria-pressed="'+(filtre===x[0])+'">'+x[1]+' · '+x[2]+'</button>'; }).join('')+'<button class="b" type="button" data-export="lignes" style="margin-left:auto">Exporter en Excel</button></div>'
-      +barreFiltres()+(filtresActifs()?'<p class="info" style="margin:0 0 6px">'+l.length+' facture(s) correspondent aux filtres, sur '+D.factures.length+'.</p>':'')
+      +autresSaisies()+barreFiltres()+(filtresActifs()?'<p class="info" style="margin:0 0 6px">'+l.length+' facture(s) correspondent aux filtres, sur '+D.factures.length+'.</p>':'')
       +'<div class="rang"><section class="carte" style="flex:3 1 460px;min-width:0;padding:6px 8px"><div class="defile" style="max-height:62vh"><table><thead><tr><th>Fournisseur</th><th>N°</th><th>Date</th><th class="n">Total HT</th><th>Affectation</th><th>État</th></tr></thead><tbody>'
       +(l.length?l.slice(0,montrees).map(function(f){ var cibles=[]; f.lignes.forEach(function(x){ var n=x.chantier?nomChantier(x.chantier):'non affecté'; if(cibles.indexOf(n)<0) cibles.push(n); });
           return '<tr class="choix'+(f.id===choisie?' actif':'')+'" data-facture="'+esc(f.id)+'"><td><b>'+esc(f.fournisseur||'(fournisseur non lu)')+'</b>'+(f.type==='avoir'?' <span class="etq" style="--k:var(--violet)">Avoir</span>':'')+'</td><td>'+esc(f.numero||'—')+'</td><td>'+jour(f.date)+'</td><td class="n">'+euros(f.total_ht)+'</td><td>'+esc(cibles.length>2?cibles.length+' affectations':cibles.join(' + ')||'—')+'</td><td>'+etqF(f)+(modifiee(saisies[f.id])?' <span class="etq" style="--k:var(--orange)">Non enregistrée</span>':'')+(f.auto?' <span class="info" title="Validée automatiquement : toutes les lignes étaient sûres">auto</span>':'')+'</td></tr>'; }).join('')+(l.length>montrees?'<tr><td colspan="6" class="vide">'+montrees+' factures affichées sur '+l.length+'. <button class="b" type="button" id="plus">Afficher la suite</button></td></tr>':''):'<tr><td colspan="6" class="vide">'+(D.factures.length?'Aucune facture dans ce filtre.':'Aucune facture importée pour le moment.')+'</td></tr>')
-      +'</tbody></table></div></section><section class="carte" style="flex:2 1 420px;min-width:0" id="fiche">'+(sel?fiche(sel):modifiee(saisies[choisie])?ficheDisparue(saisies[choisie]):'<p class="vide">Choisissez une facture dans la liste pour voir et corriger son affectation.</p>')+'</section></div>';
+      +'</tbody></table></div></section><section class="carte" style="flex:2 1 420px;min-width:0" id="fiche">'+(sel?fiche(sel):commencee(saisies[choisie])?ficheDisparue(saisies[choisie]):'<p class="vide">Choisissez une facture dans la liste pour voir et corriger son affectation.</p>')+'</section></div>';
   }
   function avancement(){ if(!bilan.total) return '<small class="info" style="font-weight:600">Analyse</small><div style="font-size:20px;font-weight:700;margin:4px 0">En attente de fichiers</div><p class="info">Comptez quelques secondes par facture. Gardez cette fenêtre ouverte pendant l\'analyse.</p>';
     return '<small class="info" style="font-weight:600">'+(enCours?'Analyse en cours':'Analyse terminée')+'</small><div style="font-size:20px;font-weight:700;margin:4px 0 8px">'+bilan.faites+' sur '+bilan.total+' fichier(s)</div>'+'<span class="barre"><span><i style="width:'+Math.round(bilan.faites/bilan.total*100)+'%"></i></span><em>'+Math.round(bilan.faites/bilan.total*100)+' %</em></span>'
@@ -231,33 +250,45 @@ html[data-essai] body{box-sizing:border-box;padding-top:26px}
   function optionsChantier(v){ return '<option value="">— à choisir —</option>'+(supprime(v)?'<option value="'+esc(v)+'" selected>Chantier supprimé</option>':'')+D.chantiers.filter(function(c){ return !c.archive||c.id===v; }).map(function(c){ return '<option value="'+esc(c.id)+'"'+(c.id===v?' selected':'')+'>'+esc(c.nom)+'</option>'; }).join('')+'<option value="fg"'+(v===FG?' selected':'')+'>Frais généraux</option>'; }
   function optionsCategorie(v){ v=v||''; /* catégorie retirée des réglages, ou absente : elle reste affichée telle quelle tant qu'on ne la change pas */
     return (D.categories.indexOf(v)<0?'<option value="'+esc(v)+'" selected>'+(v?esc(v)+' (retirée des réglages)':'— sans catégorie —')+'</option>':'')+D.categories.map(function(c){ return '<option'+(c===v?' selected':'')+'>'+esc(c)+'</option>'; }).join(''); }
-  function saisi(b){ return JSON.stringify([b.fournisseur,b.numero,b.date,b.total_ht,b.type,b.lignes.map(function(l){ return [l.libelle,l.ht,l.chantier,l.categorie]; })]); }
+  function saisi(b){ var net=function(t){ return String(t||'').trim(); }; return JSON.stringify([net(b.fournisseur),net(b.numero),b.date||'',b.total_ht,b.type,b.lignes.map(function(l){ return [net(l.libelle),l.ht,l.chantier,l.categorie]; })]); }
   /* Une saisie par facture ouverte : ce qui est tapé reste là, quoi que la page redessine, tant que la personne ne l'a ni enregistré ni abandonné.
      lu : le contenu enregistré dont la saisie est partie ; maj : sa version. */
-  function contenuDe(f){ return {maj:f.maj,fournisseur:f.fournisseur,numero:f.numero,date:f.date,total_ht:f.total_ht,type:f.type,lignes:f.lignes.map(function(l){ return {libelle:l.libelle,ht:l.ht,chantier:l.chantier,categorie:l.categorie||'',confiance:l.confiance,indice:l.indice}; })}; }
-  function remettre(b,f){ var c=contenuDe(f); Object.keys(c).forEach(function(k){ b[k]=c[k]; }); b.lu=saisi(c); return b; }
+  function contenuDe(f){ return {maj:f.maj,fournisseur:f.fournisseur,numero:f.numero,date:f.date,total_ht:f.total_ht,type:f.type,lignes:f.lignes.map(function(l,i){ return {n:l.n==null?i:l.n,libelle:l.libelle,ht:l.ht,chantier:l.chantier,categorie:l.categorie||'',confiance:l.confiance,indice:l.indice}; })}; }
+  function remettre(b,f){ var c=contenuDe(f); Object.keys(c).forEach(function(k){ b[k]=c[k]; }); b.lu=saisi(c); b.base=c.lignes.map(function(l){ return [l.n,l.libelle,l.ht,l.chantier,l.categorie]; }); return b; }
+  /* quelque chose a été tapé : une correction, un avis ou une proposition */
+  function commencee(b){ return !!b&&(modifiee(b)||!!b.texte||b.sens!=='favorable'||!!b.propTexte||Object.keys(b.prop).length>0); }
   function modifiee(b){ return !!b&&saisi(b)!==b.lu; }
+  /* la saisie suit la facture ; les choix d'une proposition ne tiennent que si les lignes sont restées les mêmes */
+  function suivre(b,f){ var l=JSON.stringify(b.base); remettre(b,f); if(l!==JSON.stringify(b.base)&&Object.keys(b.prop).length){ b.prop={}; b.propPerdue=true; } }
   function saisieDe(f){ var b=saisies[f.id];
     if(!b) b=saisies[f.id]=remettre({id:f.id,sens:'favorable',texte:'',prop:{},propTexte:'',memoriser:false},f);
     else if(b.maj!==f.maj){
-      if(!modifiee(b)){ remettre(b,f); b.change=true; b.prop={}; }
+      if(!modifiee(b)){ suivre(b,f); b.change=true; }
+      else if(saisi(b)===saisi(contenuDe(f))) suivre(b,f); /* le serveur a déjà ce contenu */
       else if(b.lu===saisi(contenuDe(f))) b.maj=f.maj; /* seul l'état a changé : la saisie reste valable */ }
     b.avis=dernierAvis(f); return b; }
-  /* Après une action réussie sur cette facture : la saisie repart de ce que le serveur a enregistré ; ce qui a été tapé pendant l'envoi est gardé. */
-  function adopter(id,envoye,maj,f){ var b=saisies[id], tel=saisi(b)===(envoye||b.lu);
-    if(!f){ if(tel) delete saisies[id]; return; }
-    if(tel){ remettre(b,f); b.change=false; if(envoye) b.memoriser=false; } else if(b.maj===maj){ b.maj=f.maj; b.lu=saisi(contenuDe(f)); } }
-  function abandonner(id){ delete saisies[id]; if(!facture(id)) choisie=''; dessiner(); }
+  /* Après une action réussie sur cette facture : la saisie repart de ce que le serveur a enregistré. */
+  function adopter(id,envoye,f){ var b=saisies[id], tel=saisi(b)===(envoye||b.lu);
+    if(!f){ if(!commencee(b)||(tel&&!b.texte&&!b.propTexte)) delete saisies[id]; return; }
+    if(tel){ suivre(b,f); b.change=false; if(envoye) b.memoriser=false; } }
+  /* abandonner ses changements ne touche ni à l'avis ni à la proposition en cours */
+  function abandonner(id){ var f=facture(id); if(f&&f.etat!=='corbeille'){ suivre(saisies[id],f); saisies[id].change=false; } else { delete saisies[id]; if(!f) choisie=''; } dessiner(); }
   /* signer, retourner, changer l'état porte sur la facture enregistrée : jamais sur une saisie en cours */
   function saisieEnCours(id){ if(!modifiee(saisies[id])) return false; alerte('Vous avez modifié cette facture sans l\'enregistrer. '+(peut('saisie')?'Enregistrez':'Validez l\'affectation pour enregistrer')+' vos changements, ou abandonnez-les, puis recommencez.'); return true; }
   function bandeau(t,b,bouton){ return '<div class="controle" role="status" style="--k:var(--orange);margin-top:8px"><span>'+t+(bouton?' <button class="b" type="button" data-abandon="'+esc(b.id)+'">'+bouton+'</button>':'')+'</span></div>'; }
   function rappelSaisie(){ return modifiee(brouillon)?bandeau('Changements non enregistrés.',brouillon,'Abandonner mes changements'):''; }
-  function majSaisie(){ if($('saisie')) $('saisie').innerHTML=rappelSaisie(); }
+  /* seulement quand il apparaît ou disparaît : recréé à chaque frappe, son bouton perdrait le clic en cours */
+  function majSaisie(){ var z=$('saisie'); if(z&&!!z.firstChild!==modifiee(brouillon)) z.innerHTML=rappelSaisie(); }
+  function resteDit(b){ var p=Object.keys(b.prop).map(function(n){ var x=b.prop[n], l=b.lignes.filter(function(y){ return String(y.n)===n; })[0]; return (l?l.libelle:'Ligne '+(+n+1))+' → '+[x.chantier?nomChantier(x.chantier):'',x.categorie||''].filter(Boolean).join(' · '); });
+    return (b.texte||b.sens!=='favorable'?'<p style="margin:8px 0"><b>Avis en cours</b> ('+esc({favorable:'favorable',reserve:'avec réserve',defavorable:'défavorable',contestation:'erreur ou contestation'}[b.sens])+') : '+esc(b.texte)+'</p>':'')+(b.propTexte||p.length?'<p style="margin:8px 0"><b>Proposition en cours</b> : '+esc(p.concat(b.propTexte||[]).join(' ; '))+'</p>':''); }
+  /* les autres factures où quelque chose reste à enregistrer, même cachées par un filtre ou devenues invisibles */
+  function autresSaisies(){ var l=Object.keys(saisies).filter(function(k){ return k!==choisie&&commencee(saisies[k]); });
+    return l.length?'<div class="controle" style="--k:var(--orange);margin:0 0 10px"><span>'+(l.length>1?'Saisies commencées, pas encore envoyées':'Saisie commencée, pas encore envoyée')+' : '+l.map(function(k){ var b=saisies[k]; return '<button class="b" type="button" data-facture="'+esc(k)+'" style="min-height:36px">'+esc((b.fournisseur||'facture')+' '+(b.numero||''))+'</button>'; }).join(' ')+'</span></div>':''; }
   function ficheDisparue(b){ return '<h2>Votre saisie</h2>'+bandeau('Cette facture ne vous est plus ouverte : elle a été validée, jetée ou supprimée sur un autre poste. Votre saisie n\'est pas enregistrée ; la voici, pour la recopier au besoin.',b,'Abandonner ma saisie')
-      +'<p style="margin:10px 0"><b>'+esc(b.fournisseur||'(sans fournisseur)')+'</b> · '+esc(b.numero||'sans numéro')+' · '+jour(b.date)+' · '+euros(b.total_ht)+' HT</p><ul style="margin:0;padding-left:18px">'+b.lignes.map(function(l){ return '<li>'+esc(l.libelle)+' · '+euros(l.ht)+' · '+esc(nomChantier(l.chantier))+' · '+esc(nomCategorie(l.categorie))+'</li>'; }).join('')+'</ul>'; }
+      +'<p style="margin:10px 0"><b>'+esc(b.fournisseur||'(sans fournisseur)')+'</b> · '+esc(b.numero||'sans numéro')+' · '+jour(b.date)+' · '+euros(b.total_ht)+' HT</p><ul style="margin:0;padding-left:18px">'+b.lignes.map(function(l){ return '<li>'+esc(l.libelle)+' · '+euros(l.ht)+' · '+esc(nomChantier(l.chantier))+' · '+esc(nomCategorie(l.categorie))+'</li>'; }).join('')+'</ul>'+resteDit(b); }
   function ficheCorbeille(f){
     return '<div class="rang" style="align-items:center"><h2>'+esc(f.fichier)+'</h2><span style="margin-left:auto">'+etq(f.etat)+'</span></div>'
-      +'<p style="margin:10px 0"><b>'+esc(f.fournisseur||'(fournisseur non lu)')+'</b> · '+esc(f.numero||'sans numéro')+' · '+jour(f.date)+' · '+euros(f.total_ht)+' HT</p><p class="info">Cette facture n\'est plus comptée. Son PDF et son historique sont conservés.</p>'+(modifiee(saisies[f.id])?bandeau('Elle a été mise à la corbeille pendant votre saisie. Votre saisie est gardée : vous la retrouverez si la facture est restaurée.',saisies[f.id],'Abandonner ma saisie'):'')
+      +'<p style="margin:10px 0"><b>'+esc(f.fournisseur||'(fournisseur non lu)')+'</b> · '+esc(f.numero||'sans numéro')+' · '+jour(f.date)+' · '+euros(f.total_ht)+' HT</p><p class="info">Cette facture n\'est plus comptée. Son PDF et son historique sont conservés.</p>'+(commencee(saisies[f.id])?bandeau('Elle a été mise à la corbeille pendant votre saisie. Votre saisie est gardée : vous la retrouverez si la facture est restaurée.',saisies[f.id],'Abandonner ma saisie')+resteDit(saisies[f.id]):'')
       +'<div class="rang" style="margin-top:12px"><button class="b p" type="button" data-restaurer="'+esc(f.id)+'">Restaurer</button><button class="b" type="button" data-pdf="'+esc(f.id)+'">Voir le PDF</button><button class="b" type="button" data-histo="'+esc(f.id)+'">Historique</button>'+(D.proprietaire?'<button class="b d" type="button" id="supprimer">Supprimer définitivement</button>':'')+'</div>'; }
   function fiche(f){
     if(f.etat==='corbeille') return ficheCorbeille(f);
@@ -267,6 +298,7 @@ html[data-essai] body{box-sizing:border-box;padding-top:26px}
     var b=brouillon, change=modifiee(b)?(b.maj!==f.maj?bandeau('Cette facture a été modifiée sur un autre poste. Votre saisie est encore affichée, mais elle ne pourra pas être enregistrée.',b,'Voir la version à jour')
         :!modif?bandeau('Cette facture a été '+(f.etat==='validee'?'validée':'soumise à validation')+' sur un autre poste pendant votre saisie. Votre saisie est gardée'+(f.etat==='validee'?', mais seule une personne habilitée à valider peut encore modifier la facture.':' : reprenez la facture pour pouvoir l\'enregistrer.'),b):'')
       :b.change?bandeau('Cette facture a été modifiée sur un autre poste depuis que vous l\'avez ouverte. Voici la version à jour.',b):'';
+    if(b.propPerdue) change+=bandeau('Les lignes de cette facture ont changé : vos choix d\'affectation ne leur correspondaient plus et ont été retirés. Refaites-les avant de proposer.',b);
     var CONF={sur:['Sûr','var(--vert)'],regle:['Règle','var(--vert)'],manuel:['Choisi','var(--vert)'],incertain:['Incertain','var(--orange)']};
     return '<div class="rang" style="align-items:center"><h2>'+esc(f.fichier)+'</h2><span style="margin-left:auto">'+etqF(f)+'</span></div>'+change+suiviFiche(f)+'<fieldset'+(modif?'':' disabled')+' style="border:0;padding:0;margin:0;min-width:0">'
       +(f.motifs&&f.motifs.length?'<p class="info" style="margin:6px 0;color:var(--orange)">'+esc(f.motifs.join(' ; '))+'</p>':'')+(f.remarque?'<p class="info">Remarque de lecture : '+esc(f.remarque)+'</p>':'')
@@ -405,6 +437,7 @@ html[data-essai] body{box-sizing:border-box;padding-top:26px}
     var K=categoriesVues(), C=[['Opération','Commune','Référence','Marché HT','Budget achats','Dépensé validé','Reste sur budget'].concat(K.map(nomCategorie))];
     D.chantiers.forEach(function(c){ var d=dep[c.id]||{total:0,cat:{}}, b=budgetDe(c); C.push([c.nom,c.lieu,c.reference,c.marche||0,b,Math.round(d.total*100)/100,Math.round((b-d.total)*100)/100].concat(K.map(function(k){ return Math.round((d.cat[k]||0)*100)/100; }))); });
     var fg=dep[FG]||{total:0,cat:{}}; C.push(['Frais généraux','','',0,0,Math.round(fg.total*100)/100,0].concat(K.map(function(k){ return Math.round((fg.cat[k]||0)*100)/100; })));
+    var P=Object.keys(dep).filter(supprime); if(P.length) C.push(['Chantiers supprimés','','',0,0,Math.round(P.reduce(function(s,k){ return s+dep[k].total; },0)*100)/100,0].concat(K.map(function(k){ return Math.round(P.reduce(function(s,p){ return s+(dep[p].cat[k]||0); },0)*100)/100; })));
     var m={}; D.factures.forEach(function(f){ var x=m[f.fournisseur]||(m[f.fournisseur]={n:0,v:0,a:0}); x.n++; if(f.etat==='validee') x.v+=f.total_ht; else if(f.etat!=='rejetee') x.a+=f.total_ht; });
     var S=[['Fournisseur','Nombre de factures','Validé HT','En attente HT']].concat(Object.keys(m).sort().map(function(k){ return [k,m[k].n,Math.round(m[k].v*100)/100,Math.round(m[k].a*100)/100]; }));
     return {lignes:L,chantiers:C,fournisseurs:S}; }
@@ -412,22 +445,24 @@ html[data-essai] body{box-sizing:border-box;padding-top:26px}
     classeur('SIGNATURE-analytique-'+quoi+'-'+d+'.xlsx', quoi==='lignes'?[['Lignes',t.lignes]]:quoi==='chantiers'?[['Chantiers',t.chantiers],['Lignes',t.lignes]]:[['Fournisseurs',t.fournisseurs]]); }
 
   /* ---------- affichage et gestes ---------- */
+  function repere(a){ return a&&$('page').contains(a)&&/^(INPUT|SELECT|TEXTAREA|BUTTON)$/.test(a.tagName)?(a.id?'#'+a.id:['data-champ','data-ligne','data-k','data-fi','data-prop-ch','data-prop-cat','data-circuit','data-etat'].map(function(k){ return a.hasAttribute(k)?'['+k+'="'+a.getAttribute(k)+'"]':''; }).join('')):''; }
   /* le redessin rend le champ actif, le curseur, le texte en cours de frappe et les défilements */
   function dessiner(){ var a=document.activeElement, q='', memes=dessiner.vue===vue&&dessiner.choisie===choisie, page=$('page'), D0=[].map.call(page.querySelectorAll('.defile,.lignes'),function(x){ return x.scrollTop; }), pos=null, brut=a&&a.value;
-    if(memes&&a&&page.contains(a)&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)){ q=a.id?'#'+a.id:['data-champ','data-ligne','data-k','data-fi','data-prop-ch','data-prop-cat'].map(function(k){ return a.hasAttribute(k)?'['+k+'="'+a.getAttribute(k)+'"]':''; }).join(''); try{ pos=[a.selectionStart,a.selectionEnd]; }catch(x){} }
+    if(memes&&(q=repere(a))) try{ pos=[a.selectionStart,a.selectionEnd]; }catch(x){}
     menu(); page.innerHTML={synthese:synthese,factures:factures,chantiers:chantiers,fournisseurs:fournisseurs,analyses:analyses,parametres:parametres}[vue]();
     if(memes) [].forEach.call(page.querySelectorAll('.defile,.lignes'),function(x,i){ if(D0[i]) x.scrollTop=D0[i]; });
     var n=q&&page.querySelector(q); if(n){ n.focus({preventScroll:true}); if(n.tagName==='INPUT'&&nombre(brut)===nombre(n.value)&&/ht$/.test(n.getAttribute('data-champ')||n.getAttribute('data-k')||'')) n.value=brut; try{ if(pos&&pos[0]!=null) n.setSelectionRange(pos[0],pos[1]); }catch(x){} }
-    dessiner.vue=vue; dessiner.choisie=choisie; }
+    figer(); dessiner.vue=vue; dessiner.choisie=choisie; }
   function aller(v){ vue=v; dessiner(); $('page').scrollTop=0; }
   document.addEventListener('click',function(e){ var t;
+    if(e.target.closest('[data-compris]')||e.target===$('message')){ compris(); return; }
     if((t=e.target.closest('[data-fermer]'))||e.target===$('voile')){ $('voile').classList.remove('ouvert'); $('voile').innerHTML=''; return; }
     if((t=e.target.closest('[data-vue]'))){ if(t.getAttribute('data-filtre')) filtre=t.getAttribute('data-filtre'); aller(t.getAttribute('data-vue')); return; }
     if((t=e.target.closest('.filtres [data-filtre]'))){ filtre=t.getAttribute('data-filtre'); montrees=PAS; dessiner(); return; }
     if(e.target.closest('#plus')){ montrees+=PAS; dessiner(); return; }
     if((t=e.target.closest('[data-export]'))){ exporter(t.getAttribute('data-export')); return; }
     if((t=e.target.closest('[data-pdf]'))){ etat('Ouverture du PDF…'); appel('/analytique/pdf?id='+encodeURIComponent(t.getAttribute('data-pdf'))).then(function(j){ etat(''); var o=atob(j.pdf), u=new Uint8Array(o.length); for(var i=0;i<o.length;i++) u[i]=o.charCodeAt(i); var url=URL.createObjectURL(new Blob([u],{type:'application/pdf'})); window.open(url,'_blank'); setTimeout(function(){ URL.revokeObjectURL(url); },60000); },function(x){ etat(''); alerte(x.message); }); return; }
-    if((t=e.target.closest('[data-histo]'))){ appel('/analytique/historique?id='+encodeURIComponent(t.getAttribute('data-histo'))).then(function(j){ $('voile').innerHTML='<div class="carte"><h2>Historique des modifications</h2><table><tbody>'+(j.historique||[]).map(function(h){ var d=new Date(h.quand); return '<tr><td style="white-space:nowrap">'+d.toLocaleDateString('fr-FR')+' '+d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})+'</td><td><b>'+esc(h.action)+'</b><div class="info">'+esc(h.detail)+'</div></td><td class="info">'+esc(h.qui)+'</td></tr>'; }).join('')+'</tbody></table><div><button class="b" type="button" data-fermer>Fermer</button></div></div>'; $('voile').classList.add('ouvert'); },function(x){ alerte(x.message); }); return; }
+    if((t=e.target.closest('[data-histo]'))){ appel('/analytique/historique?id='+encodeURIComponent(t.getAttribute('data-histo'))).then(function(j){ if($('voile').classList.contains('ouvert')) return; $('voile').innerHTML='<div class="carte"><h2>Historique des modifications</h2><table><tbody>'+(j.historique||[]).map(function(h){ var d=new Date(h.quand); return '<tr><td style="white-space:nowrap">'+d.toLocaleDateString('fr-FR')+' '+d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})+'</td><td><b>'+esc(h.action)+'</b><div class="info">'+esc(h.detail)+'</div></td><td class="info">'+esc(h.qui)+'</td></tr>'; }).join('')+'</tbody></table><div><button class="b" type="button" data-fermer>Fermer</button></div></div>'; $('voile').classList.add('ouvert'); },function(x){ alerte(x.message); }); return; }
     if((t=e.target.closest('[data-fiche-chantier]'))){ formulaireChantier(t.getAttribute('data-fiche-chantier')); return; }
     if((t=e.target.closest('[data-voir-chantier]'))){ chantierVu=t.getAttribute('data-voir-chantier'); dessiner(); return; }
     if(e.target.closest('#archives')){ voirArchives=!voirArchives; dessiner(); return; }
@@ -439,12 +474,12 @@ html[data-essai] body{box-sizing:border-box;padding-top:26px}
     if(e.target.closest('#valider')){ envoyerFiche(true); return; }
     if(e.target.closest('#garder')){ envoyerFiche(false); return; }
     /* soumettre : les corrections sont d'abord enregistrées, puis la facture part en validation */
-    if(e.target.closest('#soumettre')&&brouillon){ envoyerFiche(false,function(id){ if(!saisieEnCours(id)) circuit({action:'soumettre',id:id},'Soumise à validation.'); }); return; }
+    if(e.target.closest('#soumettre')&&brouillon){ envoyerFiche(false,function(id){ circuit({action:'soumettre',id:id},'Soumise à validation.'); }); return; }
     if((t=e.target.closest('[data-abandon]'))){ abandonner(t.getAttribute('data-abandon')); return; }
     if(e.target.closest('#reprendre')&&brouillon){ circuit({action:'reprendre',id:brouillon.id},'Facture reprise.'); return; }
     if(e.target.closest('#retourner')&&brouillon){ if(saisieEnCours(brouillon.id)) return; $('voile').innerHTML='<div class="carte"><h2>Retourner pour correction</h2><label>Ce qui doit être corrigé<input id="retour-motif" maxlength="300" autocomplete="off"></label><div class="rang" style="margin-top:10px"><button class="b ok" type="button" id="retourner-oui">Retourner</button><button class="b" type="button" data-fermer>Annuler</button></div></div>'; $('voile').classList.add('ouvert'); $('retour-motif').focus(); return; }
-    if(e.target.closest('#retourner-oui')&&brouillon){ var m=$('retour-motif').value.trim(); if(!m){ $('retour-motif').focus(); return; } $('voile').classList.remove('ouvert'); if(saisieEnCours(brouillon.id)) return; circuit({action:'retourner',id:brouillon.id,motif:m},'Facture retournée.'); return; }
-    if(e.target.closest('#prop-envoyer')&&brouillon){ var pb=brouillon, pt=pb.propTexte, pl=[].map.call(document.querySelectorAll('[data-prop-ch]'),function(x){ var n=+x.getAttribute('data-prop-ch'), c=document.querySelector('[data-prop-cat="'+n+'"]'); return {n:n,chantier:x.value,categorie:c?c.value:''}; }); circuit({action:'proposer',id:brouillon.id,lignes:pl,texte:pt.trim()},'Proposition transmise.',function(){ pb.prop={}; if(pb.propTexte===pt) pb.propTexte=''; }); return; }
+    if(e.target.closest('#retourner-oui')&&brouillon){ var m=$('retour-motif').value.trim(); if(!m){ $('retour-motif').focus(); return; } circuit({action:'retourner',id:brouillon.id,motif:m},'Facture retournée.',function(){ $('voile').classList.remove('ouvert'); $('voile').innerHTML=''; }); return; }
+    if(e.target.closest('#prop-envoyer')&&brouillon){ var pb=brouillon, pt=pb.propTexte, pl=[].map.call(document.querySelectorAll('[data-prop-ch]'),function(x){ var n=+x.getAttribute('data-prop-ch'), c=document.querySelector('[data-prop-cat="'+n+'"]'); return {n:n,chantier:x.value,categorie:c?c.value:''}; }); circuit({action:'proposer',id:brouillon.id,lignes:pl,texte:pt.trim()},'Proposition transmise.',function(){ pb.prop={}; pb.propPerdue=false; if(pb.propTexte===pt) pb.propTexte=''; }); return; }
     if(e.target.closest('#prop-appliquer')&&brouillon){ if(saisieEnCours(brouillon.id)) return; circuit({action:'appliquer',id:brouillon.id},'Proposition appliquée.'); return; }
     if(e.target.closest('#prop-ecarter')&&brouillon){ circuit({action:'ecarter',id:brouillon.id},'Proposition écartée.'); return; }
     if(e.target.closest('#avis-envoyer')&&brouillon){ var ab=brouillon, as=ab.sens, at=ab.texte; circuit({action:'avis',id:ab.id,sens:as,texte:at.trim()},'Avis enregistré.',function(){ if(ab.sens===as&&ab.texte===at){ ab.sens='favorable'; ab.texte=''; } }); return; }
@@ -456,7 +491,7 @@ html[data-essai] body{box-sizing:border-box;padding-top:26px}
       $('voile').innerHTML='<div class="carte"><p>Supprimer définitivement cette facture et son PDF d\'origine ? Une facture est une pièce comptable, à conserver dix ans : ne le faites que pour un document importé par erreur.</p><div class="rang"><button class="b d" type="button" id="supprimer-oui">Supprimer définitivement</button><button class="b" type="button" data-fermer>Annuler</button></div></div>'; $('voile').classList.add('ouvert'); return; }
     if(e.target.closest('#supprimer-oui')){ $('voile').classList.remove('ouvert'); var ds=choisie; agir({action:'supprimer_definitivement',id:ds},'Facture supprimée.',function(){ delete saisies[ds]; if(choisie===ds) choisie=''; }).then(null,function(){}); return; }
     if((t=e.target.closest('[data-chantier]'))){ chantierVu=t.getAttribute('data-chantier'); aller('chantiers'); return; }
-    if((t=e.target.closest('[data-facture]'))){ choisie=t.getAttribute('data-facture'); if(!modifiee(saisies[choisie])&&facture(choisie)&&saisies[choisie]){ remettre(saisies[choisie],facture(choisie)); saisies[choisie].change=false; } if(vue!=='factures'){ filtre='toutes'; vue='factures'; } dessiner(); return; }
+    if((t=e.target.closest('[data-facture]'))){ choisie=t.getAttribute('data-facture'); if(!modifiee(saisies[choisie])&&facture(choisie)&&saisies[choisie]){ suivre(saisies[choisie],facture(choisie)); saisies[choisie].change=false; } if(vue!=='factures'){ filtre='toutes'; vue='factures'; } dessiner(); return; }
   });
   document.addEventListener('input',function(e){ var c=e.target; if(!brouillon) return;
     if(c.hasAttribute('data-champ')){ var k=c.getAttribute('data-champ'); brouillon[k]=k==='total_ht'?nombre(c.value):c.value; if(k==='total_ht'&&$('controle')) $('controle').innerHTML=controle(); }
@@ -469,7 +504,7 @@ html[data-essai] body{box-sizing:border-box;padding-top:26px}
     if(!brouillon) return;
     if(c.id==='tout-a'&&c.value){ brouillon.lignes.forEach(function(l){ l.chantier=c.value; l.confiance='manuel'; if(c.value===FG&&D.categories.indexOf('Frais généraux')>=0) l.categorie='Frais généraux'; }); dessiner(); return; }
     if(c.hasAttribute('data-ligne')&&c.tagName==='SELECT'){ var l=brouillon.lignes[+c.getAttribute('data-ligne')]; if(l){ l[c.getAttribute('data-k')]=c.value; if(c.getAttribute('data-k')==='chantier'){ l.confiance=c.value?'manuel':'incertain'; dessiner(); } } }
-    var np=c.getAttribute('data-prop-ch')||c.getAttribute('data-prop-cat'); if(np!=null) (brouillon.prop[np]=brouillon.prop[np]||{})[c.hasAttribute('data-prop-ch')?'chantier':'categorie']=c.value;
+    var np=c.getAttribute('data-prop-ch')||c.getAttribute('data-prop-cat'); if(np!=null){ var kp=c.hasAttribute('data-prop-ch')?'chantier':'categorie', fl=(facture(brouillon.id).lignes||[]).filter(function(x,i){ return String(x.n==null?i:x.n)===np; })[0]||{}, pp=brouillon.prop[np]=brouillon.prop[np]||{}; brouillon.propPerdue=false; if((fl[kp]||'')===c.value) delete pp[kp]; else pp[kp]=c.value; if(!Object.keys(pp).length) delete brouillon.prop[np]; }
     if(c.id==='avis-sens') brouillon.sens=c.value; if(c.id==='memoriser') brouillon.memoriser=c.checked;
     majSaisie(); });
   document.addEventListener('submit',function(e){ var f=e.target; e.preventDefault();
@@ -479,8 +514,8 @@ html[data-essai] body{box-sizing:border-box;padding-top:26px}
   /* dépôt de fichiers par glisser-déposer, où que l'on soit dans la rubrique Factures */
   ['dragenter','dragover'].forEach(function(n){ document.addEventListener(n,function(e){ if(vue!=='factures') return; e.preventDefault(); if($('depot')) $('depot').classList.add('survol'); }); });
   ['dragleave','drop'].forEach(function(n){ document.addEventListener(n,function(e){ if(vue!=='factures') return; e.preventDefault(); if($('depot')) $('depot').classList.remove('survol'); if(n==='drop'&&e.dataTransfer&&e.dataTransfer.files.length) ajouter(e.dataTransfer.files); }); });
-  document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&$('voile').classList.contains('ouvert')){ $('voile').classList.remove('ouvert'); $('voile').innerHTML=''; } });
-  window.addEventListener('beforeunload',function(e){ if(enCours||Object.keys(saisies).some(function(k){ var b=saisies[k]; return modifiee(b)||b.texte||b.propTexte; })){ e.preventDefault(); e.returnValue=''; } });
+  document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&$('message').classList.contains('ouvert')){ compris(); return; } if(e.key==='Escape'&&$('voile').classList.contains('ouvert')){ $('voile').classList.remove('ouvert'); $('voile').innerHTML=''; } });
+  window.addEventListener('beforeunload',function(e){ if(enCours||Object.keys(saisies).some(function(k){ return commencee(saisies[k]); })){ e.preventDefault(); e.returnValue=''; } });
   window.addEventListener('storage',function(e){ if(e.key==='dashboard-theme'){ if(e.newValue==='clair') document.documentElement.setAttribute('data-theme','clair'); else document.documentElement.removeAttribute('data-theme'); } });
   menu(); charger();
 })();

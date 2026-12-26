@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -43,7 +43,7 @@ const profil = mkdtempSync(join(tmpdir(), "sigma-page-"));
 const ch = spawn(chrome, ["--headless=new", "--remote-debugging-port=0", "--user-data-dir=" + profil, "--no-first-run", "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1", ...(process.env.CI ? ["--no-sandbox"] : []), "about:blank"], { stdio: ["ignore", "ignore", "pipe"] });
 const adresse = await new Promise((ok) => { let t = ""; ch.stderr.on("data", (d) => { t += d; const m = /ws:\/\/\S+/.exec(t); if (m) ok(m[0]); }); });
 const ws = new WebSocket(adresse); await new Promise((ok) => (ws.onopen = ok));
-let numero = 0, ferme = false, retard = () => 0; const attendus = new Map(), exceptions = [], envois = [];
+let numero = 0, ferme = false, retard = () => 0, coupure = () => ""; const attendus = new Map(), exceptions = [], envois = [];
 const cdp = (method, params = {}, sessionId) => new Promise((ok) => { attendus.set(++numero, ok); ws.send(JSON.stringify({ id: numero, method, params, sessionId })); });
 ws.onmessage = async (e) => {
   const m = JSON.parse(e.data); if (m.id) return attendus.get(m.id)(m.result ?? m.error);
@@ -55,9 +55,11 @@ ws.onmessage = async (e) => {
   if (/\.\w+$/.test(u.pathname)) return rendre(404, "", "text/plain");
   const corps = q.method === "POST" ? q.postData ?? (await cdp("Fetch.getRequestPostData", { requestId }, m.sessionId)).postData : undefined;
   if (corps) envois.push(JSON.parse(corps));
+  const panne = corps ? coupure(JSON.parse(corps)) : coupure({ action: "liste" }), rompre = () => cdp("Fetch.failRequest", { requestId, errorReason: "ConnectionReset" }, m.sessionId);
+  if (panne === "avant") return rompre();
   try {
     const r = await mf.dispatchFetch(q.url, { method: q.method, headers: { Authorization: q.headers.Authorization || q.headers.authorization || "", "Content-Type": "application/json" }, body: corps }), rendu = await r.text();
-    await attente(retard(corps ? JSON.parse(corps) : { action: "liste" })); await rendre(r.status, rendu, "application/json");
+    await attente(retard(corps ? JSON.parse(corps) : { action: "liste" })); await (panne === "après" ? rompre() : rendre(r.status, rendu, "application/json"));
   } catch (x) { if (!ferme) throw x; }
 };
 async function poste(role) {
@@ -75,8 +77,11 @@ async function poste(role) {
     clic: async (q) => { await p.quand(`document.querySelector(${J(q)})`); await ev(`document.querySelector(${J(q)}).click()`); },
     texte: (i) => ev(`document.getElementById(${J(i)}).textContent`), valeur: (q) => ev(`document.querySelector(${J(q)}).value`),
     taper: async (q, v) => { await p.quand(`document.querySelector(${J(q)})`); await ev(`(()=>{const i=document.querySelector(${J(q)});i.focus();i.value=${J(v)};i.dispatchEvent(new Event('input',{bubbles:true}));i.dispatchEvent(new Event('change',{bubbles:true}))})()`); },
-    message: async (re) => { await p.quand("document.getElementById('voile').classList.contains('ouvert')", "un message"); const t = await p.texte("voile"); assert.match(t, re); await p.clic("[data-fermer]"); },
-    silence: async () => { await p.calme(); assert.equal(await p.texte("voile"), "", "aucun message attendu"); },
+    message: async (re) => { await p.quand("document.getElementById('message').classList.contains('ouvert')", "un message"); const t = await p.texte("message"); assert.match(t, re); await p.clic("[data-compris]"); },
+    /* une vraie souris et un vrai clavier : le navigateur décide lui-même ce qui reçoit le geste */
+    souris: async (q) => { await p.quand(`document.querySelector(${J(q)})`); const { x, y } = await ev(`(()=>{const e=document.querySelector(${J(q)});e.scrollIntoView({block:'center'});const r=e.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()`); for (const type of ["mousePressed", "mouseReleased"]) await cdp("Input.dispatchMouseEvent", { type, x, y, button: "left", clickCount: 1 }, s); },
+    frappe: (text) => cdp("Input.insertText", { text }, s),
+    silence: async () => { await p.calme(); assert.equal(await p.texte("message"), "", "aucun message attendu"); },
     ouvrir: async (id) => { await p.clic(`#page [data-facture="${id}"]`); await p.quand(`document.querySelector('#fiche h2')?.textContent===${J(id + ".pdf")}`); },
     /* un fichier refusé suffit : la page recharge sa liste, comme à la fin d'un import */
     recharger: async () => { await ev("(()=>{const t=new DataTransfer();t.items.add(new File(['x'],'note.txt',{type:'text/plain'}));const i=document.getElementById('fichiers');i.files=t.files;i.dispatchEvent(new Event('change',{bubbles:true}))})()"); await p.quand("/Chargement/.test(document.getElementById('etat-serveur').textContent)").catch(() => {}); await p.calme(); },
@@ -112,11 +117,11 @@ const etapes = {
   },
   async "réseau lent : ce qui est tapé pendant un envoi reste"() {
     await banc("poser", facture("d2")); const p = await avec("direction", "d1"); retard = (c) => (c.action === "facture" ? 700 : 0);
-    await p.taper(NUMERO, "UN"); await p.clic("#garder"); await p.clic("#garder"); await p.taper(NUMERO, "UN-SUITE"); await p.ouvrir("d2"); await p.taper(NUMERO, "DEUX"); await p.ev("document.querySelector('[data-champ=numero]').setSelectionRange(2,2)");
-    await garde(p); retard = () => 0; assert.equal(envois.filter((c) => c.id === "d1" && c.action === "facture").length, 1, "un double clic n'envoie qu'une fois"); await p.silence();
+    await p.taper(NUMERO, "UN"); await p.souris("#garder"); await p.souris("#valider"); await p.souris(NUMERO); await p.frappe("PERDU"); assert.equal(await p.valeur(NUMERO), "UN", "fiche figée pendant l'envoi : on voit que rien ne s'écrit"); await p.ouvrir("d2"); await p.taper(NUMERO, "DEUX"); await p.ev("document.querySelector('[data-champ=numero]').setSelectionRange(2,2)");
+    await garde(p); retard = () => 0; assert.equal(envois.filter((c) => c.id === "d1" && c.action === "facture").length, 1, "un second geste ne part pas en douce"); await p.silence();
     assert.deepEqual([await p.valeur(NUMERO), await p.ev("document.activeElement.getAttribute('data-champ')+document.activeElement.selectionStart")], ["DEUX", "numero2"], "la frappe et le curseur restent en place");
-    assert.match(await p.ev("document.querySelector('#page tr[data-facture=d1]').textContent"), /Non enregistrée/); await p.image("saisie-gardee");
-    await p.clic("#garder"); await garde(p); await p.ouvrir("d1"); assert.equal(await p.valeur(NUMERO), "UN-SUITE"); await p.clic("#garder"); await p.quand("!document.querySelector('#fiche [data-abandon]')"); await p.silence(); assert.deepEqual([(await lire("d1")).numero, (await lire("d2")).numero], ["UN-SUITE", "DEUX"]);
+    assert.match(await p.ev("document.querySelector('#page tr[data-facture=d2]').textContent"), /Non enregistrée/); await p.image("saisie-gardee");
+    await p.clic("#garder"); await garde(p); await p.ouvrir("d1"); assert.equal(await p.ev("document.getElementById('fiche').inert"), false); assert.equal(await p.valeur(NUMERO), "UN"); await p.silence(); assert.deepEqual([(await lire("d1")).numero, (await lire("d2")).numero], ["UN", "DEUX"]);
   },
   async "une saisie en cours bloque les décisions, et s'abandonne"() {
     const p = await avec("direction", "e1"); await p.taper(NUMERO, "ESSAI");
@@ -149,6 +154,41 @@ const etapes = {
     await banc("poser", facture("j3", "a_valider", { ligne: { categorie: "Ancienne" } })); const c = await avec("conducteur", "j3", null); await c.taper("#prop-texte", "Voir"); await c.clic("#prop-envoyer"); await c.message(/Aucune correction proposée/); await c.taper('[data-prop-cat="0"]', "Location"); await c.clic("#avis-envoyer"); await c.quand("/Avis technique favorable/.test(document.getElementById('fiche').textContent)"); assert.deepEqual([await c.valeur('[data-prop-cat="0"]'), await c.valeur("#prop-texte")], ["Location", "Voir"], "donner un avis garde la proposition en cours");
     await c.clic("#prop-envoyer"); await c.quand("/Affectation proposée/.test(document.getElementById('fiche').textContent)"); assert.equal((await lire("j3")).suivi.proposition.lignes[0].categorie, "Location"); assert.equal(await c.valeur("#prop-texte"), "");
   },
+  async "abandonner : un seul vrai clic, et l'avis en cours reste"() {
+    const p = await avec("direction", "m1"); await p.souris(NUMERO); await p.frappe("ZZ"); await p.souris("#avis-texte"); await p.frappe("Non livré"); await p.souris(NUMERO); await p.frappe("YY"); await p.souris("#saisie [data-abandon]");
+    assert.deepEqual([await p.valeur(NUMERO), await p.valeur("#avis-texte")], ["N-m1", "Non livré"]); assert.equal(await p.ev("(()=>{const e=new Event('beforeunload',{cancelable:true});window.dispatchEvent(e);return e.defaultPrevented})()"), true, "un avis commencé aussi retient la page"); await p.taper("#avis-texte", ""); assert.equal(await p.ev("(()=>{const e=new Event('beforeunload',{cancelable:true});window.dispatchEvent(e);return e.defaultPrevented})()"), false);
+  },
+  async "proposition : on n'applique pas sur une saisie en cours, et rien ne la défait"() {
+    const p = await avec("direction", "n1", "a_valider"); await collegue("conducteur", "n1", { action: "proposer", lignes: [{ n: 0, chantier: "essaiaaa0001", categorie: "Location" }] }); await p.recharger(); await p.taper(NUMERO, "X"); await p.clic("#prop-appliquer"); await p.message(/sans l'enregistrer/); await p.clic("#saisie [data-abandon]");
+    retard = (c) => (c.action === "appliquer" ? 500 : 0); await p.souris("#prop-appliquer"); await p.souris(NUMERO); await p.frappe("9"); await p.quand("document.querySelector('[data-k=categorie]').value==='Location'"); retard = () => 0; await p.taper(NUMERO, "Y"); await p.clic("#garder"); await garde(p); const f = await lire("n1"); assert.deepEqual([f.numero, f.lignes[0].categorie], ["Y", "Location"]);
+    await p.ev("document.getElementById('memoriser').click()"); await p.clic("#valider"); await garde(p); assert.equal(await p.ev("document.getElementById('memoriser').checked"), false, "mémoriser ne vaut que pour une validation");
+  },
+  async "facture disparue : la saisie se retrouve, avis et proposition compris"() {
+    await banc("poser", facture("p2", "a_valider")); const p = await avec("saisie", "p1", "a_valider"); await p.taper(NUMERO, "RETROUVE-MOI"); await p.ouvrir("p2"); assert.match(await p.texte("page"), /Saisie commencée/); await collegue("direction", "p1", { action: "facture", valider: true }); await p.recharger(); await p.image("saisies-commencees");
+    await p.clic('button[data-facture="p1"]'); assert.match(await p.texte("fiche"), /ne vous est plus ouverte.*RETROUVE-MOI/s); await p.clic("#fiche [data-abandon]"); assert.doesNotMatch(await p.texte("page"), /Saisie commencée/);
+    const c = await avec("conducteur", "q1", "a_valider"); await c.taper("#avis-sens", "contestation"); await c.taper("#avis-texte", "Trop cher"); await c.taper('[data-prop-cat="0"]', "Location"); await c.taper('[data-prop-cat="0"]', "Béton"); await c.taper('[data-prop-cat="0"]', "Location");
+    await collegue("direction", "q1", { action: "facture", numero: "AUTRE" }); await c.ev("document.querySelector('[data-vue=factures]').click()"); await relire(c); assert.equal(await c.valeur('[data-prop-cat="0"]'), "Location", "lignes inchangées : le choix reste");
+    await collegue("direction", "q1", { action: "facture", lignes: [{ libelle: "Autre ligne", ht: 100, chantier: "essaiaaa0001", categorie: "Béton" }] }); await relire(c); assert.match(await c.texte("fiche"), /vos choix d'affectation ne leur correspondaient plus/); await c.taper('[data-prop-cat="0"]', "Location");
+    await collegue("direction", "q1", { action: "corbeille" }); await relire(c); assert.match(await c.texte("fiche"), /ne vous est plus ouverte.*Trop cher.*Autre ligne → Location/s); await c.image("avis-retrouve");
+  },
+  async "messages : rien n'est recouvert ni perdu"() {
+    const p = await avec("direction", "r1", "a_valider"); await p.clic("#retourner"); await p.taper("#retour-motif", "Montant faux"); await collegue("direction", "r1", { action: "facture", numero: "BOUGE" }); await p.clic("#retourner-oui"); await p.message(/modifiée entre-temps/); assert.equal(await p.valeur("#retour-motif"), "Montant faux"); await p.clic("#retourner-oui"); await p.quand("/Retournée pour correction/.test(document.getElementById('fiche').textContent)"); assert.equal(await p.texte("voile"), "");
+    await banc("poser", facture("r2")); await collegue("direction", "r2", { action: "comptable" }); await p.recharger(); await p.ouvrir("r2"); retard = (c) => (c.action === "etat" ? 400 : 0); await p.clic('[data-etat="doublon"]'); await p.clic('[data-vue="chantiers"]'); await p.clic('[data-fiche-chantier=""]'); await p.taper('#form-chantier [name="nom"]', "Mon chantier"); await p.message(/validation comptable de cette facture est annulée/); retard = () => 0; assert.equal(await p.valeur('#form-chantier [name="nom"]'), "Mon chantier");
+  },
+  async "deux règles oubliées de suite"() {
+    const p = await avec("direction", "s1"); for (const n of ["Un", "Deux"]) { await banc("poser", facture("s" + n, "validee", { fournisseur: n })); await banc("anEcrireRegle", "regle" + n, n, "essaiaaa0001", ""); } await p.recharger(); await p.clic('[data-vue="fournisseurs"]'); await p.quand("document.querySelectorAll('[data-oublier^=regle]').length===2"); retard = (c) => (c.action === "regle_supprimer" ? 200 : 0); await p.ev("document.querySelectorAll('[data-oublier^=regle]').forEach(b=>b.click())"); await p.quand("!document.querySelector('[data-oublier^=regle]')"); retard = () => 0;
+  },
+  async "connexion coupée : rien n'est perdu, rien n'est faussement annoncé"() {
+    const p = await avec("direction", "t1"); await collegue("direction", "t1", { action: "comptable" }); await p.recharger();
+    await p.taper(NUMERO, "JAMAIS PARTI"); coupure = () => "avant"; await p.clic("#garder"); await p.message(/connexion a été coupée.*Ce que vous avez tapé est gardé/); assert.equal(await p.valeur(NUMERO), "JAMAIS PARTI"); coupure = () => ""; await p.clic("#garder"); await p.message(/annulée/); assert.equal((await lire("t1")).numero, "JAMAIS PARTI");
+    await collegue("direction", "t1", { action: "comptable" }); await p.recharger(); await p.taper(NUMERO, "RÉPONSE PERDUE"); coupure = (c) => (c.action === "facture" ? "après" : ""); await p.clic("#garder"); await p.message(/C'est enregistré.*annulée/); coupure = () => ""; assert.deepEqual([await p.valeur(NUMERO), (await lire("t1")).numero], ["RÉPONSE PERDUE", "RÉPONSE PERDUE"]); assert.doesNotMatch(await p.texte("fiche"), /autre poste|non enregistrés/);
+    await p.taper(NUMERO, "TOUT PERDU"); let n = 0; coupure = (c) => (c.action === "facture" ? "après" : "avant"); await p.clic("#garder"); await p.message(/On ne sait pas/); coupure = () => ""; await p.clic("#garder"); await garde(p); await p.silence(); assert.equal((await lire("t1")).numero, "TOUT PERDU");
+    coupure = () => "avant"; await p.recharger(); await p.quand("/Liste non mise à jour/.test(document.getElementById('etat-serveur').textContent)"); assert.equal(await p.valeur(NUMERO), "TOUT PERDU", "la liste déjà affichée reste à l'écran"); coupure = () => ""; await p.recharger();
+    await p.taper(NUMERO, "MÊME SAISIE"); await collegue("direction", "t1", { action: "facture", numero: "MÊME SAISIE" }); await p.recharger(); assert.doesNotMatch(await p.texte("fiche"), /autre poste|non enregistrés/); await p.clic("#garder"); await garde(p); await p.silence();
+  },
+  async "le redessin garde le défilement de la liste"() {
+    for (let i = 0; i < 40; i++) await banc("poser", facture("u" + i)); const p = await avec("direction", "u3"); await p.ev("document.querySelector('.defile').scrollTop=300"); await p.recharger(); assert.equal(await p.ev("document.querySelector('.defile').scrollTop"), 300);
+  },
   async "une liste dépassée ne recouvre pas un enregistrement"() {
     const p = await avec("direction", "k1"); retard = (c) => (c.action === "liste" ? 600 : 0); const r = p.recharger(); await attente(150); await p.taper(NUMERO, "NEUF"); await p.clic("#garder"); await p.quand("/N-k1|NEUF/.test(document.querySelector('#page tr[data-facture=k1]').textContent)"); await r; await attente(1300); retard = () => 0; await p.calme();
     assert.deepEqual([await p.valeur(NUMERO), (await lire("k1")).numero], ["NEUF", "NEUF"]); assert.doesNotMatch(await p.texte("fiche"), /autre poste/);
@@ -156,19 +196,24 @@ const etapes = {
   async "chantier supprimé : montré, gardé, jamais signé"() {
     const p = await avec("direction", "z1", "validee", { ligne: { chantier: "essaiaaa0003" } }); await banc("sansChantier", "essaiaaa0003"); await p.recharger(); assert.equal(await p.ev("document.querySelector('[data-k=chantier]').selectedOptions[0].textContent"), "Chantier supprimé"); assert.match(await p.texte("controle"), /1 ligne\(s\) sur un chantier supprimé/); await p.image("chantier-supprime");
     await p.clic(COMPTA); await p.message(/chantier supprimé du tableau de bord/); await p.clic("#garder"); await garde(p); assert.deepEqual([(await lire("z1")).etat, (await lire("z1")).lignes[0].chantier], ["validee", "essaiaaa0003"]); await p.clic("#valider"); await p.message(/chantier supprimé/);
+    const C = (await p.ev("window.__classeurAnalytique()")).chantiers, validees = await p.ev("window.__classeurAnalytique().lignes.filter(l=>l[8]==='Validée').reduce((s,l)=>s+l[7],0)"); assert.match(C.at(-1)[0], /Chantiers supprimés/); assert.equal(C.slice(1).reduce((s, l) => s + l[5], 0), validees, "export par chantier : tout est compté"); await p.clic('[data-vue="synthese"]'); assert.match(await p.texte("page"), /Chantiers supprimés/); await p.image("synthese"); await p.clic('[data-vue="factures"]');
     await p.taper('[data-k="chantier"]', "essaiaaa0002"); await p.clic("#garder"); await garde(p); await p.clic(COMPTA); await p.quand(`document.querySelector(${JSON.stringify(PAYER)})`);
   },
 };
+/* un compte sans import n'a pas de dépôt de fichier : on redemande la liste comme le ferait une demande refusée pour cause de version */
+async function relire(p) { const id = await p.ev("document.querySelector('#avis-envoyer')?1:0"); assert.ok(id); await p.clic("#avis-envoyer"); await p.message(/modifiée entre-temps|introuvable|corbeille|non autorisé/); await p.calme(); }
 async function avec(role, id, etat = "validee", plus) { if (etat) await banc("poser", facture(id, etat, plus)); const p = await poste(role); await p.ouvrir(id); return p; }
 
 const minuterie = setTimeout(() => { console.log("ÉCHEC  délai dépassé", exceptions); ch.kill(); process.exit(1); }, 100000);
-let echecs = 0;
+let echecs = 0, faites = 0;
 for (const [nom, etape] of Object.entries(etapes)) {
   if (process.argv[2] && !nom.includes(process.argv[2])) continue;
-  retard = () => 0; const debut = Date.now();
+  retard = () => 0; coupure = () => ""; faites++; const debut = Date.now();
   try { await etape(); console.log(`OK     ${nom} (${Date.now() - debut} ms)`); } catch (x) { echecs++; console.log(`ÉCHEC  ${nom} — ${x.stack?.split("\n").slice(0, 12).join("\n")}`); }
 }
 clearTimeout(minuterie); ferme = true;
 if (exceptions.length) { echecs++; console.log("ÉCHEC  erreurs dans la page :", exceptions); }
-await cdp("Browser.close"); await Promise.race([mf.dispose().catch(() => {}), attente(5000)]);
+const parti = new Promise((ok) => ch.once("exit", ok)); await cdp("Browser.close"); await Promise.race([Promise.all([parti, mf.dispose().catch(() => {})]), attente(5000)]);
+try { rmSync(profil, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch {}
+if (!faites) { echecs++; console.log("ÉCHEC  aucune étape ne porte ce nom :", process.argv[2]); }
 console.log(echecs ? `Page des factures : ${echecs} défaut(s).` : "Page des factures : tout est conforme."); process.exit(echecs ? 1 : 0);
