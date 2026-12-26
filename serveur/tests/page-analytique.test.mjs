@@ -59,7 +59,7 @@ ws.onmessage = async (e) => {
   if (panne === "avant") return rompre();
   try {
     const r = await mf.dispatchFetch(q.url, { method: q.method, headers: { Authorization: q.headers.Authorization || q.headers.authorization || "", "Content-Type": "application/json" }, body: corps }), rendu = await r.text();
-    await attente(retard(corps ? JSON.parse(corps) : { action: "liste" })); await (panne === "après" ? rompre() : rendre(r.status, rendu, "application/json"));
+    await attente(retard(corps ? JSON.parse(corps) : { action: "liste" })); await (panne === "après" ? rompre() : panne === "milieu" ? rendre(200, rendu.slice(0, rendu.length >> 1), "application/json") : rendre(r.status, rendu, "application/json"));
   } catch (x) { if (!ferme) throw x; }
 };
 async function poste(role) {
@@ -190,6 +190,15 @@ const etapes = {
     await p.taper(NUMERO, "TOUT PERDU"); let n = 0; coupure = (c) => (c.action === "facture" ? "après" : "avant"); await p.clic("#garder"); await p.message(/On ne sait pas/); coupure = () => ""; await p.clic("#garder"); await garde(p); await p.silence(); assert.equal((await lire("t1")).numero, "TOUT PERDU");
     coupure = () => "avant"; await p.recharger(); await p.quand("/Liste non mise à jour/.test(document.getElementById('etat-serveur').textContent)"); assert.equal(await p.valeur(NUMERO), "TOUT PERDU", "la liste déjà affichée reste à l'écran"); coupure = () => ""; await p.recharger();
     await p.taper(NUMERO, "MÊME SAISIE"); await collegue("direction", "t1", { action: "facture", numero: "MÊME SAISIE" }); await p.recharger(); assert.doesNotMatch(await p.texte("fiche"), /autre poste|non enregistrés/); await p.clic("#garder"); await garde(p); await p.silence();
+  },
+  async "réponse coupée en son milieu : jamais prise pour une réussite"() {
+    const p = await avec("direction", "h1"); let n = 0; coupure = (c) => (c.action === "facture" && !n++ ? "milieu" : ""); await p.taper(NUMERO, "MILIEU"); await p.clic("#garder"); await garde(p); await p.silence(); assert.deepEqual([await p.valeur(NUMERO), (await lire("h1")).numero], ["MILIEU", "MILIEU"], "la liste relue confirme l'enregistrement");
+    const avant = await p.ev("document.querySelectorAll('#page tr[data-facture]').length"); await p.taper(NUMERO, "GARDE"); coupure = () => "milieu"; await p.clic("#garder"); await p.message(/On ne sait pas si/); assert.deepEqual([await p.valeur(NUMERO), await p.ev("document.querySelectorAll('#page tr[data-facture]').length")], ["GARDE", avant], "ni liste vidée ni saisie perdue");
+  },
+  async "chantier : réponse perdue puis nouvel envoi, ni doublon ni faux refus"() {
+    const p = await avec("direction", "h2"), noms = async (x) => (await p.ev("window.__classeurAnalytique()")).chantiers.filter((l) => l[0] === x), envoyer = () => p.ev("document.querySelector('#form-chantier').requestSubmit()"), ferme = () => p.quand("!document.getElementById('voile').classList.contains('ouvert')"), remplir = (k, v) => p.ev(`document.querySelector('#form-chantier').elements[${JSON.stringify(k)}].value=${JSON.stringify(v)}`);
+    await p.clic('[data-vue="chantiers"]'); let n = 0; coupure = (c) => (c.action === "chantier" && !n++ ? "après" : ""); await p.clic('[data-fiche-chantier=""]'); await remplir("nom", "[ESSAI] Neuf"); await remplir("marche", "1000"); await envoyer(); await p.message(/rien ne sera créé en double/); assert.equal(await p.ev("document.querySelector('#form-chantier').elements.nom.value"), "[ESSAI] Neuf"); await envoyer(); await ferme(); assert.equal((await noms("[ESSAI] Neuf")).length, 1);
+    n = 0; const neuf = await p.ev("document.querySelector('#form-chantier').getAttribute('data-nouveau')"); await p.clic(`[data-voir-chantier="${neuf}"]`); await p.clic(`[data-fiche-chantier="${neuf}"]`); await remplir("marche", "250000"); await envoyer(); await p.message(/rien ne sera créé en double/); await envoyer(); await ferme(); await p.silence(); const l = (await p.ev("window.__classeurAnalytique()")).chantiers.filter((x) => x[3] === 250000); assert.equal(l.length, 1);
   },
   async "le redessin garde le défilement de la liste"() {
     for (let i = 0; i < 40; i++) await banc("poser", facture("u" + i)); const p = await avec("direction", "u3"); await p.ev("document.querySelector('.defile').scrollTop=300"); await p.recharger(); assert.equal(await p.ev("document.querySelector('.defile').scrollTop"), 300);

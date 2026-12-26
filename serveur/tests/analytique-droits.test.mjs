@@ -257,4 +257,11 @@ assert.equal(F[fFG.id].etat, "corbeille");
   await assert.rejects(agir(tri, { action: "etat", id: double.id, etat: "validee" }), (e) => e instanceof AnalytiqueRefuse);
   assert.equal(F[double.id].etat, "doublon");
 }
+// --- chantier créé dont la réponse s’est perdue : renvoyé tel quel, il est terminé ou reconnu, jamais doublé ni écrasé
+{
+  const neuf = { action: "chantier", nouveau: "essaineuf001", nom: "Neuf", lieu: "Albi", marche: 1000 }, combien = () => P.chantiers.filter((c) => c.id === "essaineuf001").length;
+  await agir(dir, neuf); await agir(dir, neuf); assert.equal(combien(), 1);
+  delete FICHES.essaineuf001; await agir(dir, neuf); assert.equal(FICHES.essaineuf001.marche, 1000, "la fiche manquante est écrite au second envoi");
+  await assert.rejects(agir(dir, { ...neuf, marche: 2 }), refuse(409)); assert.equal(FICHES.essaineuf001.marche, 1000);
+}
 console.log("analytique : droits par profil et circuit de validation conformes");

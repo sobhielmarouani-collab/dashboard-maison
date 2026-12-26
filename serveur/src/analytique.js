@@ -457,22 +457,31 @@ const PAGE_ANCIENNE = "Cette page date d'avant la dernière mise à jour. Rien n
 async function enregistrerChantier(coffre, compte, corps) {
   const nom = propre(corps.nom, 60), lieu = propre(corps.lieu, 60);
   if (!nom) throw new AnalytiqueRefuse("Le nom de l'opération est obligatoire.");
-  const existant = !!corps.id, id = existant ? String(corps.id) : nouvelId();
+  const existant = !!corps.id;
+  const id = existant ? String(corps.id) : /^[a-z0-9]{12}$/.test(corps.nouveau || "") ? corps.nouveau : nouvelId();
   if (existant && (!corps.avant || typeof corps.avant !== "object")) throw new AnalytiqueRefuse(PAGE_ANCIENNE, 409);
-  if (existant) {
-    const actuel = (await listeChantiers(coffre)).find((c) => c.id === id);
-    if (actuel && ficheVue(actuel) !== ficheVue(corps.avant)) throw new AnalytiqueRefuse("Ce chantier a été modifié entre-temps sur un autre poste. Rien n'a été enregistré : rechargez la page pour voir la version à jour.", 409);
-  }
-  await modifierListe(coffre, "chantiers", compte.email, (lignes) => {
-    if (!existant) return [...lignes, { id, nom, lieu, avancement: 0, statut: "preparation", dossier: "", photo: 0 }];
-    if (!lignes.some((c) => c.id === id)) throw new AnalytiqueRefuse("Chantier introuvable.", 404);
-    return lignes.map((c) => (c.id === id ? { ...c, nom, lieu } : c));
-  });
   const p = await parametres(coffre);
   const budgets = {};
   for (const c of p.categories) { const v = montant(corps.budgets?.[c]); if (v > 0) budgets[c] = v; }
   const alias = (Array.isArray(corps.alias) ? corps.alias : String(corps.alias || "").split(/[;\n]/)).map((a) => propre(a, 60)).filter(Boolean).slice(0, 12);
-  await coffre.anEcrireFiche(id, propre(corps.adresse, 160), propre(corps.reference, 40), JSON.stringify(alias), Math.max(0, montant(corps.marche)), JSON.stringify(budgets), corps.archive ? 1 : 0);
+  const fiche = { nom, lieu, adresse: propre(corps.adresse, 160), reference: propre(corps.reference, 40), alias, marche: Math.max(0, montant(corps.marche)), budgets, archive: !!corps.archive };
+  // la réponse d'un premier envoi a pu se perdre : le même contenu renvoyé est une réussite, ni un doublon ni un conflit
+  const actuel = (await listeChantiers(coffre)).find((c) => c.id === id);
+  if (actuel && ficheVue(actuel) === ficheVue(fiche)) return;
+  if (!existant && actuel) {
+    // premier envoi interrompu entre la liste et la fiche : on termine ; sinon le chantier existe déjà avec un autre contenu
+    const vierge = { adresse: "", reference: "", alias: [], marche: 0, budgets: {}, archive: false };
+    if (ficheVue(actuel) !== ficheVue({ ...vierge, nom, lieu })) throw new AnalytiqueRefuse("Ce chantier a déjà été créé par votre premier envoi, avec un contenu différent. Fermez cette fenêtre, puis modifiez-le dans la liste.", 409);
+  }
+  if (existant) {
+    if (actuel && ficheVue(actuel) !== ficheVue(corps.avant) && ficheVue(actuel) !== ficheVue({ ...corps.avant, nom, lieu })) throw new AnalytiqueRefuse("Ce chantier a été modifié entre-temps sur un autre poste. Rien n'a été enregistré : rechargez la page pour voir la version à jour.", 409);
+  }
+  await modifierListe(coffre, "chantiers", compte.email, (lignes) => {
+    if (!existant) return lignes.some((c) => c.id === id) ? lignes : [...lignes, { id, nom, lieu, avancement: 0, statut: "preparation", dossier: "", photo: 0 }];
+    if (!lignes.some((c) => c.id === id)) throw new AnalytiqueRefuse("Chantier introuvable.", 404);
+    return lignes.map((c) => (c.id === id ? { ...c, nom, lieu } : c));
+  });
+  await coffre.anEcrireFiche(id, fiche.adresse, fiche.reference, JSON.stringify(alias), fiche.marche, JSON.stringify(budgets), fiche.archive ? 1 : 0);
   await coffre.noter(compte.email, existant ? "Chantier modifié (analytique)" : "Chantier créé (analytique)", nom);
 }
 

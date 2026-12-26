@@ -1903,6 +1903,74 @@ html[data-adm]:not([data-tel]) #adm{min-width:0;min-height:0}
 @media (max-width:1250px){html:not([data-tel]) #adm .a-zone{grid-auto-rows:max-content}}
 #chef .c-act button[disabled]::after{position:static;order:9;font-size:13px;font-weight:600;color:inherit}
 @media (min-width:1500px) and (min-height:820px){#chef .c-nav .c-nb{top:calc(50% - 40px);right:22px}#chef .c-act{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* téléphone : le bouton « Retour » ne couvre ni la fin d'une page ni une fenêtre */
+html[data-tel][data-adm-fond] .vue,html[data-tel][data-chef-fond] .vue{padding-bottom:calc(170px + env(safe-area-inset-bottom))}
+html:has(.voile.ouvert) #adm-retour,html:has(.voile.ouvert) #chef-retour{display:none!important}
+html[data-tel] #pg-etat{white-space:normal!important;overflow-wrap:anywhere;flex:1 1 100%}
+html[data-tel] .pf-tab td[data-l]::before{content:attr(data-l)" : ";color:var(--discret);font-weight:400}
+@media (min-width:761px) and (max-width:1050px){#chef .c-tete{flex-wrap:wrap}#chef .c-date{display:none}}
+
+/* secrétaire et chef : même feuille que la direction, le travail à gauche, le suivi à droite */
+.a-main,.a-cote,.c-main,.c-cote{display:contents}
+html[data-tel] #adm .a-kpis{display:contents}
+.c-demander{display:none!important}
+html:not([data-tel]) #adm .a-zone{grid-template-columns:minmax(0,1fr) clamp(290px,31%,440px);grid-template-rows:auto minmax(0,1fr);grid-auto-rows:auto;overflow:hidden}
+html:not([data-tel]) #adm .a-kpis{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-bottom:1px solid var(--trait)}
+html:not([data-tel]) #adm .a-kpis>.a-carte{border:0;border-left:1px solid var(--trait);margin-left:-1px;border-radius:0;padding:12px 20px}
+html:not([data-tel]) #adm .a-main,html:not([data-tel]) #adm .a-cote{display:block;min-width:0;min-height:0;overflow:auto;scrollbar-width:thin}
+html:not([data-tel]) #adm .a-cote{border-left:1px solid var(--trait);background:color-mix(in srgb,var(--sol) 40%,var(--feuille))}
+html:not([data-tel]) #adm .a-fenetre{display:block;min-height:0;max-height:none;border:0;border-bottom:1px solid var(--trait);border-radius:0;background:none;padding:16px 20px}
+html:not([data-tel]) #adm .a-fenetre .a-defile{overflow:visible}
+html:not([data-tel]) #adm .a-main .a-l{padding:11px 0}
+@media (min-width:1251px){
+  html[data-adm]:not([data-tel]) #adm{grid-template-columns:224px minmax(0,1fr) auto;grid-template-rows:auto auto minmax(0,1fr)}
+  html:not([data-tel]) #adm .a-apercu{grid-area:1/1/2/4}
+  html:not([data-tel]) #adm .a-nav{grid-area:2/1/4/2}
+  html:not([data-tel]) #adm .a-zone{grid-area:3/2/4/4}
+  html:not([data-tel]) #adm .a-sigma{grid-area:2/3/3/4;margin:0;border:0;background:none;position:relative;align-self:center;overflow:visible}
+  html:not([data-tel]) #adm .a-sigma .txt{padding:0;gap:8px}html:not([data-tel]) #adm .a-sigma .nom{display:none}
+  html:not([data-tel]) #adm .a-sigma p{display:none;position:absolute;right:0;top:calc(100% + 10px);z-index:9;width:400px;max-height:240px;margin:0;padding:16px;overflow:auto;font-size:16px;line-height:1.4;background:var(--feuille);border:1px solid var(--trait);border-radius:8px;box-shadow:0 12px 28px rgba(10,25,20,.2)}
+  html:not([data-tel]) #adm.dit .a-sigma p{display:block}
+}
+@media (min-width:1100px) and (min-height:560px){
+  html[data-chef]:not([data-chef-fond]):not([data-tel]) #chef{display:grid;grid-template-columns:224px minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr)}
+  html:not([data-tel]) #chef .c-corps{display:contents}
+  html:not([data-tel]) #chef .c-apercu{grid-area:1/1/2/3}
+  html:not([data-tel]) #chef .c-tete{grid-area:2/2/3/3;min-height:72px;margin:0;padding:0 22px;background:none;color:var(--c-tx);flex-wrap:nowrap}
+  html:not([data-tel]) #chef .c-logo{display:none}
+  html:not([data-tel]) #chef .c-date{order:-1;display:inline;font-size:21px;font-weight:700;color:var(--c-tx)}html:not([data-tel]) #chef .c-date::first-letter{text-transform:uppercase}
+  html:not([data-tel]) #chef .c-heure{font-size:21px;font-weight:400;color:var(--c-d)}
+  html:not([data-tel]) #chef .c-tete .c-b{height:42px;padding:0 13px;font-size:14.5px;background:var(--c-carte);color:var(--c-tx);border:1px solid color-mix(in srgb,var(--c-d) 45%,var(--c-carte))}
+  html:not([data-tel]) #chef .c-tete .c-b.c-rond{width:42px;padding:0}
+  html:not([data-tel]) #chef .c-tete .c-sync{background:color-mix(in srgb,var(--c-v) 14%,var(--c-carte));color:var(--c-v)}
+  html:not([data-tel]) #chef #chef-choix{flex:0 0 auto;max-width:260px}
+  html:not([data-tel]) #chef .c-nav{grid-area:2/1/4/2;width:auto;margin:0;display:flex;flex-direction:column;gap:2px;padding:18px 10px 14px;background:var(--sapin);border:0}
+  html:not([data-tel]) #chef .c-nav::before{content:"";flex:none;height:50px;margin:0 8px 16px;background:url(logo-signature.png) left center/contain no-repeat}
+  html:not([data-tel]) #chef .c-nav button,html:not([data-tel]) #chef .c-nav .c-mic{flex:0 0 50px;width:auto;height:auto;min-height:50px;margin:0;justify-self:auto;flex-direction:row;justify-content:flex-start;gap:12px;padding:0 12px;font-size:16px;font-weight:400;color:#dfeae6;background:none;border:0;border-radius:6px}
+  html:not([data-tel]) #chef .c-nav .c-mic span{display:inline}html:not([data-tel]) #chef .c-nav svg.ci,html:not([data-tel]) #chef .c-nav .c-mic svg.ci{width:22px;height:22px}
+  html:not([data-tel]) #chef .c-nav button:hover{background:rgba(255,255,255,.07)}
+  html:not([data-tel]) #chef .c-nav button.actif{background:var(--sapin2);color:#fff;font-weight:700;box-shadow:none}
+  html:not([data-tel]) #chef .c-nav .c-nb{position:static;margin-left:auto}
+  html:not([data-tel]) #chef .c-nav button[data-chef="reglages"]{margin-top:auto}
+  html:not([data-tel]) #chef .c-grille{grid-area:3/2/4/3;margin:0 22px 20px;padding:0;gap:0;grid-template-columns:minmax(0,1fr) clamp(300px,31%,440px);grid-template-rows:auto minmax(0,1fr);grid-template-areas:"k k" "m c";align-content:stretch;overflow:hidden;background:var(--c-carte);border:var(--c-bord);border-radius:8px}
+  html:not([data-tel]) #chef .c-k{gap:0;border-bottom:1px solid var(--c-trait);border-radius:0;grid-template-columns:repeat(4,minmax(0,1fr))}
+  html:not([data-tel]) #chef .c-k>div{border:0;border-left:1px solid var(--c-trait);margin-left:-1px;border-radius:0;padding:12px 20px}
+  html:not([data-tel]) #chef .c-main{grid-area:m}html:not([data-tel]) #chef .c-cote{grid-area:c;border-left:1px solid var(--c-trait);background:color-mix(in srgb,var(--c-fond) 40%,var(--c-carte))}
+  html:not([data-tel]) #chef .c-main,html:not([data-tel]) #chef .c-cote{display:block;min-width:0;min-height:0;overflow:auto;scrollbar-width:thin}
+  html:not([data-tel]) #chef .c-main>.c-carte,html:not([data-tel]) #chef .c-cote>.c-carte{border:0;border-bottom:1px solid var(--c-trait);border-radius:0;background:none;padding:16px 20px;overflow:visible}
+  html:not([data-tel]) #chef .c-act{height:auto;grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-rows:auto}html:not([data-tel]) #chef .c-act button{min-height:92px}
+  html:not([data-tel]) #chef .c-s{display:none}
+  html:not([data-tel]) #chef.dit .c-s{display:block;position:absolute;right:22px;top:76px;z-index:4;width:420px;padding:16px;box-shadow:0 12px 28px rgba(10,25,20,.2)}
+  html:not([data-tel]) #chef.dit .c-s .txt{display:block}
+}
+@media (min-width:1600px) and (min-height:560px){html:not([data-tel]) #chef .c-demander{display:inline-flex!important}}
+html[data-tel] #v-accueil input[type=checkbox]{width:30px!important;height:30px!important;margin:4px}
+/* liste étroite (affichage agrandi, colonne élargie) : les visas passent sous la facture */
+:has(>.fv){container-type:inline-size}
+@container (max-width:700px){.fv{grid-template-columns:minmax(0,1fr) 118px}.fv .visa{min-width:0}}
+html[data-agrandi]:not([data-tel]) #a-jours{display:none}html[data-agrandi]:not([data-tel]) .cc-meteo>svg{display:none}
+html[data-tel] #v-accueil li>input[type=checkbox]+span{margin-left:8px}
 </style>
 </head>
 <body>
@@ -2339,6 +2407,7 @@ html[data-adm]:not([data-tel]) #adm{min-width:0;min-height:0}
         <button class="bouton" type="button" data-act="ecran">Passer en plein écran</button>
         <h2 style="margin-top:10px">Données</h2>
         <p class="info" style="font-size:15px;line-height:1.3">Rendez-vous, tâches, chantiers, prénoms et présence sont gardés sur cet appareil uniquement. La météo est téléchargée depuis Open-Meteo. Si un serveur d'assistant est réglé, après connexion avec un compte Google autorisé, les phrases dites à l'assistant lui sont envoyées avec un résumé de l'écran (tâches, chantiers, rendez-vous du jour, minuteur, présence) pour qu'il puisse répondre et agir. Si l'agenda Google est relié, le serveur lit ses événements, affichés ici sans être gardés sur l'appareil, et n'y ajoute un rendez-vous qu'après votre confirmation. Les actualités sont lues par le serveur dans les flux RSS choisis (écran Actualités) ; rien de ce que vous faites n'est transmis à ces sites.</p>
+        <button class="bouton" type="button" data-act="exemples" id="r-exemples" hidden></button>
         <button class="bouton danger" type="button" data-act="raz">Tout remettre à zéro</button>
         <p class="info" id="r-msg"></p>
       </div>
@@ -2582,10 +2651,11 @@ html[data-adm]:not([data-tel]) #adm{min-width:0;min-height:0}
     /* petit écran : disposition en une colonne. La taille de l'appareil sert pour le téléphone couché, car le clavier ouvert réduit la fenêtre d'une tablette */
     var R=document.documentElement, S=$('scene').style, haut=R.hasAttribute('data-essai')?26:0, tel=w<960||Math.min(screen.width,screen.height)<500;
     R.toggleAttribute('data-tel',tel); var z=$('r-zoom'); if(z) z.textContent=Math.round(zoom*100)+' %';
-    if(tel){ S.height=S.top=S.transform=''; $('vues').style.zoom=zoom; return; }
+    if(tel){ S.width=S.height=S.top=S.transform=''; $('vues').style.zoom=zoom; return; }
     $('vues').style.zoom=''; h-=haut; S.top='calc(50% + '+haut/2+'px)';
-    var H=Math.max(900,Math.min(1060,Math.round(1600*h/w))), s=Math.min(w/1600,h/H)*zoom;
-    S.height=H+'px'; S.transform='scale('+s+') translate(-50%,-50%)';
+    /* agrandir réduit la toile d'autant : tout reste à l'écran, les blocs se réorganisent */
+    var g=Math.max(1,zoom); R.toggleAttribute('data-agrandi',g>1.05); var H=Math.max(900,Math.min(1060,Math.round(1600*h/w))), s=Math.min(w/1600,h/H)*zoom;
+    S.width=1600/g+'px'; S.height=H/g+'px'; S.transform='scale('+s+') translate(-50%,-50%)';
   }
   window.addEventListener('resize',echelle); window.addEventListener('orientationchange',echelle);
   if(window.visualViewport) window.visualViewport.addEventListener('resize',echelle);
@@ -2596,10 +2666,13 @@ html[data-adm]:not([data-tel]) #adm{min-width:0;min-height:0}
   try{ var lu=JSON.parse(localStorage.getItem(CLE)||'null'); if(lu){ for(var k in lu){ if(k in etat) etat[k]=lu[k]; } } }catch(e){}
   /* les premières versions installaient des exemples d'office : ils sont retirés une seule fois des appareils qui les ont gardés */
   try{ if(!localStorage.getItem('dashboard-exemples-retires')){
-    var EX={'14:00Réunion de chantierVisio – 1 h':1,'16:30Point fournisseurs30 min':1,'19:30Dîner familial':1}, ET=['Finaliser un devis','Relancer un client','Préparer la réunion de chantier','Vérifier les plans'];
+    var EX={'14:00Réunion de chantierVisio – 1 h':1,'16:30Point fournisseurs30 min':1,'16:30Point BATIPILOTSuivi développement – 30 min':1,'19:30Dîner familial':1}, avantRetrait={agenda:etat.agenda,taches:etat.taches,famille:etat.famille}, ET=['Finaliser un devis','Relancer un client','Préparer la réunion de chantier','Vérifier les plans'];
     etat.agenda=etat.agenda.filter(function(x){ return !EX[x.h+x.t+(x.d||'')]; });
     etat.taches=etat.taches.filter(function(x){ return ET.indexOf(x.t)<0; });
-    etat.famille=etat.famille.filter(function(x){ return !/^Salarié [1-4]$/.test(x.n); });
+    etat.famille=etat.famille.filter(function(x){ return !/^(Salarié|Personne) [1-4]$/.test(x.n); });
+    /* une vraie saisie peut porter le même texte qu'un exemple : les éléments retirés sont gardés et se remettent depuis Réglages */
+    var retires={}, nRetires=0; for(var c in avantRetrait){ retires[c]=avantRetrait[c].filter(function(x){ return etat[c].indexOf(x)<0; }); nRetires+=retires[c].length; }
+    if(nRetires) localStorage.setItem('dashboard-exemples-copie',JSON.stringify(retires));
     if(localStorage.getItem(CLE)) localStorage.setItem(CLE,JSON.stringify(etat));
     localStorage.setItem('dashboard-exemples-retires','1'); } }catch(e){}
   function garder(){ try{ localStorage.setItem(CLE,JSON.stringify(etat)); }catch(e){} }
@@ -2619,6 +2692,7 @@ html[data-adm]:not([data-tel]) #adm{min-width:0;min-height:0}
     $('v-'+v).scrollTop=0;
     try{ if(location.hash.slice(1)!==v) location.hash = v; }catch(e){}
   }
+  try{ if(localStorage.getItem('dashboard-exemples-copie')){ var copieEx=JSON.parse(localStorage.getItem('dashboard-exemples-copie')), nEx=0; for(var kEx in copieEx) nEx+=copieEx[kEx].length; $('r-exemples').textContent='Remettre '+nEx+' élément'+(nEx>1?'s':'')+' retiré'+(nEx>1?'s':'')+' comme exemple'+(nEx>1?'s':''); $('r-exemples').hidden=false; } }catch(e){}
   window.addEventListener('hashchange',function(){ aller(location.hash.slice(1)||'accueil'); });
 
   /* ---------- agenda Google (étape 4) : événements lus par le serveur, gardés en mémoire seulement ---------- */
@@ -2746,10 +2820,12 @@ html[data-adm]:not([data-tel]) #adm{min-width:0;min-height:0}
       case 'zoom+': case 'zoom-': zoom=Math.round(borne(zoom+(act==='zoom+'?0.05:-0.05),0.5,1.2)*100)/100; try{ localStorage.setItem('dashboard-maison-zoom',zoom); }catch(e){} echelle(); return;
       case 'meteo': meteo(); return;
       case 'ecran': pleinEcran(); return;
+      case 'exemples':
+        try{ var remis=JSON.parse(localStorage.getItem('dashboard-exemples-copie')||'{}'); for(var cle in remis) if(Array.isArray(etat[cle])) etat[cle]=etat[cle].concat(remis[cle]); trierAgenda(); change(); localStorage.removeItem('dashboard-exemples-copie'); el.hidden=true; $('r-msg').textContent='Les éléments retirés sont de retour.'; }catch(x){ $('r-msg').textContent='Impossible de remettre ces éléments.'; } break;
       case 'raz':
         if(el.getAttribute('data-sur')!=='1'){ el.setAttribute('data-sur','1'); el.textContent='Toucher encore pour confirmer'; $('r-msg').textContent='Cette action efface tout ce qui a été saisi sur cet appareil.'; return; }
         // les chantiers de l'entreprise (ceux qui ont un identifiant) ne sont pas des données de cet appareil
-        var communs=etat.chantiers.filter(function(c){ return c.id; }); etat=copie(DEFAUT); etat.chantiers=communs; $('r-noms').innerHTML=''; el.removeAttribute('data-sur'); el.textContent='Tout remettre à zéro'; $('r-msg').textContent='Remis à zéro.'; break;
+        try{ localStorage.removeItem('dashboard-exemples-copie'); }catch(x){} $('r-exemples').hidden=true; var communs=etat.chantiers.filter(function(c){ return c.id; }); etat=copie(DEFAUT); etat.chantiers=communs; $('r-noms').innerHTML=''; el.removeAttribute('data-sur'); el.textContent='Tout remettre à zéro'; $('r-msg').textContent='Remis à zéro.'; break;
       default: return;
     }
     change();
@@ -2946,8 +3022,9 @@ html[data-adm]:not([data-tel]) #adm{min-width:0;min-height:0}
     if(meteoTexte) t+=meteoTexte+' ';
     var suite=rendezVousDuJour('prochain')[0];
     t+= suite ? 'Prochain rendez-vous à '+suite.h.replace(':',' heures ')+' : '+suite.t+'. ' : 'Plus de rendez-vous aujourd\'hui. ';
-    var n=etat.taches.filter(function(x){return !x.f;}).length;
-    t+= n===0 ? 'Toutes les tâches sont faites.' : (n===1 ? 'Il reste une tâche.' : 'Il reste '+n+' tâches.');
+    /* les tâches de l'équipe comptent aussi ; si elles n'ont pas pu être lues, on ne dit pas que tout est fait */
+    var eq=window.tachesEquipe?window.tachesEquipe():null, n=etat.taches.filter(function(x){return !x.f;}).length+(eq||0);
+    t+= n===0 ? (eq==null&&session()?'':'Toutes les tâches sont faites.') : (n===1 ? 'Il reste une tâche.' : 'Il reste '+n+' tâches.');
     return t;
   }
   var sansMicro=false;
@@ -3013,7 +3090,7 @@ html[data-adm]:not([data-tel]) #adm{min-width:0;min-height:0}
     if(s) h.Authorization='Bearer '+s.jeton;
     var ctrl=window.AbortController?new AbortController():null, minuterie=setTimeout(function(){ if(ctrl) ctrl.abort(); },45000);
     return fetch(base+chemin,{method:options.methode||'POST',headers:h,body:options.corps?JSON.stringify(options.corps):undefined,signal:ctrl?ctrl.signal:undefined})
-      .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){
+      .then(function(r){ return r.json().catch(function(){ if(r.ok) throw new Error('réponse du serveur incomplète'); return {}; }).then(function(j){
         if(r.status===401&&chemin!=='/connexion'){ oublierSession(); afficherCompte(); }
         if(!r.ok) throw Object.assign(new Error(j.erreur||('HTTP '+r.status)),{statut:r.status,corps:j,code:j.code,formulaire:j.formulaire});
         return j; }); })
@@ -4625,6 +4702,7 @@ html[data-adm]:not([data-tel]) #adm{min-width:0;min-height:0}
     window.supprimerChantierPartage=function(id){ var x=ligneDe('chantiers',id); return x?enregistrer('chantiers',[{avant:x,apres:null}]):null; };
     function tache(corps){ return appelServeur('/taches',{corps:corps}).then(function(j){ T=j; peindre(); surAvis(); }); }
     /* nouvelles des autres postes : pastille sur la cloche, et un bandeau qui s'affiche quelques secondes */
+    window.tachesEquipe=function(){ return T.taches?mesTaches().length:null; };
     window.avisEquipe=function(){ return T.avis_recents||(T.avis||[]).map(function(x){ return {id:x.id,texte:x.texte,lu:false}; }); };
     window.avisEquipeLus=function(){ if((T.avis||[]).length) setTimeout(function(){ tache({action:'lu'}).then(null,function(){}); },1500); };
     var avisVu=Number(lire('dashboard-avis-vu')||0);
@@ -4875,7 +4953,7 @@ html[data-adm]:not([data-tel]) #adm{min-width:0;min-height:0}
               +'<span class="ac"><button class="bouton" type="button" data-modif="chantiers" data-id="'+x.id+'">Modifier</button><button class="bouton danger" type="button" data-suppr="chantiers" data-id="'+x.id+'">Supprimer</button></span></div>'; }).join('')+'</div>';
           return; }
         $('pl-'+cle).innerHTML = etatDonnees ? vide(etatDonnees) : l.length ? '<table class="pf-tab"><thead><tr>'+d.champs.map(function(c){ return '<th>'+c[1]+'</th>'; }).join('')+'<th></th></tr></thead><tbody>'
-          +l.map(function(x){ return '<tr>'+d.champs.map(function(c){ return '<td>'+valeur(c,x)+'</td>'; }).join('')+'<td class="a"><button class="bouton" type="button" data-modif="'+cle+'" data-id="'+x.id+'">Modifier</button><button class="bouton danger" type="button" data-suppr="'+cle+'" data-id="'+x.id+'">Supprimer</button></td></tr>'; }).join('')+'</tbody></table>'
+          +l.map(function(x){ return '<tr>'+d.champs.map(function(c,i){ return '<td'+(i?' data-l="'+esc(c[1])+'"':'')+'>'+valeur(c,x)+'</td>'; }).join('')+'<td class="a"><button class="bouton" type="button" data-modif="'+cle+'" data-id="'+x.id+'">Modifier</button><button class="bouton danger" type="button" data-suppr="'+cle+'" data-id="'+x.id+'">Supprimer</button></td></tr>'; }).join('')+'</tbody></table>'
           : vide('Rien de saisi pour le moment.');
       });
       var a=auj(), tt=T.taches||[], pers=(T.personnes||[]).filter(function(x){ return x.email!==T.moi; }), choisi=$('tp-pour').value;
@@ -5034,7 +5112,7 @@ html[data-adm]:not([data-tel]) #adm{min-width:0;min-height:0}
       function moisClair(x){ var d=new Date(x+'-15T12:00:00'); return d.toLocaleDateString('fr-FR',{month:'long',year:'numeric'}); }
       $('co-alertes').innerHTML=(CO.alertes||[]).map(function(a){ return '<p style="margin:0 0 10px;padding:10px 14px;border-radius:12px;border:1.5px solid var(--jaune);font-size:18px">'+esc(a)+'</p>'; }).join('');
       $('co-mois').innerHTML = m.length ? '<table class="pf-tab"><thead><tr><th>Mois</th><th>Appels à Sigma</th><th>Briefings</th><th>Factures lues</th><th>Voix (caractères)</th><th>Coût estimé</th></tr></thead><tbody>'+m.map(function(x){ var u=x.usages||{};
-        return '<tr><td>'+esc(moisClair(x.mois))+'</td><td>'+nb(u.sigma&&u.sigma.nombre)+'</td><td>'+nb(u.briefing&&u.briefing.nombre)+'</td><td>'+nb(u.facture&&u.facture.nombre)+'</td><td>'+nb(u.voix&&u.voix.entree)+'</td><td><b>'+dol(x.cout_estime.total)+'</b> <small style="color:var(--discret)">estimé</small></td></tr>'; }).join('')+'</tbody></table>' : vide('Aucune consommation enregistrée pour l\'instant.');
+        return '<tr><td>'+esc(moisClair(x.mois))+'</td><td data-l="Appels à Sigma">'+nb(u.sigma&&u.sigma.nombre)+'</td><td data-l="Briefings">'+nb(u.briefing&&u.briefing.nombre)+'</td><td data-l="Factures lues">'+nb(u.facture&&u.facture.nombre)+'</td><td data-l="Voix (caractères)">'+nb(u.voix&&u.voix.entree)+'</td><td data-l="Coût estimé"><b>'+dol(x.cout_estime.total)+'</b> <small style="color:var(--discret)">estimé</small></td></tr>'; }).join('')+'</tbody></table>' : vide('Aucune consommation enregistrée pour l\'instant.');
       var t=CO.tarifs||{}, st=CO.stockage||{}, pct=st.plafond_gratuit?Math.round(st.octets/st.plafond_gratuit*100):0;
       $('co-note').textContent='Coûts estimés, hors taxes, calculés avec les tarifs publics relevés le '+dateCourte(t.releve)+' : IA '+t.ia_entree_par_million+' $ et '+t.ia_sortie_par_million+' $ le million d\'unités (entrée, sortie) ; voix '+t.voix_par_million+' $ le million de caractères au-delà de '+nb(t.voix_gratuit_caracteres)+' gratuits par mois. Le compteur des appels à Sigma et de la voix démarre à la mise en service de cette rubrique.';
       function l(a,b){ return '<div style="display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--trait);font-size:18px"><span>'+a+'</span><b style="text-align:right">'+b+'</b></div>'; }
@@ -5214,7 +5292,7 @@ html[data-adm]:not([data-tel]) #adm{min-width:0;min-height:0}
       // bandeau d'aperçu (la direction regarde l'écran du chef : elle voit tous les chantiers)
       if(reel.profil==='direction') h+='<div class="c-apercu"><span>Aperçu de l\'écran Chef de chantier — vous voyez tous les chantiers, un chef ne voit que les siens.</span><button type="button" data-chef="revenir">Revenir à Direction</button></div>';
       h+='<header class="c-tete"><img class="c-logo" src="logo-signature.png" alt="SIGNATURE, entreprise générale du bâtiment"><b class="c-heure" id="chef-heure">'+p2(n.getHours())+':'+p2(n.getMinutes())+'</b><span class="c-date">'+esc(n.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}))+'</span>'
-        +'<span class="c-droite">'+chefSyncHtml()
+        +'<span class="c-droite">'+chefSyncHtml()+'<button class="c-b c-demander" type="button" data-chef="parler">'+ci(CI.micro)+'Demander à SIGMA</button>'
         +(tous.length>1?'<select class="c-b" id="chef-choix" aria-label="Chantier affiché">'+tous.map(function(x){ return '<option value="'+esc(x.id)+'"'+(c&&x.id===c.id?' selected':'')+'>'+esc(x.nom)+'</option>'; }).join('')+'</select>':'')
         +'<button class="c-b" type="button" data-chef="ext" aria-pressed="'+ext+'" title="Affichage pour le plein soleil">'+ci(CI.soleil)+'<span class="c-masque-tel">'+(ext?'Extérieur : activé':'Mode extérieur')+'</span></button>'
         +'<button class="c-b" type="button" data-chef="briefing">'+ci(CI.rapport)+'<span class="c-masque-tel">Briefing du matin</span></button>'
@@ -5234,6 +5312,8 @@ html[data-adm]:not([data-tel]) #adm{min-width:0;min-height:0}
       // indicateurs
       function k(ic,nb,lib,coul){ return '<div><span class="ic" style="--k:var(--c-'+coul+')">'+ci(CI[ic])+'</span><span><b>'+nb+'</b><span>'+lib+'</span></span></div>'; }
       h+='<section class="c-carte c-k" style="grid-area:k" aria-label="Indicateurs">'+k('equipe',equipes.length?effectif:'–','Personnel affecté','v')+k('taches',taches.length,'Tâches en attente','n')+k('livraison',livs.length,'Livraisons prévues','n')+k('anomalie',alertes.length,'Alertes',alertes.length?'o':'d')+'</section>';
+      // mêmes blocs que sur téléphone ; sur ordinateur, le travail à gauche et le suivi à droite
+      var tete=h, Z={}; h=''; function bloc(k){ Z[k]=h; h=''; }
       // mon chantier
       h+='<section class="c-carte" style="grid-area:ch"><h2>'+ci(CI.home)+'Mon chantier</h2>';
       if(!c) h+=cvide(etatDonnees||(L.chantiers?'Aucun chantier ne vous est affecté pour l\'instant. Voyez avec la direction.':'Chargement…'));
@@ -5242,24 +5322,31 @@ html[data-adm]:not([data-tel]) #adm{min-width:0;min-height:0}
           +'<div style="margin-top:10px">'+(c.dossier?'<a class="c-b" href="'+esc(c.dossier)+'" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">'+ci(CI.plans)+'Dossier et plans</a>':'<span style="font-size:13.5px;color:var(--c-d)">Dossier du chantier non relié.</span>')+'</div></div></div>'
           +'<div style="display:flex;align-items:center;gap:10px;margin-top:12px"><span style="font-size:14px;color:var(--c-d)">Avancement</span><div class="c-barre"><i style="width:'+(+c.avancement||0)+'%"></i></div><b style="font-size:17px">'+(+c.avancement||0)+' %</b></div>'; }
       h+='</section>';
+      bloc('chantier');
       // actions rapides
       h+='<section class="c-carte" style="grid-area:ac"><h2>'+ci(CI.plus)+'Actions rapides</h2><div class="c-act">'
         +'<button type="button" disabled data-pointage>'+ci(CI.pointage)+'<span>Pointage</span></button><button type="button" disabled data-rapport-journalier>'+ci(CI.rapport)+'<span>Rapport journalier</span></button><button type="button" disabled data-avancement-lot>'+ci(CI.avancement)+'<span>Avancement par lot</span></button><button type="button" disabled>'+ci(CI.photo)+'<span>Prendre une photo</span></button><button type="button" disabled>'+ci(CI.commande)+'<span>Demande de commande</span></button>'
         +'<button type="button" disabled data-signalement="panne">'+ci(CI.panne)+'<span>Signaler une panne</span></button><button type="button" disabled data-signalement="anomalie">'+ci(CI.anomalie)+'<span>Signaler une anomalie</span></button>'
         +'<button type="button" data-chef="plans"'+(c&&c.dossier?'':' disabled')+'>'+ci(CI.plans)+'<span>Consulter les plans</span></button><button type="button" data-chef="parler">'+ci(CI.micro)+'<span>Dicter à Sigma</span></button></div></section>';
+      bloc('actions');
       // alertes
       h+='<section class="c-carte" style="grid-area:al" id="chef-al"><h2>'+ci(CI.anomalie)+'Alertes<small>'+(alertes.length||'')+'</small></h2>'+(alertes.length?alertes.slice(0,8).map(function(a){ return cl(a[0],a[1],ce(a[2][0],a[2][1])); }).join(''):cvide('Aucune alerte.'))+'</section>';
+      bloc('alertes');
       // tâches et instructions
       h+='<section class="c-carte" style="grid-area:ta" id="chef-ta"><h2>'+ci(CI.taches)+'Tâches et instructions<small>'+(taches.length||'')+'</small></h2>'+(taches.length?taches.slice(0,12).map(function(t){
           var de=t.auteur===t.pour?'Ma tâche':(t.auteur_nom||'Direction'), quand=t.limite?' · avant le '+dateCourte(t.limite):'';
           var b = t.a_valider ? ce('À valider','o') : t.auteur!==t.pour&&!t.pris ? '<button class="c-b ok" type="button" data-chef-prendre="'+t.id+'" style="height:44px">Prendre</button>' : '<button class="c-b" type="button" data-chef-fait="'+t.id+'" style="height:44px">'+ci(CI.ok)+'Terminer</button>';
           return cl(t.texte,de+quand+(t.auteur!==t.pour?' · '+sxEtat(t):''),b); }).join(''):cvide((T.taches?'Aucune tâche en attente.':'Chargement…')))+'</section>';
+      bloc('taches');
       // travaux et planning
       h+='<section class="c-carte" style="grid-area:tr"><h2>'+ci(CI.planning)+'Travaux et planning</h2>'+(plan.length?plan.slice().sort(function(x,y){ return String(x.debut).localeCompare(String(y.debut)); }).filter(function(x){ return x.fin>=auj(); }).slice(0,8).map(function(x){ var a=auj(), e=x.debut>a?['À venir','d']:['En cours','n']; return cl(x.lot,'Du '+dateCourte(x.debut)+' au '+dateCourte(x.fin),ce(e[0],e[1])); }).join('')||cvide('Rien de prévu dans les prochains jours.'):cvide('Planning non renseigné pour ce chantier.'))+'<h2 style="margin-top:14px">'+ci(CI.planning)+'Agenda de mes chantiers</h2><div class="sx">'+sxAgendaHtml('chef')+'</div></section>';
+      bloc('travaux');
       // personnel
       h+='<section class="c-carte" style="grid-area:pe"><h2>'+ci(CI.equipe)+'Personnel<small>'+(equipes.length?effectif+' affecté'+(effectif>1?'s':''):'')+'</small></h2>'+(equipes.length?equipes.map(function(x){ return cl(x.equipe,(+x.effectif||0)+' personne'+((+x.effectif||0)>1?'s':''),''); }).join(''):cvide('Aucune équipe affectée à ce chantier.'))+'<div class="c-vide" style="font-size:13.5px">Le pointage arrive à l\'étape suivante.</div></section>';
+      bloc('personnel');
       // livraisons
       h+='<section class="c-carte" style="grid-area:li" id="chef-li"><h2>'+ci(CI.livraison)+'Livraisons<small>'+(livs.length||'')+'</small></h2>'+(livs.length?livs.slice(0,8).map(function(x){ var e=LIVS[x.statut]||LIVS.prevue; return cl(x.materiaux,(x.date?chefJour(x.date):'Date non fixée')+(x.fournisseur?' · '+x.fournisseur:''),ce(e[0],e[1])); }).join(''):cvide('Aucune livraison prévue.'))+'</section>';
+      bloc('livraisons');
       // météo
       h+='<section class="c-carte" style="grid-area:me" id="chef-me"><h2>'+ci(CI.pluie)+'Météo du chantier</h2>';
       var m=c&&chefMeteo[cnorm(c.lieu)];
@@ -5270,16 +5357,17 @@ html[data-adm]:not([data-tel]) #adm{min-width:0;min-height:0}
         h+='<div style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap"><b style="font-size:34px;line-height:1;white-space:nowrap">'+Math.round(cu.temperature_2m)+' °C</b><span style="font-size:14px;color:var(--c-d)">'+esc(c.lieu)+' · vent '+Math.round(cu.wind_speed_10m)+' km/h · rafales '+Math.round(cu.wind_gusts_10m)+'</span></div><div class="c-jours">';
         for(i=0;i<d.time.length;i++){ var raf=Math.round(d.wind_gusts_10m_max[i]), al=raf>=VENT_ALERTE; h+='<div'+(al?' class="al"':'')+'><b>'+JOURS[new Date(d.time[i]+'T12:00:00').getDay()]+'</b><br>'+Math.round(d.temperature_2m_max[i])+'°<br><span>'+(al?raf+' km/h':(Math.round(d.precipitation_sum[i]*10)/10)+' mm')+'</span></div>'; }
         h+='</div>'+(v.length?'<p class="c-note">'+esc(chefJour(v[0][0]))+' : rafales annoncées à '+v[0][1]+' km/h. Levage à surveiller, selon les limites de la grue et les consignes de sécurité.</p>':''); }
-      h+='</section></main></div><div class="c-voile" id="chef-voile"><div class="c-fen" role="dialog" aria-modal="true" id="chef-fen"></div></div>';
+      h+='</section>'; bloc('meteo');
+      h=tete+'<div class="c-main">'+Z.actions+Z.taches+Z.chantier+Z.travaux+'</div><div class="c-cote">'+Z.alertes+Z.livraisons+Z.personnel+Z.meteo+'</div></main></div><div class="c-voile" id="chef-voile"><div class="c-fen" role="dialog" aria-modal="true" id="chef-fen"></div></div>';
       // on garde une fenêtre ouverte (briefing, notifications) et la position de lecture pendant le rafraîchissement
-      var ouvert=$('chef-voile')&&$('chef-voile').classList.contains('ouvert')?$('chef-fen').innerHTML:'', g=racine.querySelector('.c-grille'), haut=g?g.scrollTop:0;
+      var ouvert=$('chef-voile')&&$('chef-voile').classList.contains('ouvert')?$('chef-fen').innerHTML:'', defilants='.c-grille,.c-main,.c-cote', hauts=[].map.call(racine.querySelectorAll(defilants),function(x){ return x.scrollTop; });
       racine.innerHTML=h; chefPret=true;
       if(ouvert){ $('chef-fen').innerHTML=ouvert; $('chef-voile').classList.add('ouvert'); }
-      g=racine.querySelector('.c-grille'); if(g&&haut) g.scrollTop=haut;
+      [].forEach.call(racine.querySelectorAll(defilants),function(x,i){ if(hauts[i]) x.scrollTop=hauts[i]; });
       chefMiroir();
     }
     /* ce que dit Sigma (dans la scène) est recopié sur l'écran du chef */
-    function chefMiroir(){ if(!chefPret) return; var ia=$('ia'); if($('chef-dit')) $('chef-dit').textContent=$('ia-texte').textContent;
+    function chefMiroir(){ if(!chefPret) return; var ia=$('ia'); if($('chef-dit')) $('chef-dit').textContent=$('ia-texte').textContent; $('chef').classList.toggle('dit',ia.classList.contains('dit'));
       var e=ia.classList.contains('ecoute'); $('chef').classList.toggle('ecoute',e); if($('chef-etat')) $('chef-etat').textContent = e?'Je vous écoute…':ia.classList.contains('parle')?'Sigma parle…':'Parler à Sigma'; }
     try{ var chefObs=new MutationObserver(chefMiroir); chefObs.observe($('ia-texte'),{childList:true,characterData:true,subtree:true}); chefObs.observe($('ia'),{attributes:true,attributeFilter:['class']}); }catch(e){}
     function chefFenetre(html){ $('chef-fen').innerHTML=html+'<div class="pied"><button class="c-b" type="button" data-chef="fermer">Fermer</button></div>'; $('chef-voile').classList.add('ouvert'); }
@@ -5361,26 +5449,31 @@ html[data-adm]:not([data-tel]) #adm{min-width:0;min-height:0}
       h+='<section class="a-carte a-sigma"><div class="img" role="img" aria-label="Avatar SIGMA Secrétaire de direction" style="background-image:url(sigma-administratif.png)"></div><div class="txt"><div class="nom">SIGMA</div><small>Assistant IA · Secrétaire de direction</small><p id="adm-dit">'+esc($('ia-texte').textContent)+'</p>'
         +'<button class="a-b ok a-parler" type="button" data-adm="parler">'+ai('micro')+'<span id="adm-etat">Parler à Sigma</span></button>'
         +'<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px"><button class="a-b" type="button" data-adm="briefing">'+ai('soleil')+'Briefing matin</button><button class="a-b" type="button" disabled title="Arrive avec les alertes et rappels">'+ai('lune')+'Briefing soir</button></div></div></section>';
-      h+='<main class="a-zone">';
+      h+='<main class="a-zone"><div class="a-kpis">';
       function kpi(ic,lib,nb,det,coul,cible){ return '<button class="a-carte a-kpi" type="button"'+(cible?' data-adm-va="'+cible+'"':' disabled')+' style="--k:var(--a-'+coul+')"><span class="ic">'+ai(ic)+'</span><span style="min-width:0"><span class="l">'+lib+'</span><b>'+nb+'</b><span class="s">'+esc(det)+'</span></span></button>'; }
       var mOk=M&&M.autorise&&M.non_lus!=null;
       h+=kpi('mails','Mails non lus',mOk?M.non_lus:'–',mOk?'Hors publicité':(M?'Messagerie non reliée':'Chargement…'),'n','mails')
         +kpi('analytique','Factures à traiter',F?fCtl.length+fRet.length:'–',F?(fRet.length?fRet.length+' retournée'+(fRet.length>1?'s':'')+' · ':'')+fSou.length+' en validation':(admDroitAn()?(admAn&&admAn.erreur?'Lecture impossible':'Chargement…'):'Accès non ouvert'),'o',admDroitAn()?'analytique':'')
         +kpi('echeance','Échéances et pièces',E?E.filter(function(x){ return x.niveau!=='information'; }).length:'–',E?(eCrit?eCrit+' critique'+(eCrit>1?'s':''):'Aucune pièce critique'):(admDroitSu()?(admSu&&admSu.erreur?'Lecture impossible':'Chargement…'):'Données non disponibles'),eCrit?'r':'m',admDroitSu()?'suivi':'')
         +kpi('alerte','À traiter en priorité',tard+(F?fRet.length:0),(tard?tard+' tâche'+(tard>1?'s':'')+' en retard':'Aucune tâche en retard')+(F&&fRet.length?' · '+fRet.length+' facture'+(fRet.length>1?'s':'')+' retournée'+(fRet.length>1?'s':''):''),tard||(F&&fRet.length)?'r':'v','tachesp');
+      /* chaque bloc est mis de côté, puis rangé : le travail à faire à gauche, le reste à droite */
+      var tete=h+'</div>', Z={}; h=''; function bloc(k){ Z[k]=h; h=''; }
       /* mails */
       h+='<section class="a-carte a-fenetre"><h2>'+ai('mails')+'Mails professionnels<small>'+(mOk?M.non_lus+' non lu'+(M.non_lus>1?'s':''):'')+'</small></h2><div class="a-defile">'
         +(!M?avide('Chargement…'):M.erreur?avide('Mails non disponibles ('+String(M.erreur).slice(0,80)+').'):!M.autorise?avide('Messagerie non reliée. Ouvrez « Mails » pour autoriser la lecture de votre boîte.'):(M.messages||[]).length?M.messages.slice(0,6).map(function(m){ return al(String(m.de||'').replace(/<.*$/,'').trim()+' — '+(m.objet||''),m.extrait||'',m.non_lu?ae('Non lu','n'):''); }).join(''):avide('Boîte de réception vide.'))
         +'</div><div class="a-pied"><button class="a-b" type="button" data-adm-va="mails">Ouvrir</button></div></section>';
+      bloc('mails');
       /* agenda */
       var rd=[]; try{ rd=rendezVousDuJour('accueil'); }catch(z){}
       h+='<section class="a-carte a-fenetre"><h2>'+ai('agenda')+'Agenda commun<small>'+((SX.ag&&SX.ag.rdv||[]).filter(function(r){ return !r.occupe; }).length||'')+'</small></h2><div class="a-defile sx">'+sxAgendaHtml('adm')+'</div><div class="a-pied"><button class="a-b" type="button" data-adm-va="agenda">Agenda Google</button></div></section>';
+      bloc('agenda');
       /* tâches, messages et demandes de documents reçus */
       h+='<section class="a-carte a-fenetre"><h2>'+ai('taches')+'Tâches à traiter<small>'+(taches.length||'')+'</small></h2><div class="a-defile">'+(taches.length?taches.slice(0,8).map(function(t){
           var de=t.auteur===t.pour?'Ma tâche':(t.auteur_nom||'Direction'), g=t.genre==='message'?'Message · ':t.genre==='document'?'Document demandé · ':'';
           var b=t.a_valider?ae('À valider','o'):t.auteur!==t.pour&&!t.pris?'<button class="a-b ok" type="button" data-adm-prendre="'+t.id+'" style="height:34px">Prendre</button>':'<button class="a-b" type="button" data-adm-fait="'+t.id+'" style="height:34px">Terminer</button>';
           return al(t.texte,g+de+(t.limite?' · avant le '+dateCourte(t.limite):'')+(t.limite&&t.limite<a?' · en retard':'')+(t.auteur!==t.pour?' · '+sxEtat(t):''),b); }).join(''):avide(T.taches?'Aucune tâche en attente.':'Chargement…'))+(sxAValider().length?'<div class="sx"><div class="sx-sec">À valider</div>'+sxValHtml('adm',4)+'</div>':'')
         +'</div><div class="a-pied"><button class="a-b" type="button" data-adm-va="tachesp">Tout voir et écrire</button></div></section>';
+      bloc('taches');
       /* gestion analytique */
       h+='<section class="a-carte a-fenetre"><h2>'+ai('analytique')+'Gestion analytique</h2>';
       if(!admDroitAn()) h+='<div class="a-defile">'+avide('Accès non ouvert pour ce compte. La Direction peut l\'accorder dans « Gérer les comptes et les profils ».')+'</div>';
@@ -5389,24 +5482,28 @@ html[data-adm]:not([data-tel]) #adm{min-width:0;min-height:0}
         h+='<div class="a-stats">'+st(fCtl.length,'À contrôler','n')+st(fSans.length,'À affecter','o')+st(fSou.length,'Validation','n')+st(fRet.length,'Retournées','r')+'</div><div class="a-defile">'
           +(fRet.concat(fCtl).length?fRet.concat(fCtl).slice(0,5).map(function(f){ var r=!!sf(f).retour&&!sf(f).soumise; return al((f.fournisseur||'Fournisseur non lu')+(f.numero?' · '+f.numero:''),r?'Retournée : '+(sf(f).retour.motif||''):((f.motifs||[])[0]||'À contrôler'),ae(r?'À corriger':(f.lignes||[]).some(function(l){ return !l.chantier; })?'À affecter':'À contrôler',r?'r':'o')); }).join(''):avide(fDou.length?fDou.length+' doublon(s) possible(s) à vérifier.':'Aucune facture à traiter.'))+'</div>'; }
       h+='<div class="a-pied"><button class="a-b ok" type="button" data-adm-va="analytique"'+(admDroitAn()?'':' disabled')+'>'+ai('ouvrir')+'Ouvrir la gestion analytique</button></div></section>';
+      bloc('analytique');
       /* modules à venir : rien d'inventé */
       h+='<section class="a-carte a-fenetre"><h2>'+ai('personnel')+'Personnel</h2><div class="a-defile"><div data-lot-b="secretaire"></div>'+avide(ADM_ND)+'</div></section>';
       h+='<section class="a-carte a-fenetre"><h2>'+ai('prorata')+'Compte prorata</h2><div class="a-defile">'+avide(ADM_ND)+'</div></section>';
+      bloc('modules');
       /* dossiers communs : les liens enregistrés par la direction */
       var ds=dossiersVus();
       h+='<section class="a-carte a-fenetre"><h2>'+ai('dossiers')+'Dossiers communs<small>'+ds.length+'</small></h2><div class="a-defile"><div class="a-tuiles">'+ds.slice(0,12).map(function(d){ var lien=/^https:\/\//.test(d.lien||'')?d.lien:''; return lien?'<a href="'+esc(lien)+'" target="_blank" rel="noopener">'+ai('dossiers')+esc(d.nom)+'</a>':'<span title="Lien non enregistré">'+ai('dossiers')+esc(d.nom)+'</span>'; }).join('')+'</div></div><div class="a-pied"><button class="a-b" type="button" data-adm-va="dossiers">Ouvrir</button></div></section>';
+      bloc('dossiers');
       /* échéances administratives : ce que le suivi des chantiers signale, du plus pressé au moins pressé */
       h+='<section class="a-carte a-fenetre"><h2>'+ai('alerte')+'Échéances administratives<small>'+(E&&E.length?E.length:'')+'</small></h2><div class="a-defile">'
         +(!admDroitSu()?avide('Accès non ouvert pour ce compte.'):!E?avide(admSu&&admSu.erreur?'Lecture impossible ('+String(admSu.erreur).slice(0,80)+').':'Chargement…'):E.length?E.slice(0,8).map(function(x){ return al(x.texte,(x.chantier_nom?x.chantier_nom+' · ':'')+(x.detail||''),ae(x.niveau==='critique'?'Critique':x.niveau==='important'?'Important':'À suivre',x.niveau==='critique'?'r':x.niveau==='important'?'o':'n')); }).join(''):avide('Aucune échéance à signaler. Les pièces se suivent dans « Chantiers ».'))
         +'</div><div class="a-pied"><button class="a-b" type="button" data-adm-va="suivi"'+(admDroitSu()?'':' disabled')+'>'+ai('ouvrir')+'Ouvrir le suivi des chantiers</button></div></section>';
-      h+='</main><div class="a-voile" id="adm-voile"><div class="a-fen" role="dialog" aria-modal="true" id="adm-fen"></div></div>';
-      var voile=$('adm-voile'), ouvert=voile&&voile.classList.contains('ouvert')?$('adm-fen').innerHTML:null, d1=[].map.call(racine.querySelectorAll('.a-defile'),function(x){ return x.scrollTop; });
-      racine.innerHTML=h; admPret=true;
+      bloc('echeances');
+      h=tete+'<div class="a-main">'+Z.taches+Z.mails+Z.analytique+'</div><div class="a-cote">'+Z.agenda+Z.echeances+Z.dossiers+Z.modules+'</div></main><div class="a-voile" id="adm-voile"><div class="a-fen" role="dialog" aria-modal="true" id="adm-fen"></div></div>';
+      var voile=$('adm-voile'), ouvert=voile&&voile.classList.contains('ouvert')?$('adm-fen').innerHTML:null, d1=[].map.call(racine.querySelectorAll('.a-defile,.a-main,.a-cote'),function(x){ return x.scrollTop; }), m1=racine.querySelector('.a-nav'), g1=m1?m1.scrollLeft:0, v1=m1?m1.scrollTop:0;
+      racine.innerHTML=h; admPret=true; if((m1=racine.querySelector('.a-nav'))){ m1.scrollLeft=g1; m1.scrollTop=v1; }
       if(ouvert!=null){ $('adm-fen').innerHTML=ouvert; $('adm-voile').classList.add('ouvert'); }
-      [].forEach.call(racine.querySelectorAll('.a-defile'),function(x,i){ if(d1[i]) x.scrollTop=d1[i]; });
+      [].forEach.call(racine.querySelectorAll('.a-defile,.a-main,.a-cote'),function(x,i){ if(d1[i]) x.scrollTop=d1[i]; });
       admMiroir();
     }
-    function admMiroir(){ if(!admPret) return; var ia=$('ia'); if($('adm-dit')) $('adm-dit').textContent=$('ia-texte').textContent;
+    function admMiroir(){ if(!admPret) return; var ia=$('ia'); if($('adm-dit')) $('adm-dit').textContent=$('ia-texte').textContent; $('adm').classList.toggle('dit',ia.classList.contains('dit'));
       var e=ia.classList.contains('ecoute'); $('adm').classList.toggle('ecoute',e); if($('adm-etat')) $('adm-etat').textContent=e?'Je vous écoute…':ia.classList.contains('parle')?'Sigma parle…':'Parler à Sigma'; }
     try{ var admObs=new MutationObserver(admMiroir); admObs.observe($('ia-texte'),{childList:true,characterData:true,subtree:true}); admObs.observe($('ia'),{attributes:true,attributeFilter:['class']}); }catch(e){}
     function admFenetre(html){ $('adm-fen').innerHTML=html+'<div class="a-pied" style="justify-content:flex-end"><button class="a-b" type="button" data-adm="fermer">Fermer</button></div>'; $('adm-voile').classList.add('ouvert'); }
@@ -5886,7 +5983,7 @@ html[data-adm]:not([data-tel]) #adm{min-width:0;min-height:0}
     $('ps-ouvrir').addEventListener('click',function(){ mode(true); });
     $('ps-fin').addEventListener('click',function(){ mode(false); });
     $('ps-raz').addEventListener('click',function(){ delete tout[profil()]; garderD(); if(typeof window.redessinerMenu==='function') window.redessinerMenu(); appliquer(); });
-    window.addEventListener('resize',function(){ if(R.classList.contains('perso')) setTimeout(poignees,120); });
+    window.addEventListener('resize',function(){ if(!R.classList.contains('perso')) return; if(R.hasAttribute('data-tel')) mode(false); else setTimeout(poignees,120); });
     document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&R.classList.contains('perso')) mode(false); });
     // changement de profil ou menu redessiné : la disposition du profil affiché est remise en place
     window.dispositionMenu=menu;
