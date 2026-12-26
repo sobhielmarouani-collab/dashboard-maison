@@ -310,12 +310,14 @@ export async function lireOriginal(coffre, compte, id) {
   return { nom: f.fichier, pdf };
 }
 
-const ETAPES_BORNEES = ["Importée", "Modifiée", "Soumise à validation", "Reprise pour correction", "Validée", "Remise à valider", "Marquée comme doublon", "Écartée", "Proposition appliquée", "Proposition écartée"];
+const ETAPES_BORNEES = ["Importée", "Modifiée", "Soumise à validation", "Reprise pour correction", "Validée", "Remise à valider", "Marquée comme doublon", "Écartée"];
 export async function lireHistorique(coffre, compte, id) {
   const f = await factureVisible(coffre, compte, id);
   const h = await coffre.anLireHistorique(f.id);
   // personne limitée à certains chantiers : les étapes que sa fiche lui montre, sans le détail des autres, qui peut citer ce qu'elle ne doit pas voir
-  return { historique: !borne(compte) ? h : h.filter((x) => x.qui === compte.email || ETAPES_BORNEES.includes(x.action)).map((x) => (x.qui === compte.email ? x : { quand: x.quand, qui: "", action: x.action, detail: "" })) };
+  // la suite donnée à une proposition n'est dite qu'à la personne qui l'a faite (l'historique va du plus récent au plus ancien)
+  const sienne = (x, i) => /^Proposition (appliquée|écartée)$/.test(x.action) && h.slice(i).find((y) => y.action === "Affectation proposée")?.qui === compte.email;
+  return { historique: !borne(compte) ? h : h.filter((x, i) => x.qui === compte.email || ETAPES_BORNEES.includes(x.action) || sienne(x, i)).map((x) => (x.qui === compte.email ? x : { quand: x.quand, qui: "", action: x.action, detail: "" })) };
 }
 
 /* ---------- actions ---------- */
@@ -377,6 +379,13 @@ async function importer(env, coffre, compte, corps) {
 const net = (t) => String(t ?? "").trim();
 const contenu = (f, lignes) => JSON.stringify([net(f.fournisseur), net(f.numero), f.date, f.type, f.total_ht, lignes.map((l) => [net(l.libelle), l.ht, l.chantier, l.categorie || ""])]);
 
+/* On ne valide, ne soumet ni ne signe une dépense affectée à un chantier qui n'existe plus. Un chantier archivé, lui, existe toujours. */
+const refuserDisparu = (chantiers, lignes) => {
+  if (lignes.some((l) => l.chantier && l.chantier !== FG && !chantiers.some((c) => c.id === l.chantier))) throw new AnalytiqueRefuse("Une ligne de cette facture est affectée à un chantier supprimé du tableau de bord : choisissez d'abord un autre chantier.", 409);
+};
+/* Les accords qu'une action retire : la page l'annonce, même si l'accord a été donné sur un autre poste après l'affichage. */
+const accords = (suivi) => ["comptable", "paiement"].filter((k) => suivi[k]);
+
 async function modifierFacture(coffre, compte, corps) {
   const f = await factureVisible(coffre, compte, corps.id);
   if (f.etat === "corbeille") throw new AnalytiqueRefuse(EN_CORBEILLE, 409);
@@ -401,12 +410,15 @@ async function modifierFacture(coffre, compte, corps) {
   const avant = JSON.parse(f.lignes || "[]");
   // une catégorie retirée des réglages, ou absente, reste permise sur la facture qui la porte déjà
   const categories = [...p.categories, ...avant.map((l) => l.categorie || "")];
+  // de même pour un chantier supprimé du tableau de bord : il reste écrit, il n'est pas remplacé en silence par « aucun »
+  const permis = [...chantiers, ...avant.map((l) => ({ id: l.chantier || "" }))];
   // une ligne choisie à la main est sûre par définition
-  n.lignes = Array.isArray(corps.lignes) ? nettoyerLignes(corps.lignes.map((l) => ({ ...l, categorie: l.categorie || "", confiance: l.chantier ? "manuel" : "incertain" })), chantiers, categories) : JSON.parse(f.lignes || "[]");
+  n.lignes = Array.isArray(corps.lignes) ? nettoyerLignes(corps.lignes.map((l) => ({ ...l, categorie: l.categorie || "", confiance: l.chantier ? "manuel" : "incertain" })), permis, categories) : JSON.parse(f.lignes || "[]");
   n.cle = cleDe(n.fournisseur);
   let motifs = controler(n), etat = f.etat;
   if (corps.valider) {
     const bloquants = motifs.filter((m) => /différent du total|sans chantier|aucune ligne/.test(m));
+    refuserDisparu(chantiers, n.lignes);
     if (bloquants.length) throw new AnalytiqueRefuse(`Validation impossible : ${bloquants.join(" ; ")}.`);
     etat = "validee"; motifs = [];
   } else if (f.etat === "validee") etat = motifs.length ? "a_valider" : "validee";
@@ -432,6 +444,7 @@ async function modifierFacture(coffre, compte, corps) {
       await coffre.anNoter(f.id, compte.email, "Règle mémorisée", `${n.fournisseur} → ${cibles[0] === FG ? "frais généraux" : chantiers.find((c) => c.id === cibles[0])?.nom || cibles[0]}`);
     }
   }
+  return annulees ? accords(suivi) : [];
 }
 
 /* Ce qu'une personne a sous les yeux dans la fiche : si l'un de ces champs a changé ailleurs, on ne l'écrase pas. */
@@ -501,6 +514,7 @@ async function circuit(env, coffre, compte, action, corps) {
     try { lignes = JSON.parse(f.lignes || "[]"); } catch {}
     const bloquants = controler({ ...f, lignes }).filter((m) => BLOQUANTS.test(m));
     if (bloquants.length) throw new AnalytiqueRefuse(`Soumission impossible : ${bloquants.join(" ; ")}.`);
+    refuserDisparu(await listeChantiers(coffre), lignes);
     await ecrire({ ...suivi, soumise: moi, retour: null });
     await coffre.anNoter(f.id, compte.email, "Soumise à validation", propre(corps.note, 200));
   } else if (action === "reprendre") {
@@ -566,12 +580,17 @@ async function circuit(env, coffre, compte, action, corps) {
       const suite = { ...suivi, proposition: null, ...(etat !== f.etat ? { validee: null, comptable: null, paiement: null } : {}) };
       if (!(await coffre.anEcrireFacture({ ...f, lignes: JSON.stringify(lignes), motifs: JSON.stringify(motifs), etat, auto: 0, par: compte.email }, f.maj, { vu: f.suivi, neuf: JSON.stringify(suite) }))) throw new AnalytiqueRefuse(MODIFIEE_AILLEURS, 409);
       await coffre.anNoter(f.id, compte.email, "Proposition appliquée", `${n} ligne${n > 1 ? "s" : ""} réaffectée${n > 1 ? "s" : ""}, proposée${n > 1 ? "s" : ""} par ${suivi.proposition.qui}`);
+      if (etat !== f.etat && accords(suivi).length) {
+        await coffre.anNoter(f.id, compte.email, "Validations annulées", "une proposition a été appliquée : validation comptable et autorisation de paiement à refaire");
+        return accords(suivi);
+      }
     }
   } else if (action === "comptable") {
     exiger(compte, "an_comptable");
     if (f.etat !== "validee") throw new AnalytiqueRefuse("La validation comptable vient après la validation analytique.", 409);
     const retirer = corps.retirer === true;
     if (!retirer) avisLus(corps, f, compte);
+    if (!retirer) refuserDisparu(await listeChantiers(coffre), presenter(f).lignes);
     if (retirer && suivi.paiement) throw new AnalytiqueRefuse("Le paiement est déjà autorisé : retirez d'abord cette autorisation.", 409);
     await ecrire({ ...suivi, comptable: retirer ? null : moi });
     await coffre.anNoter(f.id, compte.email, retirer ? "Validation comptable retirée" : "Validation comptable", "");
@@ -580,11 +599,12 @@ async function circuit(env, coffre, compte, action, corps) {
     const retirer = corps.retirer === true;
     if (!retirer && (f.etat !== "validee" || !suivi.comptable)) throw new AnalytiqueRefuse("L'autorisation de paiement vient après la validation analytique et la validation comptable.", 409);
     if (!retirer) avisLus(corps, f, compte);
+    if (!retirer) refuserDisparu(await listeChantiers(coffre), presenter(f).lignes);
     await ecrire({ ...suivi, paiement: retirer ? null : moi });
     // SIGMA n'exécute aucun règlement : cette autorisation est une décision consignée, rien de plus
     await coffre.anNoter(f.id, compte.email, retirer ? "Autorisation de paiement retirée" : "Paiement autorisé", "");
   }
-  return {};
+  return [];
 }
 
 export async function agirAnalytique(env, coffre, compte, corps) {
@@ -594,14 +614,13 @@ export async function agirAnalytique(env, coffre, compte, corps) {
   if (DROIT_ACTION[action] && !DROIT_ACTION[action].some((d) => a(compte, d))) throw new AnalytiqueRefuse(REFUS, 403);
   if (action === "importer") { exiger(compte, "an_import"); return importer(env, coffre, compte, corps); }
   // la facture après l'action, telle que la personne peut la voir ; si elle ne le peut plus, la page la retire de sa liste
-  const relire = async (id) => {
+  const relire = async (id, annulees = []) => {
     const facture = visibles(compte, [presenter(await coffre.anLireFacture(id))])[0];
-    return facture ? { facture } : { supprimee: id };
+    return { ...(facture ? { facture } : { supprimee: id }), ...(annulees.length ? { annulees } : {}) };
   };
-  if (action === "facture") { await modifierFacture(coffre, compte, corps); return relire(String(corps.id)); }
+  if (action === "facture") return relire(String(corps.id), await modifierFacture(coffre, compte, corps));
   if (["soumettre", "reprendre", "retourner", "avis", "proposer", "appliquer", "ecarter", "comptable", "paiement"].includes(action)) {
-    await circuit(env, coffre, compte, action, corps || {});
-    return relire(String(corps.id));
+    return relire(String(corps.id), await circuit(env, coffre, compte, action, corps || {}));
   }
   if (action === "etat") {
     const f = await factureVisible(coffre, compte, corps.id);
@@ -622,7 +641,7 @@ export async function agirAnalytique(env, coffre, compte, corps) {
       throw new AnalytiqueRefuse(MODIFIEE_AILLEURS, 409);
     }
     await coffre.anNoter(f.id, compte.email, f.etat === "corbeille" ? "Sortie de la corbeille" : { a_valider: "Remise à valider", doublon: "Marquée comme doublon", rejetee: "Écartée" }[corps.etat], suivi.comptable || suivi.paiement ? "validation comptable et autorisation de paiement annulées" : "");
-    return relire(f.id);
+    return relire(f.id, accords(suivi));
   }
   // La page envoie « corbeille » : un ancien serveur refuse ce mot, alors que « supprimer » y efface tout.
   // « supprimer » reste accepté pour les anciennes pages, avec le même effet sans perte.
@@ -673,7 +692,7 @@ export async function analytiquePourSigma(coffre, compte) {
   const lignes = Object.entries(parChantier).sort((a, b) => b[1].total - a[1].total).map(([id, c]) => {
     const fiche = chantiers.find((x) => x.id === id);
     const budget = fiche ? Object.values(fiche.budgets).reduce((s, v) => s + v, 0) : 0;
-    return `- ${nomDe(id)} : ${euros(c.total)} HT de dépenses validées${budget ? `, sur un budget achats de ${euros(budget)} (${Math.round((c.total / budget) * 100)} %)` : ""}${fiche?.marche ? `, marché de ${euros(fiche.marche)}` : ""}. Par catégorie : ${Object.entries(c.cat).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${euros(v)}`).join(", ")}.`;
+    return `- ${nomDe(id)} : ${euros(c.total)} HT de dépenses validées${budget ? `, sur un budget achats de ${euros(budget)} (${Math.round((c.total / budget) * 100)} %)` : ""}${fiche?.marche ? `, marché de ${euros(fiche.marche)}` : ""}. Par catégorie : ${Object.entries(c.cat).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k && k !== "null" ? k : "sans catégorie"} ${euros(v)}`).join(", ")}.`;
   });
   return [
     `Gestion analytique — ${t.validees.n} factures fournisseurs validées, ${euros(t.validees.total)} HT au total.${t.attente ? ` ${t.attente} autres attendent une validation et ne sont pas comptées.` : ""}`,

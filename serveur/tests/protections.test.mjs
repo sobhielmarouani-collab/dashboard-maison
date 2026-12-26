@@ -255,8 +255,16 @@ vrai.anEcrireFacture(facture("vieille"));
 for (const corps of [{ action: "comptable", maj: undefined }, { action: "comptable", dernier_avis: undefined }, { action: "etat", etat: "doublon", maj: undefined }, { action: "corbeille", maj: undefined }, { action: "supprimer", maj: undefined }]) await assert.rejects(agirAnalytique({}, coffre, direction, { ...corps, id: "vieille" }), refus(409, /avant la dernière mise à jour/));
 await signer("vieille");
 await assert.rejects(agirAnalytique({}, coffre, direction, { action: "paiement", id: "vieille", dernier_avis: undefined }), refus(409, /avant la dernière mise à jour/));
+await assert.rejects(agirAnalytique({}, coffre, direction, { action: "paiement", id: "vieille", maj: undefined }), refus(409, /avant la dernière mise à jour/));
 const etapesVues = (await lireHistorique(coffre, conduc, "vieille")).historique.map((h) => h.action);
 assert.ok(!etapesVues.some((x) => /comptable|aiement/.test(x)), "l'historique ne dit pas au conducteur ce que sa fiche lui cache");
+const conduc2 = { ...conduc, email: "conduc2@example.com" }, historique = async (c) => (await lireHistorique(coffre, c, "suite")).historique.map((h) => h.action);
+vrai.anEcrireFacture(facture("suite", "a_valider"));
+await agirAnalytique({}, coffre, direction, { action: "facture", id: "suite", maj: vrai.anLireFacture("suite").maj, numero: "S" });
+await agirAnalytique({}, coffre, conduc, { action: "proposer", id: "suite", lignes: [{ n: 0, chantier: vue.id, categorie: "Aciers" }] });
+await agirAnalytique({}, coffre, direction, { action: "ecarter", id: "suite" });
+assert.deepEqual(await historique(conduc), ["Proposition écartée", "Affectation proposée", "Modifiée"], "la suite donnée à sa proposition, et les étapes de la facture");
+assert.deepEqual(await historique(conduc2), ["Modifiée"], "rien sur la proposition d'un autre");
 
 const vu = vrai.anLireFacture("vieille");
 assert.equal(vrai.anEtat("vieille", "doublon", { maj: vu.maj - 1, suivi: vu.suivi }, "{}"), false, "contenu changé entre la lecture et l'écriture : rien n'est écrit");
@@ -271,6 +279,19 @@ vrai.anEcrireFacture(facture("contestee"));
 await agirAnalytique({}, coffre, conduc, { action: "avis", id: "contestee", sens: "contestation", texte: "Non livré" });
 for (let i = 0; i < 15; i++) await agirAnalytique({}, coffre, conduc, { action: "avis", id: "contestee", sens: "favorable" });
 assert.deepEqual([circuitDe("contestee").avis[0].sens, circuitDe("contestee").avis.length], ["contestation", 11], "une contestation n'est pas chassée par des avis favorables");
+
+// chantier supprimé du tableau de bord : gardé tel quel, mais ni validé, ni soumis, ni signé
+const perdue = [{ ...ligne6, chantier: "chantierdisparu" }], perdu = refus(409, /chantier supprimé/);
+vrai.anEcrireFacture({ ...facture("perdue"), lignes: JSON.stringify(perdue) });
+await assert.rejects(agirAnalytique({}, coffre, comptable, { action: "comptable", id: "perdue" }), perdu);
+await enregistrer("perdue", { lignes: perdue });
+assert.deepEqual([vrai.anLireFacture("perdue").etat, JSON.parse(vrai.anLireFacture("perdue").lignes)[0].chantier], ["validee", "chantierdisparu"]);
+await assert.rejects(enregistrer("perdue", { lignes: perdue, valider: true }), perdu);
+await assert.rejects(enregistrer("f6", { lignes: perdue, valider: true }), /sans chantier/, "un chantier inconnu ne s'ajoute pas à une autre facture");
+vrai.anSuivi("perdue", JSON.stringify({ comptable: { qui: "x", quand: 1 } }));
+await assert.rejects(agirAnalytique({}, coffre, comptable, { action: "paiement", id: "perdue" }), perdu);
+assert.deepEqual((await agirAnalytique({}, coffre, direction, { action: "etat", id: "perdue", etat: "a_valider" })).annulees, ["comptable"], "la réponse dit les accords annulés");
+await assert.rejects(agirAnalytique({}, coffre, saisie, { action: "soumettre", id: "perdue" }), perdu);
 
 vrai.anEcrireFichier("hjetee", "JVBERi0x");
 for (const lire of [lireOriginal, lireHistorique]) {
