@@ -371,6 +371,9 @@ async function importer(env, coffre, compte, corps) {
   return { facture: presenter(await coffre.anLireFacture(f.id)) };
 }
 
+/* Ce qu'approuvent la comptabilité et l'autorisation de paiement : si l'un de ces champs change, elles sont à refaire. */
+const contenu = (f, lignes) => JSON.stringify([f.fournisseur, f.numero, f.date, f.type, f.total_ht, lignes.map((l) => [l.libelle, l.ht, l.chantier, l.categorie])]);
+
 async function modifierFacture(coffre, compte, corps) {
   const f = await factureVisible(coffre, compte, corps.id);
   if (f.etat === "corbeille") throw new AnalytiqueRefuse(EN_CORBEILLE, 409);
@@ -401,15 +404,19 @@ async function modifierFacture(coffre, compte, corps) {
     if (bloquants.length) throw new AnalytiqueRefuse(`Validation impossible : ${bloquants.join(" ; ")}.`);
     etat = "validee"; motifs = [];
   } else if (f.etat === "validee") etat = motifs.length ? "a_valider" : "validee";
-  // le circuit suit l'état : une validation clôt la soumission ; une facture qui n'est plus validée perd ses validations suivantes
-  const annulees = !corps.valider && f.etat === "validee" && etat !== "validee";
-  const suite = corps.valider ? { ...suivi, soumise: null, retour: null, validee: { qui: compte.email, quand: Date.now() } }
-    : annulees ? { ...suivi, validee: null, comptable: null, paiement: null } : suivi;
+  const avant = JSON.parse(f.lignes || "[]");
+  // le circuit suit l'état et le contenu : une validation clôt la soumission ; un contenu modifié ou une facture qui n'est plus validée perd ses validations suivantes
+  const devalidee = !corps.valider && f.etat === "validee" && etat !== "validee";
+  const annulees = (suivi.comptable || suivi.paiement) && (devalidee || contenu(f, avant) !== contenu(n, n.lignes));
+  let suite = suivi;
+  if (corps.valider) suite = { ...suite, soumise: null, retour: null, validee: { qui: compte.email, quand: Date.now() } };
+  if (devalidee) suite = { ...suite, validee: null };
+  if (annulees) suite = { ...suite, comptable: null, paiement: null };
   if (!(await coffre.anEcrireFacture({ ...n, etat, auto: 0, motifs: JSON.stringify(motifs), lignes: JSON.stringify(n.lignes), par: compte.email }, corps.maj, { vu: f.suivi, neuf: suite === suivi ? f.suivi : JSON.stringify(suite) }))) {
     throw new AnalytiqueRefuse(MODIFIEE_AILLEURS, 409);
   }
-  if (annulees && (suivi.comptable || suivi.paiement)) await coffre.anNoter(f.id, compte.email, "Validations annulées", "la facture a été modifiée : validation comptable et autorisation de paiement à refaire");
-  const avant = JSON.parse(f.lignes || "[]"), change = JSON.stringify(avant) !== JSON.stringify(n.lignes);
+  if (annulees) await coffre.anNoter(f.id, compte.email, "Validations annulées", "la facture a été modifiée : validation comptable et autorisation de paiement à refaire");
+  const change = JSON.stringify(avant) !== JSON.stringify(n.lignes);
   await coffre.anNoter(f.id, compte.email, corps.valider ? "Validée" : "Modifiée", [change ? `affectations modifiées (${n.lignes.length} ligne${n.lignes.length > 1 ? "s" : ""})` : "", n.total_ht !== f.total_ht ? `total HT ${f.total_ht} → ${n.total_ht}` : "", n.fournisseur !== f.fournisseur ? `fournisseur « ${f.fournisseur} » → « ${n.fournisseur} »` : ""].filter(Boolean).join(" ; "));
   // règle mémorisée : valable seulement si toute la facture va au même endroit
   if (corps.valider && corps.memoriser && n.cle) {

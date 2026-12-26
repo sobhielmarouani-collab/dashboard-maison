@@ -166,7 +166,7 @@ await agirAnalytique({}, coffre, comptable, { action: "comptable", id: "f3" });
 const affichee = p3().maj;
 await agirAnalytique({}, coffre, direction, { action: "facture", id: "f3", maj: affichee, total_ht: 100, numero: "CORRIGE", lignes: JSON.parse(p3().lignes) });
 await assert.rejects(agirAnalytique({}, coffre, comptable, { action: "paiement", id: "f3", maj: affichee }), refus(409, /modifiée entre-temps/), "pas de paiement sur un contenu qui a changé depuis l'affichage");
-assert.equal(circuitDe("f3").paiement, undefined);
+assert.ok(!circuitDe("f3").paiement);
 // la seconde demande part à tous les moments possibles de la première
 const decaler = (n, un, deux) => Promise.allSettled([un(), (async () => { for (let k = 0; k < n; k++) await null; return deux(); })()]);
 for (let i = 10; i < 30; i++) {
@@ -211,6 +211,27 @@ await agirAnalytique({}, coffre, comptable, { action: "paiement", id: "f5", reti
 
 await agirAnalytique({}, coffre, direction, { action: "facture", id: "f5", maj: vrai.anLireFacture("f5").maj, lignes: [{ libelle: "Essai", ht: 100, chantier: "", categorie: "Béton" }] });
 assert.deepEqual([vrai.anLireFacture("f5").etat, circuitDe("f5").comptable, circuitDe("f5").validee], ["a_valider", null, null], "une facture qui n'est plus validée perd ses validations");
+
+// un accord ne vaut que pour le contenu approuvé
+const signer = async (id) => { for (const action of ["comptable", "paiement"]) if (!circuitDe(id)[action]) await agirAnalytique({}, coffre, comptable, { action, id }); };
+const enregistrer = (id, plus) => agirAnalytique({}, coffre, direction, { action: "facture", id, maj: vrai.anLireFacture(id).maj, ...plus });
+const ligne6 = { ...JSON.parse(lignes(100))[0], confiance: "manuel" };
+await signer("f6");
+for (const valider of [false, true]) {
+  await enregistrer("f6", { valider, fournisseur: "[ESSAI] F", numero: "f6", date: "2026-12-01", type: "facture", total_ht: 100, lignes: [ligne6] });
+  assert.ok(circuitDe("f6").comptable && circuitDe("f6").paiement, "réenregistrer sans rien changer garde les accords");
+}
+for (const plus of [{ fournisseur: "[ESSAI] Autre" }, { numero: "F6B" }, { date: "2026-12-02" }, { total_ht: 120, lignes: [{ ...ligne6, ht: 120 }] }, { lignes: [{ ...ligne6, ht: 120, categorie: "Aciers" }] }, { lignes: [{ ...ligne6, ht: 120, categorie: "Aciers", chantier: autreChantier }] }, { total_ht: 120.01 }, { type: "avoir" }]) {
+  for (const valider of [false, true]) {
+    // un seul champ change la première fois ; ensuite, une modification validée dans le même geste
+    await signer("f6");
+    await enregistrer("f6", { ...plus, valider, ...(valider ? { numero: "V" + JSON.stringify(plus).length } : {}) });
+    assert.deepEqual([vrai.anLireFacture("f6").etat, circuitDe("f6").comptable, circuitDe("f6").paiement], ["validee", null, null], `accords annulés : ${JSON.stringify(plus)}`);
+    if (valider) assert.equal(circuitDe("f6").validee.qui, direction.email);
+  }
+}
+await assert.rejects(agirAnalytique({}, coffre, comptable, { action: "paiement", id: "f6" }), refus(409, /vient après/), "le paiement attend une nouvelle validation comptable");
+assert.ok(vrai.anLireHistorique("f6").some((h) => h.action === "Validations annulées"));
 
 vrai.anEcrireFichier("hjetee", "JVBERi0x");
 for (const lire of [lireOriginal, lireHistorique]) {

@@ -255,6 +255,7 @@ html[data-essai] body{box-sizing:border-box;padding-top:26px}
     /* facture qui porte aussi d'autres chantiers ou des frais généraux : le PDF d'origine montrerait tout, le serveur ne le donne pas */
     if(f.pdf===false) h+='<p class="info" style="margin:8px 0">Cette facture concerne aussi d\'autres chantiers ou des frais généraux : son PDF d\'origine ne vous est pas ouvert. Seules les lignes de vos chantiers sont affichées.</p>';
     if(peut('validation')&&modif) h+='<label style="display:flex;align-items:center;gap:10px;margin:10px 0;color:var(--texte)"><input type="checkbox" id="memoriser" style="min-height:0;width:20px;height:20px">Mémoriser cette affectation pour ce fournisseur (si tout va au même chantier)</label>';
+    if(modif&&(S.comptable||S.paiement)) h+='<p class="info" style="margin:8px 0">Si vous modifiez cette facture, la validation comptable et l\'autorisation de paiement seront annulées et à refaire.</p>';
     h+='<div class="rang">';
     if(peut('validation')) h+='<button class="b ok" type="button" id="valider">Valider l\'affectation</button>'+(f.etat!=='validee'?'<button class="b" type="button" id="retourner">Retourner pour correction</button>':'');
     if(peut('saisie')&&modif) h+='<button class="b" type="button" id="garder">Enregistrer'+(peut('validation')?' sans valider':'')+'</button>'+(!peut('validation')&&f.etat==='a_valider'?'<button class="b ok" type="button" id="soumettre">Soumettre à validation</button>':'');
