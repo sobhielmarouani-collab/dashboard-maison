@@ -2372,7 +2372,7 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
   /* Supprimer un chantier touche toute l'entreprise : toujours un geste à l'écran, jamais la voix ni l'IA seules. */
   var suppression=null, suppressionsSuivantes=[];
   function supprimerChantier(c){
-    if(!c) return; if(suppression){ if(c!==suppression&&suppressionsSuivantes.indexOf(c)<0) suppressionsSuivantes.push(c); return; } suppression=c;
+    if(!c) return; if(suppression){ if(![suppression].concat(suppressionsSuivantes).some(function(x){ return x===c||(c.id&&x.id===c.id); })) suppressionsSuivantes.push(c); return; } suppression=c;
     $('su-titre').textContent='Supprimer le chantier « '+c.n+' » ?';
     $('su-texte').textContent=(c.c?c.c+'. ':'')+'Il disparaîtra des écrans de toute l\'entreprise, avec son image. Ses factures restent dans l\'analytique.';
     $('su-msg').textContent=''; $('su-oui').disabled=false; $('su-voile').classList.add('ouvert'); $('su-non').focus();
@@ -4016,25 +4016,47 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
     $('c3-suiv').addEventListener('click',function(){ c3Page++; dessinerChantiers(etatDonnees); });
     if(window.ResizeObserver) new ResizeObserver(function(){ var b=$('c3-liste'), par=Math.max(1,Math.min(6,Math.floor((b.clientWidth||600)/165))); if(b.clientWidth&&par!==c3Par) dessinerChantiers(etatDonnees); }).observe($('c3-liste'));
     /* la liste partagée est recopiée dans la mémoire de l'appareil : Sigma, la recherche et le planning continuent de la lire là */
-    var miroir=null, pret=false, confirme=false, CLE_REPRIS='dashboard-chantiers-repris', repriseEnAttente=false;
+    var miroir=null, pret=false, confirme=false, CLE_REPRIS='dashboard-chantiers-repris', CLE_A_PART='dashboard-chantiers-a-reprendre', repriseEnVol=false;
     function versLocal(c){ return {n:c.nom,p:c.avancement,c:c.lieu||'',id:c.id,st:c.statut,dz:c.dossier||'',ph:c.photo||0}; }
     function versPartage(c){ var x={nom:c.n,lieu:c.c||'',avancement:c.p||0,statut:c.st||'en_cours',dossier:c.dz||'',photo:c.ph||0}; if(c.id) x.id=c.id; return x; }
     function refleter(){
       if(!L.chantiers||envoisEnCours) return;   // une modification est en route : sa réponse mettra l'écran à jour
-      if(repriseEnAttente) return;   // des chantiers n'existent encore que sur cet appareil : ne pas les remplacer
+      var seuls=chantiersSeuls();
+      if(seuls.length){
+        if(reel.profil==='direction') return;   // ils n'existent encore que sur cet appareil : ne pas les remplacer
+        mettreAPart(seuls);                     // un autre profil utilise l'appareil : gardés pour le retour de la Direction
+      }
       etat.chantiers=lignes('chantiers').map(versLocal); miroir=JSON.stringify(etat.chantiers); pret=true;
       garderAvant(); dessinerEcran();
     }
+    /* Première reprise : chantiers saisis sur cet appareil avant la liste partagée. Une copie de la liste partagée porte toujours
+       un identifiant ; ceux-là n'en ont pas, ou portent la marque « rp » dès que leur envoi a été préparé. */
+    function nomNet(n){ return String(n).replace(/[<>]/g,'').replace(/\s+/g,' ').trim().slice(0,60).trim().toLowerCase(); }
+    function chantiersSeuls(){
+      if(lire(CLE_REPRIS)) return [];
+      var la={}; lignes('chantiers').forEach(function(c){ la[c.id]=1; la[' '+nomNet(c.nom)]=1; });
+      return (etat.chantiers||[]).filter(function(c){ return c.n&&(!c.id||c.rp)&&!la[c.id]&&!la[' '+nomNet(c.n)]&&!/^Chantier [ABC]$/.test(c.n); });   // (anciens exemples)
+    }
+    function misAPart(){ try{ return JSON.parse(lire(CLE_A_PART)||'[]')||[]; }catch(e){ return []; } }
+    function mettreAPart(l){ ecrire(CLE_A_PART,JSON.stringify(misAPart().concat(l))); }
+    function reprendre(seuls){
+      if(repriseEnVol) return; repriseEnVol=true;
+      seuls.forEach(function(c){ if(!c.id) c.id=neufId(); c.rp=1; }); garderAvant();   // même identifiant si la réponse se perd et que la page est rechargée
+      var refuses=[], rate=false;
+      Promise.all(seuls.map(function(c){ return enregistrer('chantiers',[{apres:versPartage(c)}]).then(null,function(z){ if(z.statut===400||z.statut===409) refuses.push(c); else rate=true; }); })).then(function(){
+        repriseEnVol=false;
+        if(refuses.length&&reel.profil==='direction'){
+          etat.chantiers=etat.chantiers.filter(function(c){ return refuses.indexOf(c)<0; }); garderAvant();
+          window.alert('Ces chantiers de l\'appareil n\'ont pas pu rejoindre la liste commune. Notez-les, puis ressaisissez-les dans Chantiers : '+refuses.map(function(c){ return '« '+c.n+' »'+(c.c?' ('+c.c+', '+(c.p||0)+' %)':' ('+(c.p||0)+' %)'); }).join(', ')+'.');
+        }
+        if(!rate) surChantiersRecus();   // sinon, nouvel essai à la prochaine lecture de la liste
+      });
+    }
     function surChantiersRecus(){
-      // première fois sur le poste Direction : ses chantiers gardés sur l'appareil rejoignent la liste partagée, sans doublon
-      if(reel.profil==='direction'&&!lire(CLE_REPRIS)){
-        // tant que le serveur n'a pas confirmé le profil, on ne touche à rien : les chantiers de l'appareil ne doivent pas être écrasés
-        if(!confirme){ if((etat.chantiers||[]).length) return; refleter(); return; }
-        var noms={}; lignes('chantiers').forEach(function(c){ noms[c.nom.toLowerCase()]=1; });
-        var ajout=(etat.chantiers||[]).filter(function(c){ return c.n&&!noms[String(c.n).toLowerCase()]&&!/^Chantier [ABC]$/.test(c.n); })   // (anciens exemples)
-          .map(function(c){ var x=versPartage(c); if(!x.id) x.id=c.id=neufId(); return {apres:x}; });
-        if(ajout.length){ if(envoisEnCours) return; repriseEnAttente=true; enregistrer('chantiers',ajout).then(function(){ ecrire(CLE_REPRIS,'1'); repriseEnAttente=false; refleter(); },function(){}); return; }
-        ecrire(CLE_REPRIS,'1'); repriseEnAttente=false;
+      if(reel.profil==='direction'&&confirme&&!lire(CLE_REPRIS)){
+        var aPart=misAPart(); if(aPart.length){ etat.chantiers=(etat.chantiers||[]).concat(aPart); garderAvant(); ecrire(CLE_A_PART,'[]'); }
+        var seuls=chantiersSeuls(); if(seuls.length){ reprendre(seuls); return; }
+        if(!repriseEnVol) ecrire(CLE_REPRIS,'1');
       }
       refleter();
     }
@@ -4282,17 +4304,23 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
       reduire(f).then(function(d){ rgImage=d; rgApercu(d); $('rg-msg').textContent=''; },function(z){ $('rg-msg').textContent='Image refusée : '+z.message+'.'; }); });
     $('rg-retirer').addEventListener('click',function(){ rgImage=''; rgApercu(''); });
     $('rg-voile').addEventListener('click',function(e){ if(e.target===this||e.target.closest('[data-fermer]')) fermerReglage(); });
-    $('rg-form').addEventListener('submit',function(e){ e.preventDefault(); var id=rgId, lien=$('rg-lien').value.trim(), img=rgImage;
+    $('rg-form').addEventListener('submit',function(e){ e.preventDefault(); var id=rgId, avant=rgAvant, imageEnvoyee=false, lien=$('rg-lien').value.trim(), img=rgImage;
       if(lien&&!/^https:\/\/\S+$/.test(lien)){ $('rg-msg').textContent='Le lien doit commencer par https:// (copiez l\'adresse du dossier dans Google Drive).'; return; }
       $('rg-msg').textContent='Enregistrement…';
       (img===null ? Promise.resolve() : appelServeur('/photos',{corps:{id:id,image:img}})).then(function(){
-        var v = img===null ? null : (img ? Date.now() : 0); if(v){ photos[id]={v:v,d:img}; garderPhotos(); } else if(v===0){ delete photos[id]; garderPhotos(); }
-        var z={}; for(var k in rgAvant) z[k]=rgAvant[k]; z.dossier=lien; if(v!==null) z.photo=v;
-        return enregistrer('chantiers',[{avant:rgAvant,apres:z}]);
-      }).then(function(){ fermerReglage(); },function(z){ if(rgId!==id) return; $('rg-msg').textContent='Non enregistré : '+phraseErreur(z);
-        var frais=z.statut===409&&ligneDe('chantiers',id); if(!frais) return;
-        if($('rg-lien').value.trim()===(rgAvant.dossier||'')) $('rg-lien').value=frais.dossier||'';   // lien non touché ici : montrer celui de l'autre poste
-        rgAvant=frais; });
+        var v = img===null ? null : (img ? Date.now() : 0); imageEnvoyee=img!==null; if(v){ photos[id]={v:v,d:img}; garderPhotos(); } else if(v===0){ delete photos[id]; garderPhotos(); }
+        var z={}; for(var k in avant) z[k]=avant[k]; z.dossier=lien; if(v!==null) z.photo=v;
+        return enregistrer('chantiers',[{avant:avant,apres:z}]);
+      }).then(function(){ if(rgId===id) fermerReglage(); },function(z){
+        var texte='Non enregistré : '+phraseErreur(z)+(imageEnvoyee?' L\'image, elle, a bien été envoyée.':'');
+        if(rgId!==id){ dire(NOM,'Chantier « '+avant.nom+' ». '+texte,false); return; }   // fiche fermée entre-temps
+        var frais=z.statut===409&&ligneDe('chantiers',id), ici=$('rg-lien').value.trim();
+        if(frais){
+          if(ici===(avant.dossier||'')) $('rg-lien').value=frais.dossier||'';   // lien non touché ici : montrer celui de l'autre poste
+          else if((frais.dossier||'')!==(avant.dossier||'')) texte+=' Lien posé sur l\'autre poste : '+(frais.dossier||'aucun')+'. Enregistrez à nouveau pour garder le vôtre.';
+          rgAvant=frais;
+        }
+        $('rg-msg').textContent=texte; });
     });
 
 
