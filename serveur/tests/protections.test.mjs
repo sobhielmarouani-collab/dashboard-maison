@@ -1,0 +1,186 @@
+// Protections contre les pertes de données et les dépenses, sur la vraie base SQLite en mémoire. Aucun réseau, données fictives.
+// Depuis la racine : node --import ./serveur/tests/enregistrer.mjs serveur/tests/protections.test.mjs
+import assert from "node:assert/strict";
+import { baseMemoire } from "./base-memoire.mjs";
+import { Coffre } from "../src/coffre.js";
+import { ecrirePartage, ecrirePhoto, lirePartage, modifierListe } from "../src/partage.js";
+import { agirAnalytique, analytiquePourSigma, lireAnalytique, lireFactures, lireOriginal } from "../src/analytique.js";
+import { exigerQuota, lireConsommation } from "../src/conso.js";
+import { programmeArrete, reglerProgramme, surveillerProgramme, traitementProgramme } from "../src/proactif.js";
+import { verifierAction } from "../src/dashboard.js";
+import { aujourdhuiParis } from "../src/agenda.js";
+
+const base = baseMemoire(), vrai = new Coffre(base.ctx, {});
+// comme sur Cloudflare, chaque appel à la base est asynchrone : les demandes simultanées s'entrelacent vraiment
+const coffre = new Proxy(vrai, { get: (o, k) => (typeof o[k] === "function" ? async (...a) => o[k](...a) : o[k]) });
+const sql = (q, ...v) => base.sql.exec(q, ...v).toArray();
+const droits = { chantiers: true, livraisons: true, affectations: true, finances: true, administration: true,
+  an_import: true, an_saisie: true, an_avis: true, an_validation: true, an_comptable: true, an_paiement: true, an_suppression: true };
+const direction = { email: "direction@example.com", profil: "direction", proprietaire: true, droits };
+const direction2 = { ...direction, email: "direction2@example.com", proprietaire: false };
+const refus = (statut, motif) => (e) => { assert.equal(e.statut, statut, e.message); assert.match(e.message, motif); return true; };
+const changer = (...changements) => ecrirePartage(coffre, direction, { cle: "chantiers", changements });
+const chantiers = async () => (await lirePartage(coffre, direction, ["chantiers"])).listes.chantiers.lignes;
+const ligne = async (id) => (await chantiers()).find((c) => c.id === id);
+
+/* ---------- listes partagées ---------- */
+await changer({ apres: { id: "essaiaaa0001", nom: "[ESSAI] Alpha", avancement: 40 } }, { apres: { id: "essaiaaa0002", nom: "[ESSAI] Bêta" } });
+await Promise.all(Array.from({ length: 6 }, (_, i) => changer({ apres: { id: "simultane" + i, nom: "[ESSAI] " + i } })));
+assert.equal((await chantiers()).length, 8, "six ajouts simultanés : aucun perdu");
+
+const vue = await ligne("essaiaaa0001");
+await changer({ avant: vue, apres: { ...vue, avancement: 55 } });
+await changer({ avant: vue, apres: { ...vue, lieu: "Albi" } });
+assert.deepEqual([(await ligne("essaiaaa0001")).avancement, (await ligne("essaiaaa0001")).lieu], [55, "Albi"], "deux champs différents : les deux changements restent");
+await assert.rejects(changer({ avant: vue, apres: { ...vue, avancement: 70 } }), refus(409, /modifié entre-temps/));
+await assert.rejects(changer({ avant: vue, apres: null }), refus(409, /modifié entre-temps/));
+assert.equal((await ligne("essaiaaa0001")).avancement, 55, "le même champ n'est pas écrasé");
+await assert.rejects(ecrirePartage(coffre, direction, { cle: "chantiers", lignes: [] }), refus(409, /page est ancienne/));
+await assert.rejects(ecrirePartage(coffre, { ...direction, droits: {} }, { cle: "chantiers", changements: [{ avant: vue, apres: null }] }), refus(403, /non autorisé/));
+for (const changements of [undefined, [], [{}], [{ avant: vue }], [{ apres: null }], [null]]) await assert.rejects(ecrirePartage(coffre, direction, { cle: "chantiers", changements }), refus(400, /invalide/));
+const avantLot = JSON.stringify(await chantiers());
+await assert.rejects(changer({ apres: { nom: "[ESSAI] Moitié" } }, { avant: vue, apres: { ...vue, avancement: 1 } }), refus(409, /./));
+assert.equal(JSON.stringify(await chantiers()), avantLot, "un lot refusé n'est pas enregistré à moitié");
+
+const beta = await ligne("essaiaaa0002");
+await ecrirePhoto(coffre, direction, { id: beta.id, image: "data:image/jpeg;base64,AAAA" });
+await ecrirePhoto(coffre, direction, { id: vue.id, image: "data:image/jpeg;base64,AAAA" });
+await changer({ avant: beta, apres: null });
+await changer({ avant: beta, apres: null }); // réponse perdue, demande répétée
+await assert.rejects(changer({ avant: beta, apres: { ...beta, avancement: 9 } }), refus(409, /supprimé entre-temps/));
+assert.deepEqual(sql("SELECT id FROM photos").map((p) => p.id), [vue.id], "seule l'image du chantier supprimé part");
+assert.match(sql("SELECT detail FROM journal WHERE action = 'Ligne supprimée'")[0].detail, /\[ESSAI\] Bêta/, "la ligne supprimée reste lisible au journal");
+
+const saine = sql("SELECT valeur FROM partage WHERE cle = 'chantiers'")[0].valeur;
+vrai.ecrirePartage("chantiers", saine.slice(0, -3), "essai");
+await assert.rejects(changer({ apres: { nom: "[ESSAI] Neuf" } }), refus(500, /illisible/));
+await assert.rejects(agirAnalytique({}, coffre, direction, { action: "chantier", nom: "[ESSAI] Neuf" }), refus(500, /illisible/));
+assert.deepEqual((await lirePartage(coffre, direction, ["chantiers"])).refuses, ["chantiers"]);
+assert.equal(sql("SELECT valeur FROM partage WHERE cle = 'chantiers'")[0].valeur, saine.slice(0, -3), "une liste abîmée n'est jamais remplacée par une liste vide");
+vrai.ecrirePartage("chantiers", saine, "essai");
+await assert.rejects(modifierListe(coffre, "chantiers", "essai", (l) => [...l, ...Array(200).fill({})]), refus(400, /trop longue/));
+
+
+/* ---------- factures ---------- */
+const lignes = (ht) => JSON.stringify([{ libelle: "Essai", ht, chantier: vue.id, categorie: "Béton", confiance: "sur" }]);
+const facture = (id, etat = "validee", ht = 100) => ({ id, hash: "h" + id, fichier: id + ".pdf", taille: 10, fournisseur: "[ESSAI] F", cle: "essai", numero: id, date: "2026-12-01", type: "facture", total_ht: ht, total_ttc: ht, etat, auto: 0, motifs: "[]", lignes: lignes(ht), par: "essai" });
+for (let i = 0; i < 2301; i++) vrai.anEcrireFacture(facture("f" + i));
+let lot = await lireFactures(coffre, direction), lues = [...lot.factures], tours = 1;
+while (lot.suite) { lot = await lireFactures(coffre, direction, lot.suite); lues.push(...lot.factures); tours++; }
+assert.deepEqual([tours, lues.length, new Set(lues.map((f) => f.id)).size], [2, 2301, 2301], "au-delà de 2 000 factures, aucune n'est oubliée ni comptée deux fois");
+assert.match((await analytiquePourSigma(coffre, direction)).replace(/\s/g, " "), /2301 factures fournisseurs validées, 230 100 € HT/);
+assert.ok(!("factures" in (await lireAnalytique(coffre, direction))));
+
+const f0 = vrai.anLireFacture("f0"), corps = { action: "facture", id: "f0", maj: f0.maj, lignes: JSON.parse(f0.lignes) };
+const [un, deux] = await Promise.allSettled([1, 2].map((n) => agirAnalytique({}, coffre, direction, { ...corps, numero: "N" + n })));
+assert.deepEqual([un.status, deux.status].sort(), ["fulfilled", "rejected"], "deux corrections simultanées : une seule passe, l'autre est prévenue");
+await assert.rejects(agirAnalytique({}, coffre, direction, corps), refus(409, /modifiée entre-temps/));
+await assert.rejects(agirAnalytique({}, coffre, direction, { ...corps, maj: undefined }), refus(409, /rechargez/), "une ancienne page n'écrase pas une correction");
+await assert.rejects(agirAnalytique({}, coffre, direction, { action: "chantier", id: vue.id, nom: "[ESSAI] Ancien" }), refus(409, /rechargez/));
+
+vrai.anEcrireFichier("hf1", "JVBERi0x");
+await agirAnalytique({}, coffre, direction2, { action: "supprimer", id: "f1" });
+assert.equal(vrai.anLireFacture("f1").etat, "corbeille");
+assert.match((await analytiquePourSigma(coffre, direction)).replace(/\s/g, " "), /2300 factures/);
+assert.equal((await lireOriginal(coffre, direction, "f1")).pdf, "JVBERi0x", "le PDF reste dans la corbeille");
+await assert.rejects(agirAnalytique({}, coffre, direction, { action: "facture", id: "f1", lignes: [] }), refus(409, /corbeille/));
+await assert.rejects(agirAnalytique({}, coffre, direction2, { action: "supprimer_definitivement", id: "f1" }), refus(403, /propriétaire/));
+await assert.rejects(agirAnalytique({}, coffre, direction, { action: "supprimer_definitivement", id: "f2" }), refus(409, /corbeille/));
+assert.equal((await agirAnalytique({}, coffre, direction2, { action: "etat", id: "f1", etat: "a_valider" })).facture.etat, "a_valider");
+await agirAnalytique({}, coffre, direction, { action: "corbeille", id: "f1" });
+assert.deepEqual(await agirAnalytique({}, coffre, direction, { action: "supprimer_definitivement", id: "f1" }), { supprimee: "f1" });
+assert.deepEqual([vrai.anLireFacture("f1"), sql("SELECT * FROM an_fichiers WHERE hash = 'hf1'").length], [null, 0]);
+assert.ok(vrai.anLireHistorique("f1").some((h) => h.action === "Supprimée définitivement"), "l'historique survit à la facture");
+
+const fiche = (await lireAnalytique(coffre, direction)).chantiers.find((c) => c.id === vue.id);
+await agirAnalytique({}, coffre, direction, { action: "chantier", ...fiche, avant: fiche, marche: 1000 });
+await assert.rejects(agirAnalytique({}, coffre, direction, { action: "chantier", ...fiche, avant: fiche, marche: 2000 }), refus(409, /modifié entre-temps/));
+
+/* ---------- plafonds de dépense ---------- */
+const env = { PLAFOND_VOIX_MOIS: "1000", PLAFOND_FACTURES_MOIS: "3", ADRESSES_AUTORISEES: direction.email };
+const jour = aujourdhuiParis(), ancien = `${Number(jour.slice(0, 4)) - 1}-01-15`;
+vrai.noterConso(ancien, "voix", 1, 5000, 0);
+assert.equal(await exigerQuota(env, coffre, "a@example.com", "voix"), "", "un mois passé ne compte pas");
+vrai.noterConso(jour, "voix", 1, 850, 0);
+assert.ok((await lireConsommation(env, coffre)).alertes.some((a) => /85 % de son plafond/.test(a)));
+vrai.noterConso(jour, "voix", 1, 150, 0);
+assert.match(await exigerQuota(env, coffre, "a@example.com", "voix"), /plafond du mois/);
+assert.equal(await exigerQuota({ PLAFOND_VOIX_MOIS: "abc" }, coffre, "a@example.com", "voix"), "", "réglage illisible : plafond par défaut");
+assert.match(await exigerQuota({ PLAFOND_VOIX_MOIS: "0" }, coffre, "a@example.com", "voix"), /plafond du mois/, "zéro coupe l'usage");
+for (let i = 0; i < 200; i++) assert.equal(await exigerQuota({}, coffre, "a@example.com", "facture"), "");
+assert.match(await exigerQuota({}, coffre, "a@example.com", "facture"), /200 demandes par heure/);
+assert.equal(await exigerQuota({}, coffre, "b@example.com", "facture"), "", "la limite horaire est par personne");
+vrai.noterConso(jour, "facture", 3, 0, 0);
+globalThis.fetch = async () => assert.fail("aucun appel payant après le plafond");
+await assert.rejects(agirAnalytique(env, coffre, direction, { action: "importer", nom: "a.pdf", pdf: "JVBERi0x" }), refus(429, /plafond du mois/));
+
+/* ---------- briefings arrêtés, IA muette ---------- */
+const a = (h) => Date.parse(`2026-12-03T${String(h - 1).padStart(2, "0")}:00:00Z`); // jeudi, heure de Paris
+const avis = () => sql("SELECT texte FROM avis WHERE pour = ?", direction.email).map((x) => x.texte);
+vrai.noterConso("2026-12-02", "passage", 1, 0, 0);
+sql("DELETE FROM conso WHERE type = 'passage' AND jour > '2026-12-02'");
+assert.equal(await programmeArrete(coffre, a(9)), "", "avant 11 h, le passage de la veille suffit");
+await surveillerProgramme(env, coffre, a(10));
+assert.equal(avis().length, 0);
+for (let i = 0; i < 3; i++) await surveillerProgramme(env, coffre, a(12));
+assert.equal(avis().filter((t) => /ne se déclenchent plus/.test(t)).length, 1, "une seule alerte par jour");
+await reglerProgramme(coffre, { actif: false });
+assert.equal(await programmeArrete(coffre, a(12)), "", "arrêt volontaire : pas d'alerte");
+await reglerProgramme(coffre, { actif: true });
+assert.equal(await programmeArrete(coffre, a(12)), "", "remise en marche : on attend le prochain passage");
+
+let meteo = 0;
+globalThis.fetch = async (u) => { if (/open-meteo/.test(String(u))) meteo++; return new Response("{}", { status: 503 }); };
+const l = await traitementProgramme({ ...env, ANTHROPIC_API_KEY: "fictive" }, coffre, a(6));
+vrai.ecrireCompte("conducteur@example.com", "[ESSAI] Conducteur", "conducteur", true, "{}");
+assert.equal((await traitementProgramme({ ...env, ANTHROPIC_API_KEY: "fictive" }, coffre, a(7))).pour, "conducteur@example.com");
+assert.equal(l.etat, "ok", "météo et IA en panne : le briefing part quand même");
+assert.ok(meteo > 0);
+assert.equal(avis().filter((t) => /L'IA n'a pas répondu/.test(t)).length, 1, "deux échecs le même jour : une seule alerte");
+
+/* ---------- droits, corbeille et circuit de validation ensemble ---------- */
+const profil = (email, p, droitsP, plus = {}) => ({ email: email + "@example.com", profil: p, droits: droitsP, chantiers: null, ...plus });
+const saisie = profil("saisie", "secretaire", { an_saisie: true }), comptable = profil("comptable", "secretaire", { an_comptable: true, an_paiement: true });
+const conduc = profil("conduc", "conducteur", { an_avis: true, chantiers: true }, { portee: { tous: false, a_confirmer: false, chantiers: [vue.id] }, chantiers: [vue.id] });
+const toutes = async (c) => { const l = []; let lot = await lireFactures(coffre, c); l.push(...lot.factures); while (lot.suite) { lot = await lireFactures(coffre, c, lot.suite); l.push(...lot.factures); } return l; };
+const autreChantier = (await chantiers()).find((c) => c.id !== vue.id).id;
+vrai.anEcrireFacture({ ...facture("mixte"), lignes: JSON.stringify([{ libelle: "Ici", ht: 60, chantier: vue.id, categorie: "Béton" }, { libelle: "Ailleurs", ht: 40, chantier: autreChantier, categorie: "Béton" }]) });
+const vueConduc = await toutes(conduc);
+assert.ok(vueConduc.length > 2000 && vueConduc.every((f) => f.lignes.every((l) => l.chantier === vue.id)), "chaque lot est limité aux chantiers de la personne");
+assert.equal(vueConduc.find((f) => f.id === "mixte").total_ht, 60);
+const avisRendu = await agirAnalytique({}, coffre, conduc, { action: "avis", id: "mixte", sens: "favorable" });
+assert.deepEqual([avisRendu.facture.total_ht, avisRendu.facture.lignes.length], [60, 1], "la réponse d'une action est limitée comme la liste");
+
+vrai.anEcrireFacture(facture("jetee", "a_valider"));
+await assert.rejects(agirAnalytique({}, coffre, saisie, { action: "corbeille", id: "jetee" }), refus(403, /non autorisé/));
+await agirAnalytique({}, coffre, direction, { action: "corbeille", id: "jetee" });
+assert.ok((await toutes(direction)).some((f) => f.id === "jetee"));
+for (const c of [saisie, comptable, conduc]) assert.ok(!(await toutes(c)).some((f) => f.etat === "corbeille"), "corbeille invisible sans le droit de supprimer");
+await assert.rejects(agirAnalytique({}, coffre, saisie, { action: "etat", id: "jetee", etat: "a_valider" }), refus(403, /non autorisé/));
+for (const corps of [{ action: "soumettre" }, { action: "retourner", motif: "x" }, { action: "avis", sens: "favorable" }, { action: "paiement" }]) await assert.rejects(agirAnalytique({}, coffre, direction, { ...corps, id: "jetee" }), refus(409, /corbeille/));
+
+const p3 = () => vrai.anLireFacture("f3"), circuitDe = (id) => JSON.parse(vrai.anLireFacture(id).suivi || "{}");
+await agirAnalytique({}, coffre, comptable, { action: "comptable", id: "f3" });
+const affichee = p3().maj;
+await agirAnalytique({}, coffre, direction, { action: "facture", id: "f3", maj: affichee, total_ht: 100, numero: "CORRIGE", lignes: JSON.parse(p3().lignes) });
+await assert.rejects(agirAnalytique({}, coffre, comptable, { action: "paiement", id: "f3", maj: affichee }), refus(409, /modifiée entre-temps/), "pas de paiement sur un contenu qui a changé depuis l'affichage");
+assert.equal(circuitDe("f3").paiement, undefined);
+for (let i = 10; i < 30; i++) {
+  await agirAnalytique({}, coffre, comptable, { action: "comptable", id: "f" + i });
+  const { maj } = vrai.anLireFacture("f" + i);
+  await Promise.allSettled([agirAnalytique({}, coffre, direction, { action: "facture", id: "f" + i, maj, total_ht: 999 }), agirAnalytique({}, coffre, comptable, { action: "paiement", id: "f" + i, maj })]);
+  const f = vrai.anLireFacture("f" + i);
+  assert.ok(!(f.total_ht === 999 && circuitDe("f" + i).paiement), "jamais un paiement autorisé sur un montant modifié au même moment");
+}
+const suiviAvant = p3().maj;
+await agirAnalytique({}, coffre, direction, { action: "avis", id: "f3", sens: "favorable" });
+await agirAnalytique({}, coffre, direction, { action: "facture", id: "f3", maj: suiviAvant, numero: "SUITE" });
+assert.equal(circuitDe("f3").avis.length, 1, "un avis donné pendant une correction ne la fait pas refuser et n'est pas perdu");
+
+/* ---------- la voix ne supprime pas un chantier ---------- */
+const ecran = { chantiers: [{ nom: "[ESSAI] Alpha", avancement: 1 }], taches: [], agenda: [] };
+const v = verifierAction(ecran, { type: "supprimer_chantier", donnees: { chantier: "alpha" } });
+assert.deepEqual([ecran.chantiers.length, v.action.type], [1, "supprimer_chantier"]);
+assert.match(v.compte_rendu, /RIEN N'EST SUPPRIMÉ/);
+console.log("Protections : tout est conforme.");
+base.fermer();

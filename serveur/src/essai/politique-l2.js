@@ -14,7 +14,7 @@ const LECTURES = {
 };
 
 const REFUS = {
-  GET: ["/mails", "/urgence/comptes"],
+  GET: ["/mails", "/urgence/comptes", "/sauvegarde"],
   POST: [
     "/agenda/relier", "/agenda/delier", "/agenda/creer",
     "/agenda/supprimer", "/agenda/modifier", "/agenda/confirmer", "/agenda/annuler",
@@ -50,10 +50,10 @@ export const ecritureOuverte = (env, geste) => lotBActif(env) && Object.hasOwn(E
 
 const methodesLecture = new Set([
   "lireSession", "lireCompte", "listerComptes", "lirePreferences", "lirePartage",
-  "anLireFiches", "anListerFactures", "anLireFacture", "anFactureParHash", "anDoublon",
+  "anLireFiches", "anListerFactures", "anTotaux", "anLireFacture", "anFactureParHash", "anDoublon",
   "alertesLister", "alerteLire", "alertesHistorique", "suiviLister", "suiviLire", "suiviHistorique",
   "anLireFichier", "anListerRegles", "anLireRegle", "anLireHistorique", "lireBriefing",
-  "dernierBriefing", "lireConso", "tailleBase", "listerIdees", "lireIdee", "lirePhotos",
+  "dernierBriefing", "lireConso", "totalConso", "dernierJourConso", "tailleBase", "listerIdees", "lireIdee", "lirePhotos",
   "listerTaches", "lireTache", "lireAvis", "lireAvisRecents", "lireJournal", "lireReglage",
   "porteeAgenda", "lireAgenda", "essaiLire", "listerRendezVous", "lireRendezVous",
 ]);

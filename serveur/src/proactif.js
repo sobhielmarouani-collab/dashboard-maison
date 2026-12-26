@@ -39,15 +39,21 @@ const propre = (t, n = 120) => String(t ?? "").replace(/[\u0000-\u001f<>]/g, " "
 /* ---------- météo (Open-Meteo, sans clé) : prévision du jour et du lendemain pour quelques communes ---------- */
 
 const cacheMeteo = new Map(); // commune → { quand, valeur }
+const DELAI_METEO = 5000; // la météo est un plus : un service muet ne doit jamais retarder un briefing
+async function lireMeteo(url) {
+  const r = await fetch(url, { signal: AbortSignal.timeout(DELAI_METEO) });
+  if (!r.ok) throw new Error(`météo : ${r.status}`);
+  return r.json();
+}
 
 async function meteoDe(commune) {
   const cle = commune.toLowerCase();
   const garde = cacheMeteo.get(cle);
   if (garde && Date.now() - garde.quand < 3 * 3600 * 1000) return garde.valeur;
-  const geo = await (await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(commune)}&count=5&language=fr&format=json`)).json();
+  const geo = await lireMeteo(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(commune)}&count=5&language=fr&format=json`);
   const lieu = (geo.results || []).find((r) => r.country_code === "FR") || (geo.results || [])[0];
   if (!lieu) return null;
-  const p = await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lieu.latitude}&longitude=${lieu.longitude}&daily=precipitation_sum,wind_gusts_10m_max,temperature_2m_min,temperature_2m_max&timezone=Europe%2FParis&forecast_days=2`)).json();
+  const p = await lireMeteo(`https://api.open-meteo.com/v1/forecast?latitude=${lieu.latitude}&longitude=${lieu.longitude}&daily=precipitation_sum,wind_gusts_10m_max,temperature_2m_min,temperature_2m_max&timezone=Europe%2FParis&forecast_days=2`);
   const d = p.daily;
   if (!d || !Array.isArray(d.time)) return null;
   const valeur = d.time.map((jour, i) => ({ jour, pluie: Number(d.precipitation_sum?.[i]) || 0, rafales: Math.round(Number(d.wind_gusts_10m_max?.[i]) || 0), min: Math.round(Number(d.temperature_2m_min?.[i])), max: Math.round(Number(d.temperature_2m_max?.[i])) }));
@@ -175,9 +181,10 @@ export async function collecter(env, coffre, compte, { ville } = {}) {
   const communes = [...new Set([...(listes.chantiers ? ch.map((c) => propre(c.lieu, 60)).filter(Boolean) : []), ...(ville ? [propre(ville, 60)] : [])])].slice(0, 3);
   if (listes.chantiers && ch.length && !ch.some((c) => c.lieu)) indisponibles.push("météo par chantier (la commune des chantiers n'est pas renseignée)");
   const lignesMeteo = [];
-  for (const c of communes) {
+  const previsions = await Promise.all(communes.map((c) => meteoDe(c).catch(() => null)));
+  for (const [i, c] of communes.entries()) {
     try {
-      const p = await meteoDe(c);
+      const p = previsions[i];
       if (!p) continue;
       for (const j of p) {
         const r = risqueMeteo(j);
@@ -394,7 +401,7 @@ export async function reglagesProgramme(coffre) {
   for (const p of Object.keys(horaires)) if (HEURE.test(r?.horaires?.[p] || "")) horaires[p] = r.horaires[p];
   const utilisateurs = {};
   for (const [email, u] of Object.entries(r?.utilisateurs || {})) utilisateurs[email] = nettoyerUtilisateur(u);
-  return { actif: r?.actif !== false, horaires, utilisateurs };
+  return { actif: r?.actif !== false, depuis: r?.depuis || "", horaires, utilisateurs };
 }
 
 export async function reglerProgramme(coffre, corps) {
@@ -405,7 +412,8 @@ export async function reglerProgramme(coffre, corps) {
   const utilisateurs = { ...avant.utilisateurs };
   const email = String(corps?.utilisateur?.email || "").toLowerCase();
   if (/^[^\s@]{1,64}@[^\s@]{1,190}$/.test(email)) utilisateurs[email] = nettoyerUtilisateur(corps.utilisateur);
-  await coffre.ecrireReglage(CLE_REGLAGES, JSON.stringify({ actif, horaires, utilisateurs }));
+  const depuis = actif && !avant.actif ? aujourdhuiParis() : avant.depuis; // jour de la dernière remise en marche
+  await coffre.ecrireReglage(CLE_REGLAGES, JSON.stringify({ actif, depuis, horaires, utilisateurs }));
   return { actif, horaires, utilisateurs };
 }
 
@@ -434,6 +442,36 @@ const heureParis = (ms) => new Intl.DateTimeFormat("fr-FR", { timeZone: FUSEAU, 
 async function prevenirDirection(env, coffre, texte) {
   const directions = (await listerComptes(env, coffre)).filter((c) => c.actif && c.profil === "direction");
   for (const d of directions) await coffre.creerAvis(d.email, texte).catch(() => {});
+}
+
+/* Au plus une alerte par sujet et par jour, dans la cloche de la direction. */
+async function alerterUneFois(env, coffre, sujet, jour, texte) {
+  const cle = `proactif:alerte:${sujet}`;
+  if ((await coffre.lireReglage(cle)) === jour) return;
+  await coffre.ecrireReglage(cle, jour);
+  await prevenirDirection(env, coffre, texte);
+}
+
+/*
+ * Un traitement programmé qui ne se déclenche plus ne peut pas le signaler lui-même : c'est l'ouverture de SIGMA par la
+ * direction qui le constate. Le déclencheur passe chaque jour, week-end compris, et finit avant 11 h à Paris.
+ */
+export async function programmeArrete(coffre, maintenant = Date.now()) {
+  const reglages = await reglagesProgramme(coffre);
+  if (!reglages.actif) return "";
+  const jour = jourDe(maintenant), attendu = heureParis(maintenant) >= "11:00" ? jour : decaler(jour, -1);
+  const dernier = await coffre.dernierJourConso("passage");
+  if ((dernier && dernier >= attendu) || reglages.depuis >= attendu) return "";
+  return `Les briefings automatiques ne se déclenchent plus${dernier ? ` (dernier passage : ${enClair(dernier)})` : ""}. Vérifiez le déclencheur dans Cloudflare.`;
+}
+
+let jourVerifie = ""; // une vérification réussie par jour suffit
+export async function surveillerProgramme(env, coffre, maintenant = Date.now()) {
+  const jour = jourDe(maintenant);
+  if (jourVerifie === jour || heureParis(maintenant) < "11:00") return;
+  const arret = await programmeArrete(coffre, maintenant);
+  if (arret) await alerterUneFois(env, coffre, "programme", jour, arret);
+  jourVerifie = jour;
 }
 
 export async function traitementProgramme(env, coffre, maintenant = Date.now()) {
@@ -475,6 +513,7 @@ export async function traitementProgramme(env, coffre, maintenant = Date.now()) 
     try {
       const b = await briefingDuJour(env, coffre, compte, { jour });
       Object.assign(ligne, { etat: "ok", ms: Date.now() - debut, par: b.redige_par, manque: b.indisponibles.length });
+      if (env.ANTHROPIC_API_KEY && b.redige_par === "regles") await alerterUneFois(env, coffre, "ia", jour, "L'IA n'a pas répondu ce matin : un briefing a été rédigé sans elle. Si cela se répète, vérifiez le crédit et la clé Anthropic.");
     } catch (e) {
       Object.assign(ligne, { etat: "erreur", ms: Date.now() - debut, erreur: propre(e?.message || e, 160), prevenu: true });
       if (essais[l.email] === 1) await prevenirDirection(env, coffre, `Briefing programmé en échec pour ${l.email} : ${ligne.erreur}. SIGMA réessaie au passage suivant.`);

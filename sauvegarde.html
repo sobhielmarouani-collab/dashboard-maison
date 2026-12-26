@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SIGMA — sauvegarde</title>
+<style>
+  body{margin:0;font:16px/1.5 system-ui,sans-serif;background:#12151c;color:#e8eaf0}
+  main{max-width:640px;margin:0 auto;padding:20px}
+  h1{font-size:22px} h2{font-size:18px;margin:0 0 8px} p{margin:6px 0;color:#b9bfcc}
+  label{display:block;margin:10px 0 4px;font-weight:600}
+  input{width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1px solid #3a4152;background:#1b202b;color:inherit;font:inherit}
+  button{margin-top:14px;padding:11px 18px;border-radius:10px;border:0;background:#3b6cf6;color:#fff;font:inherit;font-weight:700;cursor:pointer}
+  button:disabled{opacity:.5;cursor:default}
+  section{background:#181c26;border:1px solid #2a3040;border-radius:14px;padding:16px 18px;margin-top:16px}
+  [role=status]{min-height:1.5em;margin-top:12px;overflow-wrap:anywhere}
+  .ok{color:#6fdc8c}.ko{color:#ff8a80} a{color:#8fb0ff}
+</style>
+</head>
+<body>
+<main>
+<h1>Sauvegarde de SIGMA</h1>
+<p>Réservé au propriétaire. Le fichier est chiffré dans ce navigateur : la phrase secrète n'est envoyée nulle part. <strong>Sans elle, la sauvegarde est perdue.</strong> Gardez-la dans votre coffre de mots de passe.</p>
+<p>La sauvegarde contient les données de SIGMA, documents compris. Elle ne contient ni les connexions en cours, ni les liaisons avec Google Agenda, ni les clés du serveur : après une restauration, chacun se reconnecte et relie son agenda.</p>
+<p>Restaurer se fait pour l'instant sur un ordinateur, dans une base séparée. Ce fichier ne permet pas de remettre directement SIGMA en ligne.</p>
+<section>
+<h2>Créer une sauvegarde</h2>
+<p>À faire quand personne n'utilise SIGMA, de préférence le soir : toute modification pendant la lecture la fait recommencer.</p>
+<label for="p1">Phrase secrète (12 caractères au moins)</label><input id="p1" type="password" autocomplete="new-password">
+<label for="p2">La même, une seconde fois</label><input id="p2" type="password" autocomplete="new-password">
+<button id="creer" type="button">Créer et télécharger</button>
+<p id="m1" role="status"></p>
+</section>
+<section>
+<h2>Vérifier une sauvegarde</h2>
+<p>Le fichier est contrôlé en entier dans ce navigateur. Rien n'est envoyé ni modifié.</p>
+<label for="f">Fichier de sauvegarde</label><input id="f" type="file">
+<label for="p3">Phrase secrète</label><input id="p3" type="password" autocomplete="off">
+<button id="verifier" type="button">Vérifier</button>
+<p id="m2" role="status"></p>
+</section>
+<p><a href="index.html">Retour au tableau de bord</a></p>
+</main>
+<script type="module">
+import { creerSauvegarde, lireSauvegarde } from "./sauvegarde.js?v=1"; // changer ce numéro à chaque modification : sw.js sert les scripts depuis son cache
+const $ = (i) => document.getElementById(i);
+const dire = (i, texte, classe = "") => { $(i).textContent = texte; $(i).className = classe; };
+const morceaux = async function* (blob) { const l = blob.stream().pipeThrough(new TextDecoderStream()).getReader(); for (let m; !(m = await l.read()).done;) yield m.value; };
+const definitive = (texte) => Object.assign(new Error(texte), { definitive: true });
+const resume = (r) => `${r.lignes} lignes, ${new Date(r.quand).toLocaleString("fr-FR")}`;
+
+async function lire(parametres) {
+  let s = null;
+  try { s = JSON.parse(localStorage.getItem("dashboard-maison-session")); } catch { /* traité comme absent */ }
+  const serveur = (localStorage.getItem("dashboard-maison-assistant") || "").replace(/\/+$/, "").replace(/\/assistant$/, "");
+  if (!serveur || !s?.jeton || s.expire <= Date.now()) throw definitive("Connectez-vous d'abord au tableau de bord dans ce navigateur, puis revenez ici.");
+  const r = await fetch(`${serveur}/sauvegarde?${new URLSearchParams(parametres)}`, { cache: "no-store", headers: { Authorization: "Bearer " + s.jeton } });
+  if (r.status === 401) throw definitive("Session expirée : reconnectez-vous.");
+  if (r.status === 403) throw definitive("Réservé au propriétaire.");
+  if (r.status === 409) throw definitive((await r.json()).erreur);
+  if (!r.ok) throw new Error(`Lecture impossible (réponse ${r.status}). Aucun fichier n'a été créé.`);
+  return r.json();
+}
+
+async function geste(bouton, message, action) {
+  $(bouton).disabled = true;
+  try { await action(); } catch (e) { dire(message, e instanceof TypeError ? "Connexion interrompue. Recommencez." : e.message, "ko"); }
+  $(bouton).disabled = false;
+}
+$("creer").onclick = () => geste("creer", "m1", async () => {
+  if ($("p1").value !== $("p2").value) throw new Error("Les deux phrases sont différentes.");
+  dire("m1", "Lecture de la base…");
+  const r = await creerSauvegarde(lire, $("p1").value, (table) => dire("m1", `Lecture… ${table}`));
+  const blob = new Blob(r.fichier), a = document.createElement("a");
+  // relecture du fichier tel qu'il sera enregistré, avant d'annoncer qu'il est bon
+  await lireSauvegarde(morceaux(blob), $("p1").value, () => {});
+  a.href = URL.createObjectURL(blob);
+  a.download = `sigma-${r.quand.replace(/[:.]/g, "-")}.sauvegarde`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  $("p1").value = $("p2").value = "";
+  dire("m1", `Sauvegarde créée et relue : ${resume(r)}. Rangez le fichier hors de cet ordinateur.`, "ok");
+});
+$("verifier").onclick = () => geste("verifier", "m2", async () => {
+  const f = $("f").files[0];
+  if (!f) throw new Error("Choisissez un fichier.");
+  dire("m2", "Contrôle…");
+  dire("m2", `Sauvegarde complète et lisible : ${resume(await lireSauvegarde(morceaux(f), $("p3").value, () => {}))}.`, "ok");
+});
+</script>
+</body>
+</html>

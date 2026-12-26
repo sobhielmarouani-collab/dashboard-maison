@@ -59,7 +59,7 @@ await passe(9,5); const j2=await journalProgramme(coffre); assert.equal(j2[0].et
 const bilan=bilanProgramme(j2,hiver(9,6)); console.log("bilan",JSON.stringify(bilan)); assert.equal(bilan.coupes,1); assert.equal(bilan.erreurs,3); assert.ok(bilan.reussis>=7);
 coffre.ecrireBriefing=vrai;
 // consommation
-coffre.lireConso=()=>[{jour:auj,type:"sigma",nombre:40,entree:2000000,sortie:200000},{jour:auj,type:"facture",nombre:10,entree:100000,sortie:20000},{jour:auj,type:"voix",nombre:30,entree:1500000,sortie:0}];
+coffre.totalConso=()=>({nombre:0,entree:0}); coffre.dernierJourConso=()=>null; coffre.lireConso=()=>[{jour:auj,type:"sigma",nombre:40,entree:2000000,sortie:200000},{jour:auj,type:"facture",nombre:10,entree:100000,sortie:20000},{jour:auj,type:"voix",nombre:30,entree:1500000,sortie:0}];
 coffre.tailleBase=()=>800*1024*1024;
 await reglerSeuil(coffre,{seuil:"5"});
 const c=await lireConsommation(env,coffre);

@@ -1,11 +1,11 @@
 // Test de non-régression du serveur SIGMA. Données entièrement fictives. Lancement : npm test (dans serveur/).
-import { lireAnalytique, agirAnalytique, lireOriginal, lireHistorique, analytiquePourSigma } from "../src/analytique.js";
+import { lireAnalytique, lireFactures, agirAnalytique, lireOriginal, lireHistorique, analytiquePourSigma } from "../src/analytique.js";
 let P={chantiers:[{id:"c1aaaaaa",nom:"Opération A",lieu:"Ville A",avancement:10,statut:"en_cours"},{id:"c2aaaaaa",nom:"Opération B",lieu:"",avancement:0,statut:"en_cours"}]},R={},F={},FI={},RG={},FICHES={},H=[],conso=0;
 const coffre={ lirePartage:(c)=>P[c]?{valeur:JSON.stringify(P[c]),modifie:1}:null, ecrirePartage:(c,v)=>{P[c]=JSON.parse(v)}, lireReglage:(c)=>R[c]??null, ecrireReglage:(c,v)=>{R[c]=v}, noter:()=>{}, noterConso:async()=>{conso++},
  anLireFiches:()=>Object.values(FICHES), anEcrireFiche:(id,adresse,reference,alias,marche,budgets,archive)=>{FICHES[id]={id,adresse,reference,alias,marche,budgets,archive}},
- anListerFactures:()=>Object.values(F), anLireFacture:(id)=>F[id]||null, anFactureParHash:(h)=>Object.values(F).find(f=>f.hash===h)||null,
+ totalConso:()=>({nombre:0,entree:0}), compterDemande:()=>({accepte:true}), anTotaux(){ const v=Object.values(F).filter(f=>f.etat==="validee"), par=(l,k)=>Object.values(l.reduce((m,x)=>{ const c=JSON.stringify(k(x)); (m[c]||={...k(x),total:0}).total+=x.ht??x.total_ht; return m; },{})).sort((x,y)=>y.total-x.total); return { validees:{n:v.length,total:v.reduce((s,f)=>s+f.total_ht,0)}, attente:Object.values(F).filter(f=>["a_valider","doublon"].includes(f.etat)).length, fournisseurs:par(v,f=>({fournisseur:f.fournisseur})).slice(0,6), affectations:par(v.flatMap(f=>JSON.parse(f.lignes)),l=>({chantier:l.chantier,categorie:l.categorie})) }; }, remplacerPartage(c,attendue,v){ if((this.lirePartage(c)?.valeur??null)!==attendue) return false; this.ecrirePartage(c,v); return true; }, anListerFactures:()=>({factures:Object.values(F),suite:null}), anLireFacture:(id)=>F[id]||null, anFactureParHash:(h)=>Object.values(F).find(f=>f.hash===h)||null,
  anDoublon:(cle,num,t)=>Object.values(F).find(f=>f.cle===cle&&f.numero===num&&Math.abs(f.total_ht-t)<.02&&f.etat!=="rejetee")||null,
- anEcrireFacture:(f)=>{F[f.id]={...(F[f.id]||{cree:1}),...f,maj:2}}, anEtat:(id,e)=>{F[id].etat=e}, anSuivi:(id,v)=>{F[id].suivi=v}, anSupprimerFacture:(id)=>{delete F[id]},
+ anEcrireFacture:(f,maj,suivi)=>{F[f.id]={...(F[f.id]||{cree:1}),...f,maj:2,...(suivi?{suivi:suivi.neuf}:{})};return true}, anEtat:(id,e)=>{F[id].etat=e}, anSuivi:(id,v)=>{F[id].suivi=v;return true}, anSupprimerFacture:(id)=>{delete F[id]},
  anEcrireFichier:(h,p)=>{FI[h]=p}, anLireFichier:(h)=>FI[h]||null, anListerRegles:()=>Object.values(RG), anLireRegle:(c)=>RG[c]||null, anEcrireRegle:(cle,fournisseur,chantier,categorie)=>{RG[cle]={cle,fournisseur,chantier,categorie}}, anSupprimerRegle:(c)=>{delete RG[c]},
  anNoter:(facture,qui,action,detail)=>{H.push({facture,qui,action,detail,quand:1})}, anLireHistorique:(id)=>H.filter(h=>h.facture===id) };
 let reponseIA={};
@@ -24,14 +24,14 @@ await essai("2 doublon (autre fichier, même numéro)",()=>agirAnalytique(env,co
 reponseIA={lisible:true,type:"facture",fournisseur:"Loueur Test",numero:"L-9",date:"2026-11-23",total_ht:500,lignes:[{libelle:"Nacelle",montant_ht:300,chantier:"c2aaaaaa",confiance:"sur",categorie:"Location"},{libelle:"Transport",montant_ht:150,chantier:"",confiance:"incertain",categorie:"Transport"},{libelle:"Inconnu",montant_ht:40,chantier:"zzz",confiance:"sur",categorie:"Truc"}]};
 const r3=await essai("3 incertaine + écart de total",()=>agirAnalytique(env,coffre,dir,{action:"importer",nom:"l9.pdf",pdf:pdf(3)}));
 const id3=r3.facture.id;
-await essai("valider avec écart",()=>agirAnalytique(env,coffre,dir,{action:"facture",id:id3,valider:true,lignes:r3.facture.lignes.map(l=>({...l,chantier:"c2aaaaaa"}))}));
-await essai("valider corrigée + mémoriser",()=>agirAnalytique(env,coffre,dir,{action:"facture",id:id3,valider:true,memoriser:true,lignes:[{libelle:"Nacelle",ht:300,chantier:"c2aaaaaa",categorie:"Location"},{libelle:"Transport",ht:200,chantier:"c2aaaaaa",categorie:"Location"}]}));
+await essai("valider avec écart",()=>agirAnalytique(env,coffre,dir,{action:"facture",maj:2,id:id3,valider:true,lignes:r3.facture.lignes.map(l=>({...l,chantier:"c2aaaaaa"}))}));
+await essai("valider corrigée + mémoriser",()=>agirAnalytique(env,coffre,dir,{action:"facture",maj:2,id:id3,valider:true,memoriser:true,lignes:[{libelle:"Nacelle",ht:300,chantier:"c2aaaaaa",categorie:"Location"},{libelle:"Transport",ht:200,chantier:"c2aaaaaa",categorie:"Location"}]}));
 console.log("règles",JSON.stringify(RG));
 reponseIA={lisible:true,type:"avoir",fournisseur:"LOUEUR TEST SARL",numero:"AV-1",date:"2026-11-25",total_ht:80,lignes:[{libelle:"Avoir transport",montant_ht:80,chantier:"",confiance:"incertain",categorie:"Transport"}]};
 await essai("4 avoir, règle mémorisée appliquée",()=>agirAnalytique(env,coffre,dir,{action:"importer",nom:"av1.pdf",pdf:pdf(4)}));
 await essai("chantier créé",()=>agirAnalytique(env,coffre,dir,{action:"chantier",nom:"Opération C",lieu:"Ville C",adresse:"1 rue X",reference:"REF-3",alias:"OP C;Résidence C",marche:"640000",budgets:{"Béton":"100000","Truc":5}}));
-await essai("fiche A",()=>agirAnalytique(env,coffre,dir,{action:"chantier",id:"c1aaaaaa",nom:"Opération A",lieu:"Ville A",marche:1250000,budgets:{"Béton":2000}}));
-const tout=await lireAnalytique(coffre,dir); console.log("états",tout.factures.map(f=>f.fichier+":"+f.etat+":"+f.total_ht).join(" | "),"| chantiers",tout.chantiers.map(c=>c.nom+"/"+c.marche+"/"+JSON.stringify(c.budgets)+"/"+c.alias).join(" | "));
+await essai("fiche A",async()=>agirAnalytique(env,coffre,dir,{action:"chantier",avant:(await lireAnalytique(coffre,dir)).chantiers.find(c=>c.id==="c1aaaaaa"),id:"c1aaaaaa",nom:"Opération A",lieu:"Ville A",marche:1250000,budgets:{"Béton":2000}}));
+const tout={...(await lireAnalytique(coffre,dir)),...(await lireFactures(coffre,dir))}; console.log("états",tout.factures.map(f=>f.fichier+":"+f.etat+":"+f.total_ht).join(" | "),"| chantiers",tout.chantiers.map(c=>c.nom+"/"+c.marche+"/"+JSON.stringify(c.budgets)+"/"+c.alias).join(" | "));
 console.log(await analytiquePourSigma(coffre,dir));
 await essai("Sigma sans droit",()=>analytiquePourSigma(coffre,max));
 await essai("original",async()=>(await lireOriginal(coffre,dir,id3)).pdf.length);

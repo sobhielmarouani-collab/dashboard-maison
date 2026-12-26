@@ -12,7 +12,7 @@ for(const k of ["k1","k2","k3"]) comptes[k+"@x"]={email:k+"@x",nom:k,profil:"che
 const coffre={ listerComptes:()=>Object.values(comptes), lireCompte:(e)=>comptes[e]||null, porteeAgenda:()=>null, listerTaches:()=>[], lireAvis:()=>[], lireAvisRecents:()=>[], lirePartage:()=>null,
  lireReglage:(c)=>R[c]??null, ecrireReglage:(c,v)=>{R[c]=v}, lireBriefing:(p,j)=>B[p+j]||null, dernierBriefing:()=>null,
  ecrireBriefing:(p,j,texte,auteur,ind,dep)=>{ assert.ok(!B[p+j],"jamais deux fois : "+p+j); B[p+j]={pour:p,jour:j,texte,auteur,indisponibles:ind,depuis:dep,cree:Date.now(),lu:0,versions:1}},
- noterConso:async(...a)=>{conso.push(a)}, creerAvis:async(p,x)=>{avis.push([p,x])}, lireConso:()=>[], tailleBase:()=>1000 };
+ noterConso:async(...a)=>{conso.push(a)}, creerAvis:async(p,x)=>{avis.push([p,x])}, lireConso:()=>[], totalConso:()=>({nombre:0,entree:0}), dernierJourConso:()=>null, tailleBase:()=>1000 };
 globalThis.fetch=async()=>({json:async()=>({})});
 const env={ADRESSES_AUTORISEES:"d@x"};
 const T=(jour,h,m)=>Date.parse(jour+"T"+String(h-1).padStart(2,"0")+":"+String(m).padStart(2,"0")+":00Z"); // heure de Paris en hiver

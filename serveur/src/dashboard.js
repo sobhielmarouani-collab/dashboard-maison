@@ -50,7 +50,7 @@ export const OUTIL_DASHBOARD = {
     "- supprimer_taches_terminees : {}",
     "- ajouter_chantier : { nom, avancement (0 à 100, 0 par défaut) }",
     "- modifier_chantier : { chantier, avancement (0 à 100) }",
-    "- supprimer_chantier : { chantier }",
+    "- supprimer_chantier : { chantier } — affiche seulement une demande de confirmation à toucher ; ne dis jamais que c'est fait",
     "- ajouter_rendez_vous : { heure (HH:MM), titre, detail (facultatif), couleur (bleu, violet ou vert, facultatif) } — rendez-vous du jour, gardés sur l'appareil",
     "- supprimer_rendez_vous : { rendez_vous (titre), heure (facultatif, pour départager) }",
     "- lancer_minuteur : { minutes (nombre, décimales permises : 0.5 pour 30 secondes ; de 0.1 à 720) }",
@@ -226,8 +226,8 @@ export function verifierAction(etat, entree) {
     }
     case "supprimer_chantier": {
       const c = trouver(etat.chantiers, "nom", d.chantier, "le chantier");
-      etat.chantiers.splice(etat.chantiers.indexOf(c), 1);
-      return { action: { type, donnees: { nom: c.nom } }, compte_rendu: `Chantier « ${c.nom} » supprimé.` };
+      // la liste est commune à toute l'entreprise : la page ne fait qu'ouvrir une demande de confirmation
+      return { action: { type, donnees: { nom: c.nom } }, compte_rendu: `RIEN N'EST SUPPRIMÉ : une confirmation pour le chantier « ${c.nom} » s'affiche à l'écran. Dis à l'utilisateur de la toucher s'il veut vraiment le supprimer ; sa voix ne suffit pas.` };
     }
     case "ajouter_rendez_vous": {
       const m = /^(\d{1,2})[:h](\d{2})?$/.exec(texte(d.heure, 10));

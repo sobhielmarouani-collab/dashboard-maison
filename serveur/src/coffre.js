@@ -10,6 +10,7 @@
  * Le jeton de session lui-même n'est jamais stocké : seulement son empreinte SHA-256.
  */
 import { DurableObject } from "cloudflare:workers";
+import { morceau, plan, repere } from "./sauvegarde.js";
 
 const UNE_HEURE = 60 * 60 * 1000;
 
@@ -337,6 +338,13 @@ export class Coffre extends DurableObject {
     return this.sql.exec("SELECT valeur, modifie FROM partage WHERE cle = ?", cle).toArray()[0] || null;
   }
 
+  /* N'écrit que si la liste est encore celle qui a été lue (attendue : son texte, ou null si elle n'existait pas). */
+  remplacerPartage(cle, attendue, valeur, auteur) {
+    if ((this.lirePartage(cle)?.valeur ?? null) !== attendue) return false;
+    this.ecrirePartage(cle, valeur, auteur);
+    return true;
+  }
+
   ecrirePartage(cle, valeur, auteur) {
     this.sql.exec("INSERT INTO partage (cle, valeur, modifie, auteur) VALUES (?, ?, ?, ?) ON CONFLICT(cle) DO UPDATE SET valeur = excluded.valeur, modifie = excluded.modifie, auteur = excluded.auteur", cle, valeur, Date.now(), auteur);
   }
@@ -351,8 +359,30 @@ export class Coffre extends DurableObject {
     this.sql.exec("INSERT INTO an_fiches (id, adresse, reference, alias, marche, budgets, archive) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET adresse = excluded.adresse, reference = excluded.reference, alias = excluded.alias, marche = excluded.marche, budgets = excluded.budgets, archive = excluded.archive", id, adresse, reference, alias, marche, budgets, archive);
   }
 
-  anListerFactures() {
-    return this.sql.exec("SELECT * FROM an_factures ORDER BY date DESC, cree DESC LIMIT 2000").toArray();
+  /*
+   * Factures par lots, de la dernière importée à la première. « avant » : le rang renvoyé dans « suite » par le lot précédent.
+   * « suite » vaut null au dernier lot : tant qu'il en reste, aucun total ne doit être présenté comme complet.
+   */
+  anListerFactures(avant = null, nombre = 2000, tailleMax = 8_000_000) {
+    const factures = [];
+    let taille = 0, rang = null;
+    for (const { _rang, ...f } of this.sql.exec("SELECT rowid AS _rang, * FROM an_factures WHERE rowid < ? ORDER BY rowid DESC LIMIT ?", avant ?? Number.MAX_SAFE_INTEGER, nombre + 1)) {
+      if (factures.length && (factures.length >= nombre || taille >= tailleMax)) return { factures, suite: rang };
+      factures.push(f);
+      rang = _rang;
+      taille += f.lignes.length;
+    }
+    return { factures, suite: null };
+  }
+
+  /* Totaux des affectations validées, calculés sur toutes les factures sans les sortir de la base. */
+  anTotaux() {
+    return {
+      validees: this.sql.exec("SELECT COUNT(*) AS n, COALESCE(SUM(total_ht), 0) AS total FROM an_factures WHERE etat = 'validee'").one(),
+      attente: this.sql.exec("SELECT COUNT(*) AS n FROM an_factures WHERE etat IN ('a_valider', 'doublon')").one().n,
+      fournisseurs: this.sql.exec("SELECT fournisseur, SUM(total_ht) AS total FROM an_factures WHERE etat = 'validee' GROUP BY fournisseur ORDER BY total DESC LIMIT 6").toArray(),
+      affectations: this.sql.exec("SELECT json_extract(l.value, '$.chantier') AS chantier, json_extract(l.value, '$.categorie') AS categorie, SUM(json_extract(l.value, '$.ht')) AS total FROM an_factures f, json_each(f.lignes) l WHERE f.etat = 'validee' GROUP BY 1, 2").toArray(),
+    };
   }
 
   anLireFacture(id) {
@@ -360,24 +390,31 @@ export class Coffre extends DurableObject {
   }
 
   anFactureParHash(hash) {
-    return this.sql.exec("SELECT id, fournisseur, numero FROM an_factures WHERE hash = ?", hash).toArray()[0] || null;
+    return this.sql.exec("SELECT id, fournisseur, numero, etat FROM an_factures WHERE hash = ?", hash).toArray()[0] || null;
   }
 
   /* même fournisseur, même numéro, même montant : sans doute la même facture envoyée deux fois */
   anDoublon(cle, numero, total) {
-    return this.sql.exec("SELECT id, fichier FROM an_factures WHERE cle = ? AND numero = ? AND ABS(total_ht - ?) < 0.02 AND etat != 'rejetee' LIMIT 1", cle, numero, total).toArray()[0] || null;
+    return this.sql.exec("SELECT id, fichier FROM an_factures WHERE cle = ? AND numero = ? AND ABS(total_ht - ?) < 0.02 AND etat NOT IN ('rejetee', 'corbeille') LIMIT 1", cle, numero, total).toArray()[0] || null;
   }
 
-  anEcrireFacture(f) {
-    const m = Date.now();
+  /* majAttendue : date de la version affichée à l'écran. Si la facture a changé depuis, rien n'est écrit (renvoie false). */
+  /* suivi : { vu, neuf } écrit le circuit dans le même geste, seulement s'il est encore celui qui a été lu. */
+  anEcrireFacture(f, majAttendue = null, suivi = null) {
+    const ligne = this.anLireFacture(f.id), actuelle = ligne?.maj ?? 0;
+    if (suivi && ligne?.suivi !== suivi.vu) return false;
+    if (majAttendue !== null && actuelle !== majAttendue) return false;
+    const m = Math.max(Date.now(), actuelle + 1);
     this.sql.exec(
       "INSERT INTO an_factures (id, hash, fichier, taille, fournisseur, cle, numero, date, type, total_ht, total_ttc, etat, auto, motifs, lignes, remarque, cree, maj, par) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET fournisseur = excluded.fournisseur, cle = excluded.cle, numero = excluded.numero, date = excluded.date, type = excluded.type, total_ht = excluded.total_ht, etat = excluded.etat, auto = excluded.auto, motifs = excluded.motifs, lignes = excluded.lignes, maj = excluded.maj, par = excluded.par",
       f.id, f.hash, f.fichier, f.taille || 0, f.fournisseur, f.cle || "", f.numero, f.date, f.type, f.total_ht, f.total_ttc || 0, f.etat, f.auto ? 1 : 0, f.motifs, f.lignes, f.remarque || "", m, m, f.par,
     );
+    if (suivi) this.sql.exec("UPDATE an_factures SET suivi = ? WHERE id = ?", suivi.neuf, f.id);
+    return true;
   }
 
   anEtat(id, etat) {
-    this.sql.exec("UPDATE an_factures SET etat = ?, auto = 0, maj = ? WHERE id = ?", etat, Date.now(), id);
+    this.sql.exec("UPDATE an_factures SET etat = ?, auto = 0, maj = MAX(?, maj + 1) WHERE id = ?", etat, Date.now(), id);
   }
 
   /* ---------- alertes et rappels ---------- */
@@ -449,15 +486,25 @@ export class Coffre extends DurableObject {
     return this.sql.exec("SELECT quand, qui, action, detail FROM adm_historique WHERE piece = ? ORDER BY id DESC LIMIT 100", piece).toArray();
   }
 
-  /* Le suivi du circuit est écrit à part : une modification de la facture ne l'efface jamais par mégarde. */
-  anSuivi(id, suivi) {
-    this.sql.exec("UPDATE an_factures SET suivi = ?, maj = ? WHERE id = ?", suivi, Date.now(), id);
+  /*
+   * Le suivi du circuit est écrit à part : une modification de la facture ne l'efface jamais par mégarde.
+   * vue : la facture telle qu'elle a été lue. Si son contenu ou son suivi ont changé depuis, rien n'est écrit (renvoie false).
+   * « maj » reste la version du contenu : un avis donné pendant une correction ne fait pas refuser cette correction.
+   */
+  anSuivi(id, suivi, vue = null) {
+    const f = this.anLireFacture(id);
+    if (!f || (vue && (f.maj !== vue.maj || f.suivi !== vue.suivi))) return false;
+    this.sql.exec("UPDATE an_factures SET suivi = ? WHERE id = ?", suivi, id);
+    return true;
   }
 
-  anSupprimerFacture(id, hash) {
+  /* Suppression définitive, seulement depuis la corbeille. L'historique de la facture est gardé. */
+  anSupprimerFacture(id) {
+    const f = this.sql.exec("SELECT hash FROM an_factures WHERE id = ? AND etat = 'corbeille'", id).toArray()[0];
+    if (!f) return false;
     this.sql.exec("DELETE FROM an_factures WHERE id = ?", id);
-    this.sql.exec("DELETE FROM an_fichiers WHERE hash = ?", hash);
-    this.sql.exec("DELETE FROM an_historique WHERE facture = ?", id);
+    if (!this.anFactureParHash(f.hash)) this.sql.exec("DELETE FROM an_fichiers WHERE hash = ?", f.hash);
+    return true;
   }
 
   /* le PDF d'origine, gardé tel quel (en base64), découpé en morceaux pour tenir dans les lignes de la base */
@@ -528,6 +575,15 @@ export class Coffre extends DurableObject {
     return this.sql.exec("SELECT jour, type, nombre, entree, sortie FROM conso WHERE jour >= ? ORDER BY jour", depuisJour).toArray();
   }
 
+  /* total d'un usage depuis un jour donné : sert aux plafonds mensuels */
+  totalConso(type, depuisJour) {
+    return this.sql.exec("SELECT COALESCE(SUM(nombre), 0) AS nombre, COALESCE(SUM(entree), 0) AS entree FROM conso WHERE type = ? AND jour >= ?", type, depuisJour).one();
+  }
+
+  dernierJourConso(type) {
+    return this.sql.exec("SELECT MAX(jour) AS jour FROM conso WHERE type = ?", type).one().jour;
+  }
+
   /* place occupée par la base, en octets (les PDF de factures y sont rangés pour l'instant) */
   tailleBase() {
     return this.sql.databaseSize;
@@ -575,11 +631,6 @@ export class Coffre extends DurableObject {
 
   supprimerPhoto(id) {
     this.sql.exec("DELETE FROM photos WHERE id = ?", id);
-  }
-
-  purgerPhotos(gardes) {
-    const garde = new Set(gardes);
-    for (const l of this.sql.exec("SELECT id FROM photos").toArray()) if (!garde.has(l.id)) this.sql.exec("DELETE FROM photos WHERE id = ?", l.id);
   }
 
   /* ---------- tâches partagées (les règles d'accès sont dans taches.js) ---------- */
@@ -809,5 +860,17 @@ export class Coffre extends DurableObject {
     }
     this.sql.exec("INSERT INTO demandes (email, quand) VALUES (?, ?)", email, maintenant);
     return { accepte: true, restant: limite - recentes.length - 1, reessayerDans: 0 };
+  }
+
+  /* ---------- sauvegarde (lecture seule, réservée au propriétaire : voir sauvegarde.js) ---------- */
+
+  sauvegardePlan() {
+    this.vie ??= crypto.randomUUID();
+    return { quand: new Date().toISOString(), repere: repere(this.sql, this.vie), ...plan(this.sql) };
+  }
+
+  sauvegardeMorceau(table, apres) {
+    this.vie ??= crypto.randomUUID();
+    return morceau(this.sql, table, apres, repere(this.sql, this.vie));
   }
 }

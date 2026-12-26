@@ -115,7 +115,7 @@ const banc = new Miniflare(convertV4MiniflareOptions({
   outboundService: { node: () => { sorties++; return new Response(null, { status: 502 }); } },
 }));
 
-const orchestration = /^(?:SELECT email FROM sessions WHERE empreinte = \? AND expire > \?|SELECT quand FROM demandes WHERE email = \? ORDER BY quand ASC)$/i;
+const orchestration = /^(?:SELECT email FROM sessions WHERE empreinte = \? AND expire > \?|SELECT quand FROM demandes WHERE email = \? ORDER BY quand ASC|SELECT COALESCE\(SUM\(nombre\), 0\) AS nombre, COALESCE\(SUM\(entree\), 0\) AS entree FROM conso WHERE type = \? AND jour >= \?)$/i;
 const tablesTechniques = /\b(?:sessions|demandes|conso|propositions|agenda_google|l5_seances|l5_attentes|l5_morceaux)\b/i;
 
 try {

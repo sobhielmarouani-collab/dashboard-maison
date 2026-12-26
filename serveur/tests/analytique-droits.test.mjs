@@ -2,7 +2,7 @@
 // Gestion analytique : ce que chaque profil peut faire et ne peut pas faire, et le circuit de validation.
 import assert from "node:assert/strict";
 const R = new URL("../src/", import.meta.url).href;
-const { lireAnalytique, agirAnalytique, lireOriginal, lireHistorique, analytiquePourSigma, AnalytiqueRefuse } = await import(R + "analytique.js");
+const { lireAnalytique: lireEnsemble, lireFactures, agirAnalytique, lireOriginal, lireHistorique, analytiquePourSigma, AnalytiqueRefuse } = await import(R + "analytique.js");
 const { droitsDe, validerCompte, PageAncienne, porteeAnalytique, chantiersPermis } = await import(R + "comptes.js");
 
 const P = { chantiers: [{ id: "c1aaaaaa", nom: "Opération A", lieu: "Ville A" }, { id: "c2aaaaaa", nom: "Opération B", lieu: "" }], livraisons: [{ chantier: "Opération A", materiaux: "Béton C25", fournisseur: "Béton Essai", date: "2026-11-23", statut: "recue" }, { chantier: "opération b", materiaux: "Nacelle", date: "2026-11-25", statut: "prevue" }, { chantier: "Autre opération", materiaux: "Hors périmètre" }] };
@@ -14,8 +14,8 @@ const coffre = {
   lirePartage: (c) => (P[c] ? { valeur: JSON.stringify(P[c]), modifie: 1 } : null), ecrirePartage: (c, v) => { P[c] = JSON.parse(v); },
   lireReglage: (c) => REG[c] ?? null, ecrireReglage: (c, v) => { REG[c] = v; }, noter: () => {}, noterConso: async () => {},
   anLireFiches: () => Object.values(FICHES), anEcrireFiche: (id, adresse, reference, alias, marche, budgets, archive) => { FICHES[id] = { id, adresse, reference, alias, marche, budgets, archive }; },
-  anListerFactures: () => Object.values(F), anLireFacture: (id) => F[id] || null, anFactureParHash: (h) => { const f = Object.values(F).find((x) => x.hash === h); return f ? { id: f.id, fournisseur: f.fournisseur, numero: f.numero } : null; },
-  anDoublon: () => null, anEcrireFacture: (f) => { F[f.id] = { suivi: "{}", ...(F[f.id] || {}), ...f }; }, anEtat: (id, e) => { F[id].etat = e; }, anSuivi: (id, v) => { F[id].suivi = v; },
+  totalConso: () => ({ nombre: 0, entree: 0 }), compterDemande: () => ({ accepte: true }), anTotaux(){ const v=Object.values(F).filter(f=>f.etat==="validee"), par=(l,k)=>Object.values(l.reduce((m,x)=>{ const c=JSON.stringify(k(x)); (m[c]||={...k(x),total:0}).total+=x.ht??x.total_ht; return m; },{})).sort((x,y)=>y.total-x.total); return { validees:{n:v.length,total:v.reduce((s,f)=>s+f.total_ht,0)}, attente:Object.values(F).filter(f=>["a_valider","doublon"].includes(f.etat)).length, fournisseurs:par(v,f=>({fournisseur:f.fournisseur})).slice(0,6), affectations:par(v.flatMap(f=>JSON.parse(f.lignes)),l=>({chantier:l.chantier,categorie:l.categorie})) }; }, remplacerPartage(c,attendue,v){ if((this.lirePartage(c)?.valeur??null)!==attendue) return false; this.ecrirePartage(c,v); return true; }, anListerFactures: () => ({ factures: Object.values(F), suite: null }), anLireFacture: (id) => F[id] || null, anFactureParHash: (h) => { const f = Object.values(F).find((x) => x.hash === h); return f ? { id: f.id, fournisseur: f.fournisseur, numero: f.numero } : null; },
+  anDoublon: () => null, anEcrireFacture: (f, maj, suivi) => { F[f.id] = { suivi: "{}", ...(F[f.id] || {}), ...f, maj: 1, ...(suivi ? { suivi: suivi.neuf } : {}) }; return true; }, anEtat: (id, e) => { F[id].etat = e; }, anSuivi: (id, v) => { F[id].suivi = v; return true; },
   anSupprimerFacture: (id) => { delete F[id]; }, anEcrireFichier: (h, p) => { FI[h] = p; }, anLireFichier: (h) => FI[h] || null,
   anListerRegles: () => Object.values(RG), anLireRegle: (c) => RG[c] || null, anEcrireRegle: (cle, fournisseur, chantier, categorie) => { RG[cle] = { cle, fournisseur, chantier, categorie }; }, anSupprimerRegle: (c) => { delete RG[c]; },
   anNoter: (facture, qui, action, detail) => { H.push({ facture, qui, action, detail }); }, anLireHistorique: (id) => H.filter((h) => h.facture === id),
@@ -28,7 +28,8 @@ const dir = compte("dir@x.test", "direction"), sec = compte("sec@x.test", "secre
 const secDeleguee = compte("sec2@x.test", "secretaire", { an_validation: true });
 const pdf = (n) => "JVBERi0xLjQK" + "A".repeat(200) + n;
 const refuse = (statut) => (e) => e instanceof AnalytiqueRefuse && e.statut === statut;
-const agir = (c, corps) => agirAnalytique(env, coffre, c, corps);
+const lireAnalytique = async (c, k) => ({ ...(await lireEnsemble(c, k)), ...(await lireFactures(c, k)) }); // comme la route
+const agir = (c, corps) => agirAnalytique(env, coffre, c, corps.action === "facture" ? { maj: F[corps.id]?.maj ?? 1, ...corps } : corps);
 const suivi = (id) => JSON.parse(F[id].suivi || "{}");
 
 // --- droits d'office : aucune validation ni suppression pour la secrétaire, rien pour le chef
@@ -222,7 +223,7 @@ assert.ok(vueA.chantiers.every((c) => c.marche === 0) && !JSON.stringify(vueA).i
 
 // --- seule la suppression accordée supprime
 await agir(dir, { action: "supprimer", id: fFG.id });
-assert.ok(!F[fFG.id]);
+assert.equal(F[fFG.id].etat, "corbeille");
 
 // --- « fichier déjà importé » : aucun détail de la facture existante pour qui n'a pas le droit de la voir
 {

@@ -29,7 +29,7 @@ let ecrit = 0;
 const coffre = {
   lireCompte: async (e) => (e === "chef@example.com" ? { email: e, nom: "Paul", profil: "chef", actif: 1, droits: JSON.stringify({ _chantiers: ["aaaaaa111111"], finances: true }) } : e === "vide@example.com" ? { email: e, nom: "", profil: "chef", actif: 1, droits: "{}" } : e === "cond@example.com" ? { email: e, nom: "Max", profil: "conducteur", actif: 1, droits: "{}" } : null),
   lirePartage: async (c) => (base[c] ? { valeur: JSON.stringify(base[c]), modifie: 1 } : null),
-  ecrirePartage: async () => { ecrit++; }, purgerPhotos: async () => {},
+  remplacerPartage: async () => { ecrit++; return true; },
   lirePhotos: async (ids) => Object.fromEntries(ids.map((i) => [i, "img"])), ecrirePhoto: async () => { ecrit++; }, supprimerPhoto: async () => { ecrit++; },
 };
 const chef = await compteDe(env, coffre, "chef@example.com"), vide = await compteDe(env, coffre, "vide@example.com"), cond = await compteDe(env, coffre, "cond@example.com"), patron = await compteDe(env, coffre, "patron@example.com");
@@ -49,7 +49,7 @@ assert.equal((await lirePartage(coffre, patron, tout)).listes.chantiers.lignes.l
 // écriture refusée au chef, toujours permise au conducteur
 for (const cle of ["chantiers", "alertes", "livraisons", "planning", "affectations", "dossiers"]) await assert.rejects(ecrirePartage(coffre, chef, { cle, lignes: [] }), (e) => e instanceof PartageRefuse && e.statut === 403, cle);
 assert.equal(ecrit, 0);
-await ecrirePartage(coffre, cond, { cle: "alertes", lignes: [] }); assert.equal(ecrit, 1);
+await ecrirePartage(coffre, cond, { cle: "alertes", changements: [{ apres: { chantier: "Résidence Alpha", texte: "[ESSAI] Garde-corps" } }] }); assert.equal(ecrit, 1);
 // photos
 assert.deepEqual(Object.keys((await lirePhotos(coffre, chef, ["aaaaaa111111", "cccccc333333"])).photos), ["aaaaaa111111"]);
 await assert.rejects(ecrirePhoto(coffre, chef, { id: "aaaaaa111111", image: "" }), (e) => e.statut === 403);

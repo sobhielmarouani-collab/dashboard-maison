@@ -71,7 +71,7 @@ const base = {
   creerAvis: async (pour, texte) => { AVIS.push({ pour, texte }); },
   alerteLire: async (cle, pour) => { const x = ALERTES.find((y) => y.cle === cle && y.pour === pour); return x ? { ...x } : null; },
   besoinsComptes: async (cle, adresses, maintenant) => { let avant = {}; try { avant = JSON.parse(REG[cle] || "{}"); } catch {} const suite = {}; for (const x of adresses) suite[x] = avant[x] > 0 ? avant[x] : maintenant; REG[cle] = JSON.stringify(suite); return suite; },
-  anListerFactures: async () => Object.values(FACTURES), anLireFacture: async (id) => { lectures++; return FACTURES[id] || null; },
+  anListerFactures: async () => ({ factures: Object.values(FACTURES), suite: null }), anLireFacture: async (id) => { lectures++; return FACTURES[id] || null; },
   anLireFichier: async () => ["JVBERi0xLjQK"], anLireHistorique: async () => [{ quand: 1, qui: "essai", action: "Importée", detail: "" }],
   suiviLister: async () => PIECES, suiviLire: async (id) => PIECES.find((p) => p.id === id) || null, suiviHistorique: async () => [],
   listerTaches: async () => [], lireTaches: async () => [],

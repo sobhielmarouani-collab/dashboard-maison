@@ -11,7 +11,7 @@ Il est hébergé gratuitement chez **Cloudflare Workers** sous le nom `assistant
 
 > **Règle absolue : aucune valeur privée dans ce dépôt.** Il est public. La clé d'API, l'identifiant client Google et la liste des adresses se mettent uniquement dans le tableau de bord Cloudflare, sous forme de « secrets » chiffrés (type **Secret**, jamais **Texte** ni **Variable**).
 >
-> Les quatre secrets sont `ANTHROPIC_API_KEY`, `GOOGLE_CLIENT_ID`, `ADRESSES_AUTORISEES` et, depuis l'étape 4, `GOOGLE_CLIENT_SECRET`. Ne les ajoutez jamais à la section `vars` de `wrangler.jsonc` : ils deviendraient publics, et Cloudflare refuserait le déploiement à cause du doublon de nom. Les seules valeurs de `vars` sont des réglages non privés : `ORIGINES_AUTORISEES`, `MODELE`, `LIMITE_PAR_HEURE` et `JOURS_SESSION`.
+> Les quatre secrets sont `ANTHROPIC_API_KEY`, `GOOGLE_CLIENT_ID`, `ADRESSES_AUTORISEES` et, depuis l'étape 4, `GOOGLE_CLIENT_SECRET`. Ne les ajoutez jamais à la section `vars` de `wrangler.jsonc` : ils deviendraient publics, et Cloudflare refuserait le déploiement à cause du doublon de nom. Les seules valeurs de `vars` sont des réglages non privés : `ORIGINES_AUTORISEES`, `MODELE`, `LIMITE_PAR_HEURE`, `PLAFOND_VOIX_MOIS`, `PLAFOND_FACTURES_MOIS` et `JOURS_SESSION`.
 
 ## Fonctionnement
 
@@ -277,6 +277,21 @@ Si toutes les sources d'une rubrique sont en échec, Sigma le dit au lieu d'inve
 - **Retirer une personne :** retirez son adresse de `ADRESSES_AUTORISEES` et cliquez sur **Déployer**. Ses sessions sont refusées dès sa question suivante, même sur un appareil encore connecté.
 - **Appareil perdu :** retirez temporairement l'adresse concernée, puis remettez-la et reconnectez vos autres appareils.
 - **Changer la limite :** `LIMITE_PAR_HEURE` (60 questions par heure et par adresse) et `JOURS_SESSION` (30 jours) se modifient dans `wrangler.jsonc`.
+- **Plafonds du mois :** `PLAFOND_VOIX_MOIS` (900 000 caractères lus par la voix) et `PLAFOND_FACTURES_MOIS` (2 000 factures lues par l'IA) valent pour toute l'entreprise. Une fois le plafond de voix atteint, le navigateur lit les réponses avec sa propre voix. La page de consommation prévient à partir de 80 %.
+
+## Modifications à plusieurs et suppressions
+
+- **Deux personnes modifient la même liste :** leurs changements s'ajoutent. S'ils touchent la même information, le second envoi est refusé avec un message, et la saisie reste à l'écran.
+- **Supprimer un chantier** demande toujours une confirmation à l'écran, même quand la demande est faite à Sigma. La ligne supprimée est recopiée dans le journal du serveur.
+- **Supprimer une facture** la met à la corbeille, d'où elle peut être restaurée. Seul le propriétaire peut la supprimer définitivement.
+- **Briefings arrêtés ou IA muette :** la direction reçoit une alerte dans la cloche, une fois par jour au plus. L'arrêt des briefings n'est vu qu'à l'ouverture de SIGMA par la direction, après 11 h.
+- **Après une mise en ligne**, une page restée ouverte doit être rechargée : le serveur refuse ses anciens envois (listes, factures, fiches de chantier) au lieu d'écraser le travail des autres.
+
+## Sauvegarder la base
+
+Ouvrir `sauvegarde.html` sur le site du tableau de bord, avec le compte propriétaire, de préférence le soir. Le fichier est chiffré dans le navigateur : sans la phrase secrète, il est inutilisable. Il ne contient ni les connexions, ni les liaisons Google Agenda, ni les clés Cloudflare.
+
+Contrôler ou restaurer sur un ordinateur : `node outils/restaurer-sauvegarde.mjs <sauvegarde> [<base neuve.sqlite>]`. Aucun outil ne remet encore cette base en ligne.
 
 ## Sécurité
 

@@ -112,7 +112,13 @@ async function evenements(env, coffre, aujourdhui, maintenant) {
     }
   }
   // gestion analytique : factures retournées, factures soumises
-  for (const f of await lire(() => coffre.anListerFactures(), [])) {
+  const factures = [];
+  for (let suite = null, encore = true; encore; encore = suite !== null) {
+    const lot = await lire(() => coffre.anListerFactures(suite), { factures: [], suite: null });
+    factures.push(...lot.factures);
+    suite = lot.suite;
+  }
+  for (const f of factures) {
     if (f.etat !== "a_valider") continue;
     let s = {};
     try { s = JSON.parse(f.suivi || "{}") || {}; } catch {}

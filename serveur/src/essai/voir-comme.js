@@ -1,7 +1,7 @@
 import { compteDe, listerComptes } from "../comptes.js";
 import { empreinte } from "../essai-recette.js";
 import { lireAlertes } from "../alertes.js";
-import { lireAnalytique } from "../analytique.js";
+import { lireAnalytique, lireFactures } from "../analytique.js";
 import { lirePartage, LISTES } from "../partage.js";
 import { lireSuivi } from "../suivi.js";
 import { lireTaches } from "../taches.js";
@@ -13,7 +13,7 @@ export const ROUTE_VOIR_COMME = "/essai/voir-comme";
 const lectures = new Map([
   ["taches", (env, base, compte) => lireTaches(env, base, compte)],
   ["partage", (_env, base, compte) => lirePartage(base, compte, Object.keys(LISTES))],
-  ["analytique", (_env, base, compte) => lireAnalytique(base, compte)],
+  ["analytique", async (_env, base, compte) => ({ ...(await lireAnalytique(base, compte)), ...(await lireFactures(base, compte)) })],
   ["suivi", (_env, base, compte) => compte.droits.suivi_admin ? lireSuivi(base, compte) : null],
   ["alertes", (env, base, compte) => lireAlertes(env, base, compte, Date.now(), false)],
 ]);

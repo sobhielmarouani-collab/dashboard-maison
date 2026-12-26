@@ -172,7 +172,7 @@ assert.equal(p.assets, undefined, "la production ne sert aucune page");
 // les pages qui portent le nom d'une adresse de données : c'est pour elles que le réglage ci-dessus est obligatoire
 const routesServeur = [...readFileSync(new URL("../src/index.js", import.meta.url), "utf8").split("const ROUTES = {")[1].split("};")[0].matchAll(/"(\/[a-z\/-]*)":/g)].map((x) => x[1]);
 assert.ok(routesServeur.includes("/suivi") && routesServeur.includes("/assistant") && routesServeur.length > 30);
-assert.deepEqual(pagesServies.map((f) => "/" + f.replace(/\.html$/, "")).filter((a) => routesServeur.includes(a)).sort(), ["/analytique", "/suivi"], "toute nouvelle page homonyme d'une adresse de données doit être examinée");
+assert.deepEqual(pagesServies.map((f) => "/" + f.replace(/\.html$/, "")).filter((a) => routesServeur.includes(a)).sort(), ["/analytique", "/sauvegarde", "/suivi"], "toute nouvelle page homonyme d'une adresse de données doit être examinée");
 assert.equal(t.keep_vars, undefined, "le fichier reste la seule source des variables : un réglage retiré (BASE_ESSAI) doit vraiment disparaître");
 assert.deepEqual(t.secrets, { required: ["GOOGLE_CLIENT_ID", "ADRESSES_AUTORISEES", "CLE_ETAT_ESSAI"] }, "la publication exige uniquement les trois secrets de recette");
 assert.ok(!Object.hasOwn(t.vars, "ANTHROPIC_API_KEY"), "aucune valeur IA par défaut dans la configuration");
