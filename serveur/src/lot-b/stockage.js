@@ -2,6 +2,7 @@ import { chantiersPermis, droitsDe, porteeAnalytique } from "../comptes.js";
 import { creerRegistreRapports } from "./rapports.js";
 import { creerRegistrePointages, chantiersPointageFictifs } from "./pointages.js";
 import { creerRegistreSignalements } from "./signalements.js";
+import { creerRegistreAvancement } from "./avancement.js";
 
 export const BASE_LOT_B = "recette-lot-b";
 export const lotBActif = env => env.MODE_TEST === "1" && env.BASE_ESSAI === BASE_LOT_B;
@@ -9,6 +10,7 @@ export const ROUTES_LOT_B = {
   "/rapports-lot-b": ["GET", "POST"],
   "/pointages-lot-b": ["GET", "POST"],
   "/signalements-lot-b": ["GET", "POST"],
+  "/avancement-lot-c": ["GET", "POST"],
 };
 
 export function preparerStockageLotB(sql) {
@@ -62,7 +64,7 @@ function chantiersFictifs(coffre) {
   const noms = JSON.parse(coffre.lirePartage("chantiers")?.valeur ?? "[]");
   return chantiersPointageFictifs.flatMap(c => {
     const site = noms.find(n => n.id === c.id && n.nom?.startsWith("[ESSAI] "));
-    return site ? [{ id: c.id, nom: site.nom, equipe: c.equipe }] : [];
+    return site ? [{ id: c.id, nom: site.nom, equipe: c.equipe, avancement: site.avancement }] : [];
   });
 }
 
@@ -108,6 +110,9 @@ export function traiterLotB(coffre, compte, chemin, methode, corps) {
         rapports: valeurs.filter(doc => "chantier" in doc),
         avis: valeurs.filter(doc => "destinataire" in doc),
       }, contexte);
+    } else if (module === "avancement") {
+      registre = creerRegistreAvancement(copie, { ...contexte, fixerAvancement: (id, avancement) => coffre.ecrirePartage("chantiers",
+        JSON.stringify(JSON.parse(coffre.lirePartage("chantiers").valeur).map(c => c.id === id ? { ...c, avancement } : c)), compte.email) });
     } else {
       registre = module === "pointages" ? creerRegistrePointages(copie, contexte) : creerRegistreSignalements(copie, contexte);
     }

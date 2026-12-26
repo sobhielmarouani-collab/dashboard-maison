@@ -112,7 +112,52 @@ assert.deepEqual((await appel("chef",sg)).signalements.map(s=>s.description).fil
 await appel("conducteur",sg,{id:signal,action:"prendre",version:1});
 await appel("conducteur",sg,{id:signal,action:"resoudre",version:2,note:"Pompe remplacée"});
 
+// lot C : le Chef propose sur un lot, le Conducteur renvoie ou valide ; le relevé du chantier est celui du tableau de bord
+const av="/avancement-lot-c", lotA={chantier:alpha,lot:"gros-oeuvre"};
+const suiviAlpha=async role=>(await appel(role,av)).chantiers.find(c=>c.id===alpha);
+const lotAlpha=async role=>(await suiviAlpha(role)).lots.find(l=>l.id==="gros-oeuvre");
+const sansTrace=async(...a)=>{ const avant=m.ecritures(); await appel(...a); assert.equal(m.ecritures(),avant,"refus sans écriture"); };
+await appel("chef",av,undefined,404,{...env,BASE_ESSAI:"recette-a4"});
+for(const role of ["direction","sec"]) await sansTrace(role,av,undefined,403);
+assert.deepEqual((await appel("conducteur",av)).chantiers.map(c=>c.id),[alpha]);
+assert.deepEqual((await appel("autre",av)).chantiers.map(c=>c.id),[beta]);
+for(const role of ["sansChantier","aConfirmer"]) assert.deepEqual((await appel(role,av)).chantiers,[]);
+const proposer={...lotA,action:"proposer",version:0,avancement:50,note:"Zone nord"};
+for(const [role,corps,statut] of [
+  ["autre",proposer,403],["aConfirmer",{...proposer,action:"relever"},403],["conducteur",proposer,403],["conducteur",{...proposer,chantier:beta,action:"relever"},403],
+  ["chef",{...proposer,lot:undefined},403],["chef",{...proposer,lot:"terrassement"},404],["chef",{...proposer,lot:null},404],["chef",{...proposer,action:"relever"},403],["chef",{...proposer,action:"valider"},403],
+  ["chef",{...proposer,action:"constructor"},400],["chef",{...proposer,version:undefined},409],["chef",{...proposer,note:" "},400],["chef",{...proposer,note:"x".repeat(501)},400],
+  ...[-1,101,1.5,"50",null].map(avancement=>["chef",{...proposer,avancement},400]),["conducteur",{...lotA,action:"valider",version:0},409],
+]) await sansTrace(role,av,corps,statut);
+await appel("chef",av,proposer);
+await sansTrace("chef",av,proposer,200); // réponse perdue, même envoi répété
+await sansTrace("chef",av,{...proposer,note:"Autre texte"},409);
+await sansTrace("chef",av,{...proposer,version:1,note:"Autre texte"},409);
+await sansTrace("conducteur",av,{...lotA,action:"relever",version:1,avancement:10,note:"x"},409);
+assert.equal((await lotAlpha("conducteur")).avancement,0,"une proposition ne change pas l'avancement");
+await sansTrace("conducteur",av,{...lotA,action:"renvoyer",version:1,motif:" "},400);
+const renvoyer={...lotA,action:"renvoyer",version:1,motif:"Retirer la piste provisoire"};
+await appel("conducteur",av,renvoyer); await sansTrace("conducteur",av,renvoyer,200);
+assert.equal((await lotAlpha("chef")).proposition.renvoi.motif,renvoyer.motif);
+await sansTrace("conducteur",av,{...lotA,action:"valider",version:2},409);
+await appel("chef",av,{...proposer,version:2,avancement:45});
+const valider={...lotA,action:"valider",version:3};
+await appel("conducteur",av,valider); await sansTrace("conducteur",av,valider,200);
+await sansTrace("conducteur",av,{...valider,version:4},409);
+const enBase=()=>JSON.parse(coffre.lirePartage("chantiers").valeur);
+const autresAvant=JSON.stringify(enBase().find(c=>c.id===beta));
+const relever={chantier:alpha,action:"relever",version:0,avancement:30,note:"Visite"};
+await appel("conducteur",av,relever); await sansTrace("conducteur",av,relever,200);
+assert.equal(enBase().find(c=>c.id===alpha).avancement,30,"le tableau de bord montre le même chiffre");
+assert.equal(JSON.stringify(enBase().find(c=>c.id===beta)),autresAvant,"les autres chantiers ne bougent pas");
+coffre.ecrirePartage("chantiers",JSON.stringify(enBase().map(c=>c.id===alpha?{...c,avancement:40}:c)),"direction@example.com");
+assert.equal((await appel("conducteur",av,{...relever,version:1,avancement:50})).historique.at(-1).avant,40,"un changement fait au tableau de bord est repris");
+
 coffre = new Coffre(m.ctx, env);
+const lotRelu=await lotAlpha("chef");
+assert.deepEqual([lotRelu.avancement,lotRelu.version,lotRelu.renvois.length,lotRelu.proposition],[45,4,1,undefined]);
+assert.deepEqual(lotRelu.historique.map(h=>[h.avant,h.apres,h.auteur,h.valide_par]),[[0,45,"chef@example.com","conducteur@example.com"]]);
+console.log("Lot C : proposition, renvoi, validation et relevé conservés ; refus sans écriture ; un seul avancement par chantier.");
 const final=await appel("conducteur",rp);
 assert.equal(final.rapports[0].etat,"valide");
 const lirePhoto=(role,ref,statut)=>appel(role,rp,{action:"photo",id,photo:ref},statut);

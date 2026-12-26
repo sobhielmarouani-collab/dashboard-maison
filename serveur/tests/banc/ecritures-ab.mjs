@@ -157,8 +157,16 @@ try {
   const signal = (await appel("chef", sg, { chantier: alpha, action: "signaler", type: "panne", priorite: "urgente", titre: "[ESSAI] Pompe", description: "Arrêt fictif" }, 201)).id;
   await appel("conducteur", sg, { id: signal, action: "prendre", version: 1 });
   await appel("conducteur", sg, { id: signal, action: "resoudre", version: 2, note: "[ESSAI] Remplacée" });
-  await sansEcriture("lot B, direction", async () => {
-    for (const chemin of [rp, pt, sg]) await appel("direction", chemin, { action: "enregistrer" }, 403);
+  const av = "/avancement-lot-c", lot = { chantier: alpha, lot: "electricite" };
+  await appel("chef", av, { ...lot, action: "proposer", version: 0, avancement: 20, note: "[ESSAI] Gaines" });
+  await appel("conducteur", av, { ...lot, action: "valider", version: 1 });
+  await appel("conducteur", av, { chantier: alpha, action: "relever", version: 0, avancement: 35, note: "[ESSAI] Visite" });
+  const vus = (await appel("chef", "/partage?cles=chantiers")).listes.chantiers.lignes;
+  assert.deepEqual(vus.map((c) => [c.id, c.avancement]), [[alpha, 35]], "le Chef voit le relevé au tableau de bord");
+  await sansEcriture("avancement, autre chantier", () => appel("conducteur", av, { chantier: beta, action: "relever", version: 0, avancement: 1, note: "x" }, 403));
+  console.log("Lot C — Avancement proposé, validé et relevé ; chantier non autorisé refusé.");
+  await sansEcriture("lots B et C, direction", async () => {
+    for (const chemin of [rp, pt, sg, av]) await appel("direction", chemin, { action: "enregistrer" }, 403);
   });
   console.log("Lot B — Rapport et photo validés, pointage vérifié, signalement résolu ; profils et chantiers non autorisés refusés.");
 
@@ -183,9 +191,11 @@ try {
   });
   const fin = await mesurer();
   assert.deepEqual(Object.keys(fin.contenu).filter((t) => fin.contenu[t] !== depart.contenu[t]).sort(),
-    ["avis", "journal", "lot_b_documents", "taches"]);
+    ["avis", "journal", "lot_b_documents", "partage", "taches"]);
+  const chantiers = (mesure) => JSON.parse(JSON.parse(mesure.contenu.partage)[0].valeur);
+  assert.deepEqual(chantiers(fin), chantiers(depart).map((c) => c.id === alpha ? { ...c, avancement: 35 } : c));
   assert.equal(sorties, 0);
-  console.log("Gestes fermés, sans session ou d'origine étrangère refusés ; comptes, droits et chantiers intacts ; aucune sortie réseau.");
+  console.log("Gestes fermés, sans session ou d'origine étrangère refusés ; comptes et droits intacts, un seul avancement de chantier modifié ; aucune sortie réseau.");
 } finally {
   await banc.dispose();
 }

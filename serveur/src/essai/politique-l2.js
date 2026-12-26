@@ -9,7 +9,7 @@ const LECTURES = {
     "/idees", "/suivi", "/alertes", "/alertes/historique", "/suivi/historique",
     "/briefing", "/analytique", "/analytique/pdf", "/analytique/historique",
     "/comptes", "/journal", "/conso", "/essai/etat", "/essai/export",
-    "/agenda-commun", "/rapports-lot-b", "/pointages-lot-b", "/signalements-lot-b",
+    "/agenda-commun", "/rapports-lot-b", "/pointages-lot-b", "/signalements-lot-b", "/avancement-lot-c",
   ],
 };
 
@@ -21,7 +21,7 @@ const REFUS = {
     "/urgence/desactiver", "/voix", "/actualites/sources", "/preferences", "/taches", "/partage", "/photos",
     "/idees", "/suivi", "/alertes", "/briefing", "/analytique", "/comptes",
     "/conso", "/essai", "/essai/jeu-ancien",
-    "/agenda-commun", "/rapports-lot-b", "/pointages-lot-b", "/signalements-lot-b",
+    "/agenda-commun", "/rapports-lot-b", "/pointages-lot-b", "/signalements-lot-b", "/avancement-lot-c",
   ],
 };
 
@@ -44,6 +44,7 @@ export const ECRITURES_AB = Object.freeze({
   "POST /rapports-lot-b": [],
   "POST /pointages-lot-b": [],
   "POST /signalements-lot-b": [],
+  "POST /avancement-lot-c": [],
 });
 export const ecritureOuverte = (env, geste) => lotBActif(env) && Object.hasOwn(ECRITURES_AB, geste);
 

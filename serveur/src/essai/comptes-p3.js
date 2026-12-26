@@ -14,6 +14,8 @@ const profils = [
 // Base des lots A et B : deux chantiers fictifs, dont seul le premier est confié au Conducteur et au Chef.
 const chantiersAB = JSON.stringify(chantiersPointageFictifs.map(({ id, nom }) =>
   ({ id, nom, lieu: "[ESSAI] Commune fictive", avancement: 0, statut: "en_cours", dossier: "", photo: 0 })));
+// l'avancement change avec les relevés du lot C : il ne compte pas pour reconnaître ces deux chantiers
+const memesChantiers = (valeur) => JSON.stringify(JSON.parse(valeur ?? "[]").map((c) => ({ ...c, avancement: 0 }))) === chantiersAB;
 const droitsAB = {
   conducteur: JSON.stringify({ _tous_chantiers: false, _chantiers_an: [chantiersPointageFictifs[0].id] }),
   chef: JSON.stringify({ _chantiers: [chantiersPointageFictifs[0].id] }),
@@ -57,7 +59,7 @@ export async function inscrireComptesP3(coffre, env, session) {
         const existant = existants[index];
         return existant?.profil === profil && existant.nom === nom && existant.actif === 1 && existant.droits === droits;
       });
-      return dejaInscrits && (!lotBActif(env) || chantiers?.valeur === chantiersAB) ? 200 : 409;
+      return dejaInscrits && (!lotBActif(env) || memesChantiers(chantiers?.valeur)) ? 200 : 409;
     }
     for (const { email: cible, nom, profil, droits } of comptes) {
       coffre.ecrireCompte(cible, nom, profil, true, droits);
