@@ -26,7 +26,7 @@ const roles = {
   chef: ["chef",{_chantiers:[alpha,beta]}], autre: ["chef",{_chantiers:[beta]}],
   conducteur: ["conducteur",{_tous_chantiers:false,_chantiers_an:[alpha]}],
   sansChantier: ["conducteur",{_tous_chantiers:false,_chantiers_an:[]}],
-  aConfirmer: ["conducteur",{}],
+  aConfirmer: ["conducteur",{}], sansDroit: ["conducteur",{_tous_chantiers:false,_chantiers_an:[alpha],chantiers:false}],
   sec: ["secretaire",{}], secRefuse: ["secretaire",{personnel_admin:false}],
 };
 const jetons = {};
@@ -118,7 +118,7 @@ const suiviAlpha=async role=>(await appel(role,av)).chantiers.find(c=>c.id===alp
 const lotAlpha=async role=>(await suiviAlpha(role)).lots.find(l=>l.id==="gros-oeuvre");
 const sansTrace=async(...a)=>{ const avant=m.ecritures(); await appel(...a); assert.equal(m.ecritures(),avant,"refus sans écriture"); };
 await appel("chef",av,undefined,404,{...env,BASE_ESSAI:"recette-a4"});
-for(const role of ["direction","sec"]) await sansTrace(role,av,undefined,403);
+for(const role of ["direction","sec","sansDroit"]) await sansTrace(role,av,undefined,403);
 assert.deepEqual((await appel("conducteur",av)).chantiers.map(c=>c.id),[alpha]);
 assert.deepEqual((await appel("autre",av)).chantiers.map(c=>c.id),[beta]);
 for(const role of ["sansChantier","aConfirmer"]) assert.deepEqual((await appel(role,av)).chantiers,[]);
@@ -131,13 +131,15 @@ for(const [role,corps,statut] of [
 ]) await sansTrace(role,av,corps,statut);
 await appel("chef",av,proposer);
 await sansTrace("chef",av,proposer,200); // réponse perdue, même envoi répété
-await sansTrace("chef",av,{...proposer,note:"Autre texte"},409);
+for(const autre of [{note:"Autre texte"},{avancement:51}]) await sansTrace("chef",av,{...proposer,...autre},409);
 await sansTrace("chef",av,{...proposer,version:1,note:"Autre texte"},409);
 await sansTrace("conducteur",av,{...lotA,action:"relever",version:1,avancement:10,note:"x"},409);
+assert.ok(!JSON.stringify([await suiviAlpha("chef"),await suiviAlpha("conducteur")]).includes("@"),"aucune adresse envoyée aux pages");
 assert.equal((await lotAlpha("conducteur")).avancement,0,"une proposition ne change pas l'avancement");
 await sansTrace("conducteur",av,{...lotA,action:"renvoyer",version:1,motif:" "},400);
+await sansTrace("conducteur",av,{...lotA,action:"renvoyer",version:1,motif:"x".repeat(501)},400);
 const renvoyer={...lotA,action:"renvoyer",version:1,motif:"Retirer la piste provisoire"};
-await appel("conducteur",av,renvoyer); await sansTrace("conducteur",av,renvoyer,200);
+await appel("conducteur",av,renvoyer); await sansTrace("conducteur",av,renvoyer,200); await sansTrace("conducteur",av,{...renvoyer,motif:"Autre motif"},409);
 assert.equal((await lotAlpha("chef")).proposition.renvoi.motif,renvoyer.motif);
 await sansTrace("conducteur",av,{...lotA,action:"valider",version:2},409);
 await appel("chef",av,{...proposer,version:2,avancement:45});
@@ -146,17 +148,28 @@ await appel("conducteur",av,valider); await sansTrace("conducteur",av,valider,20
 await sansTrace("conducteur",av,{...valider,version:4},409);
 const enBase=()=>JSON.parse(coffre.lirePartage("chantiers").valeur);
 const autresAvant=JSON.stringify(enBase().find(c=>c.id===beta));
-const relever={chantier:alpha,action:"relever",version:0,avancement:30,note:"Visite"};
-await appel("conducteur",av,relever); await sansTrace("conducteur",av,relever,200);
+assert.equal(enBase().find(c=>c.id===alpha).avancement??0,0,"valider un lot ne change pas le chantier entier");
+const relever={chantier:alpha,action:"relever",version:0,avant:0,avancement:30,note:"Visite"};
+await appel("conducteur",av,relever); await sansTrace("conducteur",av,relever,200); await sansTrace("conducteur",av,{...relever,avancement:31},409);
 assert.equal(enBase().find(c=>c.id===alpha).avancement,30,"le tableau de bord montre le même chiffre");
 assert.equal(JSON.stringify(enBase().find(c=>c.id===beta)),autresAvant,"les autres chantiers ne bougent pas");
 coffre.ecrirePartage("chantiers",JSON.stringify(enBase().map(c=>c.id===alpha?{...c,avancement:40}:c)),"direction@example.com");
-assert.equal((await appel("conducteur",av,{...relever,version:1,avancement:50})).historique.at(-1).avant,40,"un changement fait au tableau de bord est repris");
+await sansTrace("conducteur",av,{...relever,version:1,avant:30,avancement:50},409); // l'écran montrait encore 30 %
+assert.equal((await appel("conducteur",av,{...relever,version:1,avant:40,avancement:50})).historique.at(-1).avant,40,"un changement fait au tableau de bord est repris");
+
+m.sql.exec("CREATE TRIGGER panne BEFORE INSERT ON lot_b_documents BEGIN SELECT RAISE(ABORT, 'panne d''essai'); END");
+const avantPanne=JSON.stringify([enBase(),await suiviAlpha("conducteur")]);
+await assert.rejects(appel("conducteur",av,{...relever,version:2,avant:50,avancement:70}));
+m.sql.exec("DROP TRIGGER panne");
+assert.equal(JSON.stringify([enBase(),await suiviAlpha("conducteur")]),avantPanne,"panne pendant l'écriture : ni la liste ni le suivi ne changent");
+// un relevé du Conducteur débloque un lot dont la proposition a été renvoyée ; tous les renvois restent
+await appel("chef",av,{...proposer,version:4,avancement:60}); await appel("conducteur",av,{...renvoyer,version:5,motif:"Second motif"});
+await appel("conducteur",av,{...lotA,action:"relever",version:6,avancement:48,note:"Relevé en son absence"});
 
 coffre = new Coffre(m.ctx, env);
 const lotRelu=await lotAlpha("chef");
-assert.deepEqual([lotRelu.avancement,lotRelu.version,lotRelu.renvois.length,lotRelu.proposition],[45,4,1,undefined]);
-assert.deepEqual(lotRelu.historique.map(h=>[h.avant,h.apres,h.auteur,h.valide_par]),[[0,45,"chef@example.com","conducteur@example.com"]]);
+assert.deepEqual([lotRelu.avancement,lotRelu.version,lotRelu.renvois.length,lotRelu.proposition],[48,7,2,undefined]);
+assert.deepEqual(lotRelu.historique.map(h=>[h.avant,h.apres,h.propose]),[[0,45,true],[45,48,false]]);
 console.log("Lot C : proposition, renvoi, validation et relevé conservés ; refus sans écriture ; un seul avancement par chantier.");
 const final=await appel("conducteur",rp);
 assert.equal(final.rapports[0].etat,"valide");

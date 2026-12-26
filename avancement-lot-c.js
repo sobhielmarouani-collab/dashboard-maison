@@ -54,6 +54,7 @@ async function activerAvancementLotC() {
       return '<li><button type="button" data-chantier="' + html(c.id) + '">' + html(c.nom) + ' · ' + c.avancement + ' %' +
         (n ? ' · ' + n + (chef ? ' à corriger' : ' à valider') : '') + '</button></li>';
     }).join("") + '</ul>' : '<p>Aucun chantier ne vous est affecté.</p>';
+    contenu.querySelector("button")?.focus();
   }
 
   function fiche(idChantier, idLot) {
@@ -61,7 +62,7 @@ async function activerAvancementLotC() {
     const suivi = lot ?? chantier, { proposition } = suivi, renvoi = proposition?.renvoi;
     const onglet = (id, nom, s) => '<button type="button" data-lot="' + html(id) + '" aria-pressed="' + (id === (lot?.id ?? "")) + '">' +
       html(nom) + ' · ' + s.avancement + ' %' + (s.proposition ? s.proposition.renvoi ? ' · renvoyé' : ' · à valider' : '') + '</button>';
-    const saisie = chef ? lot && (!proposition || renvoi) : !proposition;
+    const saisie = chef ? lot && (!proposition || renvoi) : !proposition || renvoi;
     contenu.dataset.ouvert = idChantier;
     contenu.innerHTML = '<button type="button" data-liste>Retour aux chantiers</button>' +
       '<h3>' + html(chantier.nom) + (lot ? ' · ' + html(lot.nom) : '') + ' · ' + suivi.avancement + ' %</h3>' +
@@ -73,19 +74,19 @@ async function activerAvancementLotC() {
         (renvoi ? '<p class="avancement-note"><strong>Motif du renvoi :</strong> ' + html(renvoi.motif) + '</p>' : '') +
         (!renvoi && !chef ? '<button type="button" data-valider>Valider la proposition</button><form data-action="renvoyer">' +
           '<label>Motif du renvoi<textarea name="motif" maxlength="500" rows="2" required></textarea></label><button>Renvoyer au Chef</button></form>' : '') +
-        (renvoi && !chef ? '<p>En attente de la correction du Chef.</p>' : '') + '</section>' : '') +
+        (renvoi && !chef ? '<p>En attente de la correction du Chef. Un relevé de votre part remplacera sa proposition.</p>' : '') + '</section>' : '') +
       (saisie ? '<form data-action="' + (chef ? "proposer" : "relever") + '"><label>Nouvel avancement (%)<input name="avancement" type="number" inputmode="numeric" min="0" max="100" step="1" required value="' +
-        (renvoi ? proposition : suivi).avancement + '"></label><label>Observation<textarea name="note" maxlength="500" rows="3" required>' + (renvoi ? html(proposition.note) : '') +
-        '</textarea></label><button>' + (renvoi ? "Proposer à nouveau" : chef ? "Proposer cet avancement" : "Enregistrer le relevé") + '</button></form>' : '') +
+        (chef && renvoi ? proposition : suivi).avancement + '"></label><label>Observation<textarea name="note" maxlength="500" rows="3" required>' + (chef && renvoi ? html(proposition.note) : '') +
+        '</textarea></label><button>' + (chef && renvoi ? "Proposer à nouveau" : chef ? "Proposer cet avancement" : "Enregistrer le relevé") + '</button></form>' : '') +
       (suivi.renvois.length ? '<h4>Renvois</h4><ol>' + [...suivi.renvois].reverse().map(r =>
         '<li>' + date.format(new Date(r.date)) + ' · ' + r.avancement + ' % · ' + html(r.motif) + '</li>').join("") + '</ol>' : '') +
       '<h4>Relevés</h4>' + (suivi.historique.length ? '<ol>' + [...suivi.historique].reverse().map(h =>
-        '<li><strong>' + h.avant + ' % → ' + h.apres + ' %</strong> · ' + date.format(new Date(h.date)) + (h.valide_par ? ' · proposition du Chef validée' : '') +
+        '<li><strong>' + h.avant + ' % → ' + h.apres + ' %</strong> · ' + date.format(new Date(h.date)) + (h.propose ? ' · proposition du Chef validée' : '') +
         '<p class="avancement-note">' + html(h.note) + '</p></li>').join("") + '</ol>' : '<p>Aucun relevé pour le moment.</p>');
 
     const envoyer = async (action, champs, confirmation) => {
       const oublier = oublierSaisie;
-      await requete({ chantier: chantier.id, lot: lot?.id, version: suivi.version, action, ...champs });
+      await requete({ chantier: chantier.id, lot: lot?.id, version: suivi.version, avant: suivi.avancement, action, ...champs });
       await oublier();
       if (!lot) document.dispatchEvent(new Event("sigma-chantiers-modifies"));
       await relire();
@@ -101,6 +102,7 @@ async function activerAvancementLotC() {
       agir(() => envoyer(form.dataset.action, avancement === undefined ? champs : { ...champs, avancement: Number(avancement) },
         { proposer: "Proposition envoyée au Conducteur.", relever: "Relevé enregistré.", renvoyer: "Proposition renvoyée au Chef." }[form.dataset.action]));
     });
+    contenu.querySelector("[aria-pressed=true]").focus();
     contenu.querySelector("[data-valider]")?.addEventListener("click", () => agir(() => envoyer("valider", {}, "Proposition validée.")));
   }
 

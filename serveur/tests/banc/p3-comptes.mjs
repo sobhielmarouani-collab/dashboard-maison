@@ -25,6 +25,7 @@ export class CoffreBanc extends Coffre {
   }
   conflit() { this.ecrireCompte(${JSON.stringify(liste.chef)}, "Existant", "chef", false, "{}"); }
   chantierExistant() { this.ecrirePartage("chantiers", "[]", "autre@example.invalid"); }
+  releve() { this.ecrirePartage("chantiers", JSON.stringify(JSON.parse(this.lirePartage("chantiers").valeur).map((c) => ({ ...c, avancement: 35 }))), "conducteur@example.invalid"); }
   etat() { return { comptes: this.listerComptes(), chantiers: this.lirePartage("chantiers"), changements: this.sql.exec("SELECT total_changes() AS n").one().n }; }
 }
 export default {
@@ -34,6 +35,7 @@ export default {
     if (chemin === "/_banc/preparer") { await coffre.preparer(); return new Response(null, { status: 204 }); }
     if (chemin === "/_banc/conflit") { await coffre.conflit(); return new Response(null, { status: 204 }); }
     if (chemin === "/_banc/chantier") { await coffre.chantierExistant(); return new Response(null, { status: 204 }); }
+    if (chemin === "/_banc/releve") { await coffre.releve(); return new Response(null, { status: 204 }); }
     if (chemin === "/_banc/etat") return Response.json(await coffre.etat());
     return worker.fetch(requete, { ...env, ASSETS: { fetch: () => new Response(null, { status: 404 }) } }, ctx);
   },
@@ -62,7 +64,7 @@ async function verifier(bindings, essai) {
   }
 }
 
-await verifier(config, async ({ post, etat }) => {
+await verifier(config, async ({ appeler, post, etat }) => {
   const avant = await etat();
   assert.equal((await post({ method: "GET" })).status, 405);
   assert.equal((await post({ headers: { Origin: origine } })).status, 401);
@@ -92,6 +94,11 @@ await verifier(config, async ({ post, etat }) => {
     .map(({ email, profil, actif }) => { assert.equal(actif, 1); return [profil, email]; })), liste);
   assert.deepEqual(await (await post()).json(), { inscrits: 3, ajoutes: 0 });
   assert.deepEqual(await etat(), apres);
+  if (lotsAB) {
+    await appeler("/_banc/releve");
+    assert.equal((await post()).status, 200, "un relevé d'avancement n'empêche pas de préparer à nouveau");
+    assert.ok(JSON.parse((await etat()).chantiers.valeur).every((c) => c.avancement === 35));
+  }
 });
 
 await verifier({}, async ({ post, etat }) => {

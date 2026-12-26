@@ -64,7 +64,7 @@ function chantiersFictifs(coffre) {
   const noms = JSON.parse(coffre.lirePartage("chantiers")?.valeur ?? "[]");
   return chantiersPointageFictifs.flatMap(c => {
     const site = noms.find(n => n.id === c.id && n.nom?.startsWith("[ESSAI] "));
-    return site ? [{ id: c.id, nom: site.nom, equipe: c.equipe, avancement: site.avancement }] : [];
+    return site ? [{ id: c.id, nom: site.nom, equipe: c.equipe, avancement: site.avancement ?? 0 }] : [];
   });
 }
 

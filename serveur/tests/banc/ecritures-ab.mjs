@@ -160,7 +160,7 @@ try {
   const av = "/avancement-lot-c", lot = { chantier: alpha, lot: "electricite" };
   await appel("chef", av, { ...lot, action: "proposer", version: 0, avancement: 20, note: "[ESSAI] Gaines" });
   await appel("conducteur", av, { ...lot, action: "valider", version: 1 });
-  await appel("conducteur", av, { chantier: alpha, action: "relever", version: 0, avancement: 35, note: "[ESSAI] Visite" });
+  await appel("conducteur", av, { chantier: alpha, action: "relever", version: 0, avant: 0, avancement: 35, note: "[ESSAI] Visite" });
   const vus = (await appel("chef", "/partage?cles=chantiers")).listes.chantiers.lignes;
   assert.deepEqual(vus.map((c) => [c.id, c.avancement]), [[alpha, 35]], "le Chef voit le relevé au tableau de bord");
   await sansEcriture("avancement, autre chantier", () => appel("conducteur", av, { chantier: beta, action: "relever", version: 0, avancement: 1, note: "x" }, 403));

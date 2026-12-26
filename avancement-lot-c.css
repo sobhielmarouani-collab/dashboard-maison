@@ -19,5 +19,6 @@
 #sigma-avancement [data-contenu] > :is(button, h3, h4, section, p) { margin-block: .65rem; }
 #sigma-avancement li { margin-block: .45rem; }
 #sigma-avancement [role=status] { color: #ffdc8c; }
+#sigma-avancement [role=status]:not(:empty) { position: sticky; top: 0; z-index: 1; padding-block: .6rem; background: #13203b; }
 #sigma-avancement .avancement-note { margin-block: .25rem; white-space: pre-wrap; overflow-wrap: anywhere; }
 [data-lot-b] > #sigma-avancement-entree { position: static; margin: .2rem 0; font-size: .9rem; padding: .4rem .7rem; }
