@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { baseMemoire } from "./base-memoire.mjs";
 import { Coffre } from "../src/coffre.js";
 import { ecrirePartage, ecrirePhoto, lirePartage, modifierListe } from "../src/partage.js";
-import { agirAnalytique, analytiquePourSigma, lireAnalytique, lireFactures, lireHistorique, lireOriginal } from "../src/analytique.js";
+import { agirAnalytique as agirBrut, analytiquePourSigma, lireAnalytique, lireFactures, lireHistorique, lireOriginal } from "../src/analytique.js";
 import { exigerQuota, lireConsommation } from "../src/conso.js";
 import { programmeArrete, reglerProgramme, surveillerProgramme, traitementProgramme } from "../src/proactif.js";
 import { verifierAction } from "../src/dashboard.js";
@@ -13,6 +13,11 @@ import { aujourdhuiParis } from "../src/agenda.js";
 const base = baseMemoire(), vrai = new Coffre(base.ctx, {});
 // comme sur Cloudflare, chaque appel à la base est asynchrone : les demandes simultanées s'entrelacent vraiment
 const coffre = new Proxy(vrai, { get: (o, k) => (typeof o[k] === "function" ? async (...a) => o[k](...a) : o[k]) });
+// comme la page : la version et le dernier avis affichés partent avec la demande, sauf si l'essai les fixe lui-même
+const agirAnalytique = (env, c, compte, corps) => {
+  const f = ["etat", "corbeille", "supprimer", "comptable", "paiement"].includes(corps.action) && vrai.anLireFacture(corps.id);
+  return agirBrut(env, c, compte, f ? { maj: f.maj, dernier_avis: JSON.parse(f.suivi || "{}").avis?.at(-1).quand || 0, ...corps } : corps);
+};
 const sql = (q, ...v) => base.sql.exec(q, ...v).toArray();
 const droits = { chantiers: true, livraisons: true, affectations: true, finances: true, administration: true,
   an_import: true, an_saisie: true, an_avis: true, an_validation: true, an_comptable: true, an_paiement: true, an_suppression: true };
@@ -128,6 +133,9 @@ await reglerProgramme(coffre, { actif: false });
 assert.equal(await programmeArrete(coffre, a(12)), "", "arrêt volontaire : pas d'alerte");
 await reglerProgramme(coffre, { actif: true });
 await reglerProgramme(coffre, { utilisateur: { email: direction.email, jours_en_plus: [jour] } }); // vrai aussi un week-end ou un jour férié
+await reglerProgramme(coffre, { actif: false });
+assert.ok((await lireConsommation(env, coffre)).utilisateurs.every((u) => !u.aujourdhui), "briefings arrêtés : aucune heure annoncée");
+await reglerProgramme(coffre, { actif: true });
 assert.ok((await lireConsommation(env, coffre)).utilisateurs.find((u) => u.email === direction.email).aujourdhui, "l'écran de consommation dit le briefing du jour");
 assert.equal(await programmeArrete(coffre, a(12)), "", "remise en marche : on attend le prochain passage");
 
@@ -221,7 +229,7 @@ for (const valider of [false, true]) {
   await enregistrer("f6", { valider, fournisseur: "[ESSAI] F", numero: "f6", date: "2026-12-01", type: "facture", total_ht: 100, lignes: [ligne6] });
   assert.ok(circuitDe("f6").comptable && circuitDe("f6").paiement, "réenregistrer sans rien changer garde les accords");
 }
-for (const plus of [{ fournisseur: "[ESSAI] Autre" }, { numero: "F6B" }, { date: "2026-12-02" }, { total_ht: 120, lignes: [{ ...ligne6, ht: 120 }] }, { lignes: [{ ...ligne6, ht: 120, categorie: "Aciers" }] }, { lignes: [{ ...ligne6, ht: 120, categorie: "Aciers", chantier: autreChantier }] }, { total_ht: 120.01 }, { type: "avoir" }]) {
+for (const plus of [{ fournisseur: "[ESSAI] Autre" }, { numero: "F6B" }, { date: "2026-12-02" }, { total_ht: 120, lignes: [{ ...ligne6, ht: 120 }] }, { lignes: [{ ...ligne6, ht: 120, categorie: "Aciers" }] }, { lignes: [{ ...ligne6, ht: 120, categorie: "Aciers", chantier: autreChantier }] }, { total_ht: 120.01 }, { lignes: [{ ...ligne6, ht: 120, libelle: "Autre libellé", categorie: "Aciers", chantier: autreChantier }] }, { lignes: [{ ...ligne6, ht: 120.02, libelle: "Autre libellé", categorie: "Aciers", chantier: autreChantier }] }, { type: "avoir" }]) {
   for (const valider of [false, true]) {
     // un seul champ change la première fois ; ensuite, une modification validée dans le même geste
     await signer("f6");
@@ -232,6 +240,37 @@ for (const plus of [{ fournisseur: "[ESSAI] Autre" }, { numero: "F6B" }, { date:
 }
 await assert.rejects(agirAnalytique({}, coffre, comptable, { action: "paiement", id: "f6" }), refus(409, /vient après/), "le paiement attend une nouvelle validation comptable");
 assert.ok(vrai.anLireHistorique("f6").some((h) => h.action === "Validations annulées"));
+
+// réenregistrer une facture dont la catégorie n'est plus dans les réglages, ou n'a jamais existé, ou dont un texte finit par une espace
+for (const [id, l] of [["f7", { ...ligne6, categorie: "Ancienne" }], ["f8", { libelle: "Essai", ht: 100, chantier: vue.id }], ["f9", { ...ligne6, libelle: "x".repeat(159) + " " }]]) {
+  vrai.anEcrireFacture({ ...facture(id), lignes: JSON.stringify([l]) });
+  await signer(id);
+  await enregistrer(id, { lignes: [l] });
+  assert.ok(circuitDe(id).paiement, "accords gardés : rien n'a changé");
+  assert.equal(JSON.parse(vrai.anLireFacture(id).lignes)[0].categorie, l.categorie || "", "la catégorie n'est pas remplacée en silence");
+}
+
+// une page d'avant la mise à jour ne dit pas ce que la personne a vu : elle ne signe pas et ne change pas l'état
+vrai.anEcrireFacture(facture("vieille"));
+for (const corps of [{ action: "comptable", maj: undefined }, { action: "comptable", dernier_avis: undefined }, { action: "etat", etat: "doublon", maj: undefined }, { action: "corbeille", maj: undefined }, { action: "supprimer", maj: undefined }]) await assert.rejects(agirAnalytique({}, coffre, direction, { ...corps, id: "vieille" }), refus(409, /avant la dernière mise à jour/));
+await signer("vieille");
+await assert.rejects(agirAnalytique({}, coffre, direction, { action: "paiement", id: "vieille", dernier_avis: undefined }), refus(409, /avant la dernière mise à jour/));
+const etapesVues = (await lireHistorique(coffre, conduc, "vieille")).historique.map((h) => h.action);
+assert.ok(!etapesVues.some((x) => /comptable|aiement/.test(x)), "l'historique ne dit pas au conducteur ce que sa fiche lui cache");
+
+const vu = vrai.anLireFacture("vieille");
+assert.equal(vrai.anEtat("vieille", "doublon", { maj: vu.maj - 1, suivi: vu.suivi }, "{}"), false, "contenu changé entre la lecture et l'écriture : rien n'est écrit");
+assert.equal(vrai.anLireFacture("vieille").etat, "validee");
+for (let n = 0; n < 20; n++) {
+  const etat = n % 2 ? "doublon" : "a_valider", { maj } = vrai.anLireFacture("vieille");
+  const clics = await decaler(n, ...[1, 2].map(() => () => agirAnalytique({}, coffre, direction, { action: "etat", id: "vieille", etat, maj })));
+  assert.deepEqual(clics.map((c) => c.status), ["fulfilled", "fulfilled"], "un double clic n'annonce pas un faux refus");
+}
+
+vrai.anEcrireFacture(facture("contestee"));
+await agirAnalytique({}, coffre, conduc, { action: "avis", id: "contestee", sens: "contestation", texte: "Non livré" });
+for (let i = 0; i < 15; i++) await agirAnalytique({}, coffre, conduc, { action: "avis", id: "contestee", sens: "favorable" });
+assert.deepEqual([circuitDe("contestee").avis[0].sens, circuitDe("contestee").avis.length], ["contestation", 11], "une contestation n'est pas chassée par des avis favorables");
 
 vrai.anEcrireFichier("hjetee", "JVBERi0x");
 for (const lire of [lireOriginal, lireHistorique]) {

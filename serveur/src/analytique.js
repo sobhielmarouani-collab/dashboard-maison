@@ -310,11 +310,12 @@ export async function lireOriginal(coffre, compte, id) {
   return { nom: f.fichier, pdf };
 }
 
+const ETAPES_BORNEES = ["Importée", "Modifiée", "Soumise à validation", "Reprise pour correction", "Validée", "Remise à valider", "Marquée comme doublon", "Écartée", "Proposition appliquée", "Proposition écartée"];
 export async function lireHistorique(coffre, compte, id) {
   const f = await factureVisible(coffre, compte, id);
   const h = await coffre.anLireHistorique(f.id);
-  // personne limitée à certains chantiers : le détail des autres peut citer ce qu'elle ne doit pas voir
-  return { historique: !borne(compte) ? h : h.map((x) => (x.qui === compte.email ? x : { quand: x.quand, qui: "", action: x.action, detail: "" })) };
+  // personne limitée à certains chantiers : les étapes que sa fiche lui montre, sans le détail des autres, qui peut citer ce qu'elle ne doit pas voir
+  return { historique: !borne(compte) ? h : h.filter((x) => x.qui === compte.email || ETAPES_BORNEES.includes(x.action)).map((x) => (x.qui === compte.email ? x : { quand: x.quand, qui: "", action: x.action, detail: "" })) };
 }
 
 /* ---------- actions ---------- */
@@ -372,7 +373,9 @@ async function importer(env, coffre, compte, corps) {
 }
 
 /* Ce qu'approuvent la comptabilité et l'autorisation de paiement : si l'un de ces champs change, elles sont à refaire. */
-const contenu = (f, lignes) => JSON.stringify([f.fournisseur, f.numero, f.date, f.type, f.total_ht, lignes.map((l) => [l.libelle, l.ht, l.chantier, l.categorie])]);
+// une espace en fin de texte coupé, ou une catégorie absente d'une ancienne facture, ne sont pas des différences
+const net = (t) => String(t ?? "").trim();
+const contenu = (f, lignes) => JSON.stringify([net(f.fournisseur), net(f.numero), f.date, f.type, f.total_ht, lignes.map((l) => [net(l.libelle), l.ht, l.chantier, l.categorie || ""])]);
 
 async function modifierFacture(coffre, compte, corps) {
   const f = await factureVisible(coffre, compte, corps.id);
@@ -395,8 +398,11 @@ async function modifierFacture(coffre, compte, corps) {
     type,
     total_ht: corps.total_ht !== undefined ? montant(corps.total_ht) : f.total_ht,
   };
+  const avant = JSON.parse(f.lignes || "[]");
+  // une catégorie retirée des réglages, ou absente, reste permise sur la facture qui la porte déjà
+  const categories = [...p.categories, ...avant.map((l) => l.categorie || "")];
   // une ligne choisie à la main est sûre par définition
-  n.lignes = Array.isArray(corps.lignes) ? nettoyerLignes(corps.lignes.map((l) => ({ ...l, confiance: l.chantier ? "manuel" : "incertain" })), chantiers, p.categories) : JSON.parse(f.lignes || "[]");
+  n.lignes = Array.isArray(corps.lignes) ? nettoyerLignes(corps.lignes.map((l) => ({ ...l, categorie: l.categorie || "", confiance: l.chantier ? "manuel" : "incertain" })), chantiers, categories) : JSON.parse(f.lignes || "[]");
   n.cle = cleDe(n.fournisseur);
   let motifs = controler(n), etat = f.etat;
   if (corps.valider) {
@@ -404,7 +410,6 @@ async function modifierFacture(coffre, compte, corps) {
     if (bloquants.length) throw new AnalytiqueRefuse(`Validation impossible : ${bloquants.join(" ; ")}.`);
     etat = "validee"; motifs = [];
   } else if (f.etat === "validee") etat = motifs.length ? "a_valider" : "validee";
-  const avant = JSON.parse(f.lignes || "[]");
   // le circuit suit l'état et le contenu : une validation clôt la soumission ; un contenu modifié ou une facture qui n'est plus validée perd ses validations suivantes
   const devalidee = !corps.valider && f.etat === "validee" && etat !== "validee";
   const annulees = (suivi.comptable || suivi.paiement) && (devalidee || contenu(f, avant) !== contenu(n, n.lignes));
@@ -469,19 +474,23 @@ async function prevenir(env, coffre, compte, texte) {
   } catch {}
 }
 
-/* La page envoie la version affichée. */
-const memeVersion = (corps, f) => { if (Number.isSafeInteger(corps.maj) && corps.maj !== f.maj) throw new AnalytiqueRefuse(MODIFIEE_AILLEURS, 409); };
+/* La page envoie la version affichée ; exigee : sans elle, c'est une page d'avant la mise à jour, qui ne dit pas ce que la personne a sous les yeux. */
+const memeVersion = (corps, f, exigee) => {
+  if (exigee && !Number.isSafeInteger(corps.maj)) throw new AnalytiqueRefuse(PAGE_ANCIENNE, 409);
+  if (Number.isSafeInteger(corps.maj) && corps.maj !== f.maj) throw new AnalytiqueRefuse(MODIFIEE_AILLEURS, 409);
+};
 /* Un avis ne change pas la version : la page dit aussi quel est le dernier avis affiché, pour qu'une contestation toute récente soit lue avant de signer. */
 const avisLus = (corps, f, compte) => {
+  if (!Number.isSafeInteger(corps.dernier_avis)) throw new AnalytiqueRefuse(PAGE_ANCIENNE, 409);
   const dernier = (visibles(compte, [presenter(f)])[0]?.suivi.avis || []).at(-1)?.quand || 0;
-  if (Number.isSafeInteger(corps.dernier_avis) && corps.dernier_avis !== dernier) throw new AnalytiqueRefuse("Un avis a été ajouté sur cette facture depuis son affichage. Rien n'a été enregistré : rechargez la page pour le lire.", 409);
+  if (corps.dernier_avis !== dernier) throw new AnalytiqueRefuse("Un avis a été ajouté sur cette facture depuis son affichage. Rien n'a été enregistré : rechargez la page pour le lire.", 409);
 };
 
 async function circuit(env, coffre, compte, action, corps) {
   const f = await factureVisible(coffre, compte, corps.id);
   if (f.etat === "corbeille") throw new AnalytiqueRefuse(EN_CORBEILLE, 409);
   // on ne valide ni n'autorise un paiement sur un contenu qui a changé depuis l'affichage
-  memeVersion(corps, f);
+  memeVersion(corps, f, (action === "comptable" || action === "paiement") && corps.retirer !== true);
   const suivi = lireSuivi(f), moi = { qui: compte.email, quand: Date.now() };
   const ecrire = async (s) => { if (!(await coffre.anSuivi(f.id, JSON.stringify(s), { maj: f.maj, suivi: f.suivi }))) throw new AnalytiqueRefuse(MODIFIEE_AILLEURS, 409); };
   if (action === "soumettre") {
@@ -511,7 +520,7 @@ async function circuit(env, coffre, compte, action, corps) {
     if (!AVIS.includes(corps.sens)) throw new AnalytiqueRefuse("Avis inconnu.");
     const texte = propre(corps.texte, 300);
     if (corps.sens !== "favorable" && !texte) throw new AnalytiqueRefuse(corps.sens === "contestation" ? "Décrivez l'erreur ou la contestation en quelques mots." : "Expliquez votre réserve en quelques mots.");
-    const avis = [...(Array.isArray(suivi.avis) ? suivi.avis : []), { ...moi, sens: corps.sens, texte }].slice(-10);
+    const avis = [...(Array.isArray(suivi.avis) ? suivi.avis : []), { ...moi, sens: corps.sens, texte }].filter((x, i, t) => x.sens !== "favorable" || i >= t.length - 10).slice(-100); // une réserve ou une contestation n'est pas chassée par les avis favorables suivants
     await ecrire({ ...suivi, avis });
     await coffre.anNoter(f.id, compte.email, corps.sens === "contestation" ? "Erreur ou contestation signalée" : "Avis technique", `${NOM_AVIS[corps.sens]}${texte ? ` : ${texte}` : ""}`);
     // les observations vont à la direction et aux personnes qui contrôlent ou valident les factures
@@ -605,9 +614,13 @@ export async function agirAnalytique(env, coffre, compte, corps) {
     // défaire une validation analytique est une décision de validation ; le reste relève de la saisie
     else if (f.etat === "validee") exiger(compte, "an_validation");
     else if (!a(compte, "an_validation")) exiger(compte, "an_saisie");
-    memeVersion(corps, f);
+    if (f.etat === corps.etat) return relire(f.id); // double clic : c'est déjà fait
+    memeVersion(corps, f, true);
     const suivi = lireSuivi(f);
-    if (!(await coffre.anEtat(f.id, corps.etat, f, JSON.stringify({ ...suivi, soumise: null, validee: null, comptable: null, paiement: null })))) throw new AnalytiqueRefuse(MODIFIEE_AILLEURS, 409);
+    if (!(await coffre.anEtat(f.id, corps.etat, f, JSON.stringify({ ...suivi, soumise: null, validee: null, comptable: null, paiement: null })))) {
+      if ((await coffre.anLireFacture(f.id))?.etat === corps.etat) return relire(f.id);
+      throw new AnalytiqueRefuse(MODIFIEE_AILLEURS, 409);
+    }
     await coffre.anNoter(f.id, compte.email, f.etat === "corbeille" ? "Sortie de la corbeille" : { a_valider: "Remise à valider", doublon: "Marquée comme doublon", rejetee: "Écartée" }[corps.etat], suivi.comptable || suivi.paiement ? "validation comptable et autorisation de paiement annulées" : "");
     return relire(f.id);
   }
@@ -617,7 +630,7 @@ export async function agirAnalytique(env, coffre, compte, corps) {
     exiger(compte, "an_suppression");
     const f = await factureVisible(coffre, compte, corps.id);
     if (f.etat !== "corbeille") {
-      memeVersion(corps, f);
+      memeVersion(corps, f, true);
       if (!(await coffre.anEtat(f.id, "corbeille", f, f.suivi))) throw new AnalytiqueRefuse(MODIFIEE_AILLEURS, 409);
       await coffre.anNoter(f.id, compte.email, "Mise à la corbeille", "");
       await coffre.noter(compte.email, "Facture mise à la corbeille (analytique)", `${f.fournisseur} ${f.numero}`.trim());

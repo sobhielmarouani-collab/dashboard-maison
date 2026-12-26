@@ -29,7 +29,7 @@ const secDeleguee = compte("sec2@x.test", "secretaire", { an_validation: true })
 const pdf = (n) => "JVBERi0xLjQK" + "A".repeat(200) + n;
 const refuse = (statut) => (e) => e instanceof AnalytiqueRefuse && e.statut === statut;
 const lireAnalytique = async (c, k) => ({ ...(await lireEnsemble(c, k)), ...(await lireFactures(c, k)) }); // comme la route
-const agir = (c, corps) => agirAnalytique(env, coffre, c, corps.action === "facture" ? { maj: F[corps.id]?.maj ?? 1, ...corps } : corps);
+const agir = (c, corps) => agirAnalytique(env, coffre, c, ["facture", "etat", "corbeille", "supprimer", "comptable", "paiement"].includes(corps.action) ? { maj: F[corps.id]?.maj ?? 1, dernier_avis: JSON.parse(F[corps.id]?.suivi || "{}").avis?.at(-1).quand || 0, ...corps } : corps);
 const suivi = (id) => JSON.parse(F[id].suivi || "{}");
 
 // --- droits d'office : aucune validation ni suppression pour la secrétaire, rien pour le chef
