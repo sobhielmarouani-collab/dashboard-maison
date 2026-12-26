@@ -579,7 +579,7 @@ h2 svg{color:var(--neon)}
 /* SIGMA TEST : bandeau permanent, pour ne jamais confondre l'essai avec la production */
 #essai-bandeau{position:fixed;left:0;right:0;top:0;z-index:200;height:26px;background:#FF5267;color:#fff;font:700 14px/26px var(--police);text-align:center;letter-spacing:.08em;pointer-events:none}
 html[data-essai] body{padding-top:26px}
-html[data-essai] #chef{top:26px}
+html[data-essai] #chef,html[data-essai] #adm{top:26px}
 .app-bandeau.app-maj{top:auto;bottom:112px;background:rgba(16,29,51,.97);color:var(--texte);border:1px solid var(--neon);box-shadow:0 0 18px rgba(0,191,255,.4)}
 .app-bandeau .bouton{height:34px;font-size:14px;padding:0 14px}
 .cc-fin-actus{display:flex;align-items:center;gap:12px}
@@ -855,11 +855,12 @@ html[data-adm][data-adm-fond] #adm-retour{display:block}
 #adm .a-e{flex:none;display:inline-block;padding:2px 10px;border-radius:999px;border:1px solid var(--k);color:var(--k);font-size:12px;font-weight:700;white-space:nowrap;font-style:normal}
 #adm .a-vide{padding:14px 4px;color:var(--a-d);font-size:14px;line-height:1.4}
 #adm .a-pied{display:flex;gap:8px;flex-wrap:wrap;padding-top:8px;flex:none}
+#adm .a-pied .a-b{height:auto;min-height:40px;max-width:100%;padding:6px 12px;line-height:1.2;white-space:normal}
 #adm .a-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:4px;flex:none}
 #adm .a-stats div{border-radius:14px;border:1px solid var(--a-trait);background:var(--a-creux);padding:8px 10px;min-width:0}
 #adm .a-stats b{display:block;font-size:24px;line-height:1.1;color:var(--k);font-variant-numeric:tabular-nums}
 #adm .a-stats span{display:block;font-size:12px;color:var(--a-d);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#adm .a-tuiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#adm .a-tuiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:8px}
 #adm .a-tuiles a,#adm .a-tuiles span{display:flex;align-items:center;gap:8px;height:38px;padding:0 10px;border-radius:12px;border:1px solid var(--a-trait);background:var(--a-creux);font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:inherit;text-decoration:none}
 #adm .a-tuiles span{opacity:.6}
 #adm .a-tuiles svg.ai{width:18px;height:18px;color:var(--a-n)}
@@ -1422,6 +1423,147 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
 #sx-fen .bt button.ok{border-color:#35B6FF;background:linear-gradient(180deg,#19A8FF,#2F7DF0);color:#03101F;font-weight:700}
 #sx-fen .msg{font-size:14.5px;padding:8px 10px;border-radius:10px;background:rgba(255,176,32,.14);border:1px solid rgba(255,176,32,.5)}
 #sx-fen .msg.err{background:rgba(255,82,103,.14);border-color:rgba(255,82,103,.55)}
+/* ============ TÉLÉPHONE ============
+   La toile de 1600 pixels ne se réduit plus sur un petit écran : tout passe en une colonne qui défile, menu en bas.
+   html[data-tel] est posé par echelle(). Les !important remplacent les tailles écrites en ligne (disposition personnalisée, fenêtres). */
+html[data-tel] #scene{position:fixed;left:0;top:0;right:0;bottom:0;width:auto;height:auto;padding:env(safe-area-inset-top) 0 0;gap:0;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+html[data-tel][data-essai] #scene{top:26px}
+html[data-tel] #vues{grid-column:1;grid-row:1;grid-template-columns:minmax(0,1fr)}
+html[data-tel] .bas{grid-column:1;grid-row:2;min-width:0;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:var(--champ);border-top:1px solid var(--trait)}
+html[data-tel] .bas .nav{flex:0 0 78px;height:58px;font-size:12.5px;border-radius:14px;box-shadow:none}
+html[data-tel] .bas .nav svg{width:24px;height:24px}
+html[data-tel] .vue.active{display:flex;flex-direction:column;gap:12px;padding:10px 12px 20px;overflow:hidden auto;-webkit-overflow-scrolling:touch}
+html[data-tel] .vue.active>*{flex:none;min-width:0}
+html[data-tel] .vue .carte{min-width:0}
+
+/* accueil */
+html[data-tel] .cc-tete{flex-wrap:wrap;gap:6px 12px}
+html[data-tel] .cc-tete .logo{height:36px}
+html[data-tel] .cc-heure{font-size:30px}
+html[data-tel] .cc-date,html[data-tel] .cc-sep,html[data-tel] #a-jours,html[data-tel] #cc-plein{display:none}
+html[data-tel] .cc-meteo{margin-left:auto}
+html[data-tel] .cc-meteo>svg{width:34px;height:34px}
+html[data-tel] .cc-meteo .l1{font-size:17px}
+html[data-tel] .cc-actions{flex:1 0 100%;gap:2px;margin:0;justify-content:space-between}
+html[data-tel] .cc-centre,html[data-tel] .cc-droite,html[data-tel] .cc-deux,html[data-tel] .cc-bas{display:flex;flex-direction:column;gap:12px}
+html[data-tel] .cc-centre .ia{flex:none;height:300px}
+html[data-tel] .cc-kpis{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px}
+html[data-tel] .cc-kpi{grid-template-columns:34px minmax(0,1fr);gap:8px;padding:12px 10px;overflow:hidden}
+html[data-tel] .cc-kpi .ic>svg{width:28px;height:28px}
+html[data-tel] .cc-kpi .ic .sp{display:none}
+html[data-tel] .cc-kpi .t,html[data-tel] .cc-kpi .s,html[data-tel] .cc-kpi .v.nd{font-size:14.5px;white-space:normal}
+html[data-tel] .cc-kpi .v{font-size:23px}
+html[data-tel] .cc-kpi .v small{font-size:15px}
+html[data-tel] .cc-bloc{flex:none;overflow:visible;padding:12px 14px}
+html[data-tel] .cc-kpis .cc-bloc{padding:12px 10px}
+html[data-tel] .cc-bloc h2,html[data-tel] .cc-bas .cc-bloc h2{font-size:18px;flex-wrap:wrap}
+html[data-tel] .cc-bloc h2 .cc-lien,html[data-tel] .cc-bas .cc-bloc h2 .cc-lien{font-size:15px;min-height:40px;display:inline-flex;align-items:center}
+html[data-tel] .cc-bloc>.sx{overflow:visible}
+html[data-tel] .sx-barre button,html[data-tel] .sx-barre select,html[data-tel] .sx-act button{min-height:40px}
+html[data-tel] .cc-ch,html[data-tel] .pf-l,html[data-tel] .pf-al,html[data-tel] .cc-ech{grid-auto-rows:auto;overflow:visible;gap:6px}
+html[data-tel] .pf-l li,html[data-tel] .cc-ech li{min-height:44px}
+html[data-tel] .cc-bloc>.do-rail.acc:not(.mini){flex:none;height:280px}
+html[data-tel] .cc-sem,html[data-tel] .cc-mois{flex:none;height:380px}
+html[data-tel] .cc-pl{flex:none;height:260px;grid-template-columns:96px minmax(0,1fr)}
+html[data-tel] #av-bandeau{left:10px;right:10px;top:10px;width:auto}
+
+/* pages */
+html[data-tel] .entete{height:auto;flex-wrap:wrap;gap:8px 14px}
+html[data-tel] .entete h1{font-size:25px;gap:10px;flex-wrap:wrap}
+html[data-tel] .entete h1 svg{width:30px;height:30px}
+html[data-tel] .entete>div{flex-wrap:wrap}
+html[data-tel] .entete .h{display:none}
+html[data-tel] .corps,html[data-tel] .do-corps{display:flex!important;flex-direction:column;align-items:stretch!important;gap:12px}
+html[data-tel] .corps>*,html[data-tel] .do-corps>*{flex:none;min-width:0;max-height:none!important}
+html[data-tel] .corps>.carte,html[data-tel] .corps>.colonne>.carte,html[data-tel] .corps>.colonne,html[data-tel] .do-bloc{overflow:visible!important;padding:14px}
+html[data-tel] .corps>.colonne{padding:0}
+html[data-tel] .bouton{height:auto;min-height:48px;padding:8px 14px;font-size:17px;line-height:1.2}
+html[data-tel] .corps [style*="display:flex"]{flex-wrap:wrap}
+html[data-tel] .corps select{max-width:100%}
+html[data-tel] .ligne{font-size:18px;gap:10px;min-height:56px}
+html[data-tel] .l-chantier{grid-template-columns:minmax(0,1fr) 48px 60px 48px}
+html[data-tel] .pe-ligne{grid-template-columns:44px minmax(0,1fr) 48px;font-size:18px}
+html[data-tel] .pe-ligne .pe-choix{grid-column:1/-1;grid-row:2;flex-wrap:wrap}
+html[data-tel] .pe-ligne .avatar{width:44px;height:44px}
+html[data-tel] .pf-tab,html[data-tel] .pf-tab tbody{display:block}
+html[data-tel] .pf-tab thead{display:none}
+html[data-tel] .pf-tab tr:has(th){display:none}
+html[data-tel] .pf-tab tr{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;padding:12px 0;border-top:1px solid var(--trait)}
+html[data-tel] .pf-tab td{border:0;padding:0;overflow-wrap:anywhere}
+html[data-tel] .pf-tab td:first-child,html[data-tel] .pf-tab td.a{flex:1 0 100%;width:auto;text-align:left;white-space:normal}
+html[data-tel] .pf-tab td.a button{margin:4px 6px 0 0;min-height:44px}
+html[data-tel] .ag-tete{grid-template-columns:44px minmax(0,1fr) 44px}
+html[data-tel] .ag-tete .bouton{grid-column:1/-1}
+html[data-tel] .ag-tete b{font-size:20px}
+html[data-tel] .ag-cal{display:flex;flex-direction:column}
+html[data-tel] .ag-grille{grid-auto-rows:50px;gap:4px}
+html[data-tel] .ag-c{padding:4px 5px}
+html[data-tel] .ag-c b{font-size:16px}
+html[data-tel] .ag-sem{font-size:12px;gap:4px}
+html[data-tel] .ag-avenir{max-height:none}
+html[data-tel] .ag-liste .t b,html[data-tel] .ag-liste .t small{white-space:normal}
+html[data-tel] .mnow{gap:10px}
+html[data-tel] .mnow .g svg{width:80px;height:80px}
+html[data-tel] .mnow .t{font-size:64px}
+html[data-tel] .heures,html[data-tel] .semaine{display:flex;overflow-x:auto}
+html[data-tel] .heures>*,html[data-tel] .semaine>*{flex:0 0 76px}
+html[data-tel] .kpi .v{white-space:normal;font-size:32px}
+html[data-tel] .graph h2{flex-wrap:wrap}
+html[data-tel] .plot{flex:none;height:220px}
+html[data-tel] .mois .n{font-size:11px}
+html[data-tel] .client{grid-template-columns:minmax(0,1fr) auto}
+html[data-tel] .client .t{grid-column:1/-1;grid-row:2;height:10px}
+html[data-tel] .mn-cadran{width:min(280px,74vw);height:min(280px,74vw)}
+html[data-tel] .mn-cadran .c b{font-size:62px}
+html[data-tel] .mn-cadran .c b.long{font-size:46px}
+html[data-tel] .mn-boutons{width:100%;flex-wrap:wrap}
+html[data-tel] .mn-boutons .bouton{flex:1 1 130px;min-width:0}
+html[data-tel] .mn-rapides{grid-template-columns:repeat(3,minmax(0,1fr))}
+html[data-tel] .mn-perso{grid-template-columns:1fr 1fr}
+html[data-tel] .mn-perso>.bouton{grid-column:1/-1}
+html[data-tel] .mn-son{flex-wrap:wrap}
+html[data-tel] .pc-cartes{grid-template-columns:minmax(0,1fr)}
+html[data-tel] .do-tuiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+html[data-tel] #dp-tuiles{grid-auto-rows:130px;overflow:visible}
+html[data-tel] .do-t b{font-size:16.5px}
+html[data-tel] .do-bloc h2{font-size:20px;flex-wrap:wrap;gap:8px}
+html[data-tel] .av-cartes{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:230px;height:auto;gap:12px}
+html[data-tel] .av-grand{flex:none;height:300px}
+/* la mise en place à la souris se fait sur un grand écran */
+html[data-tel] #ps-ouvrir,html[data-tel] [data-act="ecran"]{display:none}
+
+/* fenêtres */
+html[data-tel] .voile{padding:10px}
+html[data-tel] .boite{width:100%!important;max-height:100%!important;overflow:auto;padding:16px;gap:12px;grid-template-columns:minmax(0,1fr)}
+html[data-tel] .boite h3{font-size:22px}
+html[data-tel] .boite [style*="grid-template-columns"],html[data-tel] .g-boite .cols,html[data-tel] .g-boite .deux2,html[data-tel] .n-boite fieldset,html[data-tel] .rg-photo,html[data-tel] .cc-ajout,html[data-tel] #sx-fen .lg{grid-template-columns:minmax(0,1fr)!important}
+html[data-tel] .boite>*,html[data-tel] .boite form>*{min-width:0}
+html[data-tel] .boite .actions,html[data-tel] .boite .rang{flex-wrap:wrap}
+html[data-tel] .boite .temps{font-size:64px}
+html[data-tel] .cc-liste button,html[data-tel] .cc-liste div{grid-template-columns:minmax(0,1fr);gap:2px}
+html[data-tel] .fi-lignes>div:not(.actions){grid-template-columns:minmax(0,1fr);gap:0}
+html[data-tel] .cc-rang{grid-template-columns:16px minmax(0,1fr) 44px}
+html[data-tel] .cc-rang small{grid-column:2;grid-row:2}
+
+/* secrétaire : même principe pour son écran dédié */
+html[data-tel][data-adm]:not([data-adm-fond]) #adm{display:flex;flex-direction:column;min-width:0;min-height:0;gap:12px;padding:calc(10px + env(safe-area-inset-top)) 12px 0;overflow:hidden auto}
+html[data-tel] #adm>*{flex:none}
+html[data-tel] #adm .a-tete{flex-wrap:wrap;gap:6px 12px;min-height:0}
+html[data-tel] #adm .a-tete img{height:34px}
+html[data-tel] #adm .a-tete .date{display:none}
+html[data-tel] #adm .a-tete .heure{font-size:26px}
+html[data-tel] #adm .a-nav{order:9;position:sticky;bottom:0;z-index:3;flex-direction:row;margin:auto -12px 0;padding:8px 8px calc(8px + env(safe-area-inset-bottom));overflow-x:auto;background:#071226;border-top:1px solid var(--a-trait)}
+html[data-tel] #adm .a-nav button{flex:0 0 78px;min-height:56px}
+html[data-tel] #adm .a-sigma .img{flex:none;height:170px;min-height:0;background-position:center 12%}
+html[data-tel] #adm .a-zone{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:none;grid-auto-rows:auto}
+html[data-tel] #adm .a-kpi{gap:10px;padding:10px}
+html[data-tel] #adm .a-kpi .ic{width:38px;height:38px}
+html[data-tel] #adm .a-kpi span.s,html[data-tel] #adm .a-kpi span.l{white-space:normal}
+html[data-tel] #adm .a-fenetre{grid-column:1/-1;overflow:visible}
+html[data-tel] #adm .a-defile{overflow:visible}
+html[data-tel] #adm .a-b{min-height:44px}
+html[data-tel] #adm .sx-barre button,html[data-tel] #adm .sx-barre select{min-height:40px;font-size:14px}
+html[data-tel] #adm-retour,html[data-tel] #chef-retour{bottom:calc(84px + env(safe-area-inset-bottom))}
 </style>
 </head>
 <body>
@@ -1833,7 +1975,7 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
           <div id="a-google" style="min-height:44px"></div>
           <div id="a-connecte" hidden>
             <p style="margin:0 0 10px;font-size:18px">Connecté : <b id="a-email"></b></p>
-            <div style="display:flex;gap:10px"><button class="bouton ok" type="button" id="a-tester" style="flex:1">Tester</button><button class="bouton" type="button" id="a-sortir" style="flex:1">Se déconnecter</button></div>
+            <div style="display:grid;gap:10px"><button class="bouton ok" type="button" id="a-tester">Tester</button><button class="bouton" type="button" id="a-sortir">Se déconnecter</button></div>
             <div id="a-agenda-bloc" hidden style="margin-top:10px">
               <div style="display:flex;align-items:center;gap:10px"><span style="flex:1;font-size:17px">Agenda Google : <b id="a-agenda-etat">…</b></span><button class="bouton ok" type="button" id="a-agenda-relier">Relier mon agenda Google</button><button class="bouton" type="button" id="a-agenda-delier" hidden>Délier</button></div>
             </div>
@@ -2077,10 +2219,10 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
   var DEFAUT = {
     lum:{salon:70, cuisine:100, bureau:50, chambres:0, exterieur:100},
     volets:false, chauffage:21,
-    agenda:[{h:'14:00',t:'Réunion de chantier',d:'Visio – 1 h',c:'bleu'},{h:'16:30',t:'Point fournisseurs',d:'30 min',c:'violet'},{h:'19:30',t:'Dîner familial',d:'',c:'vert'}],
+    agenda:[],
     chantiers:[],
-    taches:[{t:'Finaliser un devis',f:false},{t:'Relancer un client',f:true},{t:'Préparer la réunion de chantier',f:true},{t:'Vérifier les plans',f:false}],
-    famille:[{n:'Salarié 1',la:true},{n:'Salarié 2',la:true},{n:'Salarié 3',la:true},{n:'Salarié 4',la:true}]
+    taches:[],
+    famille:[]
   };
   var CLE = 'dashboard-maison-v3';
   function $(id){return document.getElementById(id);}
@@ -2097,9 +2239,13 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
     var d=document.documentElement, v=window.visualViewport, ws=[window.innerWidth,d.clientWidth], hs=[window.innerHeight,d.clientHeight];
     if(v){ ws.push(v.width*v.scale); hs.push(v.height*v.scale); }
     var w=Math.min.apply(null,ws.filter(function(x){return x>0;})), h=Math.min.apply(null,hs.filter(function(x){return x>0;}));
+    /* petit écran : disposition en une colonne. La taille de l'appareil sert pour le téléphone couché, car le clavier ouvert réduit la fenêtre d'une tablette */
+    var R=document.documentElement, S=$('scene').style, haut=R.hasAttribute('data-essai')?26:0, tel=w<960||Math.min(screen.width,screen.height)<500;
+    R.toggleAttribute('data-tel',tel); var z=$('r-zoom'); if(z) z.textContent=Math.round(zoom*100)+' %';
+    if(tel){ S.height=S.top=S.transform=''; $('vues').style.zoom=zoom; return; }
+    $('vues').style.zoom=''; h-=haut; S.top='calc(50% + '+haut/2+'px)';
     var H=Math.max(900,Math.min(1060,Math.round(1600*h/w))), s=Math.min(w/1600,h/H)*zoom;
-    $('scene').style.height=H+'px'; $('scene').style.transform='scale('+s+') translate(-50%,-50%)';
-    var z=$('r-zoom'); if(z) z.textContent=Math.round(zoom*100)+' %';
+    S.height=H+'px'; S.transform='scale('+s+') translate(-50%,-50%)';
   }
   window.addEventListener('resize',echelle); window.addEventListener('orientationchange',echelle);
   if(window.visualViewport) window.visualViewport.addEventListener('resize',echelle);
@@ -2108,6 +2254,14 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
   /* ---------- données gardées sur l'appareil ---------- */
   var etat = copie(DEFAUT);
   try{ var lu=JSON.parse(localStorage.getItem(CLE)||'null'); if(lu){ for(var k in lu){ if(k in etat) etat[k]=lu[k]; } } }catch(e){}
+  /* les premières versions installaient des exemples d'office : ils sont retirés une seule fois des appareils qui les ont gardés */
+  try{ if(!localStorage.getItem('dashboard-exemples-retires')){
+    var EX={'14:00Réunion de chantierVisio – 1 h':1,'16:30Point fournisseurs30 min':1,'19:30Dîner familial':1}, ET=['Finaliser un devis','Relancer un client','Préparer la réunion de chantier','Vérifier les plans'];
+    etat.agenda=etat.agenda.filter(function(x){ return !EX[x.h+x.t+(x.d||'')]; });
+    etat.taches=etat.taches.filter(function(x){ return ET.indexOf(x.t)<0; });
+    etat.famille=etat.famille.filter(function(x){ return !/^Salarié [1-4]$/.test(x.n); });
+    if(localStorage.getItem(CLE)) localStorage.setItem(CLE,JSON.stringify(etat));
+    localStorage.setItem('dashboard-exemples-retires','1'); } }catch(e){}
   function garder(){ try{ localStorage.setItem(CLE,JSON.stringify(etat)); }catch(e){} }
   function trierAgenda(){ etat.agenda.sort(function(a,b){return a.h<b.h?-1:a.h>b.h?1:0;}); }
 
@@ -2121,7 +2275,8 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
     if(v==='agenda' && Date.now()-agendaGoogle.maj>60000) rafraichirAgenda();
     [].forEach.call(document.querySelectorAll('section.vue'),function(x){ x.classList.toggle('active', x.id==='v-'+v); });
     if(v==='actualites') ouvrirActualites();
-    [].forEach.call($('nav').children,function(b){ var a=b.getAttribute('data-aller')===v; b.classList.toggle('actif',a); if(a) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current'); });
+    [].forEach.call($('nav').children,function(b){ var a=b.getAttribute('data-aller')===v; b.classList.toggle('actif',a); if(a) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current'); if(a&&document.documentElement.hasAttribute('data-tel')) $('nav').scrollLeft=b.offsetLeft-$('nav').clientWidth/2+b.offsetWidth/2; });
+    $('v-'+v).scrollTop=0;
     try{ if(location.hash.slice(1)!==v) location.hash = v; }catch(e){}
   }
   window.addEventListener('hashchange',function(){ aller(location.hash.slice(1)||'accueil'); });
@@ -2221,8 +2376,9 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
     }).join('') : '<li class="vide">Aucune tâche. Ajoutez-en une à droite.</li>';
 
     /* réglages : prénoms (sans écraser une saisie en cours) */
-    if(vueActive!=='reglages' || !$('r-noms').children.length){
-      $('r-noms').innerHTML = etat.famille.map(function(m,i){ return '<input type="text" id="r-n'+i+'" aria-label="Prénom '+(i+1)+'" value="'+esc(m.n)+'" autocomplete="off">'; }).join('');
+    if(vueActive!=='reglages' || $('r-noms').querySelectorAll('input').length!==etat.famille.length){
+      $('r-noms').innerHTML = etat.famille.map(function(m,i){ return '<input type="text" id="r-n'+i+'" aria-label="Prénom '+(i+1)+'" value="'+esc(m.n)+'" autocomplete="off">'; }).join('')||'<p class="info" style="grid-column:1/-1">Aucun salarié pour le moment. Ajoutez-les dans « Personnel ».</p>';
+      [].forEach.call($('r-form').querySelectorAll('[type=submit],p.info:last-child'),function(x){ if(x.parentNode===$('r-form')) x.hidden=!etat.famille.length; });
     }
   }
   function change(){ garder(); dessiner(); }
