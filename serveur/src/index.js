@@ -31,9 +31,9 @@
  *   GET  /taches             (session) → { taches, avis, personnes, moi }   seulement ce que la personne a le droit de voir
  *   POST /taches             (session) { action: creer|cocher|modifier|supprimer|importer|lu, … } → liste à jour
  *   GET  /partage            (session) ?cles=chantiers,alertes… → { listes, refuses }   listes partagées, selon les droits
- *   POST /partage            (session) { cle, lignes } → remplace une liste (droit vérifié, lignes nettoyées)
- *   GET  /analytique         (session, droit finances) → chantiers, factures fournisseurs, règles, catégories
- *   POST /analytique         (session, droit finances) { action: importer | facture | etat | supprimer | chantier | regle_supprimer | parametres, … }
+ *   POST /partage            (session) { cle, changements: [{ avant, apres }] } → ajoute, modifie ou supprime des lignes (409 si modifiées ailleurs)
+ *   GET  /analytique         (session, droit finances) ?avant=<suite> → un lot de factures ; sans « avant », aussi chantiers, règles, catégories
+ *   POST /analytique         (session, droit finances) { action: importer | facture | etat | supprimer | supprimer_definitivement | chantier | regle_supprimer | parametres, … }
  *   GET  /analytique/pdf     (session, droit finances) ?id= → le PDF d'origine
  *   GET  /analytique/historique (session, droit finances) ?id= → modifications d'une facture
  *   GET  /briefing           (session) ?ville= → briefing du jour de la personne, préparé à la première demande de la journée
@@ -60,10 +60,10 @@ import { lireRubriques, enregistrerRubriques, validerRubriques, trouverRubrique,
 import { compteDe, validerCompte, listerComptes, PROFILS, DROITS } from "./comptes.js";
 import { lireTaches, agirTache, TacheRefusee } from "./taches.js";
 import { listerIdees, agirIdee, IdeeRefusee } from "./idees.js";
-import { briefingDuJour, traitementProgramme, ProactifRefuse } from "./proactif.js";
-import { lireConsommation, reglerSeuil } from "./conso.js";
+import { briefingDuJour, surveillerProgramme, traitementProgramme, ProactifRefuse } from "./proactif.js";
+import { exigerQuota, lireConsommation, reglerSeuil } from "./conso.js";
 import { aujourdhuiParis } from "./agenda.js";
-import { lireAnalytique, agirAnalytique, lireOriginal, lireHistorique, AnalytiqueRefuse } from "./analytique.js";
+import { lireAnalytique, lireFactures, agirAnalytique, lireOriginal, lireHistorique, AnalytiqueRefuse } from "./analytique.js";
 import { lirePartage, ecrirePartage, lirePhotos, ecrirePhoto, PartageRefuse, LISTES } from "./partage.js";
 import { boiteReception } from "./gmail.js";
 import { synthetiser, VoixNonConfiguree, LONGUEUR_MAX_VOIX } from "./voix.js";
@@ -535,8 +535,8 @@ export default {
     }
     if (chemin === "/partage") {
       const c = coffre(env);
+      let cles;
       try {
-        let cles;
         if (requete.method === "POST") {
           let corps;
           try {
@@ -544,14 +544,16 @@ export default {
           } catch {
             return json({ erreur: "Corps JSON invalide." }, 400, autorisee);
           }
-          cles = [await ecrirePartage(c, compte, corps)];
+          cles = [String(corps?.cle || "")];
+          await ecrirePartage(c, compte, corps);
         } else {
           const demande = new URL(requete.url).searchParams.get("cles");
           cles = demande ? demande.split(",").slice(0, 20) : Object.keys(LISTES);
         }
         return json(await lirePartage(c, compte, cles), 200, autorisee);
       } catch (e) {
-        if (e instanceof PartageRefuse) return json({ erreur: e.message }, e.statut, autorisee);
+        // en cas de conflit, la page reçoit la liste à jour avec le refus
+        if (e instanceof PartageRefuse) return json({ erreur: e.message, ...(e.statut === 409 ? await lirePartage(c, compte, cles) : {}) }, e.statut, autorisee);
         console.error("Partage :", e);
         return json({ erreur: "Erreur du serveur." }, 500, autorisee);
       }
@@ -572,10 +574,13 @@ export default {
           }
           reponse = await agirAnalytique(env, c, compte, corps);
           if (corps?.action === "importer") return json(reponse, 200, autorisee);
+          return json({ ...reponse, ...(await lireAnalytique(c, compte)) }, 200, autorisee);
         }
-        return json({ ...reponse, ...(await lireAnalytique(c, compte)) }, 200, autorisee);
+        const avant = Number(new URL(requete.url).searchParams.get("avant"));
+        if (Number.isSafeInteger(avant) && avant > 0) return json(await lireFactures(c, compte, avant), 200, autorisee);
+        return json({ ...(await lireAnalytique(c, compte)), ...(await lireFactures(c, compte)) }, 200, autorisee);
       } catch (e) {
-        if (e instanceof AnalytiqueRefuse) return json({ erreur: e.message }, e.statut, autorisee);
+        if (e instanceof AnalytiqueRefuse || e instanceof PartageRefuse) return json({ erreur: e.message }, e.statut, autorisee);
         console.error("Analytique :", e);
         return json({ erreur: "Erreur du serveur pendant le traitement." }, 500, autorisee);
       }
@@ -666,7 +671,7 @@ export default {
             return json({ erreur: "Corps JSON invalide." }, 400, autorisee);
           }
           await agirTache(env, c, compte, corps);
-        }
+        } else if (compte.profil === "direction") await surveillerProgramme(env, c).catch((e) => console.error("Surveillance :", e?.message));
         // chaque réponse renvoie la liste à jour, telle que cette personne a le droit de la voir
         return json(await lireTaches(env, c, compte), 200, autorisee);
       } catch (e) {
@@ -698,6 +703,9 @@ export default {
       if (typeof corps?.texte !== "string" || !corps.texte.trim()) return json({ erreur: "Texte vide." }, 400, autorisee);
       if (corps.texte.length > LONGUEUR_MAX_VOIX * 2) return json({ erreur: "Texte trop long." }, 413, autorisee);
       try {
+        // au-delà du plafond, la page lit le texte avec la voix du navigateur
+        const refus = env.GOOGLE_TTS_CLE ? await exigerQuota(env, coffre(env), session.email, "voix") : "";
+        if (refus) return json({ erreur: refus }, 429, autorisee);
         const son = await synthetiser(env, corps);
         // suivi de consommation : caractères envoyés à la synthèse vocale
         await coffre(env).noterConso(aujourdhuiParis(), "voix", 1, Math.min(corps.texte.length, LONGUEUR_MAX_VOIX), 0).catch(() => {});

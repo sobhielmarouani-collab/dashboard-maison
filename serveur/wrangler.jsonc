@@ -18,6 +18,9 @@
     "MODELE": "claude-haiku-5-5",
     // Nombre maximal de questions à l'IA par adresse, sur les soixante dernières minutes.
     "LIMITE_PAR_HEURE": "60",
+    // Plafonds du mois pour toute l'entreprise : caractères lus par la voix de Google (gratuite jusqu'à 1 000 000), factures lues par l'IA.
+    "PLAFOND_VOIX_MOIS": "900000",
+    "PLAFOND_FACTURES_MOIS": "2000",
     // Durée d'une connexion avant de devoir se reconnecter avec Google.
     "JOURS_SESSION": "30"
   },

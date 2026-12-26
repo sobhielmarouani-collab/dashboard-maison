@@ -11,13 +11,15 @@
  */
 import Anthropic from "@anthropic-ai/sdk";
 import { aujourdhuiParis } from "./agenda.js";
+import { exigerQuota } from "./conso.js";
+import { listeChantiersBrute, modifierListe } from "./partage.js";
 
 export const DROIT = "finances";
 const MODELE = "claude-haiku-5-5";
 const PDF_MAX = 5_600_000; // caractères en base64, soit un PDF d'environ 4 Mo
 const LIGNES_MAX = 80;
 const CATEGORIES = ["Béton", "Aciers", "Maçonnerie", "Matériaux divers", "Location", "Sous-traitance", "Transport", "Frais généraux"];
-const ETATS = ["validee", "a_valider", "doublon", "rejetee"];
+const ETATS = ["validee", "a_valider", "doublon", "rejetee", "corbeille"];
 export const FG = "fg"; // « chantier » des frais généraux
 
 export class AnalytiqueRefuse extends Error {
@@ -40,9 +42,7 @@ function exiger(compte) {
 /* ---------- chantiers : la liste du tableau de bord, complétée par une fiche analytique ---------- */
 
 async function listeChantiers(coffre) {
-  const l = await coffre.lirePartage("chantiers");
-  let lignes = [];
-  try { lignes = JSON.parse(l?.valeur || "[]") || []; } catch {}
+  const lignes = await listeChantiersBrute(coffre);
   const fiches = Object.fromEntries((await coffre.anLireFiches()).map((f) => [f.id, f]));
   return lignes.map((c) => {
     const f = fiches[c.id];
@@ -163,6 +163,13 @@ const presenter = (l) => {
 
 /* ---------- lecture d'ensemble ---------- */
 
+/* Un lot de factures. « suite » non nul : il en reste, à demander avec ce rang (la page les demande toutes avant de compter). */
+export async function lireFactures(coffre, compte, avant = null) {
+  exiger(compte);
+  const { factures, suite } = await coffre.anListerFactures(avant);
+  return { factures: factures.map(presenter), suite };
+}
+
 export async function lireAnalytique(coffre, compte) {
   exiger(compte);
   const [chantiers, p] = await Promise.all([listeChantiers(coffre), parametres(coffre)]);
@@ -170,7 +177,7 @@ export async function lireAnalytique(coffre, compte) {
     chantiers,
     categories: p.categories,
     auto: p.auto,
-    factures: (await coffre.anListerFactures()).map(presenter),
+    proprietaire: !!compte.proprietaire,
     regles: (await coffre.anListerRegles()).map((r) => ({ cle: r.cle, fournisseur: r.fournisseur, chantier: r.chantier, categorie: r.categorie })),
   };
 }
@@ -201,7 +208,9 @@ async function importer(env, coffre, compte, corps) {
   if (!pdf || pdf.length > PDF_MAX || !/^JVBER/.test(pdf) || !/^[A-Za-z0-9+/]+=*$/.test(pdf.slice(0, 2000))) throw new AnalytiqueRefuse(pdf.length > PDF_MAX ? "Ce PDF est trop lourd (4 Mo au plus)." : "Ce fichier n'est pas un PDF.");
   const hash = await empreinte(pdf);
   const deja = await coffre.anFactureParHash(hash);
-  if (deja) throw new AnalytiqueRefuse(`Ce fichier a déjà été importé (${deja.fournisseur || "fournisseur non lu"}, ${deja.numero || "sans numéro"}).`, 409);
+  if (deja) throw new AnalytiqueRefuse(`Ce fichier a déjà été importé (${deja.fournisseur || "fournisseur non lu"}, ${deja.numero || "sans numéro"})${deja.etat === "corbeille" ? " : il est dans la corbeille, où vous pouvez le restaurer" : ""}.`, 409);
+  const refus = await exigerQuota(env, coffre, compte.email, "facture");
+  if (refus) throw new AnalytiqueRefuse(refus, 429);
   const [chantiers, p] = await Promise.all([listeChantiers(coffre), parametres(coffre)]);
   const lu = await lireParIA(env, coffre, pdf, chantiers, p.categories);
   if (lu.lisible === false) throw new AnalytiqueRefuse("Ce document n'a pas été reconnu comme une facture lisible.", 422);
@@ -235,6 +244,7 @@ async function importer(env, coffre, compte, corps) {
 async function modifierFacture(coffre, compte, corps) {
   const f = await coffre.anLireFacture(String(corps.id || ""));
   if (!f) throw new AnalytiqueRefuse("Facture introuvable.", 404);
+  if (f.etat === "corbeille") throw new AnalytiqueRefuse("Cette facture est dans la corbeille : restaurez-la d'abord.", 409);
   const [chantiers, p] = await Promise.all([listeChantiers(coffre), parametres(coffre)]);
   const type = corps.type === "avoir" || corps.type === "facture" ? corps.type : f.type;
   const n = {
@@ -254,7 +264,11 @@ async function modifierFacture(coffre, compte, corps) {
     if (bloquants.length) throw new AnalytiqueRefuse(`Validation impossible : ${bloquants.join(" ; ")}.`);
     etat = "validee"; motifs = [];
   } else if (f.etat === "validee") etat = motifs.length ? "a_valider" : "validee";
-  await coffre.anEcrireFacture({ ...n, etat, auto: 0, motifs: JSON.stringify(motifs), lignes: JSON.stringify(n.lignes), par: compte.email });
+  // la version affichée fait foi si la page l'envoie ; sinon celle qui vient d'être lue
+  const vue = Number.isSafeInteger(corps.maj) ? corps.maj : f.maj;
+  if (!(await coffre.anEcrireFacture({ ...n, etat, auto: 0, motifs: JSON.stringify(motifs), lignes: JSON.stringify(n.lignes), par: compte.email }, vue))) {
+    throw new AnalytiqueRefuse("Cette facture a été modifiée entre-temps sur un autre poste. Rien n'a été enregistré : rechargez la page pour voir la version à jour.", 409);
+  }
   const avant = JSON.parse(f.lignes || "[]"), change = JSON.stringify(avant) !== JSON.stringify(n.lignes);
   await coffre.anNoter(f.id, compte.email, corps.valider ? "Validée" : "Modifiée", [change ? `affectations modifiées (${n.lignes.length} ligne${n.lignes.length > 1 ? "s" : ""})` : "", n.total_ht !== f.total_ht ? `total HT ${f.total_ht} → ${n.total_ht}` : "", n.fournisseur !== f.fournisseur ? `fournisseur « ${f.fournisseur} » → « ${n.fournisseur} »` : ""].filter(Boolean).join(" ; "));
   // règle mémorisée : valable seulement si toute la facture va au même endroit
@@ -268,22 +282,22 @@ async function modifierFacture(coffre, compte, corps) {
   }
 }
 
+/* Ce qu'une personne a sous les yeux dans la fiche : si l'un de ces champs a changé ailleurs, on ne l'écrase pas. */
+const ficheVue = (c) => JSON.stringify([c.nom, c.lieu, c.adresse, c.reference, c.alias, c.marche, Object.entries(c.budgets || {}).sort(), !!c.archive]);
+
 async function enregistrerChantier(coffre, compte, corps) {
-  const l = await coffre.lirePartage("chantiers");
-  let lignes = [];
-  try { lignes = JSON.parse(l?.valeur || "[]") || []; } catch {}
-  const nom = propre(corps.nom, 60);
+  const nom = propre(corps.nom, 60), lieu = propre(corps.lieu, 60);
   if (!nom) throw new AnalytiqueRefuse("Le nom de l'opération est obligatoire.");
-  let id = String(corps.id || "");
-  const existant = lignes.find((c) => c.id === id);
-  if (id && !existant) throw new AnalytiqueRefuse("Chantier introuvable.", 404);
-  if (existant) { existant.nom = nom; existant.lieu = propre(corps.lieu, 60); }
-  else {
-    if (lignes.length >= 200) throw new AnalytiqueRefuse("Trop de chantiers.");
-    id = nouvelId();
-    lignes.push({ id, nom, lieu: propre(corps.lieu, 60), avancement: 0, statut: "preparation", dossier: "", photo: 0 });
+  const existant = !!corps.id, id = existant ? String(corps.id) : nouvelId();
+  if (existant && corps.avant && typeof corps.avant === "object") {
+    const actuel = (await listeChantiers(coffre)).find((c) => c.id === id);
+    if (actuel && ficheVue(actuel) !== ficheVue(corps.avant)) throw new AnalytiqueRefuse("Ce chantier a été modifié entre-temps sur un autre poste. Rien n'a été enregistré : rechargez la page pour voir la version à jour.", 409);
   }
-  await coffre.ecrirePartage("chantiers", JSON.stringify(lignes), compte.email);
+  await modifierListe(coffre, "chantiers", compte.email, (lignes) => {
+    if (!existant) return [...lignes, { id, nom, lieu, avancement: 0, statut: "preparation", dossier: "", photo: 0 }];
+    if (!lignes.some((c) => c.id === id)) throw new AnalytiqueRefuse("Chantier introuvable.", 404);
+    return lignes.map((c) => (c.id === id ? { ...c, nom, lieu } : c));
+  });
   const p = await parametres(coffre);
   const budgets = {};
   for (const c of p.categories) { const v = montant(corps.budgets?.[c]); if (v > 0) budgets[c] = v; }
@@ -296,21 +310,35 @@ export async function agirAnalytique(env, coffre, compte, corps) {
   exiger(compte);
   const action = String(corps?.action || "");
   if (action === "importer") return importer(env, coffre, compte, corps);
-  if (action === "facture") { await modifierFacture(coffre, compte, corps); return {}; }
+  const relire = async (id) => ({ facture: presenter(await coffre.anLireFacture(id)) });
+  if (action === "facture") { await modifierFacture(coffre, compte, corps); return relire(String(corps.id)); }
   if (action === "etat") {
     const f = await coffre.anLireFacture(String(corps.id || ""));
     if (!f) throw new AnalytiqueRefuse("Facture introuvable.", 404);
     if (!["a_valider", "doublon", "rejetee"].includes(corps.etat)) throw new AnalytiqueRefuse("État inconnu.");
+    if (f.etat === "corbeille" && corps.etat !== "a_valider") throw new AnalytiqueRefuse("Cette facture est dans la corbeille : restaurez-la d'abord.", 409);
     await coffre.anEtat(f.id, corps.etat);
-    await coffre.anNoter(f.id, compte.email, { a_valider: "Remise à valider", doublon: "Marquée comme doublon", rejetee: "Écartée" }[corps.etat], "");
-    return {};
+    await coffre.anNoter(f.id, compte.email, f.etat === "corbeille" ? "Sortie de la corbeille" : { a_valider: "Remise à valider", doublon: "Marquée comme doublon", rejetee: "Écartée" }[corps.etat], "");
+    return relire(f.id);
   }
+  // supprimer met à la corbeille : la facture ne compte plus, mais son PDF et son historique restent
   if (action === "supprimer") {
     const f = await coffre.anLireFacture(String(corps.id || ""));
     if (!f) throw new AnalytiqueRefuse("Facture introuvable.", 404);
-    await coffre.anSupprimerFacture(f.id, f.hash);
-    await coffre.noter(compte.email, "Facture supprimée (analytique)", `${f.fournisseur} ${f.numero}`.trim());
-    return {};
+    if (f.etat !== "corbeille") {
+      await coffre.anEtat(f.id, "corbeille");
+      await coffre.anNoter(f.id, compte.email, "Mise à la corbeille", "");
+      await coffre.noter(compte.email, "Facture mise à la corbeille (analytique)", `${f.fournisseur} ${f.numero}`.trim());
+    }
+    return relire(f.id);
+  }
+  if (action === "supprimer_definitivement") {
+    if (!compte.proprietaire) throw new AnalytiqueRefuse("Seul le propriétaire peut supprimer définitivement une facture.", 403);
+    const f = await coffre.anLireFacture(String(corps.id || ""));
+    if (!f || !(await coffre.anSupprimerFacture(f.id))) throw new AnalytiqueRefuse("Cette facture n'est pas dans la corbeille.", 409);
+    await coffre.anNoter(f.id, compte.email, "Supprimée définitivement", `${f.fichier} ; ${f.fournisseur} ${f.numero} ; ${f.total_ht} € HT`);
+    await coffre.noter(compte.email, "Facture supprimée définitivement (analytique)", `${f.fournisseur} ${f.numero}`.trim());
+    return { supprimee: f.id };
   }
   if (action === "chantier") { await enregistrerChantier(coffre, compte, corps); return {}; }
   if (action === "regle_supprimer") { await coffre.anSupprimerRegle(String(corps.cle || "")); return {}; }
@@ -326,17 +354,13 @@ export async function agirAnalytique(env, coffre, compte, corps) {
 
 export async function analytiquePourSigma(coffre, compte) {
   exiger(compte);
-  const { chantiers, factures } = await lireAnalytique(coffre, compte);
-  const valides = factures.filter((f) => f.etat === "validee");
-  if (!valides.length) return "Aucune facture fournisseur validée dans la gestion analytique pour le moment.";
+  const [chantiers, t] = await Promise.all([listeChantiers(coffre), coffre.anTotaux()]);
+  if (!t.validees.n) return "Aucune facture fournisseur validée dans la gestion analytique pour le moment.";
   const euros = (v) => `${Math.round(v).toLocaleString("fr-FR")} €`;
-  const parChantier = {}, parFournisseur = {};
-  for (const f of valides) {
-    parFournisseur[f.fournisseur] = (parFournisseur[f.fournisseur] || 0) + f.total_ht;
-    for (const l of f.lignes) {
-      const c = (parChantier[l.chantier] ||= { total: 0, cat: {} });
-      c.total += l.ht; c.cat[l.categorie] = (c.cat[l.categorie] || 0) + l.ht;
-    }
+  const parChantier = {};
+  for (const l of t.affectations) {
+    const c = (parChantier[l.chantier] ||= { total: 0, cat: {} });
+    c.total += l.total; c.cat[l.categorie] = l.total;
   }
   const nomDe = (id) => (id === FG ? "Frais généraux" : chantiers.find((c) => c.id === id)?.nom || "Chantier supprimé");
   const lignes = Object.entries(parChantier).sort((a, b) => b[1].total - a[1].total).map(([id, c]) => {
@@ -344,11 +368,10 @@ export async function analytiquePourSigma(coffre, compte) {
     const budget = fiche ? Object.values(fiche.budgets).reduce((s, v) => s + v, 0) : 0;
     return `- ${nomDe(id)} : ${euros(c.total)} HT de dépenses validées${budget ? `, sur un budget achats de ${euros(budget)} (${Math.round((c.total / budget) * 100)} %)` : ""}${fiche?.marche ? `, marché de ${euros(fiche.marche)}` : ""}. Par catégorie : ${Object.entries(c.cat).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${euros(v)}`).join(", ")}.`;
   });
-  const attente = factures.filter((f) => f.etat === "a_valider" || f.etat === "doublon").length;
   return [
-    `Gestion analytique — ${valides.length} factures fournisseurs validées, ${euros(valides.reduce((s, f) => s + f.total_ht, 0))} HT au total.${attente ? ` ${attente} autres attendent une validation et ne sont pas comptées.` : ""}`,
+    `Gestion analytique — ${t.validees.n} factures fournisseurs validées, ${euros(t.validees.total)} HT au total.${t.attente ? ` ${t.attente} autres attendent une validation et ne sont pas comptées.` : ""}`,
     lignes.join("\n"),
-    `Principaux fournisseurs : ${Object.entries(parFournisseur).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([n, v]) => `${n} ${euros(v)}`).join(", ")}.`,
+    `Principaux fournisseurs : ${t.fournisseurs.map((f) => `${f.fournisseur} ${euros(f.total)}`).join(", ")}.`,
   ].join("\n\n");
 }
 

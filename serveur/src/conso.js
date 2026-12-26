@@ -8,7 +8,7 @@
  * SIGMA n'y a pas accès et ne les invente pas.
  */
 import { aujourdhuiParis } from "./agenda.js";
-import { journalProgramme, reglagesProgramme, reglerProgramme, bilanProgramme, briefingPrevu } from "./proactif.js";
+import { journalProgramme, programmeArrete, reglagesProgramme, reglerProgramme, bilanProgramme, briefingPrevu } from "./proactif.js";
 import { listerComptes, PROFILS } from "./comptes.js";
 
 /* Tarifs publics relevés le 1er décembre 2026, en dollars hors taxes. À mettre à jour s'ils changent. */
@@ -24,6 +24,27 @@ export const TARIFS = {
 const PLAFOND_BASE_GRATUIT = 1024 * 1024 * 1024; // 1 Go pour une base sur l'offre gratuite (documentation Cloudflare)
 const USAGES = { sigma: "Sigma (questions et réponses)", briefing: "Briefings", facture: "Factures lues par l'IA", voix: "Synthèse vocale", passage: "Passages programmés du serveur" };
 const CLE_SEUIL = "conso:seuil_mensuel";
+
+/*
+ * Plafonds de dépense, communs à toute l'entreprise et remis à zéro le 1er du mois ; réglables dans wrangler.jsonc.
+ * La limite par heure et par personne arrête un emballement (page qui boucle, fichier envoyé en rafale).
+ */
+const QUOTAS = {
+  voix: { variable: "PLAFOND_VOIX_MOIS", defaut: 900_000, mesure: "entree", heure: 120, nom: "La voix de Sigma", unite: "caractères" },
+  facture: { variable: "PLAFOND_FACTURES_MOIS", defaut: 2_000, mesure: "nombre", heure: 200, nom: "La lecture automatique des factures", unite: "factures" },
+};
+async function etatQuota(env, coffre, type) {
+  const q = QUOTAS[type], plafond = Number.parseInt(env[q.variable], 10);
+  const max = Number.isFinite(plafond) && plafond >= 0 ? plafond : q.defaut;
+  return { ...q, max, fait: (await coffre.totalConso(type, `${aujourdhuiParis().slice(0, 7)}-01`))[q.mesure] };
+}
+/* Renvoie le motif du refus, ou une chaîne vide si l'appel payant peut partir. */
+export async function exigerQuota(env, coffre, email, type) {
+  const q = await etatQuota(env, coffre, type);
+  if (q.fait >= q.max) return `${q.nom} a atteint son plafond du mois (${q.max.toLocaleString("fr-FR")} ${q.unite}).`;
+  const h = await coffre.compterDemande(`${type}:${email}`, q.heure);
+  return h.accepte ? "" : `${q.nom} est limitée à ${q.heure} demandes par heure. Réessayez dans ${Math.max(1, Math.ceil(h.reessayerDans / 60))} min.`;
+}
 
 const arrondi = (v) => Math.round(v * 100) / 100;
 
@@ -63,10 +84,17 @@ export async function lireConsommation(env, coffre) {
   if (seuil && courant && courant.cout_estime.total >= seuil) alertes.push(`Le coût estimé du mois (${courant.cout_estime.total} $) dépasse le seuil de ${seuil} $.`);
   else if (seuil && prevision && prevision >= seuil) alertes.push(`Au rythme actuel, le mois finirait vers ${prevision} $, au-dessus du seuil de ${seuil} $.`);
   if (octets >= 0.7 * PLAFOND_BASE_GRATUIT) alertes.push(`La base occupe ${Math.round((octets / PLAFOND_BASE_GRATUIT) * 100)} % du plafond de l'offre gratuite.`);
+  for (const type of Object.keys(QUOTAS)) {
+    const q = await etatQuota(env, coffre, type);
+    if (q.fait >= q.max) alertes.push(`${q.nom} est arrêtée jusqu'à la fin du mois : plafond de ${q.max.toLocaleString("fr-FR")} ${q.unite} atteint.`);
+    else if (q.fait >= 0.8 * q.max) alertes.push(`${q.nom} a utilisé ${Math.round((q.fait / q.max) * 100)} % de son plafond du mois.`);
+  }
   const programme = await journalProgramme(coffre);
   const reglagesProg = await reglagesProgramme(coffre);
   const comptes = (await listerComptes(env, coffre)).filter((c) => c.actif);
   const bilan = bilanProgramme(programme, Date.now(), reglagesProg, comptes);
+  const arret = await programmeArrete(coffre);
+  if (arret) alertes.push(arret);
   if (bilan.oublies.length) alertes.push(`${bilan.oublies.length} briefing${bilan.oublies.length > 1 ? "s prévus n'ont" : " prévu n'a"} pas été préparé.`);
   // réglage effectif de chaque personne, pour la page des réglages
   const utilisateurs = comptes.map((c) => { const u = reglagesProg.utilisateurs[c.email] || {};
