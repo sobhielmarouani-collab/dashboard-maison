@@ -73,6 +73,8 @@ const f0 = vrai.anLireFacture("f0"), corps = { action: "facture", id: "f0", maj:
 const [un, deux] = await Promise.allSettled([1, 2].map((n) => agirAnalytique({}, coffre, direction, { ...corps, numero: "N" + n })));
 assert.deepEqual([un.status, deux.status].sort(), ["fulfilled", "rejected"], "deux corrections simultanées : une seule passe, l'autre est prévenue");
 await assert.rejects(agirAnalytique({}, coffre, direction, corps), refus(409, /modifiée entre-temps/));
+await assert.rejects(agirAnalytique({}, coffre, direction, { ...corps, maj: undefined }), refus(409, /rechargez/), "une ancienne page n'écrase pas une correction");
+await assert.rejects(agirAnalytique({}, coffre, direction, { action: "chantier", id: vue.id, nom: "[ESSAI] Ancien" }), refus(409, /rechargez/));
 
 vrai.anEcrireFichier("hf1", "JVBERi0x");
 await agirAnalytique({}, coffre, direction2, { action: "supprimer", id: "f1" });
@@ -83,7 +85,7 @@ await assert.rejects(agirAnalytique({}, coffre, direction, { action: "facture", 
 await assert.rejects(agirAnalytique({}, coffre, direction2, { action: "supprimer_definitivement", id: "f1" }), refus(403, /propriétaire/));
 await assert.rejects(agirAnalytique({}, coffre, direction, { action: "supprimer_definitivement", id: "f2" }), refus(409, /corbeille/));
 assert.equal((await agirAnalytique({}, coffre, direction2, { action: "etat", id: "f1", etat: "a_valider" })).facture.etat, "a_valider");
-await agirAnalytique({}, coffre, direction, { action: "supprimer", id: "f1" });
+await agirAnalytique({}, coffre, direction, { action: "corbeille", id: "f1" });
 assert.deepEqual(await agirAnalytique({}, coffre, direction, { action: "supprimer_definitivement", id: "f1" }), { supprimee: "f1" });
 assert.deepEqual([vrai.anLireFacture("f1"), sql("SELECT * FROM an_fichiers WHERE hash = 'hf1'").length], [null, 0]);
 assert.ok(vrai.anLireHistorique("f1").some((h) => h.action === "Supprimée définitivement"), "l'historique survit à la facture");

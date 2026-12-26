@@ -285,7 +285,7 @@ Si toutes les sources d'une rubrique sont en échec, Sigma le dit au lieu d'inve
 - **Supprimer un chantier** demande toujours une confirmation à l'écran, même quand la demande est faite à Sigma. La ligne supprimée est recopiée dans le journal du serveur.
 - **Supprimer une facture** la met à la corbeille, d'où elle peut être restaurée. Seul le propriétaire peut la supprimer définitivement.
 - **Briefings arrêtés ou IA muette :** la direction reçoit une alerte dans la cloche, une fois par jour au plus. L'arrêt des briefings n'est vu qu'à l'ouverture de SIGMA par la direction, après 11 h.
-- **Après une mise en ligne**, une page restée ouverte doit être rechargée : le serveur refuse ses anciens envois de listes au lieu d'écraser le travail des autres.
+- **Après une mise en ligne**, une page restée ouverte doit être rechargée : le serveur refuse ses anciens envois (listes, factures, fiches de chantier) au lieu d'écraser le travail des autres.
 
 ## Sauvegarder la base
 

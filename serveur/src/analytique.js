@@ -245,6 +245,7 @@ async function modifierFacture(coffre, compte, corps) {
   const f = await coffre.anLireFacture(String(corps.id || ""));
   if (!f) throw new AnalytiqueRefuse("Facture introuvable.", 404);
   if (f.etat === "corbeille") throw new AnalytiqueRefuse("Cette facture est dans la corbeille : restaurez-la d'abord.", 409);
+  if (!Number.isSafeInteger(corps.maj)) throw new AnalytiqueRefuse(PAGE_ANCIENNE, 409);
   const [chantiers, p] = await Promise.all([listeChantiers(coffre), parametres(coffre)]);
   const type = corps.type === "avoir" || corps.type === "facture" ? corps.type : f.type;
   const n = {
@@ -264,9 +265,7 @@ async function modifierFacture(coffre, compte, corps) {
     if (bloquants.length) throw new AnalytiqueRefuse(`Validation impossible : ${bloquants.join(" ; ")}.`);
     etat = "validee"; motifs = [];
   } else if (f.etat === "validee") etat = motifs.length ? "a_valider" : "validee";
-  // la version affichée fait foi si la page l'envoie ; sinon celle qui vient d'être lue
-  const vue = Number.isSafeInteger(corps.maj) ? corps.maj : f.maj;
-  if (!(await coffre.anEcrireFacture({ ...n, etat, auto: 0, motifs: JSON.stringify(motifs), lignes: JSON.stringify(n.lignes), par: compte.email }, vue))) {
+  if (!(await coffre.anEcrireFacture({ ...n, etat, auto: 0, motifs: JSON.stringify(motifs), lignes: JSON.stringify(n.lignes), par: compte.email }, corps.maj))) {
     throw new AnalytiqueRefuse("Cette facture a été modifiée entre-temps sur un autre poste. Rien n'a été enregistré : rechargez la page pour voir la version à jour.", 409);
   }
   const avant = JSON.parse(f.lignes || "[]"), change = JSON.stringify(avant) !== JSON.stringify(n.lignes);
@@ -285,11 +284,14 @@ async function modifierFacture(coffre, compte, corps) {
 /* Ce qu'une personne a sous les yeux dans la fiche : si l'un de ces champs a changé ailleurs, on ne l'écrase pas. */
 const ficheVue = (c) => JSON.stringify([c.nom, c.lieu, c.adresse, c.reference, c.alias, c.marche, Object.entries(c.budgets || {}).sort(), !!c.archive]);
 
+const PAGE_ANCIENNE = "Cette page date d'avant la dernière mise à jour. Rien n'a été enregistré : rechargez-la.";
+
 async function enregistrerChantier(coffre, compte, corps) {
   const nom = propre(corps.nom, 60), lieu = propre(corps.lieu, 60);
   if (!nom) throw new AnalytiqueRefuse("Le nom de l'opération est obligatoire.");
   const existant = !!corps.id, id = existant ? String(corps.id) : nouvelId();
-  if (existant && corps.avant && typeof corps.avant === "object") {
+  if (existant && (!corps.avant || typeof corps.avant !== "object")) throw new AnalytiqueRefuse(PAGE_ANCIENNE, 409);
+  if (existant) {
     const actuel = (await listeChantiers(coffre)).find((c) => c.id === id);
     if (actuel && ficheVue(actuel) !== ficheVue(corps.avant)) throw new AnalytiqueRefuse("Ce chantier a été modifié entre-temps sur un autre poste. Rien n'a été enregistré : rechargez la page pour voir la version à jour.", 409);
   }
@@ -321,8 +323,9 @@ export async function agirAnalytique(env, coffre, compte, corps) {
     await coffre.anNoter(f.id, compte.email, f.etat === "corbeille" ? "Sortie de la corbeille" : { a_valider: "Remise à valider", doublon: "Marquée comme doublon", rejetee: "Écartée" }[corps.etat], "");
     return relire(f.id);
   }
-  // supprimer met à la corbeille : la facture ne compte plus, mais son PDF et son historique restent
-  if (action === "supprimer") {
+  // La page envoie « corbeille » : un ancien serveur refuse ce mot, alors que « supprimer » y efface tout.
+  // « supprimer » reste accepté pour les anciennes pages, avec le même effet sans perte.
+  if (action === "corbeille" || action === "supprimer") {
     const f = await coffre.anLireFacture(String(corps.id || ""));
     if (!f) throw new AnalytiqueRefuse("Facture introuvable.", 404);
     if (f.etat !== "corbeille") {

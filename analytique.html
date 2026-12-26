@@ -217,7 +217,7 @@ label{display:grid;gap:4px;font-size:13px;color:var(--discret)}
     var fin=function(err){ bilan.faites++; if(err) bilan.erreurs.push(f.name+' : '+err); majAvancement(); suivant(); };
     if(f.size>4*1024*1024) return fin('trop lourd (4 Mo au plus)');
     var l=new FileReader(); l.onerror=function(){ fin('lecture impossible'); };
-    l.onload=function(){ var b=String(l.result).split(',')[1]||''; appel('/analytique',{action:'importer',nom:f.name,pdf:b}).then(function(j){ if(j.facture){ D.factures.unshift(j.facture); if(!choisie&&vue==='factures') dessiner(); else menu(); } fin(''); },function(x){ fin(x.message); }); };
+    l.onload=function(){ var b=String(l.result).split(',')[1]||''; appel('/analytique',{action:'importer',nom:f.name,pdf:b}).then(function(j){ if(j.facture){ D.factures.unshift(j.facture); if(!choisie&&vue==='factures') dessiner(); else menu(); } fin(''); },function(x){ if(x.statut===429){ bilan.total-=file.length; file=[]; } fin(x.message+(x.statut===429?' Les fichiers suivants n\'ont pas été envoyés : redéposez-les plus tard.':'')); }); };
     l.readAsDataURL(f); }
 
   /* ---------- 3. par chantier ---------- */
@@ -317,7 +317,7 @@ label{display:grid;gap:4px;font-size:13px;color:var(--discret)}
     if((t=e.target.closest('[data-etat]'))&&brouillon){ agir({action:'etat',id:brouillon.id,etat:t.getAttribute('data-etat')}).then(function(){ brouillon=null; dessiner(); },function(){}); return; }
     if((t=e.target.closest('[data-restaurer]'))){ agir({action:'etat',id:t.getAttribute('data-restaurer'),etat:'a_valider'},'Facture restaurée : elle est à valider.').then(function(){ filtre='a_valider'; dessiner(); },function(){}); return; }
     if(e.target.closest('#supprimer')){ var fs=facture(choisie); if(!fs) return; var fin=fs.etat==='corbeille';
-      if(!fin){ agir({action:'supprimer',id:fs.id},'Facture mise à la corbeille.').then(function(){ brouillon=null; choisie=''; dessiner(); },function(){}); return; }
+      if(!fin){ agir({action:'corbeille',id:fs.id},'Facture mise à la corbeille.').then(function(){ brouillon=null; choisie=''; dessiner(); },function(){}); return; }
       $('voile').innerHTML='<div class="carte"><p>Supprimer définitivement cette facture et son PDF d\'origine ? Une facture est une pièce comptable, à conserver dix ans : ne le faites que pour un document importé par erreur.</p><div class="rang"><button class="b d" type="button" id="supprimer-oui">Supprimer définitivement</button><button class="b" type="button" data-fermer>Annuler</button></div></div>'; $('voile').classList.add('ouvert'); return; }
     if(e.target.closest('#supprimer-oui')){ $('voile').classList.remove('ouvert'); agir({action:'supprimer_definitivement',id:choisie},'Facture supprimée.').then(function(){ brouillon=null; choisie=''; dessiner(); },function(){}); return; }
     if((t=e.target.closest('[data-chantier]'))){ chantierVu=t.getAttribute('data-chantier'); aller('chantiers'); return; }

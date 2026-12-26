@@ -2370,21 +2370,21 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
     };
   }
   /* Supprimer un chantier touche toute l'entreprise : toujours un geste à l'écran, jamais la voix ni l'IA seules. */
-  var suppression=null;
+  var suppression=null, suppressionsSuivantes=[];
   function supprimerChantier(c){
-    if(!c) return; suppression=c;
+    if(!c) return; if(suppression){ if(c!==suppression&&suppressionsSuivantes.indexOf(c)<0) suppressionsSuivantes.push(c); return; } suppression=c;
     $('su-titre').textContent='Supprimer le chantier « '+c.n+' » ?';
     $('su-texte').textContent=(c.c?c.c+'. ':'')+'Il disparaîtra des écrans de toute l\'entreprise, avec son image. Ses factures restent dans l\'analytique.';
     $('su-msg').textContent=''; $('su-oui').disabled=false; $('su-voile').classList.add('ouvert'); $('su-non').focus();
   }
-  function fermerSuppression(){ suppression=null; $('su-voile').classList.remove('ouvert'); }
+  function fermerSuppression(){ suppression=null; $('su-voile').classList.remove('ouvert'); supprimerChantier(suppressionsSuivantes.shift()); }
   $('su-voile').addEventListener('click',function(e){ if(e.target===this||e.target.closest('#su-non')) fermerSuppression(); });
   $('su-oui').addEventListener('click',function(){
     var c=suppression; if(!c) return;
     var commun=c.id&&window.supprimerChantierPartage?window.supprimerChantierPartage(c.id):null;
     if(!commun){ etat.chantiers=etat.chantiers.filter(function(x){ return x!==c; }); fermerSuppression(); change(); return; }
     this.disabled=true; $('su-msg').textContent='Suppression…';
-    commun.then(fermerSuppression,function(z){ $('su-msg').textContent='Non supprimé : '+phraseErreur(z); });
+    commun.then(function(){ if(suppression===c) fermerSuppression(); },function(z){ if(suppression!==c) return; $('su-oui').disabled=false; $('su-msg').textContent='Non supprimé : '+phraseErreur(z); });
   });
   function phraseErreur(z){ return String((z&&z.message)||'erreur').replace(/[.\s]+$/,'')+'.'; }
   /* actions renvoyées par le serveur (déjà vérifiées par lui) ; chacune est revérifiée ici avant d'agir */
@@ -4016,11 +4016,12 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
     $('c3-suiv').addEventListener('click',function(){ c3Page++; dessinerChantiers(etatDonnees); });
     if(window.ResizeObserver) new ResizeObserver(function(){ var b=$('c3-liste'), par=Math.max(1,Math.min(6,Math.floor((b.clientWidth||600)/165))); if(b.clientWidth&&par!==c3Par) dessinerChantiers(etatDonnees); }).observe($('c3-liste'));
     /* la liste partagée est recopiée dans la mémoire de l'appareil : Sigma, la recherche et le planning continuent de la lire là */
-    var miroir=null, pret=false, confirme=false, CLE_REPRIS='dashboard-chantiers-repris';
+    var miroir=null, pret=false, confirme=false, CLE_REPRIS='dashboard-chantiers-repris', repriseEnAttente=false;
     function versLocal(c){ return {n:c.nom,p:c.avancement,c:c.lieu||'',id:c.id,st:c.statut,dz:c.dossier||'',ph:c.photo||0}; }
     function versPartage(c){ var x={nom:c.n,lieu:c.c||'',avancement:c.p||0,statut:c.st||'en_cours',dossier:c.dz||'',photo:c.ph||0}; if(c.id) x.id=c.id; return x; }
     function refleter(){
       if(!L.chantiers||envoisEnCours) return;   // une modification est en route : sa réponse mettra l'écran à jour
+      if(repriseEnAttente) return;   // des chantiers n'existent encore que sur cet appareil : ne pas les remplacer
       etat.chantiers=lignes('chantiers').map(versLocal); miroir=JSON.stringify(etat.chantiers); pret=true;
       garderAvant(); dessinerEcran();
     }
@@ -4032,8 +4033,8 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
         var noms={}; lignes('chantiers').forEach(function(c){ noms[c.nom.toLowerCase()]=1; });
         var ajout=(etat.chantiers||[]).filter(function(c){ return c.n&&!noms[String(c.n).toLowerCase()]&&!/^Chantier [ABC]$/.test(c.n); })   // (anciens exemples)
           .map(function(c){ var x=versPartage(c); if(!x.id) x.id=c.id=neufId(); return {apres:x}; });
-        if(ajout.length){ enregistrer('chantiers',ajout).then(function(){ ecrire(CLE_REPRIS,'1'); },function(){}); return; }
-        ecrire(CLE_REPRIS,'1');
+        if(ajout.length){ if(envoisEnCours) return; repriseEnAttente=true; enregistrer('chantiers',ajout).then(function(){ ecrire(CLE_REPRIS,'1'); repriseEnAttente=false; refleter(); },function(){}); return; }
+        ecrire(CLE_REPRIS,'1'); repriseEnAttente=false;
       }
       refleter();
     }
@@ -4288,7 +4289,10 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
         var v = img===null ? null : (img ? Date.now() : 0); if(v){ photos[id]={v:v,d:img}; garderPhotos(); } else if(v===0){ delete photos[id]; garderPhotos(); }
         var z={}; for(var k in rgAvant) z[k]=rgAvant[k]; z.dossier=lien; if(v!==null) z.photo=v;
         return enregistrer('chantiers',[{avant:rgAvant,apres:z}]);
-      }).then(function(){ fermerReglage(); },function(z){ rgAvant=ligneDe('chantiers',id)||rgAvant; $('rg-msg').textContent='Non enregistré : '+phraseErreur(z); });
+      }).then(function(){ fermerReglage(); },function(z){ if(rgId!==id) return; $('rg-msg').textContent='Non enregistré : '+phraseErreur(z);
+        var frais=z.statut===409&&ligneDe('chantiers',id); if(!frais) return;
+        if($('rg-lien').value.trim()===(rgAvant.dossier||'')) $('rg-lien').value=frais.dossier||'';   // lien non touché ici : montrer celui de l'autre poste
+        rgAvant=frais; });
     });
 
 
