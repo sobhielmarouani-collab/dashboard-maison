@@ -12,6 +12,8 @@
  *     appel se régularise à l'appel suivant, en plus ou en moins ;
  *   - dépenses, appels et règlements sont en TTC, comme les factures. Les marchés restent en HT : ils ne servent qu'à
  *     calculer les parts ;
+ *   - chaque dépense porte le HT et la TVA de sa facture, taux par taux : le TTC en découle. Une dépense saisie avant ce
+ *     détail garde son TTC et reste « TVA à compléter » : aucun taux n'est deviné ;
  *   - une entreprise qui n'a pas réglé au décompte général : le maître d'ouvrage retient la somme sur son DGD, puis la
  *     verse à SIGNATURE. Notée, la retenue solde l'entreprise et permet la clôture ; son versement se note aussi après ;
  *   - rien n'est envoyé : SIGMA prépare les montants, la personne les envoie ;
@@ -32,6 +34,8 @@ export class ProrataRefuse extends Error {
 
 export const BASES = { initial: "Marché de départ", avenants: "Marché avec avenants", fixe: "Taux fixes" };
 export const ENTIER = 100000; // 100 % en millièmes de pour cent
+export const TAUX_TVA = [20000, 10000, 5500, 2100, 0]; // en millièmes de pour cent ; 0 : facture sans TVA
+const ECART_TVA = 100; // une facture arrondit la TVA ligne par ligne : on garde la sienne, à un euro près
 const MAX_MONTANT = 1e12, MAX = { entreprises: 60, depenses: 1000, appels: 100, reglements: 2000, recus: 200, retenues: 200 };
 
 const propre = (v, max) => String(v ?? "").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
@@ -39,6 +43,7 @@ const aujourdhui = (maintenant = Date.now()) => new Intl.DateTimeFormat("fr-CA",
 const identifiant = () => crypto.randomUUID().replace(/-/g, "").slice(0, 12);
 const euros = (c) => `${(c / 100).toLocaleString("fr-FR", { minimumFractionDigits: 2 })} €`;
 const jourFr = (d) => d.split("-").reverse().join("/");
+const pourCent = (v) => `${(v / 1000).toLocaleString("fr-FR", { maximumFractionDigits: 3 })} %`;
 
 function jour(v, nom, vide = false) {
   if (vide && (v === "" || v === undefined || v === null)) return "";
@@ -63,6 +68,24 @@ function texte(v, max, nom) {
 function lien(v) {
   try { return lienDrive(v).lien; } catch (e) { throw new ProrataRefuse(e.message); }
 }
+/* Le détail d'une facture : une ligne par taux de TVA. */
+function lignesTva(l) {
+  if (!Array.isArray(l)) throw new ProrataRefuse("Cette page est d'une version ancienne. Rechargez-la, puis recommencez.");
+  if (!l.length || l.length > TAUX_TVA.length) throw new ProrataRefuse("Indiquez le montant HT et le taux de TVA de la facture.");
+  const vus = new Set();
+  return l.map((x) => {
+    const t = x?.taux;
+    if (!TAUX_TVA.includes(t)) throw new ProrataRefuse("Choisissez le taux de TVA écrit sur la facture.");
+    if (vus.has(t)) throw new ProrataRefuse(`Le taux de ${pourCent(t)} est noté deux fois : additionnez ses montants sur une seule ligne.`);
+    vus.add(t);
+    const ht = centimes(x.ht, "Montant HT", { negatif: true }), tva = centimes(x.tva, "TVA", { negatif: true, zero: true });
+    const juste = Math.sign(ht) * Math.round((Math.abs(ht) * (t / 100)) / 1000);
+    if (t ? Math.abs(tva - juste) > ECART_TVA : tva) throw new ProrataRefuse(t ? `TVA à vérifier : ${pourCent(t)} de ${euros(ht)} font ${euros(juste)}, pas ${euros(tva)}.` : "Sans TVA, le montant de la TVA doit rester vide.");
+    return { taux: t, ht, tva };
+  });
+}
+const ttc = (l) => l.reduce((t, x) => t + x.ht + x.tva, 0);
+const detailTva = (x) => (x.tva ? `${euros(x.montant)} TTC (${x.tva.map((t) => `${euros(t.ht)} HT, ${t.taux ? `TVA ${pourCent(t.taux)} ${euros(t.tva)}` : "sans TVA"}`).join(" ; ")})` : `${euros(x.montant)} TTC`);
 
 /* ---------- calcul ---------- */
 
@@ -146,23 +169,27 @@ export function calculer(d, a) {
     return { id: e.id, solde: e.signature ? 0 : solde(du, e.id), attendu, part: communs ? poids[i] / somme : null, commun: communs ? communs[i] : null, seule, appele, regle, retard, rendre, reste: communs ? communs[i] + seule - appele : null };
   });
   const autres = lignes.filter((_, i) => !d.entreprises[i].signature), s = (l, k) => l.reduce((t, x) => t + (x[k] || 0), 0);
+  // un total HT ou TVA partiel tromperait : rien tant qu'une dépense n'a pas son détail
+  const detail = sansTva(d).length ? null : d.depenses.filter((x) => x.qui !== "hors").flatMap((x) => x.tva);
   return {
-    manque, frais, partage, lignes,
+    manque, frais, partage, lignes, ht: detail && s(detail, "ht"), tva: detail && s(detail, "tva"),
     total: d.depenses.filter((x) => x.qui !== "hors").reduce((t, x) => t + x.montant, 0),
     appele: s(autres, "appele"), encaisse: s(autres, "regle"), retard: s(autres, "retard"), rendre: s(autres, "rendre"), attendu: s(autres, "attendu"),
     ...(communs ? demandes(autres.map((x) => x.reste)) : { a_appeler: null, a_rendre: null }),
   };
 }
 
+const sansTva = (d) => d.depenses.filter((x) => x.qui !== "hors" && !x.tva);
 const sansFacture = (d) => d.depenses.filter((x) => x.qui !== "hors" && !x.lien);
 /* Ce qui reste à faire avant de pouvoir clôturer. */
 function verifications(d, c) {
   const du = restes(d), attente = d.appels.reduce((n, p) => n + d.entreprises.filter((e) => !e.signature && du[p.id][e.id]).length, 0);
-  const sj = sansFacture(d).length, ecart = c.lignes.reduce((t, x) => t + Math.abs(x.reste || 0), 0);
+  const st = sansTva(d).length, sj = sansFacture(d).length, ecart = c.lignes.reduce((t, x) => t + Math.abs(x.reste || 0), 0);
   return [
     { nom: "Le compte contient des dépenses", ok: d.depenses.some((x) => x.qui !== "hors") || d.appels.length > 0, detail: "Aucune dépense enregistrée" },
     { nom: "Les parts sont calculées", ok: !c.manque.length, detail: c.manque[0] || "" },
     { nom: "Toutes les factures sont reliées", ok: !sj, detail: `${sj} facture${sj > 1 ? "s" : ""} à joindre` },
+    { nom: "La TVA de chaque dépense est renseignée", ok: !st, detail: `${st} dépense${st > 1 ? "s" : ""} à compléter` },
     { nom: "Tout a été appelé", ok: !c.manque.length && !ecart, detail: c.manque.length ? "Parts à compléter d'abord" : `${euros(ecart)} encore à appeler ou à régulariser` },
     { nom: "Tous les règlements sont soldés", ok: !attente, detail: `${attente} règlement${attente > 1 ? "s" : ""} en attente, ou retenue au DGD à noter` },
   ];
@@ -197,6 +224,8 @@ function aTraiter(d, c, a) {
   l.push(...aRecevoir(d));
   const sf = sansFacture(d);
   if (sf.length) l.push({ texte: sf.length > 1 ? `${sf.length} factures à joindre` : "Facture à joindre", detail: `${sf[0].nature}, ${euros(sf[0].montant)}${sf.length > 1 ? "…" : ""}`, vers: "depenses" });
+  const st = sansTva(d);
+  if (st.length) l.push({ texte: "TVA à compléter", detail: st.length > 1 ? `${st.length} dépenses` : `${st[0].nature}, ${euros(st[0].montant)}`, vers: "depenses" });
   if (c.lignes.some((x) => x.reste)) l.push({ texte: "Un appel de fonds est à préparer", detail: c.a_appeler > 0 ? `${euros(c.a_appeler)} à demander aux entreprises` : "Des parts sont à régulariser", vers: "appels" });
   return l;
 }
@@ -239,7 +268,7 @@ export async function lireProrata(coffre, compte, choisi = "", maintenant = Date
       historique: (await coffre.prorataHistorique(l.chantier)).map((h) => ({ ...h, qui: noms.get(h.qui) || String(h.qui).split("@")[0] })),
     };
   }
-  return { droits: { ecrire: gere(compte) }, aujourdhui: a, bases: BASES, chantiers: liste, compte: detail };
+  return { droits: { ecrire: gere(compte) }, aujourdhui: a, bases: BASES, taux_tva: TAUX_TVA, chantiers: liste, compte: detail };
 }
 
 /* ---------- écriture ---------- */
@@ -327,8 +356,7 @@ async function appliquer(coffre, ecrire, compte, corps) {
       n.frais = taux(corps.frais, "Frais de gestion", 20000);
     }
     d.regle = n;
-    const pc = (v) => `${(v / 1000).toLocaleString("fr-FR", { maximumFractionDigits: 3 })} %`;
-    await garder(d, "Règle modifiée", d.mode === "participant" ? `Part de SIGNATURE : ${pc(n.part)}` : `${BASES[n.base]}, frais de gestion ${pc(n.frais)}`);
+    await garder(d, "Règle modifiée", d.mode === "participant" ? `Part de SIGNATURE : ${pourCent(n.part)}` : `${BASES[n.base]}, frais de gestion ${pourCent(n.frais)}`);
     return {};
   }
   if (action === "cloturer") {
@@ -382,21 +410,27 @@ async function appliquer(coffre, ecrire, compte, corps) {
     if (y) aJour(y, "Cette dépense");
     const qui = String(corps.qui || "");
     if (!["toutes", "hors"].includes(qui)) trouver(d.entreprises, "Entreprise", qui);
-    const x = { date: jour(corps.date, "Date de la dépense"), nature: texte(corps.nature, 80, "Dépense"), montant: centimes(corps.montant, "Montant", { negatif: true }), qui, fournisseur: propre(corps.fournisseur, 80), numero: propre(corps.numero, 40), lien: lien(corps.lien) };
+    const tva = lignesTva(corps.tva);
+    const x = { date: jour(corps.date, "Date de la dépense"), nature: texte(corps.nature, 80, "Dépense"), montant: centimes(ttc(tva), "Total de la facture", { negatif: true }), tva, qui, fournisseur: propre(corps.fournisseur, 80), numero: propre(corps.numero, 40), lien: lien(corps.lien) };
     const m = (t) => t.toLowerCase().replace(/[^a-z0-9]/g, "");
     // une facture déjà confirmée en deux lignes ne redemande rien tant que ses références ne changent pas
     const facture = (z) => `${m(z.numero)}|${m(z.fournisseur)}`, lienNeuf = x.lien && x.lien !== y?.lien, numeroNeuf = m(x.numero) && (!y || facture(x) !== facture(y));
     const meme = d.depenses.find((z) => z !== y && ((lienNeuf && z.lien === x.lien) || (numeroNeuf && facture(z) === facture(x))));
-    if (meme && corps.confirmer !== true) throw new ProrataRefuse(`Cette facture est déjà dans le compte : ${meme.nature}, ${euros(meme.montant)}. Confirmez seulement si elle doit être partagée en deux lignes.`, 409, "confirmer");
+    const alertes = [
+      meme && `Cette facture est déjà dans le compte : ${meme.nature}, ${euros(meme.montant)}. Confirmez seulement si elle doit être partagée en deux lignes.`,
+      // compléter la TVA d'une ancienne dépense ne doit pas changer son total sans qu'on le voie
+      y && !y.tva && y.montant !== x.montant && `Le total TTC était de ${euros(y.montant)} et devient ${euros(x.montant)}. Confirmez seulement si c'est bien celui de la facture.`,
+    ].filter(Boolean);
+    if (alertes.length && corps.confirmer !== true) throw new ProrataRefuse(alertes.join(" "), 409, "confirmer");
     if (y) Object.assign(y, x, { rev: y.rev + 1 });
     else { place(d.depenses, MAX.depenses); d.depenses.push({ id: identifiant(), ...x, rev: 1 }); }
-    await garder(d, y ? "Dépense modifiée" : "Dépense ajoutée", `${x.nature}, ${euros(x.montant)}, ${qui === "toutes" ? "partagée" : qui === "hors" ? "hors du compte" : `${d.entreprises.find((e) => e.id === qui).nom} seule`}`);
+    await garder(d, y ? "Dépense modifiée" : "Dépense ajoutée", `${x.nature}, ${detailTva(x)}, ${qui === "toutes" ? "partagée" : qui === "hors" ? "hors du compte" : `${d.entreprises.find((e) => e.id === qui).nom} seule`}`);
     return {};
   }
   if (action === "depense_retirer") {
     const y = trouver(d.depenses, "Dépense"); aJour(y, "Cette dépense");
     retirer(d.depenses, y);
-    await garder(d, "Dépense supprimée", [y.nature, euros(y.montant), `du ${jourFr(y.date)}`, y.fournisseur, y.numero && `facture ${y.numero}`, y.lien].filter(Boolean).join(", "));
+    await garder(d, "Dépense supprimée", [y.nature, detailTva(y), `du ${jourFr(y.date)}`, y.fournisseur, y.numero && `facture ${y.numero}`, y.lien].filter(Boolean).join(", "));
     return {};
   }
   if (action === "appeler") {

@@ -54,7 +54,8 @@ const a = await ent("[ESSAI] Plomberie", 25000000, 25000), b = await ent("[ESSAI
 await assert.rejects(ent("[essai] PEINTURE", 1, 1), refus(409, /déjà dans le compte/));
 
 /* ---------- dépenses ---------- */
-const dep = (x) => agir({ action: "depense_ajouter", date: plus(-10), nature: "Benne", montant: 100001, qui: "toutes", fournisseur: "Fournisseur fictif", numero: "", lien: "", ...x });
+const sans = (ht) => [{ taux: 0, ht, tva: 0 }]; // facture sans TVA : le TTC est le HT
+const dep = ({ montant = 100001, ...x }) => agir({ action: "depense_ajouter", date: plus(-10), nature: "Benne", tva: sans(montant), qui: "toutes", fournisseur: "Fournisseur fictif", numero: "", lien: "", ...x });
 await dep({ numero: "F-1" });
 await assert.rejects(dep({ numero: "f 1" }), refus(409, /déjà dans le compte/, "confirmer"));
 await dep({ nature: "Casse", montant: 5000, qui: b.id, numero: "F-1", confirmer: true });
@@ -122,7 +123,7 @@ await assert.rejects(agir({ action: "cloturer", version: c.version }), refus(400
 for (const x of c.depenses.filter((d) => d.qui !== "hors")) await agir({ action: "depense_modifier", ...x, lien: `https://drive.google.com/file/d/fictif-${x.id}-0000000000/view` });
 for (const e of [a.id, b.id]) await regler(e, c.appels[1].restes[e], { appel: c.appels[1].id });
 c = await lire();
-assert.deepEqual(c.verifications.map((v) => v.ok), [true, true, true, true, true]);
+assert.deepEqual(c.verifications.map((v) => v.ok), [true, true, true, true, true, true]);
 await agir({ action: "cloturer", version: c.version });
 await assert.rejects(dep({}), refus(409, /clôturé/));
 assert.deepEqual((await lire()).a_traiter, []);
@@ -168,7 +169,7 @@ vrai.ecrirePartage("chantiers", JSON.stringify([{ id: "ce", nom: "[ESSAI] Epsilo
   let q = await le();
   await E({ action: "entreprise_modifier", id: q.entreprises[0].id, rev: 1, lot: "", marche: 0, avenants: 0, taux: 60000 });
   await E({ action: "entreprise_ajouter", nom: "X", lot: "", marche: 0, avenants: 0, taux: 40000 });
-  await E({ action: "depense_ajouter", date: auj, nature: "Benne", montant: 120000, qui: "toutes", lien: "https://drive.google.com/file/d/fictif-benne-0000000000/view" });
+  await E({ action: "depense_ajouter", date: auj, nature: "Benne", tva: [{ taux: 20000, ht: 100000, tva: 20000 }], qui: "toutes", lien: "https://drive.google.com/file/d/fictif-benne-0000000000/view" });
   q = await le(); await E({ action: "appeler", version: q.version, echeance: plus(3) });
   q = await le();
   const x = q.entreprises[1].id, noter = (m, plus = {}) => E({ action: "retenue_ajouter", id: x, reste: 33000, montant: m, date: auj, ...plus });
@@ -210,13 +211,49 @@ await D({ action: "ouvrir", mode: "gestionnaire", base: "fixe" });
 let z = await ld();
 await D({ action: "entreprise_modifier", id: z.entreprises[0].id, rev: 1, lot: "", marche: 0, avenants: 0, taux: 50000 });
 await D({ action: "entreprise_ajouter", nom: "X", lot: "", marche: 0, avenants: 0, taux: 50000 });
-await D({ action: "depense_ajouter", date: auj, nature: "Erreur", montant: 1000, qui: "toutes" });
+await D({ action: "depense_ajouter", date: auj, nature: "Erreur", tva: sans(1000), qui: "toutes" });
 for (const no of [1, 2]) { z = await ld(); await D({ action: "appeler", version: z.version, echeance: plus(3) }); z = await ld(); assert.equal(z.appels[0].no, no); if (no === 1) await D({ action: "appel_retirer", id: z.appels[0].id }); }
 await D({ action: "depense_retirer", id: z.depenses[0].id, rev: 1 });
 z = await ld();
 await D({ action: "appeler", version: z.version, echeance: plus(3) });
 z = await ld();
 await D({ action: "cloturer", version: z.version });
+
+/* ---------- HT et TVA des dépenses ---------- */
+{
+  vrai.ecrirePartage("chantiers", JSON.stringify([{ id: "cb", nom: "[ESSAI] Bêta" }, { id: "cf", nom: "[ESSAI] Zêta" }]), "test");
+  const V = (x) => agir({ chantier: "cf", ...x }), lv = () => lire("cf");
+  await V({ action: "ouvrir", mode: "gestionnaire", base: "fixe" });
+  let k = await lv();
+  await V({ action: "entreprise_modifier", id: k.entreprises[0].id, rev: 1, lot: "", marche: 0, avenants: 0, taux: 60000 });
+  await V({ action: "entreprise_ajouter", nom: "X", lot: "", marche: 0, avenants: 0, taux: 40000 });
+  const base = { action: "depense_ajouter", date: auj, nature: "Facture", qui: "toutes" }, t = (taux, ht, tva) => ({ taux, ht, tva });
+  // plusieurs taux ; la TVA de la facture est gardée même arrondie autrement ; un avoir est en moins
+  await V({ ...base, montant: 999, tva: [t(20000, 10003, 2002), t(5500, 5000, 275)] });
+  await V({ ...base, nature: "Avoir", tva: [t(10000, -1005, -101)] });
+  await V({ ...base, nature: "Hors", qui: "hors", tva: [t(20000, 100, 20)] });
+  k = await lv();
+  assert.deepEqual(k.depenses.map((x) => x.montant), [17280, -1106, 120], "le TTC vient du détail, jamais de la page");
+  assert.deepEqual([k.calcul.ht, k.calcul.tva, k.calcul.total], [13998, 2176, 16174]);
+  assert.ok(k.historique.some((h) => /172,80 € TTC \(100,03 € HT, TVA 20 % 20,02 € ; 50,00 € HT, TVA 5,5 % 2,75 €\)/.test(h.detail)));
+  for (const [tva, motif] of [[undefined, /version ancienne/], [[], /montant HT/], [[null], /taux/], [[t(19600, 100, 20)], /taux/], [[t(20000, 100, 20), t(20000, 100, 20)], /deux fois/], [[t(20000, 100000, 2000)], /à vérifier/], [[t(20000, 10000, -2000)], /à vérifier/], [[t(0, 1000, 10)], /Sans TVA/], [[t(20000, 0, 20)], /HT/], [[t(20000, 100.5, 20)], /HT/], [[t(20000, "100", 20)], /HT/], [[t(20000, 100, null)], /TVA/], [[t(20000, 1000, 200), t(0, -1200, 0)], /Total/]])
+    await assert.rejects(V({ ...base, tva }), refus(400, motif), JSON.stringify(tva));
+  await assert.rejects(V({ ...base, montant: 5000 }), refus(400, /version ancienne/), "une page restée ouverte n'enregistre pas un TTC sans TVA");
+  // une dépense d'avant : elle compte toujours en TTC, se signale, et se complète sans changer son total par surprise
+  const l = vrai.prorataLire("cf"), avant = JSON.parse(l.donnees), hors = avant.depenses[2];
+  delete avant.depenses[0].tva; delete hors.tva;
+  await coffre.prorataEcrire("cf", l.nom, JSON.stringify(avant), l.version, secretaire.email);
+  k = await lv();
+  assert.deepEqual([k.calcul.total, k.calcul.ht, k.calcul.tva], [16174, null, null]);
+  assert.ok(k.a_traiter.some((x) => x.texte === "TVA à compléter" && /Facture/.test(x.detail)));
+  assert.equal(k.verifications.find((v) => /TVA/.test(v.nom)).ok, false);
+  const { id, rev } = k.depenses[0], completer = (x) => V({ ...base, action: "depense_modifier", id, rev, ...x });
+  await assert.rejects(completer({ tva: [t(20000, 10000, 2000)] }), refus(409, /172,80 € et devient 120,00 €/, "confirmer"));
+  await completer({ tva: [t(20000, 10003, 2002), t(5500, 5000, 275)] });
+  k = await lv();
+  assert.deepEqual([k.calcul.total, k.calcul.ht, k.calcul.tva], [16174, 13998, 2176]);
+  assert.equal(k.verifications.find((v) => /TVA/.test(v.nom)).ok, true, "une dépense hors du compte n'est pas réclamée");
+}
 
 /* ---------- SIGNATURE participante ---------- */
 await agir({ action: "ouvrir", chantier: "cb", mode: "participant", part: 1500 });

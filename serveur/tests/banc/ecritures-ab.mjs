@@ -183,7 +183,7 @@ try {
   let { compte } = await prorata({ action: "ouvrir", mode: "gestionnaire", base: "fixe" });
   await prorata({ action: "entreprise_modifier", id: compte.entreprises[0].id, rev: 1, lot: "", marche: 0, avenants: 0, taux: 60000 });
   await prorata({ action: "entreprise_ajouter", nom: "[ESSAI] Entreprise", lot: "", marche: 0, avenants: 0, taux: 40000 });
-  const depense = { action: "depense_ajouter", cle: "envoiprorata", date: "2026-12-09", nature: "[ESSAI] Benne", montant: 10000, qui: "toutes" };
+  const depense = { action: "depense_ajouter", cle: "envoiprorata", date: "2026-12-09", nature: "[ESSAI] Benne", tva: [{ taux: 0, ht: 10000, tva: 0 }], qui: "toutes" };
   await prorata(depense);
   ({ compte } = await prorata(depense));
   assert.equal(compte.depenses.length, 1, "envoi répété : une seule dépense");
