@@ -236,7 +236,7 @@ await D({ action: "cloturer", version: z.version });
   assert.deepEqual(k.depenses.map((x) => x.montant), [17280, -1106, 120], "le TTC vient du détail, jamais de la page");
   assert.deepEqual([k.calcul.ht, k.calcul.tva, k.calcul.total], [13998, 2176, 16174]);
   assert.ok(k.historique.some((h) => /172,80 € TTC \(100,03 € HT, TVA 20 % 20,02 € ; 50,00 € HT, TVA 5,5 % 2,75 €\)/.test(h.detail)));
-  for (const [tva, motif] of [[undefined, /version ancienne/], [[], /montant HT/], [[null], /taux/], [[t(19600, 100, 20)], /taux/], [[t(20000, 100, 20), t(20000, 100, 20)], /deux fois/], [[t(20000, 100000, 2000)], /à vérifier/], [[t(20000, 10000, -2000)], /à vérifier/], [[t(0, 1000, 10)], /Sans TVA/], [[t(20000, 0, 20)], /HT/], [[t(20000, 100.5, 20)], /HT/], [[t(20000, "100", 20)], /HT/], [[t(20000, 100, null)], /TVA/], [[t(20000, 1000, 200), t(0, -1200, 0)], /Total/]])
+  for (const [tva, motif] of [[undefined, /version ancienne/], [[], /montant HT/], [[null], /taux/], [[t(19600, 100, 20)], /taux/], [[t(20000, 100, 20), t(20000, 100, 20)], /deux fois/], [[t(20000, 100000, 2000)], /à vérifier/], [[t(20000, 10000, -2000)], /à vérifier/], [[t(20000, 100, -20)], /à vérifier/], [[t(20000, 500, 0)], /à vérifier/], [[t(20000, 100, 120)], /à vérifier/], [[t(0, 1000, 10)], /Sans TVA/], [[t(20000, 0, 20)], /HT/], [[t(20000, 100.5, 20)], /HT/], [[t(20000, "100", 20)], /HT/], [[t(20000, 100, null)], /TVA/], [[t(20000, 1000, 200), t(0, -1200, 0)], /Total/]])
     await assert.rejects(V({ ...base, tva }), refus(400, motif), JSON.stringify(tva));
   await assert.rejects(V({ ...base, montant: 5000 }), refus(400, /version ancienne/), "une page restée ouverte n'enregistre pas un TTC sans TVA");
   // une dépense d'avant : elle compte toujours en TTC, se signale, et se complète sans changer son total par surprise
@@ -287,7 +287,7 @@ await D({ action: "cloturer", version: z.version });
   await assert.rejects(noter(B, " "), refus(400, /à renseigner/));
   await assert.rejects(noter(k.entreprises[0].id, "F-3"), refus(400, /Aucune facture/));
   await assert.rejects(P({ action: "appel_retirer", id: p.id }), refus(400, /facture est déjà notée/));
-  await noter(A, "", "F-1"); await noter(A, "F-1"); await noter(B, "F-2");
+  await noter(A, "", "F-1"); await noter(A, "2026-1-11"); await noter(B, "2026-11-1"); await noter(B, "", "2026-11-1"); await noter(A, "F-1", "2026-1-11"); await noter(B, "F-2");
   // avenant signé entre deux appels : rattrapé au suivant, en plus ou en moins
   const e = (await lp()).entreprises[2];
   await P({ action: "entreprise_modifier", ...e, avenants: -4000000 });
@@ -312,6 +312,29 @@ await D({ action: "cloturer", version: z.version });
   for (let i = 0; i < 9; i++) { k = await lp(); const q = k.appels.find((y) => y.restes[A] || y.restes[B]); if (!q) break; const x = q.restes[A] ? A : B; await P({ action: "reglement", appel: q.id, entreprise: x, montant: q.restes[x], reste: q.restes[x], date: auj }); }
   await P({ action: "cloturer", version: k.version });
   assert.equal(qui(k, "SIGNATURE"), 0);
+}
+
+/* nombre d'appels changé en route, marché annulé : calcul seul */
+{
+  const e = (id, marche, avenants = 0) => ({ id, nom: id, marche, avenants }), cpt = (nombre, entreprises) => ({ mode: "gestionnaire", regle: { base: "pourcentage", frais: 0, pourcent: 1500, nombre }, entreprises: [{ ...e("s", 0), signature: true }, ...entreprises], depenses: [], appels: [], reglements: [], retenues: [] });
+  const un = (d) => { const c = calculer(d, auj), l = c.lignes.filter((x) => x.prochain.ttc); assert.deepEqual(c.manque, []); d.appels.push({ id: String(d.appels.length), no: d.appels.length + 1, echeance: auj, lignes: Object.fromEntries(l.map((x) => [x.id, x.prochain.ttc])), detail: Object.fromEntries(l.map((x) => [x.id, x.prochain])) }); return c.lignes[1].prochain.ht; };
+  const changer = (d, n) => { d.regle.nombre = n; d.regle.repris = d.appels.length; }, reste = (d) => calculer(d, auj).lignes[1].reste;
+  const plus3 = cpt(3, [e("a", 10000000)]);
+  assert.deepEqual([un(plus3), un(plus3)], [50000, 50000]);
+  changer(plus3, 6);
+  assert.deepEqual([un(plus3), un(plus3), un(plus3), un(plus3), reste(plus3)], [12500, 12500, 12500, 12500, 0], "aucun avoir quand on ajoute des appels");
+  const moins = cpt(4, [e("a", 10000000)]);
+  un(moins); un(moins); changer(moins, 2);
+  assert.deepEqual([un(moins), reste(moins)], [75000, 0], "moins d'appels que déjà faits : un dernier pour le solde");
+  const efface = cpt(3, [e("a", 10000000)]);
+  un(efface); un(efface); changer(efface, 6); efface.appels.pop();
+  assert.deepEqual([un(efface), calculer(efface, auj).lignes[1].du_ht], [20000, 150000], "un appel supprimé après le changement se répartit aussi");
+  const annule = cpt(3, [e("a", 10000000), e("b", 5000000)]);
+  un(annule); annule.entreprises[1].avenants = -10000000;
+  assert.deepEqual([un(annule), reste(annule)], [-50000, 0]);
+  annule.entreprises[1].avenants -= 1;
+  assert.match(calculer(annule, auj).manque[0], /dépassent le marché : a/);
+  assert.match(calculer(cpt(3, [e("a", 0)]), auj).manque[0], /à renseigner : a/, "jamais appelée : un marché vide reste un oubli");
 }
 
 /* ---------- SIGNATURE participante ---------- */

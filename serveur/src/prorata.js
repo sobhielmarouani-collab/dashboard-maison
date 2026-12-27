@@ -39,7 +39,8 @@ export const BASES = { initial: "Marché de départ", avenants: "Marché avec av
 const TVA_APPEL = 20000; // factures d'appel de SIGNATURE
 export const ENTIER = 100000; // 100 % en millièmes de pour cent
 export const TAUX_TVA = [20000, 10000, 5500, 2100, 0]; // en millièmes de pour cent ; 0 : facture sans TVA
-const ECART_TVA = 100; // une facture arrondit la TVA ligne par ligne : on garde la sienne, à un euro près
+// une facture arrondit la TVA ligne par ligne : on garde la sienne à 1 % du HT près, entre 5 centimes et un euro
+const ecartTva = (ht) => Math.min(100, Math.max(5, Math.abs(ht) / 100));
 const MAX_MONTANT = 1e12, MAX = { entreprises: 60, depenses: 1000, appels: 100, reglements: 2000, recus: 200, retenues: 200 };
 
 const propre = (v, max) => String(v ?? "").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
@@ -84,7 +85,7 @@ function lignesTva(l) {
     vus.add(t);
     const ht = centimes(x.ht, "Montant HT", { negatif: true }), tva = centimes(x.tva, "TVA", { negatif: true, zero: true });
     const juste = Math.sign(ht) * Math.round((Math.abs(ht) * (t / 100)) / 1000);
-    if (t ? Math.abs(tva - juste) > ECART_TVA : tva) throw new ProrataRefuse(t ? `TVA à vérifier : ${pourCent(t)} de ${euros(ht)} font ${euros(juste)}, pas ${euros(tva)}.` : "Sans TVA, le montant de la TVA doit rester vide.");
+    if (t ? tva * Math.sign(ht) < 0 || Math.abs(tva - juste) > ecartTva(ht) : tva) throw new ProrataRefuse(t ? `TVA à vérifier : ${pourCent(t)} de ${euros(ht)} font ${euros(juste)}, pas ${euros(tva)}.` : "Sans TVA, le montant de la TVA doit rester vide.");
     return { taux: t, ht, tva };
   });
 }
@@ -109,7 +110,12 @@ export function manques(d) {
   if (base === "pourcentage" && !(d.regle.pourcent && d.regle.nombre)) l.push("Indiquez le pourcentage et le nombre d'appels dans la règle.");
   if (d.entreprises.length < 2) l.push("Ajoutez les entreprises qui participent au compte.");
   if (base === "pourcentage") {
-    for (const e of d.entreprises) if (!e.signature && poidsDe(e, base) <= 0) l.push(`Montant du marché à renseigner : ${e.nom}.`);
+    for (const e of d.entreprises) {
+      const m = e.signature ? 1 : poidsDe(e, base);
+      if (m < 0) l.push(`Les avenants en moins dépassent le marché : ${e.nom}.`);
+      // marché annulé après un appel : l'entreprise ne doit plus rien, ce qui a été appelé lui revient
+      if (!m && !d.appels.some((p) => p.detail?.[e.id])) l.push(`Montant du marché à renseigner : ${e.nom}.`);
+    }
   } else if (base === "fixe") {
     const s = d.entreprises.reduce((a, e) => a + e.taux, 0);
     if (s !== ENTIER) l.push(`Les taux font ${(s / 1000).toLocaleString("fr-FR", { maximumFractionDigits: 3 })} % au lieu de 100 %.`);
@@ -156,11 +162,15 @@ const demandes = (l) => ({ a_appeler: l.reduce((t, x) => t + Math.max(0, x), 0),
 
 const avecTva = (ht) => { const tva = Math.sign(ht) * Math.round((Math.abs(ht) * (TVA_APPEL / 100)) / 1000); return { ht, tva, ttc: ht + tva }; };
 /* Ce que doit une entreprise au pourcentage. Chaque appel est arrondi au centime comme sa facture, donc tous sont égaux ;
-   un avenant signé après un appel se rattrape au suivant, ou par un appel de plus s'ils sont tous faits. */
+   un avenant signé après un appel se rattrape au suivant, ou par un appel de plus s'ils sont tous faits. Si le nombre
+   d'appels change en route (« repris » : combien étaient faits), ce qui reste se répartit sur les appels restants. */
 function auPourcentage(d, e) {
-  const { pourcent, nombre } = d.regle, diviseur = BigInt(ENTIER * nombre), un = Number((2n * BigInt(poidsDe(e, "pourcentage")) * BigInt(pourcent) + diviseur) / (2n * diviseur));
-  const rang = Math.min(d.appels.length + 1, nombre), appele = d.appels.reduce((t, p) => t + (p.detail?.[e.id]?.ht || 0), 0), prochain = avecTva(rang * un - appele);
-  return { du_ht: nombre * un, prochain, reste: prochain.ttc + (nombre - rang) * avecTva(un).ttc };
+  const { pourcent, nombre } = d.regle, faits = d.appels.length, repris = Math.min(d.regle.repris || 0, faits);
+  const ht = (l) => l.reduce((t, p) => t + (p.detail?.[e.id]?.ht || 0), 0), avant = ht(d.appels.slice(0, repris)), restants = Math.max(1, nombre - repris);
+  const du = BigInt(poidsDe(e, "pourcentage")) * BigInt(pourcent) - BigInt(avant) * BigInt(ENTIER), par = BigInt(ENTIER * restants), abs = du < 0n ? -du : du;
+  const un = Math.sign(Number(du)) * Number((2n * abs + par) / (2n * par)), rang = Math.min(faits - repris + 1, restants);
+  const prochain = avecTva(avant + rang * un - ht(d.appels));
+  return { du_ht: avant + restants * un, prochain, reste: prochain.ttc + (restants - rang) * avecTva(un).ttc };
 }
 
 export function calculer(d, a) {
@@ -381,6 +391,7 @@ async function appliquer(coffre, ecrire, compte, corps) {
       n.frais = pct ? 0 : taux(corps.frais, "Frais de gestion", 20000);
       n.pourcent = pct ? taux(corps.pourcent, "Pourcentage du marché", 20000) : 0;
       n.nombre = pct ? corps.nombre : 0;
+      if (n.nombre !== d.regle.nombre) n.repris = d.appels.length;
       if (pct && !n.pourcent) throw new ProrataRefuse("Pourcentage du marché : à renseigner.");
       if (pct && !(Number.isSafeInteger(n.nombre) && n.nombre >= 1 && n.nombre <= 24)) throw new ProrataRefuse("Nombre d'appels : entre 1 et 24.");
     }
@@ -391,7 +402,7 @@ async function appliquer(coffre, ecrire, compte, corps) {
   if (action === "cloturer") {
     vu();
     const v = d.mode === "gestionnaire" ? verifications(d, calculer(d, a)) : verificationsRecus(d), non = v.find((x) => !x.ok);
-    if (non) throw new ProrataRefuse(`Clôture impossible. ${non.detail}.`);
+    if (non) throw new ProrataRefuse(`Clôture impossible. ${non.detail.replace(/\.$/, "")}.`);
     d.cloture = { date: a, par: compte.email };
     await garder(d, "Compte clôturé", "");
     await ecrire.noter(compte.email, "Compte prorata clôturé", ligne.nom);
@@ -486,7 +497,7 @@ async function appliquer(coffre, ecrire, compte, corps) {
     const avant = p.factures[e.id] || "";
     if (String(corps.avant ?? "") !== avant) throw perimee("Le numéro de cette facture");
     if (numero === avant) throw new ProrataRefuse(numero ? "Ce numéro est déjà noté." : "Numéro de facture : à renseigner.");
-    const m = (t) => t.toLowerCase().replace(/[^a-z0-9]/g, "");
+    const m = (t) => t.toLowerCase().replace(/[^a-z0-9]+/g, "-"); // « F 12 » et « f-12 » sont le même, 1-11 et 11-1 non
     if (numero && d.appels.some((q) => Object.entries(q.factures || {}).some(([k, v]) => (q !== p || k !== e.id) && m(v) === m(numero)))) throw new ProrataRefuse("Ce numéro est déjà noté pour une autre facture de ce compte.", 409);
     if (numero) p.factures[e.id] = numero; else delete p.factures[e.id];
     await garder(d, numero ? "Facture d'appel notée" : "Numéro de facture effacé", `${e.nom}, appel n°\u00a0${p.no}, ${numero || avant}${numero && avant ? `, à la place de ${avant}` : ""}`);
