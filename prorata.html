@@ -275,22 +275,22 @@ legend{font-weight:700;margin-bottom:6px;padding:0}
     texte:{ objet:deux, vue:function(x){ var tard=x.p.echeance<D.aujourdhui, t='Bonjour,\n\n'+(tard?'Sauf erreur de notre part, nous n\'avons pas reçu le règlement complet de':'Veuillez trouver')+' l\'appel de fonds n° '+x.p.no+' du compte prorata du chantier « '+trouver(D.chantiers,vu).nom+' ».\n\nEntreprise : '+x.e.nom+'\nMontant de l\'appel : '+eu(x.p.lignes[x.e.id])+' HT\nReste à régler : '+eu(x.reste)+' HT\nDate limite : '+jr(x.p.echeance)+'\n\nCordialement,';
         return {titre:'Texte à relire et à envoyer',html:'<p class="note">SIGMA n\'envoie rien : copiez ce texte dans votre mail et adaptez-le.</p><textarea id="texte" aria-label="Texte">'+esc(t)+'</textarea><div><button type="button" class="b p" data-copier>Copier le texte</button></div>'}; } }
   };
-  /* gardes : une saisie dont on ignore le sort est mise de côté si la fiche se ferme, avec sa clé et la demande exacte :
-     renvoyée telle quelle, le serveur la reconnaît. Les simples confirmations n'ont rien à garder : le compte relu dit où on en est. */
-  var SAISIES=['entreprise','depense','recu','reglement','regle'];
-  var F=null, gardes={}, enVol=0, version=0, demande=0;
+  var F=null, enVol=0, version=0, demande=0;
   function neufId(){ return Array.from(crypto.getRandomValues(new Uint8Array(6)),function(o){ return ('0'+o.toString(16)).slice(-2); }).join(''); }
   function valeurs(){ return Object.fromEntries(new FormData($('f'))); }
   function dire(t){ $('dit').textContent=t; clearTimeout(dire.m); dire.m=setTimeout(function(){ $('dit').textContent=''; },4500); }
   function message(t,non){ var m=$('msg'); if(m){ m.textContent=t; m.className=non?'non':''; if(t) m.scrollIntoView({block:'nearest'}); } }
 
-  function ouvrir(type,id){ if(F&&F.incertain) mettreDeCote(F); F={type:type,id:id||'',chantier:vu,geste:[vu,type,id||''].join(' ')}; var g=(gardes[F.geste]||[]).shift(); F.corps=g&&g.corps; F.cle=g?g.cle:neufId(); F.incertain=!!g; F.valeurs=g&&g.valeurs;
-    if(peindre(g&&g.valeurs)&&!$('fiche').open){ $('fiche').showModal(); if(g) message('Cet envoi a été coupé : on ne sait pas s\'il est enregistré. Renvoyez-le tel quel, rien ne sera créé en double.',true); } }
-  function oublier(f){ gardes[f.geste]=(gardes[f.geste]||[]).filter(function(g){ return g.cle!==f.cle; }); }
-  function mettreDeCote(f){ if(SAISIES.indexOf(f.type)<0||f.corps.action===FICHES[f.type].retirer) return false; oublier(f); gardes[f.geste].push({cle:f.cle,valeurs:f.valeurs,corps:f.corps}); return true; }
+  function ouvrir(type,id){ F={type:type,id:id||'',chantier:vu,cle:neufId()}; if(peindre()&&!$('fiche').open) $('fiche').showModal(); }
+  /* tant qu'on ignore le sort d'un envoi, la fiche reste : elle seule porte la clé qui évite le doublon. La quitter se confirme. */
+  function retenue(){ return !!F&&(F.envoi||F.incertain&&!F.abandon); }
+  function fermer(){ if(!retenue()) return $('fiche').close();
+    if(F.envoi) return message('Envoi en cours, un instant…');
+    var b=$('f').querySelector('[data-fermer]'); if(F.demande&&Date.now()-F.demande>700){ F.abandon=true; $('fiche').close(); return charger(); }
+    F.demande=F.demande||Date.now(); b.textContent='Fermer sans renvoyer'; message('On ne sait pas si c\'est enregistré. Renvoyez : rien ne sera créé en double. Si vous fermez, regardez d\'abord dans le compte avant de ressaisir.',true); }
   /* (re)dessine la fiche d'après les dernières données ; garde : ce que la personne avait tapé */
   function peindre(garde){ var d=FICHES[F.type], o=d.objet?(F.id||!d.neuf?d.objet(F.id):d.neuf):{}, v;
-    if(!o){ dire('Cette ligne n\'existe plus.'); $('fiche').close(); return false; }
+    if(!o){ dire('Cette ligne n\'existe plus.'); F.incertain=false; $('fiche').close(); return false; }
     F.objet=o; F.version=C()?C().version:0; F.confirmer=false; F.retirer=false; v=d.vue(o);
     $('fiche').innerHTML='<form id="f" novalidate><h2 id="fiche-titre">'+esc(v.titre)+'</h2>'+v.html+'<p id="msg" role="alert"></p><div class="ligne g" style="margin:0">'+(v.ok?'<button class="b p" id="envoyer">'+v.ok+'</button>':'')+'<button type="button" class="b" data-fermer>Fermer</button>'+(v.retirer?'<button type="button" class="b droite" id="retirer">'+v.retirer+'</button>':'')+'</div></form>';
     F.initial=valeurs(); if(garde) Object.keys(garde).forEach(function(k){ if($('f').elements[k]) $('f').elements[k].value=garde[k]; });
@@ -302,23 +302,24 @@ legend{font-weight:700;margin-bottom:6px;padding:0}
     if(!retirer&&!$('f').reportValidity()) return;
     try{ corps=retirer?{action:d.retirer}:d.corps(valeurs(),f.objet); }catch(x){ return message(x.message,true); }
     corps.chantier=f.chantier; if(f.id&&corps.action!=='reglement') corps.id=f.id; if(f.objet.rev) corps.rev=f.objet.rev; if(d.version) corps.version=f.version; if(f.confirmer) corps.confirmer=true;
-    corps.cle=f.cle; if(f.incertain&&f.corps&&f.corps.action===corps.action&&JSON.stringify(f.valeurs)===JSON.stringify(valeurs())) corps=f.corps; f.corps=corps; f.valeurs=valeurs(); f.envoi=true; enVol++; version++; var n=version;
+    corps.cle=f.cle; if(f.incertain&&f.corps&&f.corps.action===corps.action&&JSON.stringify(f.valeurs)===JSON.stringify(valeurs())) corps=f.corps; f.corps=corps; f.valeurs=valeurs(); f.envoi=true; f.demande=0; $('f').querySelector('[data-fermer]').textContent='Fermer'; enVol++; version++; var n=version;
     [].forEach.call($('f').querySelectorAll('#envoyer,#retirer'),function(b){ b.disabled=true; }); message('Enregistrement…');
     function ici(){ return F===f&&$('fiche').open; }
     function libre(){ f.envoi=false; enVol--; if(ici()) [].forEach.call($('f').querySelectorAll('#envoyer,#retirer'),function(b){ b.disabled=false; }); }
-    appel('/prorata',corps).then(function(j){ libre(); f.incertain=false; oublier(f); if(ici()){ if(d.apres&&!retirer) d.apres(); $('fiche').close(); }
+    appel('/prorata',corps).then(function(j){ libre(); f.incertain=false; if(ici()){ if(d.apres&&!retirer) d.apres(); $('fiche').close(); }
       if(n===version&&vu===f.chantier) recevoir(j); else charger();
       dire(j.deja?'C\'était déjà enregistré : rien n\'a été ajouté en double.':retirer?'Suppression enregistrée.':d.fait);
     },function(x){ libre(); version++;
       var inconnu=!x.statut||x.statut>=500, t=inconnu?'La connexion a été coupée : on ne sait pas si c\'est enregistré. Ce que vous avez tapé est gardé. Recommencez : rien ne sera créé en double.':x.message;
-      f.incertain=inconnu; if(!inconnu){ oublier(f); if(x.code==='deja_recu') f.cle=neufId(); }
-      else if(!ici()) t='La connexion a été coupée : on ne sait pas si c\'est enregistré. '+(mettreDeCote(f)?'Rouvrez la fiche : ce que vous avez tapé y est gardé.':'Vérifiez le compte, puis recommencez si besoin.');
+      /* une session expirée ne dit rien de l'envoi d'avant : son sort reste inconnu */
+      f.incertain=inconnu||!!f.incertain&&(x.statut===401||x.statut===403||x.statut===429); if(x.code==='deja_recu') f.cle=neufId();
+      if(ici()&&!retirer&&(f.incertain||$('envoyer').textContent==='Renvoyer')) $('envoyer').textContent=f.incertain?'Renvoyer':'Enregistrer';
       if(x.code==='confirmer'&&ici()){ f.confirmer=true; $('envoyer').textContent='Confirmer'; return message(t,true); }
       if(ici()) message(t,true); else dire(t);
       if(!inconnu&&x.statut!==409&&x.statut!==404) return;
       /* on relit le compte : la ligne porte déjà exactement ce qu'on a envoyé ? alors l'envoi était passé */
       charger().then(function(ok){ if(!ok||!ici()) return;
-        if(inconnu){ var o=f.id&&!retirer&&f.objet.rev&&d.objet(f.id); if(o&&o.rev!==f.objet.rev&&Object.keys(corps).every(function(k){ return ['action','chantier','cle','rev','id','confirmer'].indexOf(k)>=0||o[k]===corps[k]; })){ $('fiche').close(); dire('L\'enregistrement était bien passé.'); } return; }
+        if(inconnu){ var o=f.id&&!retirer&&f.objet.rev&&d.objet(f.id); if(o&&o.rev!==f.objet.rev&&Object.keys(corps).every(function(k){ return ['action','chantier','cle','rev','id','confirmer'].indexOf(k)>=0||o[k]===corps[k]; })){ f.incertain=false; $('fiche').close(); dire('L\'enregistrement était bien passé.'); } return; }
         var m=modifiees(); if(peindre(m)) message(t,true); }); }); }
 
   /* ---------- lecture ---------- */
@@ -335,7 +336,7 @@ legend{font-weight:700;margin-bottom:6px;padding:0}
     if((a=b.getAttribute('data-o'))){ onglet=a; dessiner(); return; }
     if((a=b.getAttribute('data-vu'))){ repere=repere===a?'':a; dessiner(); return; }
     if((a=b.getAttribute('data-fiche'))) return ouvrir(a,b.getAttribute('data-id'));
-    if(b.hasAttribute('data-fermer')) return $('fiche').close();
+    if(b.hasAttribute('data-fermer')) return fermer();
     if(b.hasAttribute('data-relire')){ erreur=''; D=null; dessiner(); return charger(); }
     if(b.hasAttribute('data-imprimer')){ onglet='rep'; dessiner(); return window.print(); }
     if(b.hasAttribute('data-copier')){ var z=$('texte'); z.select(); return navigator.clipboard.writeText(z.value).then(function(){ message('Texte copié.'); },function(){ message('Le navigateur refuse la copie : le texte est sélectionné, faites Ctrl + C.',true); }); }
@@ -347,7 +348,8 @@ legend{font-weight:700;margin-bottom:6px;padding:0}
   /* une valeur retouchée annule la confirmation demandée pour l'ancienne */
   document.addEventListener('input',function(e){ if(F&&F.confirmer&&e.target.form===$('f')){ F.confirmer=false; $('envoyer').textContent='Enregistrer'; message(''); } });
   document.addEventListener('submit',function(e){ e.preventDefault(); if(F&&$('envoyer')) envoyer(false); });
-  $('fiche').addEventListener('close',function(){ if($('fiche').open) return; /* rouverte aussitôt : cette fermeture est l'ancienne */ if(F&&F.incertain) mettreDeCote(F); F=null; });
+  $('fiche').addEventListener('close',function(){ if($('fiche').open||!F) return; if(retenue()){ $('fiche').showModal(); return fermer(); } F=null; });
+  window.addEventListener('beforeunload',function(e){ if(retenue()) e.preventDefault(); });
   window.addEventListener('focus',function(){ if(D&&!enVol&&Date.now()-charger.quand>15000) charger(); });
 
   if(!adresse()||!session()){ erreur='Ouvrez d\'abord le tableau de bord SIGNATURE et connectez-vous : ce module utilise la même connexion.'; dessiner(); }
