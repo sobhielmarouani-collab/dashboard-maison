@@ -11,7 +11,8 @@ async function activerLotBpointages() {
   const labels = { brouillon: "Brouillon", transmis: "À vérifier", renvoye: "Renvoyé", controle: "Contrôlé · À vérifier", verifie: "Vérifié" };
   const formatDate = new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeStyle: "short", timeZone: "Europe/Paris" });
   const heures = minutes => Math.floor(minutes / 60) + " h " + String(minutes % 60).padStart(2, "0");
-  const jour = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Paris" }).format(new Date());
+  const aujourdhui = () => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Paris" }).format(new Date());
+  const jour = aujourdhui();
   const style = document.createElement("link");
   style.rel = "stylesheet";
   style.href = "pointages-lot-b.css";
@@ -35,7 +36,7 @@ async function activerLotBpointages() {
   let chantierChoisi;
   let attente = false;
   const mois = decalage => {
-    const [a, m] = jour.split("-").map(Number), iso = (y, n, d) => new Date(Date.UTC(y, n, d)).toISOString().slice(0, 10);
+    const [a, m] = aujourdhui().split("-").map(Number), iso = (y, n, d) => new Date(Date.UTC(y, n, d)).toISOString().slice(0, 10);
     return { du: iso(a, m - 1 + decalage, 1), au: iso(a, m + decalage, 0) };
   };
   let periode = worker && !chef ? mois(0) : null;
@@ -246,12 +247,12 @@ async function activerLotBpointages() {
                   montrerPersonne(nom, null);
                 }
                 const champ = equipe.children[k].querySelector("input");
-                // un même nom gardé sous deux écritures : une case vide n'efface rien, deux durées restent toutes deux visibles
+                // un même nom gardé sous deux écritures : une case vide ou à 0 n'efface aucune heure, deux durées restent toutes deux visibles
                 if (Number(valeur) > 0 && Number(champ.value) > 0) {
                   const autre = nom.slice(0, 54) + " (2)";
                   personnes.push(autre);
                   montrerPersonne(autre, null).querySelector("input").value = valeur;
-                } else if (valeur !== "" || champ.value === "") champ.value = valeur;
+                } else if (valeur !== "" && !(Number(champ.value) > 0)) champ.value = valeur;
               }
             }
             if (form.elements.motif) form.elements.motif.value = v.motif ?? v[0] ?? "";
@@ -275,6 +276,9 @@ async function activerLotBpointages() {
           afficher();
           message.textContent = { brouillon: feuille.etat === "renvoye" ? "Correction enregistrée." : "Brouillon enregistré.", renvoyer: "Pointage renvoyé au Chef.", transmettre: donnees.controleTerrain ? "Pointage transmis au Conducteur." : "Pointage transmis à la Secrétaire.", controler: "Contrôle terrain confirmé.",
             verifier: "Pointage marqué comme vérifié." }[action];
+          if (action === "verifier" && periode && (feuille.date < periode.du || feuille.date > periode.au)) {
+            message.textContent += " Il est classé en " + new Date(feuille.date + "T12:00:00Z").toLocaleDateString("fr-FR", { month: "long", year: "numeric", timeZone: "UTC" }) + " : choisissez cette période pour le revoir.";
+          }
         });
       });
     }

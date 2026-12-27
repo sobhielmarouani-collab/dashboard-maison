@@ -41,6 +41,9 @@ window.nomsProches = (a, b) => {
   if (!p || !q || p.replace(/\D/g, "") !== q.replace(/\D/g, "")) return false;
   if (p === q) return a.replace(/[\p{L}\p{N}\s'’.-]/gu, "") === b.replace(/[\p{L}\p{N}\s'’.-]/gu, "");
   if (x.length > 1 && [...x].sort().join(" ") === [...y].sort().join(" ")) return true;
+  // « Zone A » et « Zone B », « Étage I » et « Étage II » : des repères différents, pas une faute de frappe
+  const repere = m => /^(?:\p{L}|[ivx]+)$/u.test(m), ecarts = x.length === y.length ? x.flatMap((m, k) => m === y[k] ? [] : [[m, y[k]]]) : [];
+  if (x.length > 1 && ecarts.length === 1 && ecarts[0].every(repere)) return false;
   if (Math.min(p.length, q.length) < 5 || Math.abs(p.length - q.length) > 1) return false;
   let i = 0;
   while (i < p.length && p[i] === q[i]) i++;

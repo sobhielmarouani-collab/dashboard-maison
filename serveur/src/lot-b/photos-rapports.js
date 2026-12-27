@@ -4,8 +4,9 @@ const morceaux = new Set(["IHDR", "PLTE", "IDAT", "IEND", "tRNS", "sRGB", "gAMA"
 const COTE_JPEG = 1280, TAILLE_JPEG = 800_000;
 
 /*
- * Copie JPEG faite par la page : image seule. Tout ce qui peut porter une position, une date ou un commentaire est refusé,
- * y compris une vignette dans l'en-tête et des octets ajoutés après la fin.
+ * Copie JPEG faite par la page : image seule. Les endroits où un appareil écrit une position, une date, un commentaire ou une
+ * vignette sont refusés, comme des octets ajoutés après la fin. Un fichier fabriqué exprès peut encore cacher des octets dans
+ * l'image elle-même : ce contrôle protège d'une fuite involontaire, pas d'une personne connectée qui le voudrait.
  */
 function jpegValide(o) {
   const vue = new DataView(o.buffer);
