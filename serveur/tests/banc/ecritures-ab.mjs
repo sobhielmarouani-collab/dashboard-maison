@@ -91,7 +91,8 @@ try {
 
   // Lot A : circuit d'une tâche.
   const tache = async (role, corps, statut) => (await appel(role, "/taches", corps, statut)).taches;
-  await tache("conducteur", { action: "creer", texte: "[ESSAI] Contrôler le coffrage", pour: emailDe("chef") });
+  for (let envoi = 0; envoi < 2; envoi++) await tache("conducteur", { action: "creer", cle: "envoi0000001", texte: "[ESSAI] Contrôler le coffrage", pour: emailDe("chef") });
+  assert.equal((await tache("chef")).filter((t) => t.texte.includes("coffrage")).length, 1, "envoi répété : une seule tâche");
   const { id } = (await tache("chef")).find((t) => t.texte.includes("coffrage"));
   await tache("chef", { action: "accepter", id });
   await tache("chef", { action: "note", id, note: "[ESSAI] En cours" });
@@ -191,7 +192,7 @@ try {
   });
   const fin = await mesurer();
   assert.deepEqual(Object.keys(fin.contenu).filter((t) => fin.contenu[t] !== depart.contenu[t]).sort(),
-    ["avis", "journal", "lot_b_documents", "partage", "taches"]);
+    ["avis", "envois_taches", "journal", "lot_b_documents", "partage", "taches"]);
   const chantiers = (mesure) => JSON.parse(JSON.parse(mesure.contenu.partage)[0].valeur);
   assert.deepEqual(chantiers(fin), chantiers(depart).map((c) => c.id === alpha ? { ...c, avancement: 35 } : c));
   assert.equal(sorties, 0);

@@ -8,6 +8,7 @@ import { agirAnalytique as agirBrut, analytiquePourSigma, lireAnalytique, lireFa
 import { exigerQuota, lireConsommation } from "../src/conso.js";
 import { programmeArrete, reglerProgramme, surveillerProgramme, traitementProgramme } from "../src/proactif.js";
 import { verifierAction } from "../src/dashboard.js";
+import { agirTache } from "../src/taches.js";
 import { aujourdhuiParis } from "../src/agenda.js";
 
 const base = baseMemoire(), vrai = new Coffre(base.ctx, {});
@@ -313,6 +314,40 @@ for (let i = 120; i < 150; i++) {
   const [avis] = await decaler(i - 120, () => agirAnalytique({}, coffre, conduc, { action: "avis", id: autre, sens: "favorable" }), () => agirAnalytique({}, coffre, saisie, { action: "appliquer", id: autre }));
   if (avis.status === "fulfilled") assert.equal(circuitDe(autre).avis?.length, 1, "appliquer une proposition n'efface pas un avis");
 }
+
+/* ---------- un envoi répété après une coupure ---------- */
+const envTaches = { ADRESSES_AUTORISEES: "direction@example.com" };
+vrai.ecrireCompte("chef@example.com", "[ESSAI] Chef", "chef", true, "{}");
+const envoyer = (corps, qui = direction) => agirTache(envTaches, coffre, qui, { action: "creer", texte: "[ESSAI] Couler la dalle", pour: "chef@example.com", ...corps });
+const nb = (q) => sql(`SELECT COUNT(*) AS n FROM ${q}`)[0].n;
+const comptes = () => [nb("taches WHERE texte LIKE '[ESSAI] Couler%'"), nb("avis WHERE pour = 'chef@example.com' AND texte LIKE '%Couler%'"), nb("journal WHERE detail LIKE '%Couler%'")];
+await Promise.all([envoyer({ cle: "envoi0000001" }), envoyer({ cle: "envoi0000001" })]);
+await envoyer({ cle: "envoi0000001" });
+assert.deepEqual(comptes(), [1, 1, 1], "la même tâche envoyée trois fois : une tâche, un avis, une ligne au journal");
+await assert.rejects(envoyer({ cle: "envoi0000001", texte: "[ESSAI] Couler le mur" }), refus(409, /premier envoi a bien été enregistré/));
+assert.equal(comptes()[0], 1);
+await envoyer({ cle: "envoi0000001" }, direction2);
+await envoyer({ cle: "envoi0000002" });
+await envoyer({});
+await envoyer({ cle: { a: 1 } });
+assert.equal(comptes()[0], 5, "autre personne, autre envoi ou page d'avant la mise à jour : la tâche est bien créée");
+for (const t of sql("SELECT id FROM taches WHERE texte LIKE '[ESSAI] Couler%'")) await agirTache(envTaches, coffre, direction, { action: "supprimer", id: t.id });
+await envoyer({ cle: "envoi0000001" });
+assert.equal(comptes()[0], 0, "une tâche supprimée ne revient pas par un ancien envoi");
+
+const gamma = { id: "essaiaaa0077", nom: "[ESSAI] Gamma", lieu: "", avancement: 0, statut: "en_cours", dossier: "", photo: 0 };
+await changer({ apres: gamma });
+await changer({ apres: gamma });
+await changer({ avant: gamma, apres: null });
+await assert.rejects(changer({ apres: gamma }), refus(409, /Gamma.*a été supprimé/));
+const parFiche = { action: "chantier", nouveau: "essaiaaa0088", nom: "[ESSAI] Delta", lieu: "", budgets: {} };
+await agirAnalytique({}, coffre, direction, parFiche);
+await agirAnalytique({}, coffre, direction, parFiche);
+await changer({ avant: await ligne("essaiaaa0088"), apres: null });
+await assert.rejects(agirAnalytique({}, coffre, direction, parFiche), refus(409, /a été supprimé.*fermez cette fenêtre/));
+assert.deepEqual([await ligne("essaiaaa0077"), await ligne("essaiaaa0088")], [undefined, undefined], "un chantier supprimé ne revient par aucun des deux écrans");
+await changer({ apres: { ...gamma, id: "essaiaaa0078" } });
+assert.equal((await ligne("essaiaaa0078")).nom, gamma.nom, "le même nom peut être ressaisi volontairement");
 
 /* ---------- la voix ne supprime pas un chantier ---------- */
 const ecran = { chantiers: [{ nom: "[ESSAI] Alpha", avancement: 1 }], taches: [], agenda: [] };

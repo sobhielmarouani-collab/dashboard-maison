@@ -60,8 +60,8 @@ assert.deepEqual([t1.taches.lignes, t1.comptes.lignes, t1.an_factures.lignes, t1
 const actuel = new Coffre(m.ctx, ESSAI);
 const E2 = await actuel.essaiLire(false, "recette-a4");
 const t2 = Object.fromEntries(E2.tables.map((t) => [t.nom, t]));
-assert.deepEqual(E2.tables.map((t) => t.nom).filter((n) => !t1[n]).sort(), ["adm_historique", "adm_pieces", "agenda_commun", "alertes", "alertes_historique"], "cinq tables nouvelles (dont l'agenda commun du lot A), pas une de plus");
-for (const n of ["adm_historique", "adm_pieces", "alertes", "alertes_historique"]) assert.equal(t2[n].lignes, 0, `${n} naît vide`);
+assert.deepEqual(E2.tables.map((t) => t.nom).filter((n) => !t1[n]).sort(), ["adm_historique", "adm_pieces", "agenda_commun", "alertes", "alertes_historique", "envois_taches", "lignes_supprimees"], "sept tables nouvelles, pas une de plus");
+for (const n of ["adm_historique", "adm_pieces", "alertes", "alertes_historique", "envois_taches", "lignes_supprimees"]) assert.equal(t2[n].lignes, 0, `${n} naît vide`);
 const ajoutees = [];
 for (const t of E1.tables) {
   assert.ok(t2[t.nom], `table conservée : ${t.nom}`); assert.equal(t2[t.nom].lignes, t.lignes, `aucune ligne perdue ni ajoutée : ${t.nom}`);

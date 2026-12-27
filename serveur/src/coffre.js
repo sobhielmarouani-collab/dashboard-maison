@@ -161,6 +161,19 @@ export class Coffre extends DurableObject {
         modifie  INTEGER NOT NULL
       );
       CREATE INDEX IF NOT EXISTS taches_pour ON taches (pour);
+      CREATE TABLE IF NOT EXISTS envois_taches (
+        auteur  TEXT NOT NULL,
+        cle     TEXT NOT NULL,
+        contenu TEXT NOT NULL,
+        quand   INTEGER NOT NULL,
+        PRIMARY KEY (auteur, cle)
+      );
+      CREATE TABLE IF NOT EXISTS lignes_supprimees (
+        liste TEXT NOT NULL,
+        id    TEXT NOT NULL,
+        quand INTEGER NOT NULL,
+        PRIMARY KEY (liste, id)
+      );
       CREATE TABLE IF NOT EXISTS agenda_commun (
         id           INTEGER PRIMARY KEY AUTOINCREMENT,
         titre        TEXT NOT NULL,
@@ -338,10 +351,21 @@ export class Coffre extends DurableObject {
     return this.sql.exec("SELECT valeur, modifie FROM partage WHERE cle = ?", cle).toArray()[0] || null;
   }
 
-  /* N'écrit que si la liste est encore celle qui a été lue (attendue : son texte, ou null si elle n'existait pas). */
+  /*
+   * N'écrit que si la liste est encore celle qui a été lue (attendue : son texte, ou null si elle n'existait pas).
+   * Une ligne supprimée ne revient jamais sous le même identifiant : { supprimee } si la nouvelle liste en contient une.
+   */
   remplacerPartage(cle, attendue, valeur, auteur) {
     if ((this.lirePartage(cle)?.valeur ?? null) !== attendue) return false;
-    this.ecrirePartage(cle, valeur, auteur);
+    const avant = JSON.parse(attendue ?? "[]"), apres = JSON.parse(valeur);
+    const ids = (l) => new Set(l.map((x) => x?.id).filter(Boolean));
+    const anciens = ids(avant), nouveaux = ids(apres);
+    const revenue = apres.find((x) => x?.id && !anciens.has(x.id) && this.sql.exec("SELECT 1 FROM lignes_supprimees WHERE liste = ? AND id = ?", cle, x.id).toArray().length);
+    if (revenue) return { supprimee: revenue.id };
+    this.ctx.storage.transactionSync(() => {
+      for (const id of anciens) if (!nouveaux.has(id)) this.sql.exec("INSERT OR IGNORE INTO lignes_supprimees (liste, id, quand) VALUES (?, ?, ?)", cle, id, Date.now());
+      this.ecrirePartage(cle, valeur, auteur);
+    });
     return true;
   }
 
@@ -654,6 +678,26 @@ export class Coffre extends DurableObject {
   creerTache(texte, auteur, pour, priorite, limite, fait = 0, genre = "tache") {
     const m = Date.now();
     return this.sql.exec("INSERT INTO taches (texte, auteur, pour, priorite, limite, fait, cree, modifie, genre) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id", texte, auteur, pour, priorite, limite, fait, m, m, genre).toArray()[0].id;
+  }
+
+  /*
+   * Une tâche envoyée depuis la page, avec son avis et sa ligne au journal : tout est écrit, ou rien.
+   * envoi : { cle, contenu } reconnaît un envoi répété après une coupure. Renvoie « creee », « deja » ou « autre »
+   * (déjà reçu, avec un autre contenu).
+   */
+  envoyerTache({ texte, auteur, pour, priorite, limite, genre }, envoi, avis, journal) {
+    return this.ctx.storage.transactionSync(() => {
+      if (envoi) {
+        const recu = this.sql.exec("SELECT contenu FROM envois_taches WHERE auteur = ? AND cle = ?", auteur, envoi.cle).toArray()[0];
+        if (recu) return recu.contenu === envoi.contenu ? "deja" : "autre";
+        this.sql.exec("DELETE FROM envois_taches WHERE quand < ?", Date.now() - 60 * 24 * 60 * 60 * 1000);
+        this.sql.exec("INSERT INTO envois_taches (auteur, cle, contenu, quand) VALUES (?, ?, ?, ?)", auteur, envoi.cle, envoi.contenu, Date.now());
+      }
+      this.creerTache(texte, auteur, pour, priorite, limite, 0, genre);
+      if (avis) this.creerAvis(pour, avis);
+      if (journal) this.noter(auteur, journal.action, journal.detail);
+      return "creee";
+    });
   }
 
   modifierTache(id, texte, pour, priorite, limite) {

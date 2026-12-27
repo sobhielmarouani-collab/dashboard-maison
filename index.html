@@ -5792,9 +5792,13 @@ html[data-tel] #chef .c-apercu button,html[data-tel] #adm .a-apercu button{heigh
       if(f.id==='co-pform'){ e.preventDefault(); var hh={}; ['direction','conducteur','chef','secretaire'].forEach(function(k){ hh[k]=$('co-h-'+k).value; }); chargerConso({programme:{horaires:hh}}); }
       if(f.id==='tp-form'){ e.preventDefault(); var t=$('tp-texte').value.trim(); if(!t) return;
         var g=$('tp-genre-l').hidden?'tache':$('tp-genre').value;
-        tache({action:'creer',texte:t,pour:$('tp-pour-l').hidden?'':$('tp-pour').value,genre:g,priorite:$('tp-prio').value,limite:$('tp-limite').value}).then(function(){ f.reset(); tpChoisi=false; $('tp-genre-l').hidden=true; $('tp-msg').textContent=g==='message'?'Message envoyé.':g==='document'?'Demande envoyée.':'Tâche ajoutée.'; },function(z){ $('tp-msg').textContent='Non enregistrée : '+(z.message||'erreur')+'.'; }); }
+        $('tp-msg').textContent='Enregistrement…'; idTache=idTache||neufId();   // même numéro si l'envoi est répété après une coupure
+        tache({action:'creer',cle:idTache,texte:t,pour:$('tp-pour-l').hidden?'':$('tp-pour').value,genre:g,priorite:$('tp-prio').value,limite:$('tp-limite').value}).then(function(){ idTache=''; f.reset(); tpChoisi=false; $('tp-genre-l').hidden=true; $('tp-msg').textContent=g==='message'?'Message envoyé.':g==='document'?'Demande envoyée.':'Tâche ajoutée.'; },function(z){
+          if(z.statut===409) idTache='';
+          $('tp-msg').textContent=z.statut?'Non enregistrée : '+phraseErreur(z):'La connexion a été coupée : on ne sait pas si c\'est enregistré. Ce que vous avez tapé est gardé. Recommencez : rien ne sera créé en double.';
+          if(!z.statut||z.statut===409) appelServeur('/taches',{methode:'GET'}).then(function(j){ T=j; peindre(); surAvis(); },function(){}); }); }
     });
-    var idAjout={};
+    var idAjout={}, idTache='';
     function finEdition(cle){ enEdition[cle]=null; idAjout[cle]=''; var f=document.querySelector('form[data-liste="'+cle+'"]'); f.reset(); $('pt-'+cle).textContent='Ajouter '+DEFS[cle].un; f.querySelector('[data-annuler]').hidden=true; }
     document.addEventListener('click',function(e){
       var b=e.target.closest('[data-modif],[data-suppr],[data-annuler],[data-tsuppr],[data-tprendre],[data-compte],[data-avatar],#av-valider,#av-origine,#pf-avatar,#cp-annuler,#pf-comptes,#pf-conso,#pf-essai,#co-actif,#tp-lu,#mp-maj,#pf-revenir'); if(!b) return;

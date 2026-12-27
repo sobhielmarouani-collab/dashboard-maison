@@ -26,7 +26,7 @@ const ecrituresSQL = [
   "suiviRetenue", "suiviSupprimer", "suiviNoter", "anSuivi", "anSupprimerFacture", "anEcrireFichier",
   "anEcrireRegle", "anSupprimerRegle", "anNoter", "ecrireBriefing", "marquerBriefingLu", "noterConso",
   "creerIdee", "etatIdee", "supprimerIdee", "ecrirePhoto", "supprimerPhoto",
-  "creerTache", "modifierTache", "cocherTache", "accepterTache", "noterTache", "supprimerTache",
+  "remplacerPartage", "envoyerTache", "creerTache", "modifierTache", "cocherTache", "accepterTache", "noterTache", "supprimerTache",
   "terminerTache", "validerTache", "renvoyerTache", "creerRendezVous", "modifierRendezVous", "supprimerRendezVous",
   "creerAvis", "marquerAvisLus", "noter", "desactiverCompte", "ecrireReglage", "enregistrerAgenda", "creerProposition",
   "prendreProposition", "supprimerAgenda", "supprimerSession", "compterDemande", "essaiJeuAncien",

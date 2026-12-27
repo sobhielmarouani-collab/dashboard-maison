@@ -36,6 +36,11 @@ function nettoyerTexte(v) {
   return t;
 }
 
+async function empreinte(texte) {
+  const octets = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(texte)));
+  return Array.from(octets, (o) => o.toString(16).padStart(2, "0")).join("");
+}
+
 function nettoyerPriorite(v) {
   const n = typeof v === "string" ? PRIORITES.indexOf(v) : Number(v);
   return n === 1 || n === 2 ? n : 0;
@@ -138,11 +143,12 @@ export async function agirTache(env, coffre, compte, corps) {
       if (!dest) throw new TacheRefusee("Destinataire inconnu ou désactivé.");
     }
     const genre = pour === moi ? "tache" : nettoyerGenre(corps.genre);
-    await coffre.creerTache(texte, moi, pour, nettoyerPriorite(corps.priorite), nettoyerLimite(corps.limite), 0, genre);
-    if (pour !== moi) {
-      await coffre.creerAvis(pour, `${GENRES[genre]} de ${nomDe(moi)} : ${texte}`);
-      await coffre.noter(moi, { tache: "Tâche donnée", message: "Message envoyé", document: "Document demandé" }[genre], `à ${pour} : ${texte}`);
-    }
+    const tache = { texte, auteur: moi, pour, priorite: nettoyerPriorite(corps.priorite), limite: nettoyerLimite(corps.limite), genre };
+    const envoi = typeof corps.cle === "string" && /^[a-z0-9]{12}$/.test(corps.cle) ? { cle: corps.cle, contenu: await empreinte(JSON.stringify(tache)) } : null;
+    const recu = await coffre.envoyerTache(tache, envoi,
+      pour !== moi ? `${GENRES[genre]} de ${nomDe(moi)} : ${texte}` : "",
+      pour !== moi ? { action: { tache: "Tâche donnée", message: "Message envoyé", document: "Document demandé" }[genre], detail: `à ${pour} : ${texte}` } : null);
+    if (recu === "autre") throw new TacheRefusee("Votre premier envoi a bien été enregistré, avec un autre contenu : regardez la liste. Pour ajouter aussi celui-ci, envoyez-le de nouveau.", 409);
     return;
   }
 

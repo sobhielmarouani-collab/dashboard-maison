@@ -86,7 +86,9 @@ export async function modifierListe(coffre, cle, auteur, modifier) {
     const l = await coffre.lirePartage(cle);
     const lignes = modifier(decoder(l));
     if (lignes.length > LIGNES_MAX) throw new PartageRefuse(`Liste trop longue : ${LIGNES_MAX} lignes au plus.`);
-    if (await coffre.remplacerPartage(cle, l?.valeur ?? null, JSON.stringify(lignes), auteur)) return;
+    const ecrite = await coffre.remplacerPartage(cle, l?.valeur ?? null, JSON.stringify(lignes), auteur);
+    if (ecrite?.supprimee) throw Object.assign(new PartageRefuse(`${nomDe(lignes.find((x) => x.id === ecrite.supprimee))} a été supprimé entre-temps. Rien n'a été enregistré. Pour le remettre, enregistrez-le de nouveau.`, 409), { supprimee: true });
+    if (ecrite) return;
   }
   throw new PartageRefuse("Trop de modifications en même temps. Recommencez dans un instant.", 409);
 }

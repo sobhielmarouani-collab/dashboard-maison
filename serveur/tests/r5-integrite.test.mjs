@@ -49,7 +49,7 @@ test("R5 classe le schéma et détecte toute mutation d’une colonne métier te
 
     let exclusions = 0;
     for (const table of ["sessions", "demandes", "conso", "propositions",
-      "l5_seances", "l5_attentes", "l5_morceaux"]) {
+      "l5_seances", "l5_attentes", "l5_morceaux", "envois_taches", "lignes_supprimees"]) {
       const colonnes = base.prepare(`PRAGMA table_info("${table}")`).all();
       const valeurs = colonnes.map(({ type }) => /INT|REAL/.test(type) ? 1 : type === "BLOB" ? Buffer.from([1]) : "TRACEUR-EXCLU");
       base.prepare(`INSERT INTO "${table}" VALUES (${colonnes.map(() => "?").join(",")})`).run(...valeurs);
@@ -65,7 +65,7 @@ test("R5 classe le schéma et détecte toute mutation d’une colonne métier te
       }
       base.exec(`DELETE FROM "${table}"`);
     }
-    assert.equal(exclusions, 32);
+    assert.equal(exclusions, 39);
     console.log(`R5 — ${exclusions} mutations indépendantes de colonnes techniques exclues de l’empreinte.`);
     base.exec("INSERT INTO agenda_google (email,chiffre,relie) VALUES ('fictif@example.invalid','TRACEUR-AGENDA',1)");
     assert.equal(instantaneR5(sql), null);

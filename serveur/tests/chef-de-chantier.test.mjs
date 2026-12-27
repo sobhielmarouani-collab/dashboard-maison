@@ -70,6 +70,7 @@ console.log("Chef de chantier : serveur OK");
   const crees = [], avis = [];
   const c2 = { ...coffre, listerComptes: async () => [{ email: "chef@example.com", nom: "Paul", profil: "chef", actif: 1, droits: "{}" }, { email: "cond@example.com", nom: "Max", profil: "conducteur", actif: 1, droits: "{}" }, { email: "sec@example.com", nom: "E", profil: "secretaire", actif: 1, droits: "{}" }],
     lireCompte: async (e) => (e === "sec@example.com" ? { email: e, nom: "E", profil: "secretaire", actif: 1, droits: "{}" } : coffre.lireCompte(e)),
+    envoyerTache(t, _envoi, avis, journal) { this.creerTache(t.texte, t.auteur, t.pour, t.priorite, t.limite, 0, t.genre); if (avis) this.creerAvis(t.pour, avis); if (journal) this.noter?.(t.auteur, journal.action, journal.detail); return "creee"; },
     creerTache: async (...a) => crees.push(a), creerAvis: async (...a) => avis.push(a), noter: async () => {}, listerTaches: async () => [], lireAvis: async () => [], lireAvisRecents: async () => [] };
   await agirTache(env, c2, cond, { action: "creer", texte: "Vérifier les réservations", pour: "chef@example.com" });
   assert.equal(crees.length, 1); assert.equal(avis[0][0], "chef@example.com");

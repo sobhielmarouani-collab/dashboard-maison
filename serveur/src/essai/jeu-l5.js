@@ -16,11 +16,13 @@ export const COLONNES_R5 = Object.freeze({
   comptes: ["email", "nom", "profil", "actif", "droits", "cree", "modifie"],
   conso: ["jour", "type", "nombre", "entree", "sortie"],
   demandes: ["email", "quand"],
+  envois_taches: ["auteur", "cle", "contenu", "quand"],
   idees: ["id", "auteur", "auteur_nom", "texte", "quand", "etat"],
   journal: ["id", "quand", "auteur", "action", "detail"],
   l5_attentes: ["id", "seance", "echeance", "empreinte", "morceaux", "longueur", "autorisation", "etat"],
   l5_morceaux: ["attente", "position", "contenu"],
   l5_seances: ["id", "proprietaire", "session", "echeance", "plafond", "compteur", "active"],
+  lignes_supprimees: ["liste", "id", "quand"],
   partage: ["cle", "valeur", "modifie", "auteur"],
   photos: ["id", "donnee", "modifie", "auteur"],
   preferences: ["email", "cle", "valeur"],
@@ -36,7 +38,8 @@ const COUVERTES = new Set([
   "adm_pieces", "adm_historique", "alertes", "alertes_historique", "agenda_commun",
 ]);
 const EXCLUES = new Set(["sessions", "demandes", "conso", "propositions",
-  "l5_seances", "l5_attentes", "l5_morceaux"]);
+  "l5_seances", "l5_attentes", "l5_morceaux",
+  "envois_taches", "lignes_supprimees"]); // des numéros seulement, aucun contenu saisi
 const REGLAGES_METIER = new Set(["actualites.rubriques", "analytique:parametres", "suivi:modele",
   "alertes:regles", "proactif:programme:reglages", "conso:seuil_mensuel", "alertes:comptes-a-configurer"]);
 const REGLAGES_TECHNIQUES = new Set(["alertes:dernier", "proactif:programme:journal"]);

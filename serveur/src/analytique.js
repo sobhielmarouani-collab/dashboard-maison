@@ -480,6 +480,9 @@ async function enregistrerChantier(coffre, compte, corps) {
     if (!existant) return lignes.some((c) => c.id === id) ? lignes : [...lignes, { id, nom, lieu, avancement: 0, statut: "preparation", dossier: "", photo: 0 }];
     if (!lignes.some((c) => c.id === id)) throw new AnalytiqueRefuse("Chantier introuvable.", 404);
     return lignes.map((c) => (c.id === id ? { ...c, nom, lieu } : c));
+  }).catch((e) => {
+    if (e.supprimee) throw new AnalytiqueRefuse("Ce chantier a été supprimé entre-temps. Rien n'a été enregistré. Pour le remettre, fermez cette fenêtre et créez-le de nouveau.", 409);
+    throw e;
   });
   await coffre.anEcrireFiche(id, fiche.adresse, fiche.reference, JSON.stringify(alias), fiche.marche, JSON.stringify(budgets), fiche.archive ? 1 : 0);
   await coffre.noter(compte.email, existant ? "Chantier modifié (analytique)" : "Chantier créé (analytique)", nom);

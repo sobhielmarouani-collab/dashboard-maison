@@ -38,7 +38,7 @@ export const INVENTAIRE_L2 = Object.freeze(Object.fromEntries([
 // chacune limitée aux méthodes du Coffre dont elle a besoin.
 const AVERTIR = ["creerAvis", "noter"];
 export const ECRITURES_AB = Object.freeze({
-  "POST /taches": ["creerTache", "modifierTache", "cocherTache", "terminerTache", "validerTache", "renvoyerTache",
+  "POST /taches": ["creerTache", "envoyerTache", "modifierTache", "cocherTache", "terminerTache", "validerTache", "renvoyerTache",
     "accepterTache", "noterTache", "supprimerTache", "marquerAvisLus", ...AVERTIR],
   "POST /agenda-commun": ["creerRendezVous", "modifierRendezVous", "supprimerRendezVous", ...AVERTIR],
   "POST /rapports-lot-b": [],
