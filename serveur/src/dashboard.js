@@ -2,13 +2,13 @@
  * Étape 3 : actions sur le dashboard.
  *
  * La page envoie, avec chaque phrase, un état résumé du dashboard (tâches, chantiers,
- * rendez-vous, minuteur, onglet, lumières…). Le modèle peut appeler l'outil
+ * rendez-vous, onglet, lumières…). Le modèle peut appeler l'outil
  * `action_dashboard`. Le serveur ne touche à rien : il vérifie chaque action sur une
  * copie de cet état, répond au modèle « fait » ou « erreur », et renvoie à la page la
  * liste des actions validées, que la page exécute elle-même.
  */
 
-export const ONGLETS = ["accueil", "maison", "chantiers", "gestion", "agenda", "taches", "meteo", "reglages", "actualites", "personnel", "minuteur"];
+export const ONGLETS = ["accueil", "maison", "chantiers", "gestion", "agenda", "taches", "meteo", "reglages", "actualites", "personnel"];
 export const PIECES = ["salon", "cuisine", "bureau", "chambres", "exterieur"];
 const COULEURS = ["bleu", "violet", "vert"];
 
@@ -22,8 +22,6 @@ export const TYPES = [
   "supprimer_chantier",
   "ajouter_rendez_vous",
   "supprimer_rendez_vous",
-  "lancer_minuteur",
-  "arreter_minuteur",
   "changer_onglet",
   "lumiere",
   "volets",
@@ -50,9 +48,7 @@ export const OUTIL_DASHBOARD = {
     "- supprimer_chantier : { chantier } — affiche seulement une demande de confirmation à toucher ; ne dis jamais que c'est fait",
     "- ajouter_rendez_vous : { heure (HH:MM), titre, detail (facultatif), couleur (bleu, violet ou vert, facultatif) } — rendez-vous du jour, gardés sur l'appareil",
     "- supprimer_rendez_vous : { rendez_vous (titre), heure (facultatif, pour départager) }",
-    "- lancer_minuteur : { minutes (nombre, décimales permises : 0.5 pour 30 secondes ; de 0.1 à 720) }",
-    "- arreter_minuteur : {}",
-    "- changer_onglet : { onglet : accueil, maison, chantiers, gestion (chiffres de gestion ProGBat), agenda, taches, meteo, reglages, actualites, personnel (salariés : sur chantier, au bureau, absents) ou minuteur (page du minuteur) }. « Finances » désigne l'onglet gestion ; « les salariés », « l'équipe » ou « le personnel » désignent l'onglet personnel",
+    "- changer_onglet : { onglet : accueil, maison, chantiers, gestion (chiffres de gestion ProGBat), agenda, taches, meteo, reglages, actualites ou personnel (salariés : sur chantier, au bureau, absents) }. « Finances » désigne l'onglet gestion ; « les salariés », « l'équipe » ou « le personnel » désignent l'onglet personnel",
     "- lumiere : { piece : salon, cuisine, bureau, chambres, exterieur ou toutes ; allume (booléen) ; intensite (0 à 100, facultatif) }",
     "- volets : { ouverts (booléen) }",
     "- chauffage : { consigne (degrés, de 15 à 25, par pas de 0.5) }",
@@ -87,7 +83,6 @@ function tableau(v, max) {
 export function nettoyerEtat(brut) {
   const e = brut && typeof brut === "object" ? brut : {};
   const lum = e.lumieres && typeof e.lumieres === "object" ? e.lumieres : {};
-  const m = e.minuteur && typeof e.minuteur === "object" ? e.minuteur : {};
   return {
     onglet: ONGLETS.includes(e.onglet) ? e.onglet : "accueil",
     taches: tableau(e.taches, 100)
@@ -99,11 +94,6 @@ export function nettoyerEtat(brut) {
     agenda: tableau(e.agenda, 50)
       .map((r) => ({ heure: /^\d{2}:\d{2}$/.test(r?.heure) ? r.heure : "", titre: texte(r?.titre), detail: texte(r?.detail) }))
       .filter((r) => r.titre),
-    minuteur: {
-      actif: m.actif === true,
-      reste_secondes: Math.round(nombre(m.reste_secondes, 0, 720 * 60, 0)),
-      sonne: m.sonne === true,
-    },
     lumieres: Object.fromEntries(PIECES.map((p) => [p, Math.round(nombre(lum[p], 0, 100, 0))])),
     volets_ouverts: e.volets_ouverts === true,
     chauffage: nombre(e.chauffage, 15, 25, 21),
@@ -235,17 +225,8 @@ export function verifierAction(etat, entree) {
       etat.agenda.splice(etat.agenda.indexOf(r), 1);
       return { action: { type, donnees: { heure: r.heure, titre: r.titre } }, compte_rendu: `Rendez-vous « ${r.titre} » de ${r.heure} supprimé.` };
     }
-    case "lancer_minuteur": {
-      const minutes = Math.round(nombreRequis(d.minutes, 0.1, 720, "minutes") * 60) / 60;
-      etat.minuteur = { actif: true, reste_secondes: Math.round(minutes * 60), sonne: false };
-      return { action: { type, donnees: { minutes } }, compte_rendu: `Minuteur lancé pour ${Math.round(minutes * 60)} secondes.` };
-    }
-    case "arreter_minuteur": {
-      etat.minuteur = { actif: false, reste_secondes: 0, sonne: false };
-      return { action: { type, donnees: {} }, compte_rendu: "Minuteur arrêté." };
-    }
     case "changer_onglet": {
-      const onglet = simplifier(d.onglet).replace(/s$/, "").replace(/^tache$/, "taches").replace(/^reglage$/, "reglages").replace(/^chantier$/, "chantiers").replace(/^(actualite|info|nouvelle)$/, "actualites").replace(/^(finance|chiffre)$/, "gestion").replace(/^(salarie|equipe|effectif)$/, "personnel").replace(/^(chrono|chronometre|timer)$/, "minuteur");
+      const onglet = simplifier(d.onglet).replace(/s$/, "").replace(/^tache$/, "taches").replace(/^reglage$/, "reglages").replace(/^chantier$/, "chantiers").replace(/^(actualite|info|nouvelle)$/, "actualites").replace(/^(finance|chiffre)$/, "gestion").replace(/^(salarie|equipe|effectif)$/, "personnel");
       if (!ONGLETS.includes(onglet)) throw new Error(`Onglet inconnu. Onglets : ${ONGLETS.join(", ")}.`);
       etat.onglet = onglet;
       return { action: { type, donnees: { onglet } }, compte_rendu: `Onglet ${onglet} affiché.` };
