@@ -287,7 +287,7 @@ await D({ action: "cloturer", version: z.version });
   await assert.rejects(noter(B, " "), refus(400, /à renseigner/));
   await assert.rejects(noter(k.entreprises[0].id, "F-3"), refus(400, /Aucune facture/));
   await assert.rejects(P({ action: "appel_retirer", id: p.id }), refus(400, /facture est déjà notée/));
-  await noter(A, "", "F-1"); await noter(A, "2026-1-11"); await noter(B, "2026-11-1"); await noter(B, "", "2026-11-1"); await noter(A, "F-1", "2026-1-11"); await noter(B, "F-2");
+  await noter(A, "", "F-1"); await noter(A, "2026-1-11"); await noter(B, "2026-11-1"); await noter(B, "", "2026-11-1"); await noter(B, "F12"); await assert.rejects(noter(A, "f-12", "2026-1-11"), refus(409, /autre facture/)); await noter(B, "", "F12"); await noter(A, "F-1", "2026-1-11"); await noter(B, "F-2");
   // avenant signé entre deux appels : rattrapé au suivant, en plus ou en moins
   const e = (await lp()).entreprises[2];
   await P({ action: "entreprise_modifier", ...e, avenants: -4000000 });
@@ -314,27 +314,44 @@ await D({ action: "cloturer", version: z.version });
   assert.equal(qui(k, "SIGNATURE"), 0);
 }
 
-/* nombre d'appels changé en route, marché annulé : calcul seul */
+/* nombre d'appels changé en route, marché annulé, avenants après un changement */
 {
-  const e = (id, marche, avenants = 0) => ({ id, nom: id, marche, avenants }), cpt = (nombre, entreprises) => ({ mode: "gestionnaire", regle: { base: "pourcentage", frais: 0, pourcent: 1500, nombre }, entreprises: [{ ...e("s", 0), signature: true }, ...entreprises], depenses: [], appels: [], reglements: [], retenues: [] });
-  const un = (d) => { const c = calculer(d, auj), l = c.lignes.filter((x) => x.prochain.ttc); assert.deepEqual(c.manque, []); d.appels.push({ id: String(d.appels.length), no: d.appels.length + 1, echeance: auj, lignes: Object.fromEntries(l.map((x) => [x.id, x.prochain.ttc])), detail: Object.fromEntries(l.map((x) => [x.id, x.prochain])) }); return c.lignes[1].prochain.ht; };
-  const changer = (d, n) => { d.regle.nombre = n; d.regle.repris = d.appels.length; }, reste = (d) => calculer(d, auj).lignes[1].reste;
-  const plus3 = cpt(3, [e("a", 10000000)]);
-  assert.deepEqual([un(plus3), un(plus3)], [50000, 50000]);
-  changer(plus3, 6);
-  assert.deepEqual([un(plus3), un(plus3), un(plus3), un(plus3), reste(plus3)], [12500, 12500, 12500, 12500, 0], "aucun avoir quand on ajoute des appels");
-  const moins = cpt(4, [e("a", 10000000)]);
-  un(moins); un(moins); changer(moins, 2);
-  assert.deepEqual([un(moins), reste(moins)], [75000, 0], "moins d'appels que déjà faits : un dernier pour le solde");
-  const efface = cpt(3, [e("a", 10000000)]);
-  un(efface); un(efface); changer(efface, 6); efface.appels.pop();
-  assert.deepEqual([un(efface), calculer(efface, auj).lignes[1].du_ht], [20000, 150000], "un appel supprimé après le changement se répartit aussi");
-  const annule = cpt(3, [e("a", 10000000), e("b", 5000000)]);
-  un(annule); annule.entreprises[1].avenants = -10000000;
-  assert.deepEqual([un(annule), reste(annule)], [-50000, 0]);
-  annule.entreprises[1].avenants -= 1;
-  assert.match(calculer(annule, auj).manque[0], /dépassent le marché : a/);
-  assert.match(calculer(cpt(3, [e("a", 0)]), auj).manque[0], /à renseigner : a/, "jamais appelée : un marché vide reste un oubli");
+  vrai.ecrirePartage("chantiers", JSON.stringify([{ id: "cb", nom: "[ESSAI] Bêta" }, ...Array.from({ length: 8 }, (_, i) => ({ id: "n" + i, nom: "[ESSAI] N" + i }))]), "test");
+  let no = 0;
+  const compte = async (nombre, marche) => {
+    const chantier = "n" + no++, F = (x) => agir({ chantier, ...x }), l = () => lire(chantier), regler = async (n) => F({ action: "regle", base: "pourcentage", frais: 0, pourcent: 1500, nombre: n, lien: "", date: "", rev: (await l()).regle.rev });
+    await F({ action: "ouvrir", mode: "gestionnaire", base: "pourcentage" });
+    await regler(nombre);
+    await F({ action: "entreprise_ajouter", nom: "a", lot: "", marche, avenants: 0, taux: 0 });
+    return { regler, avenants: async (avenants) => F({ action: "entreprise_modifier", ...(await l()).entreprises[1], avenants }), reste: async () => (await l()).calcul.lignes[1].reste, manque: async () => (await l()).calcul.manque,
+      supprimer: async () => F({ action: "appel_retirer", id: (await l()).appels.at(-1).id }),
+      appeler: async (n) => { const r = []; for (let i = 0; i < n; i++) { await F({ action: "appeler", version: (await l()).version, echeance: plus(1) }); r.push(Object.values((await l()).appels.at(-1).detail)[0]?.ht || 0); } return r; } };
+  };
+  let x = await compte(3, 10000000);
+  assert.deepEqual(await x.appeler(2), [50000, 50000]);
+  await x.regler(6);
+  assert.deepEqual([await x.appeler(4), await x.reste()], [[12500, 12500, 12500, 12500], 0], "aucun avoir quand on ajoute des appels");
+  x = await compte(3, 10000000);
+  await x.appeler(2); await x.regler(6); await x.avenants(6000000);
+  assert.deepEqual([await x.appeler(4), await x.reste()], [[80000, 20000, 20000, 20000], 0], "après un changement aussi, l'avenant se rattrape en une fois");
+  x = await compte(3, 10000000);
+  await x.appeler(2); await x.regler(6); await x.avenants(-10000000);
+  assert.deepEqual([await x.appeler(1), await x.reste()], [[-100000], 0], "marché annulé : un seul avoir");
+  await assert.rejects(x.avenants(-10000001), refus(400, /dépassent le marché/));
+  x = await compte(4, 10000000);
+  await x.appeler(2); await x.regler(2);
+  assert.deepEqual([await x.appeler(1), await x.reste()], [[75000], 0], "moins d'appels que déjà faits : un dernier pour le solde");
+  x = await compte(3, 10000100);
+  await x.appeler(3);
+  for (const n of [4, 2, 12, 3]) { await x.regler(n); assert.equal(await x.reste(), 0, "tout appelé : changer le nombre ne crée aucun centime"); }
+  x = await compte(3, 10000000);
+  await x.appeler(2); await x.regler(6); await x.supprimer();
+  assert.deepEqual([await x.appeler(5), await x.reste()], [[20000, 20000, 20000, 20000, 20000], 0], "un appel supprimé après le changement se répartit aussi");
+  x = await compte(3, 10000000);
+  await x.appeler(1); await x.regler(5); await x.appeler(1); await x.regler(3);
+  assert.deepEqual([await x.appeler(1), await x.reste()], [[75000], 0], "deux changements de suite");
+  x = await compte(3, 0);
+  assert.match((await x.manque())[0], /à renseigner : a/, "jamais appelée : un marché vide reste un oubli");
 }
 
 /* ---------- SIGNATURE participante ---------- */

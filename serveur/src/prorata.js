@@ -162,15 +162,22 @@ const demandes = (l) => ({ a_appeler: l.reduce((t, x) => t + Math.max(0, x), 0),
 
 const avecTva = (ht) => { const tva = Math.sign(ht) * Math.round((Math.abs(ht) * (TVA_APPEL / 100)) / 1000); return { ht, tva, ttc: ht + tva }; };
 /* Ce que doit une entreprise au pourcentage. Chaque appel est arrondi au centime comme sa facture, donc tous sont égaux ;
-   un avenant signé après un appel se rattrape au suivant, ou par un appel de plus s'ils sont tous faits. Si le nombre
-   d'appels change en route (« repris » : combien étaient faits), ce qui reste se répartit sur les appels restants. */
+   un avenant signé après un appel se rattrape au suivant, ou par un appel de plus s'ils sont tous faits.
+   « plan » : le nombre d'appels prévu, et ses changements en route (à partir de combien d'appels faits). Chaque changement
+   répartit la fraction restante sur les appels restants, sans toucher à celle déjà appelée. */
+const planDe = (r) => (r.plan?.length ? r.plan : [{ des: 0, nombre: r.nombre }]);
 function auPourcentage(d, e) {
-  const { pourcent, nombre } = d.regle, faits = d.appels.length, repris = Math.min(d.regle.repris || 0, faits);
-  const ht = (l) => l.reduce((t, p) => t + (p.detail?.[e.id]?.ht || 0), 0), avant = ht(d.appels.slice(0, repris)), restants = Math.max(1, nombre - repris);
-  const du = BigInt(poidsDe(e, "pourcentage")) * BigInt(pourcent) - BigInt(avant) * BigInt(ENTIER), par = BigInt(ENTIER * restants), abs = du < 0n ? -du : du;
-  const un = Math.sign(Number(du)) * Number((2n * abs + par) / (2n * par)), rang = Math.min(faits - repris + 1, restants);
-  const prochain = avecTva(avant + rang * un - ht(d.appels));
-  return { du_ht: avant + restants * un, prochain, reste: prochain.ttc + (restants - rang) * avecTva(un).ttc };
+  const du = BigInt(poidsDe(e, "pourcentage")) * BigInt(d.regle.pourcent), parts = [], plan = planDe(d.regle);
+  let num = 1n, den = BigInt(ENTIER); // ce qui reste à répartir, en fraction du total dû
+  plan.forEach((x, i) => {
+    const appels = Math.max(1, x.nombre - x.des), faits = Math.min(appels, (plan[i + 1]?.des ?? Infinity) - x.des), par = den * BigInt(appels);
+    for (let k = 0; k < faits; k++) parts.push(Number((2n * du * num + par) / (2n * par)));
+    num *= BigInt(appels - faits);
+    den = par;
+  });
+  const somme = (l) => l.reduce((s, x) => s + x, 0), rang = d.appels.length + 1;
+  const prochain = avecTva(somme(parts.slice(0, rang)) - d.appels.reduce((s, p) => s + (p.detail?.[e.id]?.ht || 0), 0));
+  return { du_ht: somme(parts), prochain, reste: prochain.ttc + somme(parts.slice(rang).map((x) => avecTva(x).ttc)) };
 }
 
 export function calculer(d, a) {
@@ -391,7 +398,8 @@ async function appliquer(coffre, ecrire, compte, corps) {
       n.frais = pct ? 0 : taux(corps.frais, "Frais de gestion", 20000);
       n.pourcent = pct ? taux(corps.pourcent, "Pourcentage du marché", 20000) : 0;
       n.nombre = pct ? corps.nombre : 0;
-      if (n.nombre !== d.regle.nombre) n.repris = d.appels.length;
+      const faits = d.appels.length;
+      n.plan = !pct || !faits ? [] : n.nombre === d.regle.nombre ? planDe(d.regle) : [...planDe(d.regle).filter((x) => x.des < faits), { des: faits, nombre: n.nombre }];
       if (pct && !n.pourcent) throw new ProrataRefuse("Pourcentage du marché : à renseigner.");
       if (pct && !(Number.isSafeInteger(n.nombre) && n.nombre >= 1 && n.nombre <= 24)) throw new ProrataRefuse("Nombre d'appels : entre 1 et 24.");
     }
@@ -431,6 +439,7 @@ async function appliquer(coffre, ecrire, compte, corps) {
     const y = action === "entreprise_modifier" ? trouver(d.entreprises, "Entreprise") : null;
     if (y) aJour(y, "Cette entreprise");
     const x = { nom: y?.signature ? "SIGNATURE" : texte(corps.nom, 80, "Nom de l'entreprise"), lot: propre(corps.lot, 80), marche: centimes(corps.marche, "Marché", { zero: true }), avenants: centimes(corps.avenants, "Avenants", { zero: true, negatif: true }), taux: taux(corps.taux, "Taux") };
+    if (d.regle.base === "pourcentage" && !y?.signature && x.marche + x.avenants < 0) throw new ProrataRefuse("Les avenants en moins dépassent le marché de départ : vérifiez les deux montants.");
     if (d.entreprises.some((e) => e !== y && e.nom.toLowerCase() === x.nom.toLowerCase() && e.lot.toLowerCase() === x.lot.toLowerCase())) throw new ProrataRefuse("Cette entreprise est déjà dans le compte avec ce lot.", 409);
     if (y) Object.assign(y, x, { rev: y.rev + 1 });
     else { place(d.entreprises, MAX.entreprises); d.entreprises.push({ id: identifiant(), ...x, rev: 1 }); }
@@ -497,7 +506,8 @@ async function appliquer(coffre, ecrire, compte, corps) {
     const avant = p.factures[e.id] || "";
     if (String(corps.avant ?? "") !== avant) throw perimee("Le numéro de cette facture");
     if (numero === avant) throw new ProrataRefuse(numero ? "Ce numéro est déjà noté." : "Numéro de facture : à renseigner.");
-    const m = (t) => t.toLowerCase().replace(/[^a-z0-9]+/g, "-"); // « F 12 » et « f-12 » sont le même, 1-11 et 11-1 non
+    // « F 12 », « f-12 » et « F12 » sont le même numéro ; 1-11 et 11-1 non
+    const m = (t) => (t.toLowerCase().match(/[a-z]+|\d+/g) || [t]).join("-");
     if (numero && d.appels.some((q) => Object.entries(q.factures || {}).some(([k, v]) => (q !== p || k !== e.id) && m(v) === m(numero)))) throw new ProrataRefuse("Ce numéro est déjà noté pour une autre facture de ce compte.", 409);
     if (numero) p.factures[e.id] = numero; else delete p.factures[e.id];
     await garder(d, numero ? "Facture d'appel notée" : "Numéro de facture effacé", `${e.nom}, appel n°\u00a0${p.no}, ${numero || avant}${numero && avant ? `, à la place de ${avant}` : ""}`);
@@ -510,6 +520,7 @@ async function appliquer(coffre, ecrire, compte, corps) {
     if (Object.keys(suivre(d).retenu[p.id]).length) throw new ProrataRefuse("Cet appel est couvert par une retenue au DGD : retirez-la d'abord.");
     if (Object.keys(p.factures || {}).length) throw new ProrataRefuse("Une facture est déjà notée sur cet appel : effacez d'abord son numéro.");
     retirer(d.appels, p);
+    if (d.regle.plan?.length) d.regle.plan = d.regle.plan.map((x) => ({ ...x, des: Math.min(x.des, d.appels.length) })).filter((x, i, l) => x.des !== l[i + 1]?.des);
     await garder(d, `Appel n°\u00a0${p.no} supprimé`, "Ses montants redeviennent à appeler");
     return {};
   }
