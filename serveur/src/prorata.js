@@ -14,9 +14,9 @@
  *     calculer les parts ;
  *   - chaque dépense porte le HT et la TVA de sa facture, taux par taux : le TTC en découle. Une dépense saisie avant ce
  *     détail garde son TTC et reste « TVA à compléter » : aucun taux n'est deviné ;
- *   - règle « Pourcentage du marché » : chaque entreprise, sauf SIGNATURE, doit un pourcentage de son marché de départ HT,
- *     en plusieurs appels égaux, facturés par SIGNATURE avec TVA. Ce montant est définitif ; les dépenses se comparent
- *     seulement à lui. SIGMA ne fait pas la facture : il note son numéro ;
+ *   - règle « Pourcentage du marché » : chaque entreprise, sauf SIGNATURE, doit un pourcentage de son marché HT, avenants
+ *     compris, en plusieurs appels égaux, facturés par SIGNATURE avec TVA. Un avenant se régularise à l'appel suivant, en
+ *     plus ou en moins. Les dépenses ne changent rien à ce montant : elles se comparent seulement à lui. SIGMA ne fait pas la facture : il note son numéro ;
  *   - une entreprise qui n'a pas réglé au décompte général : le maître d'ouvrage retient la somme sur son DGD, puis la
  *     verse à SIGNATURE. Notée, la retenue solde l'entreprise et permet la clôture ; son versement se note aussi après ;
  *   - rien n'est envoyé : SIGMA prépare les montants, la personne les envoie ;
@@ -102,14 +102,14 @@ export function repartir(total, poids) {
   return parts;
 }
 
-const poidsDe = (e, base) => (base === "fixe" ? e.taux : base === "avenants" ? e.marche + e.avenants : e.marche);
+const poidsDe = (e, base) => (base === "fixe" ? e.taux : base === "avenants" || base === "pourcentage" ? e.marche + e.avenants : e.marche);
 /* Ce qui empêche de calculer les parts : jamais de part inventée. */
 export function manques(d) {
   const base = d.regle.base, l = [];
   if (base === "pourcentage" && !(d.regle.pourcent && d.regle.nombre)) l.push("Indiquez le pourcentage et le nombre d'appels dans la règle.");
   if (d.entreprises.length < 2) l.push("Ajoutez les entreprises qui participent au compte.");
   if (base === "pourcentage") {
-    for (const e of d.entreprises) if (!e.signature && e.marche <= 0) l.push(`Montant du marché à renseigner : ${e.nom}.`);
+    for (const e of d.entreprises) if (!e.signature && poidsDe(e, base) <= 0) l.push(`Montant du marché à renseigner : ${e.nom}.`);
   } else if (base === "fixe") {
     const s = d.entreprises.reduce((a, e) => a + e.taux, 0);
     if (s !== ENTIER) l.push(`Les taux font ${(s / 1000).toLocaleString("fr-FR", { maximumFractionDigits: 3 })} % au lieu de 100 %.`);
@@ -156,9 +156,9 @@ const demandes = (l) => ({ a_appeler: l.reduce((t, x) => t + Math.max(0, x), 0),
 
 const avecTva = (ht) => { const tva = Math.sign(ht) * Math.round((Math.abs(ht) * (TVA_APPEL / 100)) / 1000); return { ht, tva, ttc: ht + tva }; };
 /* Ce que doit une entreprise au pourcentage. Chaque appel est arrondi au centime comme sa facture, donc tous sont égaux ;
-   un marché corrigé après un appel se rattrape au suivant. */
+   un avenant signé après un appel se rattrape au suivant, ou par un appel de plus s'ils sont tous faits. */
 function auPourcentage(d, e) {
-  const { pourcent, nombre } = d.regle, diviseur = BigInt(ENTIER * nombre), un = Number((2n * BigInt(e.marche) * BigInt(pourcent) + diviseur) / (2n * diviseur));
+  const { pourcent, nombre } = d.regle, diviseur = BigInt(ENTIER * nombre), un = Number((2n * BigInt(poidsDe(e, "pourcentage")) * BigInt(pourcent) + diviseur) / (2n * diviseur));
   const rang = Math.min(d.appels.length + 1, nombre), appele = d.appels.reduce((t, p) => t + (p.detail?.[e.id]?.ht || 0), 0), prochain = avecTva(rang * un - appele);
   return { du_ht: nombre * un, prochain, reste: prochain.ttc + (nombre - rang) * avecTva(un).ttc };
 }
