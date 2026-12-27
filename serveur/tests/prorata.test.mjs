@@ -255,6 +255,60 @@ await D({ action: "cloturer", version: z.version });
   assert.equal(k.verifications.find((v) => /TVA/.test(v.nom)).ok, true, "une dépense hors du compte n'est pas réclamée");
 }
 
+/* ---------- pourcentage du marché ---------- */
+{
+  vrai.ecrirePartage("chantiers", JSON.stringify([{ id: "cb", nom: "[ESSAI] Bêta" }, { id: "cg", nom: "[ESSAI] Êta" }]), "test");
+  const P = (x) => agir({ chantier: "cg", ...x }), lp = () => lire("cg"), qui = (k, nom) => k.entreprises.findIndex((e) => e.nom === nom);
+  await P({ action: "ouvrir", mode: "gestionnaire", base: "pourcentage" });
+  let k = await lp();
+  assert.match(k.calcul.manque[0], /pourcentage et le nombre/);
+  const regle = { action: "regle", base: "pourcentage", frais: 5000, pourcent: 1500, nombre: 3, lien: "", date: "" };
+  for (const [x, motif] of [[{ pourcent: 0 }, /à renseigner/], [{ pourcent: undefined }, /pourcentage/], [{ nombre: 0 }, /entre 1 et 24/], [{ nombre: 2.5 }, /entre 1 et 24/], [{ nombre: null }, /entre 1 et 24/]]) await assert.rejects(P({ ...regle, rev: 1, ...x }), refus(400, motif));
+  await P({ ...regle, rev: 1 });
+  // 100 001,00 € : 1,5 % = 1 500,015 €, soit 500,005 € par appel, arrondi à 500,01 € comme sur la facture
+  for (const [nom, marche] of [["A", 10000100], ["B", 5000000]]) await P({ action: "entreprise_ajouter", nom, lot: "", marche, avenants: 999999, taux: 0 });
+  k = await lp();
+  assert.deepEqual([k.calcul.manque, k.regle.frais], [[], 0], "le marché de SIGNATURE n'est pas demandé");
+  assert.deepEqual(k.calcul.lignes.map((x) => x.prochain), [{ ht: 0, tva: 0, ttc: 0 }, { ht: 50001, tva: 10000, ttc: 60001 }, { ht: 25000, tva: 5000, ttc: 30000 }]);
+  assert.deepEqual([k.calcul.du_ht, k.calcul.a_appeler, k.calcul.lignes[1].reste], [225003, 90001, 180003]);
+  await assert.rejects(P({ action: "depense_ajouter", date: auj, nature: "Casse", tva: sans(1000), qui: k.entreprises[1].id }), refus(400, /payée par le compte/));
+  await P({ action: "depense_ajouter", date: auj, nature: "Benne", tva: [{ taux: 20000, ht: 300000, tva: 60000 }], qui: "toutes" });
+  const appeler = async () => { k = await lp(); await P({ action: "appeler", version: k.version, echeance: plus(30) }); k = await lp(); return k.appels.at(-1); };
+  let p = await appeler();
+  const A = k.entreprises[1].id, B = k.entreprises[2].id;
+  assert.deepEqual([p.lignes, p.detail], [{ [A]: 60001, [B]: 30000 }, { [A]: { ht: 50001, tva: 10000 }, [B]: { ht: 25000, tva: 5000 } }], "les dépenses ne changent pas l'appel");
+  assert.ok(k.a_traiter.some((x) => x.texte === "Appel 2 sur 3 à préparer") && k.a_traiter.some((x) => x.texte === "2 factures d'appel à noter"));
+  await assert.rejects(P({ ...regle, rev: 2, base: "initial" }), refus(400, /supprimez-les/));
+  // numéro de facture : une seule fois, jamais par-dessus celui d'un collègue
+  const noter = (e, numero, avant = "", appel = p.id) => P({ action: "facture_noter", appel, entreprise: e, numero, avant });
+  await noter(A, "F-1");
+  await assert.rejects(noter(B, "f 1"), refus(409, /autre facture/));
+  await assert.rejects(noter(A, "F-2"), refus(409, /changé/, "change"));
+  await assert.rejects(noter(B, " "), refus(400, /à renseigner/));
+  await assert.rejects(noter(k.entreprises[0].id, "F-3"), refus(400, /Aucune facture/));
+  await assert.rejects(P({ action: "appel_retirer", id: p.id }), refus(400, /facture est déjà notée/));
+  await noter(A, "", "F-1"); await noter(A, "F-1"); await noter(B, "F-2");
+  // marché corrigé entre deux appels : rattrapé au suivant, en plus ou en moins
+  const e = (await lp()).entreprises[2];
+  await P({ action: "entreprise_modifier", ...e, marche: 1000000 });
+  p = await appeler();
+  assert.deepEqual(p.detail[B], { ht: 2 * 5000 - 25000, tva: -3000 });
+  await noter(A, "F-3"); await noter(B, "AV-1");
+  p = await appeler();
+  assert.deepEqual(p.detail, { [A]: { ht: 50001, tva: 10000 }, [B]: { ht: 5000, tva: 1000 } });
+  await noter(A, "F-4");
+  assert.ok(k.calcul.lignes.every((x) => x.reste === 0));
+  await assert.rejects(P({ action: "appeler", version: (await lp()).version, echeance: plus(1) }), refus(400, /Rien à appeler/));
+  k = await lp();
+  assert.deepEqual(k.calcul.lignes.map((x) => x.appele), [0, 180003, 18000]);
+  assert.equal(k.verifications.find((v) => /numéro/.test(v.nom)).ok, false);
+  await noter(B, "F-5");
+  await P({ action: "depense_modifier", ...k.depenses[0], lien: "https://drive.google.com/file/d/fictif-benne-0000000000/view" });
+  for (let i = 0; i < 9; i++) { k = await lp(); const q = k.appels.find((y) => y.restes[A] || y.restes[B]); if (!q) break; const x = q.restes[A] ? A : B; await P({ action: "reglement", appel: q.id, entreprise: x, montant: q.restes[x], reste: q.restes[x], date: auj }); }
+  await P({ action: "cloturer", version: k.version });
+  assert.equal(qui(k, "SIGNATURE"), 0);
+}
+
 /* ---------- SIGNATURE participante ---------- */
 await agir({ action: "ouvrir", chantier: "cb", mode: "participant", part: 1500 });
 const recu = { chantier: "cb", libelle: "Appel 1", date: plus(-40), echeance: plus(-10), montant: 90000, conforme: false, paye: "", lien: "" };

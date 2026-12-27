@@ -14,6 +14,9 @@
  *     calculer les parts ;
  *   - chaque dépense porte le HT et la TVA de sa facture, taux par taux : le TTC en découle. Une dépense saisie avant ce
  *     détail garde son TTC et reste « TVA à compléter » : aucun taux n'est deviné ;
+ *   - règle « Pourcentage du marché » : chaque entreprise, sauf SIGNATURE, doit un pourcentage de son marché de départ HT,
+ *     en plusieurs appels égaux, facturés par SIGNATURE avec TVA. Ce montant est définitif ; les dépenses se comparent
+ *     seulement à lui. SIGMA ne fait pas la facture : il note son numéro ;
  *   - une entreprise qui n'a pas réglé au décompte général : le maître d'ouvrage retient la somme sur son DGD, puis la
  *     verse à SIGNATURE. Notée, la retenue solde l'entreprise et permet la clôture ; son versement se note aussi après ;
  *   - rien n'est envoyé : SIGMA prépare les montants, la personne les envoie ;
@@ -32,7 +35,8 @@ export class ProrataRefuse extends Error {
   }
 }
 
-export const BASES = { initial: "Marché de départ", avenants: "Marché avec avenants", fixe: "Taux fixes" };
+export const BASES = { initial: "Marché de départ", avenants: "Marché avec avenants", fixe: "Taux fixes", pourcentage: "Pourcentage du marché" };
+const TVA_APPEL = 20000; // factures d'appel de SIGNATURE
 export const ENTIER = 100000; // 100 % en millièmes de pour cent
 export const TAUX_TVA = [20000, 10000, 5500, 2100, 0]; // en millièmes de pour cent ; 0 : facture sans TVA
 const ECART_TVA = 100; // une facture arrondit la TVA ligne par ligne : on garde la sienne, à un euro près
@@ -102,8 +106,11 @@ const poidsDe = (e, base) => (base === "fixe" ? e.taux : base === "avenants" ? e
 /* Ce qui empêche de calculer les parts : jamais de part inventée. */
 export function manques(d) {
   const base = d.regle.base, l = [];
+  if (base === "pourcentage" && !(d.regle.pourcent && d.regle.nombre)) l.push("Indiquez le pourcentage et le nombre d'appels dans la règle.");
   if (d.entreprises.length < 2) l.push("Ajoutez les entreprises qui participent au compte.");
-  if (base === "fixe") {
+  if (base === "pourcentage") {
+    for (const e of d.entreprises) if (!e.signature && e.marche <= 0) l.push(`Montant du marché à renseigner : ${e.nom}.`);
+  } else if (base === "fixe") {
     const s = d.entreprises.reduce((a, e) => a + e.taux, 0);
     if (s !== ENTIER) l.push(`Les taux font ${(s / 1000).toLocaleString("fr-FR", { maximumFractionDigits: 3 })} % au lieu de 100 %.`);
   } else for (const e of d.entreprises) if (poidsDe(e, base) <= 0) l.push(`Montant du marché à renseigner : ${e.nom}.`);
@@ -147,10 +154,20 @@ const solde = (du, e) => Object.values(du).reduce((t, l) => t + (l[e] || 0), 0);
 /* « à demander » et « à rendre » ne se mélangent jamais : ce ne sont pas les mêmes entreprises */
 const demandes = (l) => ({ a_appeler: l.reduce((t, x) => t + Math.max(0, x), 0), a_rendre: l.reduce((t, x) => t + Math.max(0, -x), 0) });
 
+const avecTva = (ht) => { const tva = Math.sign(ht) * Math.round((Math.abs(ht) * (TVA_APPEL / 100)) / 1000); return { ht, tva, ttc: ht + tva }; };
+/* Ce que doit une entreprise au pourcentage. Chaque appel est arrondi au centime comme sa facture, donc tous sont égaux ;
+   un marché corrigé après un appel se rattrape au suivant. */
+function auPourcentage(d, e) {
+  const { pourcent, nombre } = d.regle, diviseur = BigInt(ENTIER * nombre), un = Number((2n * BigInt(e.marche) * BigInt(pourcent) + diviseur) / (2n * diviseur));
+  const rang = Math.min(d.appels.length + 1, nombre), appele = d.appels.reduce((t, p) => t + (p.detail?.[e.id]?.ht || 0), 0), prochain = avecTva(rang * un - appele);
+  return { du_ht: nombre * un, prochain, reste: prochain.ttc + (nombre - rang) * avecTva(un).ttc };
+}
+
 export function calculer(d, a) {
   const manque = manques(d), partage = d.depenses.filter((x) => x.qui === "toutes").reduce((t, x) => t + x.montant, 0);
   const frais = Math.sign(partage) * Math.round((Math.abs(partage) * d.regle.frais) / ENTIER);
-  const poids = d.entreprises.map((e) => poidsDe(e, d.regle.base)), communs = manque.length ? null : repartir(partage + frais, poids);
+  const pct = d.regle.base === "pourcentage";
+  const poids = d.entreprises.map((e) => poidsDe(e, d.regle.base)), communs = manque.length || pct ? null : repartir(partage + frais, poids);
   const somme = poids.reduce((t, x) => t + x, 0), du = restes(d);
   const lignes = d.entreprises.map((e, i) => {
     const seule = d.depenses.filter((x) => x.qui === e.id).reduce((t, x) => t + x.montant, 0);
@@ -166,7 +183,7 @@ export function calculer(d, a) {
     // une retenue au DGD n'est encaissée qu'une fois versée par le maître d'ouvrage
     const siennes = (d.retenues || []).filter((x) => x.entreprise === e.id), attendu = siennes.reduce((t, x) => t + (x.verse ? 0 : x.montant), 0);
     if (!e.signature) regle = d.reglements.reduce((t, x) => t + (x.entreprise === e.id ? x.montant : 0), 0) + siennes.reduce((t, x) => t + (x.verse ? x.montant : 0), 0);
-    return { id: e.id, solde: e.signature ? 0 : solde(du, e.id), attendu, part: communs ? poids[i] / somme : null, commun: communs ? communs[i] : null, seule, appele, regle, retard, rendre, reste: communs ? communs[i] + seule - appele : null };
+    return { id: e.id, solde: e.signature ? 0 : solde(du, e.id), attendu, part: communs ? poids[i] / somme : null, commun: communs ? communs[i] : null, seule, appele, regle, retard, rendre, reste: communs ? communs[i] + seule - appele : null, ...(pct && !manque.length && (e.signature ? { du_ht: 0, prochain: avecTva(0), reste: 0 } : auPourcentage(d, e))) };
   });
   const autres = lignes.filter((_, i) => !d.entreprises[i].signature), s = (l, k) => l.reduce((t, x) => t + (x[k] || 0), 0);
   // un total HT ou TVA partiel tromperait : rien tant qu'une dépense n'a pas son détail
@@ -175,10 +192,12 @@ export function calculer(d, a) {
     manque, frais, partage, lignes, ht: detail && s(detail, "ht"), tva: detail && s(detail, "tva"),
     total: d.depenses.filter((x) => x.qui !== "hors").reduce((t, x) => t + x.montant, 0),
     appele: s(autres, "appele"), encaisse: s(autres, "regle"), retard: s(autres, "retard"), rendre: s(autres, "rendre"), attendu: s(autres, "attendu"),
-    ...(communs ? demandes(autres.map((x) => x.reste)) : { a_appeler: null, a_rendre: null }),
+    ...(pct && !manque.length ? { du_ht: s(autres, "du_ht"), ...demandes(autres.map((x) => x.prochain.ttc)) } : communs ? demandes(autres.map((x) => x.reste)) : { a_appeler: null, a_rendre: null }),
   };
 }
 
+/* factures d'appel faites dans le logiciel de facturation, dont le numéro n'est pas encore noté */
+const sansNumero = (d) => d.appels.flatMap((p) => Object.keys(p.detail || {}).filter((e) => !p.factures?.[e]).map((e) => ({ p, e })));
 const sansTva = (d) => d.depenses.filter((x) => x.qui !== "hors" && !x.tva);
 const sansFacture = (d) => d.depenses.filter((x) => x.qui !== "hors" && !x.lien);
 /* Ce qui reste à faire avant de pouvoir clôturer. */
@@ -191,6 +210,7 @@ function verifications(d, c) {
     { nom: "Toutes les factures sont reliées", ok: !sj, detail: `${sj} facture${sj > 1 ? "s" : ""} à joindre` },
     { nom: "La TVA de chaque dépense est renseignée", ok: !st, detail: `${st} dépense${st > 1 ? "s" : ""} à compléter` },
     { nom: "Tout a été appelé", ok: !c.manque.length && !ecart, detail: c.manque.length ? "Parts à compléter d'abord" : `${euros(ecart)} encore à appeler ou à régulariser` },
+    ...(d.regle.base === "pourcentage" ? [{ nom: "Chaque facture d'appel a son numéro", ok: !sansNumero(d).length, detail: `${sansNumero(d).length} numéro${sansNumero(d).length > 1 ? "s" : ""} à noter` }] : []),
     { nom: "Tous les règlements sont soldés", ok: !attente, detail: `${attente} règlement${attente > 1 ? "s" : ""} en attente, ou retenue au DGD à noter` },
   ];
 }
@@ -226,7 +246,9 @@ function aTraiter(d, c, a) {
   if (sf.length) l.push({ texte: sf.length > 1 ? `${sf.length} factures à joindre` : "Facture à joindre", detail: `${sf[0].nature}, ${euros(sf[0].montant)}${sf.length > 1 ? "…" : ""}`, vers: "depenses" });
   const st = sansTva(d);
   if (st.length) l.push({ texte: "TVA à compléter", detail: st.length > 1 ? `${st.length} dépenses` : `${st[0].nature}, ${euros(st[0].montant)}`, vers: "depenses" });
-  if (c.lignes.some((x) => x.reste)) l.push({ texte: "Un appel de fonds est à préparer", detail: c.a_appeler > 0 ? `${euros(c.a_appeler)} à demander aux entreprises` : "Des parts sont à régulariser", vers: "appels" });
+  const sn = sansNumero(d);
+  if (sn.length) l.push({ texte: sn.length > 1 ? `${sn.length} factures d'appel à noter` : "Facture d'appel à noter", detail: `${d.entreprises.find((e) => e.id === sn[0].e)?.nom}, appel n°\u00a0${sn[0].p.no}${sn.length > 1 ? "…" : ""}`, vers: "appels" });
+  if (c.lignes.some((x) => x.reste)) l.push({ texte: d.regle.base === "pourcentage" && d.appels.length < d.regle.nombre ? `Appel ${d.appels.length + 1} sur ${d.regle.nombre} à préparer` : "Un appel de fonds est à préparer", detail: c.a_appeler > 0 ? `${euros(c.a_appeler)} à demander aux entreprises` : "Des parts sont à régulariser", vers: "appels" });
   return l;
 }
 
@@ -300,7 +322,7 @@ async function appliquer(coffre, ecrire, compte, corps) {
       await garder(vide("participant", { base: "", frais: 0, part: taux(corps.part, "Part de SIGNATURE"), lien: "", date: "", rev: 1 }), "Compte ouvert", "SIGNATURE participe", c.nom);
     } else if (corps.mode === "gestionnaire") {
       if (!Object.hasOwn(BASES, corps.base)) throw new ProrataRefuse("Choisissez la règle de calcul écrite dans la convention.");
-      const d = vide("gestionnaire", { base: corps.base, frais: 0, part: 0, lien: "", date: "", rev: 1 });
+      const d = vide("gestionnaire", { base: corps.base, frais: 0, part: 0, pourcent: 0, nombre: 0, lien: "", date: "", rev: 1 });
       d.entreprises.push({ id: identifiant(), nom: "SIGNATURE", lot: "Gros œuvre", marche: 0, avenants: 0, taux: 0, signature: true, rev: 1 });
       await garder(d, "Compte ouvert", `SIGNATURE tient le compte. Règle : ${BASES[corps.base]}`, c.nom);
     } else throw new ProrataRefuse("Indiquez si SIGNATURE tient le compte ou y participe.");
@@ -352,11 +374,18 @@ async function appliquer(coffre, ecrire, compte, corps) {
     if (d.mode === "participant") n.part = taux(corps.part, "Part de SIGNATURE");
     else {
       if (!Object.hasOwn(BASES, corps.base)) throw new ProrataRefuse("Règle de calcul inconnue.");
+      const pct = corps.base === "pourcentage";
+      if (pct !== (d.regle.base === "pourcentage") && d.appels.length) throw new ProrataRefuse("Des appels de fonds suivent déjà l'autre règle : supprimez-les avant de changer.");
+      if (pct && d.depenses.some((x) => !["toutes", "hors"].includes(x.qui))) throw new ProrataRefuse("Une dépense est à la charge d'une seule entreprise. Avec un pourcentage du marché, mettez-la d'abord au compte ou hors du compte.");
       n.base = corps.base;
-      n.frais = taux(corps.frais, "Frais de gestion", 20000);
+      n.frais = pct ? 0 : taux(corps.frais, "Frais de gestion", 20000);
+      n.pourcent = pct ? taux(corps.pourcent, "Pourcentage du marché", 20000) : 0;
+      n.nombre = pct ? corps.nombre : 0;
+      if (pct && !n.pourcent) throw new ProrataRefuse("Pourcentage du marché : à renseigner.");
+      if (pct && !(Number.isSafeInteger(n.nombre) && n.nombre >= 1 && n.nombre <= 24)) throw new ProrataRefuse("Nombre d'appels : entre 1 et 24.");
     }
     d.regle = n;
-    await garder(d, "Règle modifiée", d.mode === "participant" ? `Part de SIGNATURE : ${pourCent(n.part)}` : `${BASES[n.base]}, frais de gestion ${pourCent(n.frais)}`);
+    await garder(d, "Règle modifiée", d.mode === "participant" ? `Part de SIGNATURE : ${pourCent(n.part)}` : n.base === "pourcentage" ? `${BASES[n.base]} : ${pourCent(n.pourcent)} en ${n.nombre} appel${n.nombre > 1 ? "s" : ""}` : `${BASES[n.base]}, frais de gestion ${pourCent(n.frais)}`);
     return {};
   }
   if (action === "cloturer") {
@@ -409,7 +438,10 @@ async function appliquer(coffre, ecrire, compte, corps) {
     const y = action === "depense_modifier" ? trouver(d.depenses, "Dépense") : null;
     if (y) aJour(y, "Cette dépense");
     const qui = String(corps.qui || "");
-    if (!["toutes", "hors"].includes(qui)) trouver(d.entreprises, "Entreprise", qui);
+    if (!["toutes", "hors"].includes(qui)) {
+      trouver(d.entreprises, "Entreprise", qui);
+      if (d.regle.base === "pourcentage") throw new ProrataRefuse("Avec un pourcentage du marché, une dépense est payée par le compte ou gardée hors du compte.");
+    }
     const tva = lignesTva(corps.tva);
     const x = { date: jour(corps.date, "Date de la dépense"), nature: texte(corps.nature, 80, "Dépense"), montant: centimes(ttc(tva), "Total de la facture", { negatif: true }), tva, qui, fournisseur: propre(corps.fournisseur, 80), numero: propre(corps.numero, 40), lien: lien(corps.lien) };
     const m = (t) => t.toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -424,7 +456,7 @@ async function appliquer(coffre, ecrire, compte, corps) {
     if (alertes.length && corps.confirmer !== true) throw new ProrataRefuse(alertes.join(" "), 409, "confirmer");
     if (y) Object.assign(y, x, { rev: y.rev + 1 });
     else { place(d.depenses, MAX.depenses); d.depenses.push({ id: identifiant(), ...x, rev: 1 }); }
-    await garder(d, y ? "Dépense modifiée" : "Dépense ajoutée", `${x.nature}, ${detailTva(x)}, ${qui === "toutes" ? "partagée" : qui === "hors" ? "hors du compte" : `${d.entreprises.find((e) => e.id === qui).nom} seule`}`);
+    await garder(d, y ? "Dépense modifiée" : "Dépense ajoutée", `${x.nature}, ${detailTva(x)}, ${qui === "toutes" ? (d.regle.base === "pourcentage" ? "payée par le compte" : "partagée") : qui === "hors" ? "hors du compte" : `${d.entreprises.find((e) => e.id === qui).nom} seule`}`);
     return {};
   }
   if (action === "depense_retirer") {
@@ -438,13 +470,26 @@ async function appliquer(coffre, ecrire, compte, corps) {
     const c = calculer(d, a), echeance = jour(corps.echeance, "Date limite de règlement");
     if (c.manque.length) throw new ProrataRefuse(c.manque[0]);
     if (echeance < a) throw new ProrataRefuse("La date limite de règlement est déjà passée.");
-    const lignes = Object.fromEntries(c.lignes.filter((x) => x.reste).map((x) => [x.id, x.reste]));
-    if (!Object.keys(lignes).length) throw new ProrataRefuse("Rien à appeler : tout l'a déjà été.");
+    const pct = d.regle.base === "pourcentage", l = c.lignes.filter((x) => (pct ? x.prochain.ttc : x.reste));
+    const lignes = Object.fromEntries(l.map((x) => [x.id, pct ? x.prochain.ttc : x.reste]));
+    if (!c.lignes.some((x) => x.reste)) throw new ProrataRefuse("Rien à appeler : tout l'a déjà été.");
     place(d.appels, MAX.appels);
     const no = Math.max(d.dernier_appel || 0, ...d.appels.map((p) => p.no)) + 1; // un numéro déjà donné ne resservira pas : l'appel supprimé a pu être envoyé
     d.dernier_appel = no;
-    d.appels.push({ id: identifiant(), no, date: a, echeance, lignes });
+    d.appels.push({ id: identifiant(), no, date: a, echeance, lignes, ...(pct && { detail: Object.fromEntries(l.map((x) => [x.id, { ht: x.prochain.ht, tva: x.prochain.tva }])), factures: {} }) });
     await garder(d, `Appel n°\u00a0${no} enregistré`, `${euros(c.a_appeler)} à demander${c.a_rendre ? `, ${euros(c.a_rendre)} en faveur d'entreprises` : ""}, à régler avant le ${jourFr(echeance)}`);
+    return {};
+  }
+  if (action === "facture_noter") {
+    const p = trouver(d.appels, "Appel de fonds", corps.appel), e = trouver(d.entreprises, "Entreprise", corps.entreprise), numero = propre(corps.numero, 40);
+    if (!p.detail?.[e.id]) throw new ProrataRefuse("Aucune facture n'est attendue pour cette entreprise sur cet appel.");
+    const avant = p.factures[e.id] || "";
+    if (String(corps.avant ?? "") !== avant) throw perimee("Le numéro de cette facture");
+    if (numero === avant) throw new ProrataRefuse(numero ? "Ce numéro est déjà noté." : "Numéro de facture : à renseigner.");
+    const m = (t) => t.toLowerCase().replace(/[^a-z0-9]/g, "");
+    if (numero && d.appels.some((q) => Object.entries(q.factures || {}).some(([k, v]) => (q !== p || k !== e.id) && m(v) === m(numero)))) throw new ProrataRefuse("Ce numéro est déjà noté pour une autre facture de ce compte.", 409);
+    if (numero) p.factures[e.id] = numero; else delete p.factures[e.id];
+    await garder(d, numero ? "Facture d'appel notée" : "Numéro de facture effacé", `${e.nom}, appel n°\u00a0${p.no}, ${numero || avant}${numero && avant ? `, à la place de ${avant}` : ""}`);
     return {};
   }
   if (action === "appel_retirer") {
@@ -452,6 +497,7 @@ async function appliquer(coffre, ecrire, compte, corps) {
     if (p !== d.appels.at(-1)) throw new ProrataRefuse("Seul le dernier appel peut être supprimé.");
     if (d.reglements.some((r) => r.appel === p.id)) throw new ProrataRefuse("Cet appel a déjà un règlement : retirez-le d'abord.");
     if (Object.keys(suivre(d).retenu[p.id]).length) throw new ProrataRefuse("Cet appel est couvert par une retenue au DGD : retirez-la d'abord.");
+    if (Object.keys(p.factures || {}).length) throw new ProrataRefuse("Une facture est déjà notée sur cet appel : effacez d'abord son numéro.");
     retirer(d.appels, p);
     await garder(d, `Appel n°\u00a0${p.no} supprimé`, "Ses montants redeviennent à appeler");
     return {};
