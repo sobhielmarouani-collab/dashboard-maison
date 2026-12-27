@@ -261,6 +261,7 @@ assert.equal(F[fFG.id].etat, "corbeille");
 {
   const neuf = { action: "chantier", nouveau: "essaineuf001", nom: "Neuf", lieu: "Albi", marche: 1000 }, combien = () => P.chantiers.filter((c) => c.id === "essaineuf001").length;
   await agir(dir, neuf); await agir(dir, neuf); assert.equal(combien(), 1);
+  await agir(dir, { ...neuf, nouveau: ["essaineuf002"], nom: "Type refusé" }); assert.ok(P.chantiers.every((c) => typeof c.id === "string" && c.id !== "essaineuf002"), "un identifiant qui n'est pas un texte est ignoré");
   delete FICHES.essaineuf001; await agir(dir, neuf); assert.equal(FICHES.essaineuf001.marche, 1000, "la fiche manquante est écrite au second envoi");
   await assert.rejects(agir(dir, { ...neuf, marche: 2 }), refuse(409)); assert.equal(FICHES.essaineuf001.marche, 1000);
 }

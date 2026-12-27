@@ -1971,6 +1971,25 @@ html[data-tel] #v-accueil input[type=checkbox]{width:30px!important;height:30px!
 @container (max-width:700px){.fv{grid-template-columns:minmax(0,1fr) 118px}.fv .visa{min-width:0}}
 html[data-agrandi]:not([data-tel]) #a-jours{display:none}html[data-agrandi]:not([data-tel]) .cc-meteo>svg{display:none}
 html[data-tel] #v-accueil li>input[type=checkbox]+span{margin-left:8px}
+
+/* retours du second contrôle */
+.fv-avis{display:inline-block;margin-top:3px;padding:1px 7px;border-radius:4px;font-size:13px;font-style:normal;font-weight:700;color:var(--rouge);background:color-mix(in srgb,var(--rouge) 12%,var(--feuille))}
+html:not([data-tel]) .kpi{container-type:inline-size}html:not([data-tel]) .kpi .v{font-size:clamp(18px,13cqw,40px)}
+.dit-x{display:none}
+html:not([data-tel]) .cc-tete .cc-meteo{min-width:0;flex:0 1 auto}html:not([data-tel]) .cc-tete .cc-meteo>span{min-width:0}
+html:not([data-tel]) #a-jours{flex-wrap:wrap;height:1.35em;overflow:hidden}
+dialog[open]{margin:auto}
+@media (min-width:1251px){html:not([data-tel]) #adm.dit .dit-x{display:block;position:absolute;right:6px;top:calc(100% + 14px);z-index:10}html:not([data-tel]) #adm .a-sigma p{padding-right:44px}}
+@media (min-width:1100px) and (min-height:560px){
+  html:not([data-tel]) #chef.dit .dit-x{display:block;position:absolute;right:6px;top:6px}
+  html:not([data-tel]) #chef #chef-choix{flex:0 1 auto;min-width:130px}
+  html:not([data-tel]) #chef .c-act{grid-template-columns:repeat(auto-fill,minmax(126px,1fr))}
+}
+.dit-x{width:34px;height:34px;padding:0;border:0;border-radius:6px;background:none;color:var(--discret);font:inherit;font-size:20px;line-height:1;cursor:pointer}
+@media (min-width:1100px) and (max-width:1420px){html:not([data-tel]) #chef .c-tete .c-b .c-masque-tel{display:none!important}}
+@media (min-width:761px) and (max-width:1099px){#chef .c-act{grid-template-columns:repeat(auto-fill,minmax(118px,1fr))}}
+@media (max-width:1250px){html:not([data-tel]) #adm .sx-barre select{grid-column:span 6}}
+html[data-tel] #chef .c-apercu button,html[data-tel] #adm .a-apercu button{height:auto;min-height:44px;padding:6px 12px;flex:none}
 </style>
 </head>
 <body>
@@ -2568,7 +2587,7 @@ html[data-tel] #v-accueil li>input[type=checkbox]+span{margin-left:8px}
         <label for="pl-t">Intervention<input id="pl-t" type="text" autocomplete="off" required maxlength="60"></label>
         <label for="pl-d">Début<input id="pl-d" type="date" required></label>
         <label for="pl-f">Fin<input id="pl-f" type="date" required></label>
-        <label for="pl-k">Couleur<select id="pl-k"><option value="var(--action)">Bleu</option><option value="var(--vert)">Vert</option><option value="var(--orange)">Orange</option><option value="#8B7CFF">Violet</option><option value="var(--rouge)">Rouge</option></select></label>
+        <label for="pl-k">Couleur<select id="pl-k"><option value="#00BFFF">Bleu</option><option value="#00E5A0">Vert</option><option value="#FFB020">Orange</option><option value="#8B7CFF">Violet</option><option value="#FF5267">Rouge</option></select></label>
         <button class="bouton ok" type="submit">Ajouter</button>
       </form>
       <p class="info">Ces interventions restent sur cet appareil. Sans intervention saisie, le planning de l'accueil montre vos rendez-vous Google Agenda.</p>
@@ -4068,13 +4087,15 @@ html[data-tel] #v-accueil li>input[type=checkbox]+span{margin-left:8px}
 
     /* ---- états visuels de SIGMA : veille, écoute, réflexion, réponse ---- */
     var direAvant=dire;
-    /* sa réponse s'ouvre sous le bouton et se referme quelques secondes après la fin de l'échange */
-    var ditJusqua=0, ditFerme=false;
-    dire=function(titre,texte,parler){ $('ia').classList.toggle('pense',/réfléchis/i.test(String(titre))); ditFerme=false; ditJusqua=Date.now()+12000; $('ia').classList.add('dit'); return direAvant(titre,texte,parler); };
-    $('ia-fermer').addEventListener('click',function(){ ditFerme=true; $('ia').classList.remove('dit'); });
+    /* sa réponse s'ouvre sous le bouton et y reste jusqu'à ce qu'on la ferme : croix, Échap ou clic ailleurs */
+    var ditOuvert=false; function fermerDit(){ ditOuvert=false; $('ia').classList.remove('dit'); }
+    document.addEventListener('click',function(e){ if(ditOuvert&&(e.target.closest('[data-dit-fermer]')||!e.target.closest('#ia-dit,#ia,.a-sigma,#chef-s'))) fermerDit(); },true);
+    document.addEventListener('keydown',function(e){ if(e.key==='Escape') fermerDit(); });
+    dire=function(titre,texte,parler){ $('ia').classList.toggle('pense',/réfléchis/i.test(String(titre))); ditOuvert=true; $('ia').classList.add('dit'); return direAvant(titre,texte,parler); };
+    $('ia-fermer').addEventListener('click',fermerDit);
     setInterval(function(){ var c=$('ia').classList, e=c.contains('ecoute'), p=c.contains('parle'), r=c.contains('pense'), t=e?'SIGMA écoute':r?'SIGMA réfléchit':p?'SIGMA parle':'Demander à SIGMA';
-      c.toggle('veille',!e&&!p&&!r); if(e||p||r||$('ia-dit').matches(':hover')) ditJusqua=Math.max(ditJusqua,Date.now()+8000);
-      c.toggle('dit',!ditFerme&&Date.now()<ditJusqua); if($('ia-bouton').textContent!==t) $('ia-bouton').textContent=t; },400);
+      c.toggle('veille',!e&&!p&&!r);
+      if(e) ditOuvert=true; c.toggle('dit',ditOuvert); if($('ia-bouton').textContent!==t) $('ia-bouton').textContent=t; },400);
 
 
     /* ---- minuteur : page complète, calée sur l'heure de fin, gardée d'un chargement à l'autre ---- */
@@ -5294,8 +5315,8 @@ html[data-tel] #v-accueil li>input[type=checkbox]+span{margin-left:8px}
       h+='<header class="c-tete"><img class="c-logo" src="logo-signature.png" alt="SIGNATURE, entreprise générale du bâtiment"><b class="c-heure" id="chef-heure">'+p2(n.getHours())+':'+p2(n.getMinutes())+'</b><span class="c-date">'+esc(n.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}))+'</span>'
         +'<span class="c-droite">'+chefSyncHtml()+'<button class="c-b c-demander" type="button" data-chef="parler">'+ci(CI.micro)+'Demander à SIGMA</button>'
         +(tous.length>1?'<select class="c-b" id="chef-choix" aria-label="Chantier affiché">'+tous.map(function(x){ return '<option value="'+esc(x.id)+'"'+(c&&x.id===c.id?' selected':'')+'>'+esc(x.nom)+'</option>'; }).join('')+'</select>':'')
-        +'<button class="c-b" type="button" data-chef="ext" aria-pressed="'+ext+'" title="Affichage pour le plein soleil">'+ci(CI.soleil)+'<span class="c-masque-tel">'+(ext?'Extérieur : activé':'Mode extérieur')+'</span></button>'
-        +'<button class="c-b" type="button" data-chef="briefing">'+ci(CI.rapport)+'<span class="c-masque-tel">Briefing du matin</span></button>'
+        +'<button class="c-b" type="button" data-chef="ext" aria-pressed="'+ext+'" aria-label="Mode extérieur" title="Mode extérieur : affichage pour le plein soleil">'+ci(CI.soleil)+'<span class="c-masque-tel">'+(ext?'Extérieur : activé':'Mode extérieur')+'</span></button>'
+        +'<button class="c-b" type="button" data-chef="briefing" aria-label="Briefing du matin" title="Briefing du matin">'+ci(CI.rapport)+'<span class="c-masque-tel">Briefing du matin</span></button>'
         +'<button class="c-b c-masque-tel c-masque-nav" type="button" disabled title="Arrive avec le moteur proactif (briefing du soir)">'+ci(CI.lune)+'Briefing du soir</button>'
         +'<button class="c-b c-rond" type="button" data-chef="cloche" aria-label="Notifications'+(avis?', '+avis+' nouvelles':'')+'">'+ci(CI.cloche)+(avis?'<span class="c-nb">'+avis+'</span>':'')+'</button></span></header>';
       h+='<div class="c-corps"><nav class="c-nav" aria-label="Menu">'
@@ -5307,7 +5328,7 @@ html[data-tel] #v-accueil li>input[type=checkbox]+span{margin-left:8px}
         +'<button type="button" class="c-masque-tel" data-chef-va="me">'+ci(CI.pluie)+'<span>Météo</span></button>'
         +'<button type="button" data-chef="reglages">'+ci(CI.reglages)+'<span>Réglages</span></button></nav><main class="c-grille">';
       // Sigma
-      h+='<section class="c-carte c-s" style="grid-area:s" id="chef-s"><img src="sigma-chef-chantier.png" alt="Avatar SIGMA Chef de chantier"><div class="txt"><div class="nom">SIGMA</div><small>Assistant IA · Chef de chantier</small><p id="chef-dit">'+esc($('ia-texte').textContent)+'</p>'
+      h+='<section class="c-carte c-s" style="grid-area:s" id="chef-s"><img src="sigma-chef-chantier.png" alt="Avatar SIGMA Chef de chantier"><div class="txt"><div class="nom">SIGMA</div><small>Assistant IA · Chef de chantier</small><p id="chef-dit">'+esc($('ia-texte').textContent)+'</p><button class="dit-x" type="button" data-dit-fermer aria-label="Fermer la réponse de SIGMA">×</button>'
         +'<button class="c-b ok c-parler" type="button" data-chef="parler">'+ci(CI.micro)+'<span id="chef-etat">Parler à Sigma</span></button></div></section>';
       // indicateurs
       function k(ic,nb,lib,coul){ return '<div><span class="ic" style="--k:var(--c-'+coul+')">'+ci(CI[ic])+'</span><span><b>'+nb+'</b><span>'+lib+'</span></span></div>'; }
@@ -5446,7 +5467,7 @@ html[data-tel] #v-accueil li>input[type=checkbox]+span{margin-left:8px}
       /* menu : les entrées sans module restent visibles, comme sur la maquette, mais inactives */
       function nv(k,t,cible,bientot){ return '<button type="button"'+(cible==='accueil'?' class="actif"':'')+(bientot?' disabled title="Module en cours de développement"':' data-adm-va="'+cible+'"')+'>'+ai(k)+'<span>'+t+'</span>'+(bientot?'<em>Bientôt</em>':'')+'</button>'; }
       h+='<nav class="a-nav" aria-label="Menu">'+nv('accueil','Accueil','accueil')+nv('mails','Mails','mails')+nv('agenda','Agenda','agenda')+nv('taches','Tâches','tachesp')+nv('euro','Facturation','',true)+(admDroitAn()?nv('analytique','Analytique','analytique'):nv('analytique','Analytique','',true))+nv('personnel','Personnel','',true)+nv('prorata','Prorata','',true)+(admDroitSu()?nv('chantiers','Chantiers','suivi'):nv('chantiers','Chantiers','',true))+nv('offres','Appels <br>d\'offres','',true)+nv('dossiers','Dossiers','dossiers')+nv('reglages','Réglages','reglages')+'</nav>';
-      h+='<section class="a-carte a-sigma"><div class="img" role="img" aria-label="Avatar SIGMA Secrétaire de direction" style="background-image:url(sigma-administratif.png)"></div><div class="txt"><div class="nom">SIGMA</div><small>Assistant IA · Secrétaire de direction</small><p id="adm-dit">'+esc($('ia-texte').textContent)+'</p>'
+      h+='<section class="a-carte a-sigma"><div class="img" role="img" aria-label="Avatar SIGMA Secrétaire de direction" style="background-image:url(sigma-administratif.png)"></div><div class="txt"><div class="nom">SIGMA</div><small>Assistant IA · Secrétaire de direction</small><p id="adm-dit">'+esc($('ia-texte').textContent)+'</p><button class="dit-x" type="button" data-dit-fermer aria-label="Fermer la réponse de SIGMA">×</button>'
         +'<button class="a-b ok a-parler" type="button" data-adm="parler">'+ai('micro')+'<span id="adm-etat">Parler à Sigma</span></button>'
         +'<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px"><button class="a-b" type="button" data-adm="briefing">'+ai('soleil')+'Briefing matin</button><button class="a-b" type="button" disabled title="Arrive avec les alertes et rappels">'+ai('lune')+'Briefing soir</button></div></div></section>';
       h+='<main class="a-zone"><div class="a-kpis">';
@@ -5641,29 +5662,33 @@ html[data-tel] #v-accueil li>input[type=checkbox]+span{margin-left:8px}
     var VI=null, viQuand=0, viEur={format:function(n){ return n.toLocaleString('fr-FR',{style:'currency',currency:'EUR',minimumFractionDigits:n%1?2:0,maximumFractionDigits:2}); }};
     function visaCharger(force){
       if(reel.profil!=='direction'||!admDroitAn()||document.hidden||Date.now()-viQuand<(force?15000:300000)) return; viQuand=Date.now();
-      (function lire(avant,l){ return appelServeur('/analytique'+(avant?'?avant='+encodeURIComponent(avant):''),{methode:'GET'}).then(function(j){
+      (function lire(avant,l,un){ return appelServeur('/analytique'+(avant?'?avant='+encodeURIComponent(avant):''),{methode:'GET'}).then(function(j){
         if(!Array.isArray(j.factures)) throw new Error('réponse incomplète');
-        l=l.concat(j.factures); return j.suite&&j.suite!==avant?lire(j.suite,l):{factures:l,chantiers:j.chantiers||[],droits:j.droits||{}}; }); })('',[])
-        .then(function(v){ VI=v; sxPeindre(); },function(x){ VI={erreur:x.message||'erreur'}; sxPeindre(); });
+        /* les droits et les noms de chantiers ne sont que dans le premier lot */
+        un=un||j; if(!un.droits||!Array.isArray(un.chantiers)) throw new Error('réponse incomplète');
+        l=l.concat(j.factures); if(j.suite&&j.suite===avant) throw new Error('liste incomplète'); return j.suite?lire(j.suite,l,un):{factures:l,chantiers:un.chantiers,droits:un.droits}; }); })('',[])
+        .then(function(v){ VI=v; sxPeindre(); },function(x){ if(VI&&VI.factures) VI.retard=x.message||'erreur'; else VI={erreur:x.message||'erreur'}; viQuand=Date.now()-270000; sxPeindre(); });
     }
     window.addEventListener('focus',function(){ if(vu()==='direction') visaCharger(true); });
     function visaEtape(f){ var S=f.suivi||{}, d=VI.droits; if(f.etat==='a_valider') return !S.retour&&d.validation===true?0:-1; if(f.etat!=='validee') return -1; return !S.comptable?(d.comptable===true?1:-1):(!S.paiement&&d.paiement===true?2:-1); }
     function visaListe(){ return VI&&VI.factures?VI.factures.filter(function(f){ return visaEtape(f)>=0; }):[]; }
     function visaBoite(f){ var S=f.suivi||{}, k=visaEtape(f);
-      return '<span class="visa">'+[['Affectation',f.etat==='validee'?S.validee||{}:null],['Comptabilité',S.comptable],['Paiement',S.paiement]].map(function(v,i){ var n=v[1]&&(v[1].qui?String(v[1].qui).split('@')[0].split(/[._-]/).map(function(x){ return x.length===1?x.toUpperCase()+'.':maj(x); }).join(' '):'Visé'), le=v[1]&&v[1].quand?new Date(v[1].quand).toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit'}):'';
+      return '<span class="visa">'+[['Affectation',f.etat==='validee'?S.validee||{}:null],['Comptabilité',S.comptable],['Paiement',S.paiement]].map(function(v,i){ var n=v[1]&&(v[1].qui?String(v[1].qui).split('@')[0].split(/[._-]/).map(function(x){ return x.length===1?x.toUpperCase()+'.':maj(x); }).join(' '):'Visé')+(v[1]&&v[1].auto?' (auto)':''), le=v[1]&&v[1].quand?new Date(v[1].quand).toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit'}):'';
         return '<span class="'+(v[1]?'fait':i===k?'vous':'att')+'"'+(v[1]?' title="'+esc(n+(le?', le '+le:''))+'"':'')+'><small>'+v[0]+'</small><strong>'+(v[1]?esc(n):i===k?'À vous':'En attente')+'</strong></span>'; }).join('')+'</span>'; }
+    /* une réserve ou une contestation se voit avant de signer */
+    function visaAvis(f){ var a=((f.suivi||{}).avis||[]).filter(function(x){ return x.sens!=='favorable'; }).pop(); return a?'<em class="fv-avis">'+({reserve:'Avis avec réserve',defavorable:'Avis défavorable'}[a.sens]||'Contestation signalée')+'</em>':''; }
     function visaHtml(){
       if(reel.profil!=='direction'||!admDroitAn()) return '';
       if(!VI) return '<div class="fv-titre">Lecture des factures…</div>';
       if(VI.erreur) return '<div class="fv-titre">Factures non lues : '+esc(VI.erreur)+'.</div>';
       var l=visaListe(), noms={}, total=l.reduce(function(t,f){ return t+(f.total_ht||0); },0); VI.chantiers.forEach(function(c){ noms[c.id]=c.nom; });
-      if(!l.length) return '<div class="fv-titre">Aucune facture ne vous attend.</div>';
+      if(!l.length) return '<div class="fv-titre">'+(VI.retard?'Liste non mise à jour : '+esc(VI.retard)+'.':'Aucune facture ne vous attend.')+'</div>';
       l.sort(function(a,b){ return visaEtape(b)-visaEtape(a)||String(a.date||'9').localeCompare(String(b.date||'9')); });
-      return '<div class="fv-titre">'+l.length+' facture'+(l.length>1?'s attendent':' attend')+' votre visa, '+viEur.format(total)+' HT</div>'+l.slice(0,20).map(function(f){
+      return '<div class="fv-titre">'+(VI.retard?'Liste non mise à jour ('+esc(VI.retard)+'). ':'')+l.length+' facture'+(l.length>1?'s attendent':' attend')+' votre visa, '+viEur.format(total)+' HT</div>'+l.slice(0,20).map(function(f){
         var ch=[]; (f.lignes||[]).forEach(function(x){ var n=x.chantier==='fg'?'Frais généraux':noms[x.chantier]||'Sans chantier'; if(ch.indexOf(n)<0) ch.push(n); });
-        return '<div class="fv"><span><b>'+esc(f.fournisseur||f.fichier||'Facture')+'</b><small>'+esc([f.numero,ch.length>2?ch.length+' chantiers':ch.join(', ')].filter(Boolean).join(', '))+'</small></span><span class="m">'+viEur.format(f.total_ht||0)+'</span>'+visaBoite(f)+'<button class="bouton" type="button" data-visa="'+esc(f.id)+'">'+['Vérifier','Contrôler','Viser'][visaEtape(f)]+'</button></div>'; }).join('')
+        return '<div class="fv"><span><b>'+esc(f.fournisseur||f.fichier||'Facture')+'</b><small>'+esc([f.numero,ch.length>2?ch.length+' chantiers':ch.join(', ')].filter(Boolean).join(', '))+'</small>'+visaAvis(f)+'</span><span class="m">'+viEur.format(f.total_ht||0)+'</span>'+visaBoite(f)+'<button class="bouton" type="button" data-visa="'+esc(f.id)+'">'+['Vérifier','Contrôler','Viser'][visaEtape(f)]+'</button></div>'; }).join('')
         +(l.length>20?'<div class="fv-titre">Et '+(l.length-20)+' autres dans la gestion analytique.</div>':''); }
-    document.addEventListener('click',function(e){ var b=e.target.closest('[data-visa]'); if(b) admOuvrirAn(b.getAttribute('data-visa')); });
+    document.addEventListener('click',function(e){ var b=e.target.closest('[data-visa]'); if(b){ viQuand=0; admOuvrirAn(b.getAttribute('data-visa')); } });
     /* centre de validation de la Direction : à valider, tâches reçues, dernières notifications */
     function sxCentreHtml(){
       var h=visaHtml()+sxAcces()+'<div class="sx-sec">Tâches à valider</div>'+sxValHtml('acc',3);
@@ -5682,7 +5707,7 @@ html[data-tel] #v-accueil li>input[type=checkbox]+span{margin-left:8px}
       var p=vu(), e;
       if((e=$('sx-ag'))&&(p==='direction'||p==='conducteur')) e.innerHTML=sxAgendaHtml('acc');
       if((e=$('sx-ag-nb'))) e.textContent=SX.ag?sxVisibles().filter(function(r){ return !r.occupe; }).length||'':'';
-      if((e=$('sx-val-d'))&&p==='direction') e.innerHTML=sxCentreHtml();
+      if((e=$('sx-val-d'))&&p==='direction') { var hc=sxCentreHtml(); if(e.contenu!==hc){ var fo=document.activeElement, vf=fo&&e.contains(fo)&&fo.getAttribute('data-visa'); e.innerHTML=e.contenu=hc; if(vf&&(fo=[].filter.call(e.querySelectorAll('[data-visa]'),function(b){ return b.getAttribute('data-visa')===vf; })[0])) fo.focus({preventScroll:true}); } }
       if((e=$('sx-val-nb'))){ var aDecider=sxAValider().length+(p==='direction'?visaListe().length:0); e.textContent=aDecider?'('+aDecider+')':''; } if(p==='direction') visaCharger(false);
       if((e=$('sx-val-c'))) e.innerHTML=p==='conducteur'?sxAcces():'';
     }
@@ -5873,7 +5898,7 @@ html[data-tel] #v-accueil li>input[type=checkbox]+span{margin-left:8px}
       dessinerChoix();
       var ck=boite('.cc-kpis'), nk=visibles(ck).length, lk=d.cols&&d.cols.kpis;
       if(lk&&lk.length===nk) ck.style.gridTemplateColumns=lk.map(function(x){ return x+'fr'; }).join(' '); else if(nk&&nk!==4) ck.style.gridTemplateColumns='repeat('+nk+',minmax(0,1fr))';
-      V.style.setProperty('--cote',visibles(bas).length?(d.cote||410)+'px':'0px'); if(d.haut&&visibles(haut).length>1) V.style.setProperty('--haut',d.haut+'px'); else V.style.removeProperty('--haut');
+      V.style.setProperty('--cote',visibles(bas).length?(d.cote||410)+'px':'0px'); if(d.haut&&visibles(haut).length>1) V.style.setProperty('--haut','min('+d.haut+'px,64%)'); else V.style.removeProperty('--haut');
       menu();
       if(R.classList.contains('perso')) poignees();
     }

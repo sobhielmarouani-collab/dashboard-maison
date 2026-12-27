@@ -458,7 +458,7 @@ async function enregistrerChantier(coffre, compte, corps) {
   const nom = propre(corps.nom, 60), lieu = propre(corps.lieu, 60);
   if (!nom) throw new AnalytiqueRefuse("Le nom de l'opération est obligatoire.");
   const existant = !!corps.id;
-  const id = existant ? String(corps.id) : /^[a-z0-9]{12}$/.test(corps.nouveau || "") ? corps.nouveau : nouvelId();
+  const id = existant ? String(corps.id) : typeof corps.nouveau === "string" && /^[a-z0-9]{12}$/.test(corps.nouveau) ? corps.nouveau : nouvelId();
   if (existant && (!corps.avant || typeof corps.avant !== "object")) throw new AnalytiqueRefuse(PAGE_ANCIENNE, 409);
   const p = await parametres(coffre);
   const budgets = {};

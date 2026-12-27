@@ -16,7 +16,7 @@
   // Ces trois secrets sont exigés. La configuration ne supprime pas les secrets du Worker en ligne.
   "secrets": { "required": ["GOOGLE_CLIENT_ID", "ADRESSES_AUTORISEES", "CLE_ETAT_ESSAI"] },
   "main": "src/entree-essai.js",
-  "define": { "__SIGMA_TEST__": "\"sigma-test\"", "__SIGMA_BASE_ESSAI__": "\"recette-validation\"" },
+  "define": { "__SIGMA_TEST__": "\"sigma-test\"", "__SIGMA_BASE_ESSAI__": "\"recette-lot-b\"" },
   "compatibility_date": "2026-11-01",
   "observability": { "enabled": true },
   // l'interface est servie par ce même serveur (copie préparée par essai/preparer.mjs) : une seule adresse, distincte de la production
@@ -28,7 +28,7 @@
     "MODE_TEST": "1",
     // La base à ouvrir, toujours nommée : « principal » (base d'origine de SIGMA TEST), « recette-a4 », « recette-a5 », « recette-validation » ou « recette-lot-b » (lots A et B).
     // Sans cette ligne, ou avec une autre valeur, SIGMA TEST s'arrête : aucune base n'est ouverte par défaut.
-    "BASE_ESSAI": "recette-validation",
+    "BASE_ESSAI": "recette-lot-b",
     "ORIGINES_AUTORISEES": "https://sigma-test.sobhi-elmarouani.workers.dev",
     "MODELE": "claude-haiku-5-5",
     "LIMITE_PAR_HEURE": "60",

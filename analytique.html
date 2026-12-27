@@ -111,7 +111,7 @@ html[data-essai] body{box-sizing:border-box;padding-top:26px}
   function session(){ try{ var s=JSON.parse(lire(CLE_SESSION)||'null'); if(s&&s.jeton&&s.expire>Date.now()) return s; }catch(e){} return null; }
   function appel(chemin,corps){ var s=session(), h=s?{Authorization:'Bearer '+s.jeton}:{}; if(corps) h['Content-Type']='application/json';
     /* sans réponse au bout du délai, l'envoi est abandonné ; une réponse coupée en route n'est jamais une réussite */
-    var ctrl=new AbortController(), minuterie=setTimeout(function(){ ctrl.abort(); },corps&&corps.action==='importer'?180000:45000), fin=function(){ clearTimeout(minuterie); };
+    var ctrl=new AbortController(), minuterie=setTimeout(function(){ ctrl.abort(); },corps&&corps.action==='importer'?210000:45000), fin=function(){ clearTimeout(minuterie); };
     var p=fetch(adresse()+chemin,{method:corps?'POST':'GET',headers:h,body:corps?JSON.stringify(corps):undefined,signal:ctrl.signal}).then(function(r){ return r.json().catch(function(){ if(r.ok) throw new Error('réponse du serveur incomplète'); return {}; }).then(function(j){ if(!r.ok) throw Object.assign(new Error(j.erreur||('erreur '+r.status)),{statut:r.status}); return j; }); },function(){ throw new Error(ctrl.signal.aborted?'le serveur ne répond pas':'serveur injoignable'); });
     p.then(fin,fin); return p; }
   function $(id){ return document.getElementById(id); }
@@ -174,7 +174,7 @@ html[data-essai] body{box-sizing:border-box;padding-top:26px}
     return appel('/analytique',corps).then(function(j){ ecritures++; delete enVol[cle]; dire(ok||'Enregistré.'); if(saisies[id]) adopter(id,envoye,j.facture); if(avant) avant(j); recu(j); liberer(); annoncer(j.annulees); return j; },
       function(x){
         /* chantier, règle ou paramètres sans réponse : la liste est relue, et un second envoi identique ne crée ni doublon ni faux refus */
-        if(!id&&!x.statut) return charger().then(function(){ liberer(); alerte('La connexion a été coupée : on ne sait pas si c\'est enregistré. Ce que vous avez tapé est gardé. Recommencez : rien ne sera créé en double.'); throw x; });
+        if(!id&&!x.statut) return charger().then(function(){ liberer(); if(corps.action==='chantier') reprendreChantier(corps); alerte('La connexion a été coupée : on ne sait pas si c\'est enregistré. Ce que vous avez tapé est gardé. Recommencez : rien ne sera créé en double.'); throw x; });
         if(!id||(x.statut&&[403,404,409].indexOf(x.statut)<0)){ liberer(); etat(''); alerte(x.message); throw x; }
         /* facture changée ou partie ailleurs, ou réponse perdue : la liste est relue, et c'est elle qui dit si l'enregistrement avait eu lieu */
         var neuf=envoye&&f0&&(envoye!==saisi(contenuDe(f0))||(corps.valider&&f0.etat!=='validee'));
@@ -396,6 +396,9 @@ html[data-essai] body{box-sizing:border-box;padding-top:26px}
   }
   /* l'identifiant d'un nouveau chantier est choisi ici : renvoyé après une coupure, le même formulaire désigne le même chantier */
   function identifiant(){ return Array.from(crypto.getRandomValues(new Uint8Array(12)),function(b){ return (b%36).toString(36); }).join(''); }
+  /* l'envoi avait abouti : le formulaire resté ouvert repart de ce qui est enregistré, pour qu'une correction ne passe pas pour un conflit */
+  function reprendreChantier(corps){ var f=$('form-chantier'), id=corps.id||corps.nouveau, c=D.chantiers.filter(function(x){ return x.id===id; })[0]; if(!f||!c||(f.getAttribute('data-id')||f.getAttribute('data-nouveau'))!==id) return;
+    if(['nom','lieu','adresse','reference'].every(function(k){ return (c[k]||'')===String(corps[k]||'').replace(/\s+/g,' ').trim(); })&&(c.marche||0)===Math.max(0,corps.marche)&&!!c.archive===!!corps.archive){ ficheAvant=JSON.parse(JSON.stringify(c)); f.setAttribute('data-id',id); } }
   function formulaireChantier(id){ var c=D.chantiers.filter(function(x){ return x.id===id; })[0]||{id:'',nom:'',lieu:'',adresse:'',reference:'',alias:[],marche:0,budgets:{},archive:false};
     ficheAvant=c.id?JSON.parse(JSON.stringify(c)):null;
     $('voile').innerHTML='<form class="carte" id="form-chantier" data-id="'+esc(c.id)+'" data-nouveau="'+(c.id?'':identifiant())+'"><h2>'+(c.id?'Modifier le chantier':'Nouveau chantier')+'</h2><div class="grille2"><label>Nom de l\'opération<input name="nom" required maxlength="60" value="'+esc(c.nom)+'"></label><label>Commune<input name="lieu" maxlength="60" value="'+esc(c.lieu)+'"></label><label>Adresse<input name="adresse" maxlength="160" value="'+esc(c.adresse)+'"></label><label>Référence interne<input name="reference" maxlength="40" value="'+esc(c.reference)+'"></label><label>Montant du marché HT<input name="marche" inputmode="decimal" value="'+(c.marche?esc(String(c.marche).replace('.',',')):'')+'"></label><label>Noms utilisés par les fournisseurs (séparés par ;)<input name="alias" value="'+esc(c.alias.join(' ; '))+'"></label></div>'

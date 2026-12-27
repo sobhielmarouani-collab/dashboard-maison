@@ -61,6 +61,7 @@ try {
   const texte = r.fichier.join("");
   // décodé avant la recherche : un mot court peut apparaître par hasard dans un million de caractères en base 64, et un texte seulement encodé y serait invisible
   const [entete, ...blocs] = texte.trim().split("\n"), octets = Buffer.concat(blocs.flatMap((l) => l.split(".").map((x) => Buffer.from(x, "base64")))).toString("latin1");
+  assert.ok(blocs.every((l) => /^[A-Za-z0-9+/]+=*\.[A-Za-z0-9+/]+=*$/.test(l)), "chaque ligne ne contient que deux blocs encodés, rien d'autre");
   assert.ok(octets.length > 500000, "le contenu est bien décodé");
   assert.ok(!/ESSAI|example\.com|JETON/.test(entete + octets), "aucun texte en clair dans la sauvegarde");
   const chemin = join(dossier, "restauree.sqlite");
