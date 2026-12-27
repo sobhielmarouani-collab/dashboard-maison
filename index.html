@@ -5752,7 +5752,7 @@ html[data-tel] #chef .c-apercu button,html[data-tel] #adm .a-apercu button{heigh
     function sxEnvoyerRdv(corps){
       var p=sxPeriode(), geste=corps.action+' '+(corps.id||''), no=sxNo; numeroter('rdv',geste,corps);
       return ecriture('rdv',geste,corps.cle,appelServeur('/agenda-commun?du='+p[0]+'&au='+p[1]+(SX.dispo?'&dispo='+encodeURIComponent(SX.dispo):''),{corps:corps})).then(function(j){ SX.ag=j; SX.quand=Date.now(); sxRepeindre(); if(no===sxNo){ sxEnAttente=null; sxFermer(); } },function(x){
-        if(no!==sxNo||$('sx-fen').hidden){ sxCharger(true); dire(NOM,'Rendez-vous'+(corps.titre?' « '+corps.titre+' »':'')+' : '+(x&&x.statut?'non enregistré. '+phraseErreur(x):'la connexion a été coupée, vérifiez dans l\'agenda s\'il est enregistré.'),false); return; }
+        if(no!==sxNo||$('sx-fen').hidden){ sxCharger(true); dire(NOM,'Rendez-vous'+(corps.titre?' « '+corps.titre+' »':'')+' : '+(x&&x.statut===409&&x.code!=='deja_recu'&&corps.action!=='supprimer'?'non enregistré, un autre rendez-vous occupe déjà ce créneau. Rouvrez l\'agenda pour le saisir de nouveau.':x&&x.statut?'non enregistré. '+phraseErreur(x):'la connexion a été coupée, vérifiez dans l\'agenda s\'il est enregistré.'),false); return; }
         if(x&&x.code==='deja_recu'){ sxEnAttente=null; sxMsg('Non enregistré : '+phraseErreur(x),true); sxCharger(true); return; }
         if(!(x&&x.statut)){ sxMsg(COUPURE,true); sxCharger(true); return; }
         // conflit : rien n'est enregistré ; la personne choisit de conserver le rendez-vous ou de changer l'horaire

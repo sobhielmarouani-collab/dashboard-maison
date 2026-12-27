@@ -223,7 +223,7 @@ function nettoyer(corps, avant = {}) {
 const identifiant = () => crypto.randomUUID().replace(/-/g, "").slice(0, 16);
 /* Un retrait se fait par rang : la page joint la ligne qu'elle affichait, pour ne jamais en retirer une autre. */
 const memeLigne = (x, vue) => {
-  if (vue && typeof vue === "object" && Object.entries(vue).some(([k, v]) => x[k] !== v)) throw new SuiviRefuse("La liste a changé depuis son affichage. Rien n'a été retiré : vérifiez, puis recommencez.", 409);
+  if (vue && typeof vue === "object" && (x.id !== vue.id || Object.entries(vue).some(([k, v]) => x[k] !== v))) throw new SuiviRefuse("La liste a changé depuis son affichage. Rien n'a été retiré : vérifiez, puis recommencez.", 409);
 };
 const resume = (p) => `${p.libelle}${p.tiers ? ` (${p.tiers})` : ""}`;
 
@@ -279,7 +279,10 @@ async function appliquer(coffre, ecrireEnBase, compte, corps, essai = 0) {
     const p = await coffre.suiviLire(String(corps.id || ""));
     if (!p || p.type !== "retenue" || !ch.some((c) => c.id === p.chantier)) throw new SuiviRefuse("Retenue de garantie introuvable.", 404);
     const r = lireRetenue(p), a = aujourdhui(m);
+    // deux lignes identiques d'avant les identifiants ne se distinguent pas : chaque écriture en donne un à celles qui n'en ont pas
+    const nommer = (l) => (l || []).map((x) => (x.id ? x : { id: identifiant(), ...x }));
     const ecrire = async (n) => {
+      n = { ...n, restitutions: nommer(n.restitutions), justificatifs: nommer(n.justificatifs) };
       if ((await ecrireEnBase.suiviRetenue(p.id, JSON.stringify(n), p)) === false) throw new SuiviRefuse("Cette retenue vient d'être modifiée sur un autre poste. Rien n'a été enregistré : vérifiez, puis recommencez.", 409);
     };
     const noter = (quoi, detail = "") => ecrireEnBase.suiviNoter(p.id, p.chantier, compte.email, quoi, detail);
@@ -310,7 +313,7 @@ async function appliquer(coffre, ecrireEnBase, compte, corps, essai = 0) {
       const montant = somme(corps.montant);
       if (montant > c.restant) throw new SuiviRefuse("Cette restitution dépasse le montant restant à restituer.");
       const d = dateOu(corps.date, a);
-      await ecrire({ ...r, restitutions: [...(r.restitutions || []), { id: identifiant(), date: d, montant, note: propre(corps.note, 120) }].slice(-50) });
+      await ecrire({ ...r, restitutions: [...(r.restitutions || []), { date: d, montant, note: propre(corps.note, 120) }].slice(-50) });
       // une restitution qui solde la retenue fixe la date de restitution effective, corrigeable ensuite
       if (montant === c.restant && !p.effective) await ecrireEnBase.suiviEcrire({ ...p, effective: d, modifie: m, par: compte.email });
       await noter(montant === c.restant ? "Restitution : retenue soldée" : "Restitution partielle", `le ${d}`);

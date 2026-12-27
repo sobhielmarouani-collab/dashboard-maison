@@ -216,29 +216,34 @@ html[data-essai] body{box-sizing:border-box;padding-top:26px}
     h+='<div><b style="font-size:14px">Justificatifs et correspondances</b>'+(r.justificatifs.length?r.justificatifs.map(function(x,i){ return '<div class="at"><span><a href="'+esc(x.lien)+'" target="_blank" rel="noopener" data-lien style="color:var(--neon)">'+esc(x.libelle)+'</a></span><button class="b" type="button" data-rg-justif="'+i+'" data-vue="'+esc(JSON.stringify(x))+'" style="min-height:32px">Retirer</button></div>'; }).join(''):'<p class="info">Aucun justificatif relié.</p>')
       +'<div class="rang" style="align-items:flex-end;margin-top:6px"><label style="flex:1 1 140px">Intitulé<input id="rg-j-nom" maxlength="80"></label><label style="flex:2 1 220px">Lien Google Drive<input id="rg-j-lien" maxlength="400" placeholder="https://drive.google.com/…"></label><button class="b" type="button" id="rg-joindre">Relier</button></div></div>';
     return h+'</div>'; }
-  /* ce que la personne a changé dans la fiche depuis son affichage */
+  /* ce que la personne a changé dans la fiche depuis son affichage. Un champ dont l'envoi s'est perdu compte toujours :
+     le serveur l'a peut-être déjà, et remettre l'ancienne valeur est alors un vrai changement. */
   function champsModifies(f){ var m={}; [].forEach.call(f.elements,function(c){ var k=c.id||c.name; if(!k||c.type==='button'||c.type==='submit') return;
-    var avant=c.options?([].filter.call(c.options,function(o){ return o.defaultSelected; })[0]||c.options[0]||{}).value:c.defaultValue; if(c.value!==avant) m[k]=c.value; }); return m; }
+    var avant=c.options?([].filter.call(c.options,function(o){ return o.defaultSelected; })[0]||c.options[0]||{}).value:c.defaultValue; if(c.value!==avant||(f.incertains||{})[k]) m[k]=c.value; }); return m; }
+  function sortInconnu(f,x,cles){ if(!x.statut||x.statut>=500){ f.incertains=f.incertains||{}; cles.forEach(function(k){ f.incertains[k]=true; }); } }
   /* une action sur la retenue, puis la fiche se rouvre à jour */
-  function rg(corps,ok){ var b=$('bloc-retenue'); if(!b) return; corps.id=b.getAttribute('data-id'); function rouvrir(garder){ var p=D.pieces.filter(function(x){ return x.id===corps.id; })[0], b=$('bloc-retenue'); if(!p||!b||b.getAttribute('data-id')!==corps.id) return;
+  function rg(corps,ok,cles){ var b=$('bloc-retenue'), f=$('f-piece'); if(!b) return; corps.id=b.getAttribute('data-id'); function rouvrir(garder){ var p=D.pieces.filter(function(x){ return x.id===corps.id; })[0], b=$('bloc-retenue'); if(!p||!b||b.getAttribute('data-id')!==corps.id) return;
       var saisi=champsModifies($('f-piece')); fiche(p);
       if(garder===true) [].forEach.call($('f-piece').elements,function(c){ var k=c.id||c.name; if(k in saisi) c.value=saisi[k]; }); }
     function dire(x){ if($('f-msg')){ $('f-msg').textContent=x.message; $('f-msg').style.color='var(--rouge)'; } }
-    agir(corps,ok).then(rouvrir,function(x){ dire(x); if(x.statut===409||x.statut===404) x.relue.then(function(){ rouvrir(true); dire(x); }); }); }
+    agir(corps,ok).then(rouvrir,function(x){ sortInconnu(f,x,cles||[]); dire(x); if(x.statut===409||x.statut===404) x.relue.then(function(){ rouvrir(true); dire(x); }); }); }
   function retenue(){ var f=$('f-piece'); if(!f) return; var r=!!(D.types[f.elements.type.value]||{}).restitution; [].forEach.call(f.querySelectorAll('[data-ret]'),function(x){ x.style.display=r?'':'none'; }); }
   function recu(j){ D=j; erreur=''; dessiner(); }
   /* Un numéro par geste, gardé tant que le serveur n'a pas répondu : renvoyé après une coupure, il ne compte qu'une fois.
      Une fiche rouverte repart de numéros neufs (retirer aussi la ligne suivante est alors voulu), sauf si l'on ignore encore
      le sort d'un envoi : en route, ou perdu sans que la liste ait été relue depuis.
-     Pas de numéro pour ce qui remplace une valeur : le renvoyer n'ajoute rien, et une correction doit toujours passer. */
+     Ce qui remplace une valeur prend un numéro neuf dès que le contenu change : une correction doit toujours passer,
+     mais le même envoi répété ne doit pas écraser ce qu'un autre poste a corrigé depuis. */
   var numeros={}, aRelire=false, enVol=0, version=0;
   function neufId(){ return Array.from(crypto.getRandomValues(new Uint8Array(6)),function(o){ return ('0'+o.toString(16)).slice(-2); }).join(''); }
   /* une lecture partie avant le dernier envoi est déjà dépassée quand elle arrive : on la refait */
   function relire(){ var n=version; return appel('/suivi').then(function(j){ if(n!==version) return relire(); if(!enVol) aRelire=false; recu(j); },function(){}); }
-  function agir(corps,ok){ var geste=corps.action==='modifier'||corps.action==='retenue'?'':corps.action+' '+(corps.id||corps.chantier), n=version; if(geste) corps.cle=numeros[geste]||(numeros[geste]=neufId()); enVol++;
-    etat('Enregistrement…'); return appel('/suivi',corps).then(function(j){ enVol--; delete numeros[geste]; recu(j); if(n!==version) relire(); else if(!enVol) aRelire=false; version++;
+  function agir(corps,ok){ var geste=corps.action+' '+(corps.id||corps.chantier), n=version, contenu=corps.action==='modifier'||corps.action==='retenue'?JSON.stringify(corps):'';
+    if(!numeros[geste]||numeros[geste].contenu!==contenu) numeros[geste]={cle:neufId(),contenu:contenu}; corps.cle=numeros[geste].cle; enVol++;
+    function oublier(){ if(numeros[geste]&&numeros[geste].cle===corps.cle) delete numeros[geste]; }
+    etat('Enregistrement…'); return appel('/suivi',corps).then(function(j){ enVol--; oublier(); recu(j); if(n!==version) relire(); else if(!enVol) aRelire=false; version++;
       etat(j.deja?'C\'était déjà enregistré : rien n\'a été ajouté en double.':ok||'Enregistré.'); setTimeout(function(){ etat(''); },2500); return j; },function(x){ enVol--;
-      if(x.code==='deja_recu') delete numeros[geste];
+      if(x.code==='deja_recu') oublier();
       if(!x.statut||x.statut>=500){ aRelire=true; version++; }
       if(!x.statut) x=new Error('La connexion a été coupée : on ne sait pas si c\'est enregistré. Ce que vous avez tapé est gardé. Recommencez : rien ne sera créé en double.');
       x.relue=relire(); etat(x.message,false); throw x; }); }
@@ -251,7 +256,10 @@ html[data-essai] body{box-sizing:border-box;padding-top:26px}
     if(e.target.closest('#ajouter')){ fiche(null); return; }
     if((t=e.target.closest('[data-piece]'))){ var id=t.getAttribute('data-piece'); fiche(D.pieces.filter(function(p){ return p.id===id; })[0]); return; }
     if(e.target.closest('[data-fermer]')||e.target.id==='voile'){ $('voile').classList.remove('ouvert'); return; }
-    if(e.target.closest('#rg-enregistrer')){ var c={action:'retenue',reception:$('rg-reception').value,caution:{reference:$('rg-caution').value.trim(),date:$('rg-caution-date').value,mainlevee:$('rg-mainlevee').value}}; if($('rg-montant')) c.montant=$('rg-montant').value.trim().replace(/\s/g,'').replace(',','.'); rg(c,'Retenue enregistrée.'); return; }
+    if(e.target.closest('#rg-enregistrer')){ var m=champsModifies($('f-piece')), c={action:'retenue',caution:{}};
+      /* seuls les champs changés partent : la caution ou le montant saisi entre-temps sur un autre poste reste */
+      if('rg-reception' in m) c.reception=m['rg-reception']; if('rg-caution' in m) c.caution.reference=m['rg-caution'].trim(); if('rg-caution-date' in m) c.caution.date=m['rg-caution-date']; if('rg-mainlevee' in m) c.caution.mainlevee=m['rg-mainlevee'];
+      if('rg-montant' in m) c.montant=m['rg-montant'].trim().replace(/\s/g,'').replace(',','.'); rg(c,'Retenue enregistrée.',Object.keys(m).filter(function(k){ return k.slice(0,3)==='rg-'; })); return; }
     if(e.target.closest('#rg-restituer')){ rg({action:'restitution',date:$('rg-r-date').value,montant:$('rg-r-montant').value.trim().replace(/\s/g,'').replace(',','.'),note:$('rg-r-note').value.trim()},'Restitution enregistrée.'); return; }
     if((t=e.target.closest('[data-rg-retirer]'))){ rg({action:'restitution_retirer',rang:+t.getAttribute('data-rg-retirer'),vue:JSON.parse(t.getAttribute('data-vue'))},'Restitution retirée.'); return; }
     if(e.target.closest('#rg-relancer')){ rg({action:'relance',note:$('rg-relance').value.trim()},'Relance notée.'); return; }
@@ -271,7 +279,7 @@ html[data-essai] body{box-sizing:border-box;padding-top:26px}
     var corps={action:id?'modifier':'creer',libelle:v('libelle'),tiers:v('tiers'),etat:v('etat'),date:v('date'),echeance:v('echeance'),prevue:v('prevue'),effective:v('effective'),lien:v('lien'),note:v('note')};
     /* une modification n'envoie que les champs changés : ce qu'un autre poste a modifié entre-temps reste */
     if(id){ var m=champsModifies(f); Object.keys(corps).forEach(function(k){ if(k!=='action'&&!(k in m)) delete corps[k]; }); corps.id=id; } else { corps.chantier=vu; corps.type=v('type'); }
-    agir(corps).then(function(){ if($('f-piece')===f) $('voile').classList.remove('ouvert'); },function(x){ if($('f-piece')!==f) return; $('f-msg').textContent=x.message; $('f-msg').style.color='var(--rouge)'; }); });
+    agir(corps).then(function(){ if($('f-piece')===f) $('voile').classList.remove('ouvert'); },function(x){ if(id) sortInconnu(f,x,Object.keys(m)); if($('f-piece')!==f) return; $('f-msg').textContent=x.message; $('f-msg').style.color='var(--rouge)'; }); });
   document.addEventListener('keydown',function(e){ if(e.key==='Escape') $('voile').classList.remove('ouvert'); });
 
   if(!adresse()||!session()){ erreur='Ouvrez d\'abord le tableau de bord SIGNATURE et connectez-vous : ce module utilise la même connexion.'; dessiner(); }

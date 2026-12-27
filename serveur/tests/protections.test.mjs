@@ -418,6 +418,14 @@ for (const n of [1, 2]) await suivi({ action: "restitution", id: rg, montant: 10
 const [premiere] = detail().restitutions;
 const retraits = await Promise.allSettled(["direction@example.com", "sec@example.com"].map((email) => agirSuivi(lent(2), { ...admin, email }, { action: "restitution_retirer", id: rg, rang: 0, vue: premiere, cle: N(3110) })));
 assert.deepEqual([retraits.filter((x) => x.status === "fulfilled").length, detail().restitutions.length], [1, 1], "deux lignes identiques : une seule retirée");
+// lignes d'avant les identifiants : deux anciennes, puis une ancienne et une nouvelle
+const ancienne = { date: "2026-12-04", montant: 1000, note: "" };
+for (const [i, lignes] of [[ancienne, ancienne], [ancienne, { id: "nouvelle", ...ancienne }]].entries()) {
+  remettre(lignes);
+  const r = [];
+  for (const email of ["direction@example.com", "sec@example.com"]) r.push(await agirSuivi(coffre, { ...admin, email }, { action: "restitution_retirer", id: rg, rang: 0, vue: ancienne, cle: N(3120 + i) }).then(() => "ok", (e) => e.statut));
+  assert.deepEqual([r, detail().restitutions.length], [["ok", 409], 1], "anciennes lignes identiques : une seule retirée");
+}
 const jourRdv = { titre: "[ESSAI] Modifié", genre: "reunion", chantier: "", debut: "2027-03-01T09:00", fin: "2027-03-01T10:00", participants: ["chef@example.com"] };
 const { id: idRdv } = await agirAgendaCommun(envTaches, coffre, direction, { action: "creer", ...jourRdv });
 await deuxFois(() => agirAgendaCommun(envTaches, coffre, direction, { action: "modifier", id: idRdv, ...jourRdv, fin: "2027-03-01T11:00", cle: N(60) }));
