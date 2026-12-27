@@ -19,6 +19,7 @@
  */
 import { chantiersPermis, listerComptes } from "./comptes.js";
 import { peutDonner } from "./taches.js";
+import { uneFois } from "./envois.js";
 
 export class AgendaRefuse extends Error {
   constructor(message, statut = 400) {
@@ -162,9 +163,9 @@ export async function agirAgendaCommun(env, coffre, compte, corps) {
   const chantiers = mesChantiers(compte);
   const nomDe = (e) => noms[e] || e.split("@")[0];
   // le titre est un texte libre : il n'est écrit dans l'avis que si la personne a le droit d'envoyer un message au participant
-  const prevenir = async (r, phrase, sauf) => {
+  const prevenir = async (r, phrase, sauf, ecrire = coffre) => {
     const titre = (e) => (peutDonner(compte, comptes.find((c) => c.email === e)?.profil) ? ` : ${r.titre}` : "");
-    for (const e of r.participants) if (e !== sauf) await coffre.creerAvis(e, `${phrase}${titre(e)}, le ${r.debut.slice(8, 10)}/${r.debut.slice(5, 7)} à ${r.debut.slice(11)}`);
+    for (const e of r.participants) if (e !== sauf) await ecrire.creerAvis(e, `${phrase}${titre(e)}, le ${r.debut.slice(8, 10)}/${r.debut.slice(5, 7)} à ${r.debut.slice(11)}`);
   };
   const avertissement = async (r, id) => {
     const autour = await coffre.listerRendezVous(r.debut.slice(0, 10) + "T00:00", r.fin.slice(0, 10) + "T23:59");
@@ -178,15 +179,15 @@ export async function agirAgendaCommun(env, coffre, compte, corps) {
     return a;
   };
 
-  if (action === "creer") {
+  if (action === "creer") return uneFois(coffre, compte.email, corps, AgendaRefuse, async (ecrire) => {
     const r = nettoyer(corps, comptes, new Set(liste.map((c) => c.id)));
     if (!peutEcrire(compte, r.genre, r.chantier, chantiers)) throw new AgendaRefuse("Votre profil ne permet pas de créer ce rendez-vous.", 403);
     const conflit = await verifierConflit(r, 0);
-    const id = await coffre.creerRendezVous(r, compte.email);
-    await prevenir(r, `Nouveau rendez-vous de ${nomDe(compte.email)}`, compte.email);
-    await coffre.noter(compte.email, "Rendez-vous créé", `${r.titre} (${r.debut})`);
+    const id = await ecrire.creerRendezVous(r, compte.email);
+    await prevenir(r, `Nouveau rendez-vous de ${nomDe(compte.email)}`, compte.email, ecrire);
+    await ecrire.noter(compte.email, "Rendez-vous créé", `${r.titre} (${r.debut})`);
     return { id, avertissement: conflit ? "Conservé malgré le conflit horaire, à votre demande. Rien n'a été déplacé." : "" };
-  }
+  });
 
   const id = Number(corps?.id);
   const ancien = Number.isInteger(id) && id > 0 ? await coffre.lireRendezVous(id) : null;

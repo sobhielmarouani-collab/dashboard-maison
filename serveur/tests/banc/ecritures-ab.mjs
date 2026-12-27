@@ -192,7 +192,7 @@ try {
   });
   const fin = await mesurer();
   assert.deepEqual(Object.keys(fin.contenu).filter((t) => fin.contenu[t] !== depart.contenu[t]).sort(),
-    ["avis", "envois_taches", "journal", "lot_b_documents", "partage", "taches"]);
+    ["avis", "envois", "journal", "lot_b_documents", "partage", "taches"]);
   const chantiers = (mesure) => JSON.parse(JSON.parse(mesure.contenu.partage)[0].valeur);
   assert.deepEqual(chantiers(fin), chantiers(depart).map((c) => c.id === alpha ? { ...c, avancement: 35 } : c));
   assert.equal(sorties, 0);

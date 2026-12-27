@@ -19,6 +19,7 @@
  *   - aucune relance n'est envoyée : les échéances sont calculées et listées, rien de plus ;
  *   - chaque création, modification ou suppression est inscrite à l'historique, avec son auteur.
  */
+import { uneFois } from "./envois.js";
 import { chantiersPermis } from "./comptes.js";
 
 const DROIT = "suivi_admin";
@@ -220,10 +221,19 @@ function nettoyer(corps, avant = {}) {
 }
 
 const identifiant = () => crypto.randomUUID().replace(/-/g, "").slice(0, 16);
+/* Un retrait se fait par rang : la page joint la ligne qu'elle affichait, pour ne jamais en retirer une autre. */
+const memeLigne = (x, vue) => {
+  if (vue && typeof vue === "object" && Object.entries(vue).some(([k, v]) => x[k] !== v)) throw new SuiviRefuse("La liste a changé depuis son affichage. Rien n'a été retiré : vérifiez, puis recommencez.", 409);
+};
 const resume = (p) => `${p.libelle}${p.tiers ? ` (${p.tiers})` : ""}`;
 
 export async function agirSuivi(coffre, compte, corps) {
   exiger(compte);
+  return uneFois(coffre, compte.email, corps, SuiviRefuse, (ecrireEnBase) => appliquer(coffre, ecrireEnBase, compte, corps));
+}
+
+/* « coffre » lit, « ecrireEnBase » écrit. */
+async function appliquer(coffre, ecrireEnBase, compte, corps) {
   const action = String(corps?.action || "");
   const ch = await chantiers(coffre, compte);
   const m = Date.now();
@@ -236,8 +246,8 @@ export async function agirSuivi(coffre, compte, corps) {
     for (const x of await modele(coffre)) {
       if (deja.some((p) => p.type === x.type && p.libelle === x.libelle)) continue;
       const p = { id: identifiant(), chantier: c.id, ...nettoyer({ type: x.type, libelle: x.libelle, etat: "manquant" }), cree: m, modifie: m, par: compte.email };
-      await coffre.suiviEcrire(p);
-      await coffre.suiviNoter(p.id, c.id, compte.email, "Pièce attendue", resume(p));
+      await ecrireEnBase.suiviEcrire(p);
+      await ecrireEnBase.suiviNoter(p.id, c.id, compte.email, "Pièce attendue", resume(p));
       n++;
     }
     return { ajoutees: n };
@@ -247,8 +257,8 @@ export async function agirSuivi(coffre, compte, corps) {
     if (!c) throw new SuiviRefuse("Chantier inconnu.", 404);
     if ((await coffre.suiviLister()).filter((p) => p.chantier === c.id).length >= 200) throw new SuiviRefuse("Ce chantier a déjà 200 pièces suivies.");
     const p = { id: identifiant(), chantier: c.id, ...nettoyer(corps), cree: m, modifie: m, par: compte.email };
-    await coffre.suiviEcrire(p);
-    await coffre.suiviNoter(p.id, c.id, compte.email, "Pièce ajoutée", `${resume(p)} : ${ETATS[p.etat]}`);
+    await ecrireEnBase.suiviEcrire(p);
+    await ecrireEnBase.suiviNoter(p.id, c.id, compte.email, "Pièce ajoutée", `${resume(p)} : ${ETATS[p.etat]}`);
     return { id: p.id };
   }
   if (action === "modifier") {
@@ -257,17 +267,17 @@ export async function agirSuivi(coffre, compte, corps) {
     const n = nettoyer(corps, avant);
     const change = ["libelle", "tiers", "etat", "date", "echeance", "prevue", "effective", "lien", "note"].filter((k) => (avant[k] || "") !== n[k]);
     if (!change.length) return {};
-    await coffre.suiviEcrire({ ...avant, ...n, modifie: m, par: compte.email });
+    await ecrireEnBase.suiviEcrire({ ...avant, ...n, modifie: m, par: compte.email });
     const NOMS = { libelle: "intitulé", tiers: "entreprise", etat: "état", date: "date", echeance: "échéance", prevue: "restitution prévue", effective: "restitution effective", lien: "lien Drive", note: "note" };
-    await coffre.suiviNoter(avant.id, avant.chantier, compte.email, "Pièce modifiée", change.map((k) => (k === "etat" ? `état : ${ETATS[avant.etat]} → ${ETATS[n.etat]}` : k === "lien" || k === "note" || k === "libelle" || k === "tiers" ? NOMS[k] : `${NOMS[k]} : ${avant[k] || "—"} → ${n[k] || "—"}`)).join(" ; "));
+    await ecrireEnBase.suiviNoter(avant.id, avant.chantier, compte.email, "Pièce modifiée", change.map((k) => (k === "etat" ? `état : ${ETATS[avant.etat]} → ${ETATS[n.etat]}` : k === "lien" || k === "note" || k === "libelle" || k === "tiers" ? NOMS[k] : `${NOMS[k]} : ${avant[k] || "—"} → ${n[k] || "—"}`)).join(" ; "));
     return {};
   }
   if (["retenue", "restitution", "restitution_retirer", "relance", "justificatif", "justificatif_retirer"].includes(action)) {
     const p = await coffre.suiviLire(String(corps.id || ""));
     if (!p || p.type !== "retenue" || !ch.some((c) => c.id === p.chantier)) throw new SuiviRefuse("Retenue de garantie introuvable.", 404);
     const r = lireRetenue(p), a = aujourdhui(m);
-    const ecrire = (n) => coffre.suiviRetenue(p.id, JSON.stringify(n));
-    const noter = (quoi, detail = "") => coffre.suiviNoter(p.id, p.chantier, compte.email, quoi, detail);
+    const ecrire = (n) => ecrireEnBase.suiviRetenue(p.id, JSON.stringify(n));
+    const noter = (quoi, detail = "") => ecrireEnBase.suiviNoter(p.id, p.chantier, compte.email, quoi, detail);
     const dateOu = (v, defaut = "") => { if (v === undefined || v === "") return defaut; if (!jour(v)) throw new SuiviRefuse("Date illisible : attendu AAAA-MM-JJ."); return v; };
     const somme = (v) => { const n = Number(v); if (!Number.isFinite(n) || n <= 0 || n > 100000000) throw new SuiviRefuse("Montant illisible."); return arrondi(n); };
     if (action === "retenue") {
@@ -297,7 +307,7 @@ export async function agirSuivi(coffre, compte, corps) {
       const d = dateOu(corps.date, a);
       await ecrire({ ...r, restitutions: [...(r.restitutions || []), { date: d, montant, note: propre(corps.note, 120) }].slice(-50) });
       // une restitution qui solde la retenue fixe la date de restitution effective, corrigeable ensuite
-      if (montant === c.restant && !p.effective) await coffre.suiviEcrire({ ...p, effective: d, modifie: m, par: compte.email });
+      if (montant === c.restant && !p.effective) await ecrireEnBase.suiviEcrire({ ...p, effective: d, modifie: m, par: compte.email });
       await noter(montant === c.restant ? "Restitution : retenue soldée" : "Restitution partielle", `le ${d}`);
       return {};
     }
@@ -305,6 +315,7 @@ export async function agirSuivi(coffre, compte, corps) {
       exiger(compte, "administration");
       const l = [...(r.restitutions || [])], i = Number(corps.rang);
       if (!Number.isInteger(i) || !l[i]) throw new SuiviRefuse("Restitution introuvable.", 404);
+      memeLigne(l[i], corps.vue);
       const [x] = l.splice(i, 1);
       await ecrire({ ...r, restitutions: l });
       await noter("Restitution retirée", `celle du ${x.date}`);
@@ -325,6 +336,7 @@ export async function agirSuivi(coffre, compte, corps) {
     }
     const l = [...(r.justificatifs || [])], i = Number(corps.rang);
     if (!Number.isInteger(i) || !l[i]) throw new SuiviRefuse("Justificatif introuvable.", 404);
+    memeLigne(l[i], corps.vue);
     const [x] = l.splice(i, 1);
     await ecrire({ ...r, justificatifs: l });
     await noter("Justificatif retiré", x.libelle);
@@ -334,17 +346,17 @@ export async function agirSuivi(coffre, compte, corps) {
     exiger(compte, "administration");
     const avant = await coffre.suiviLire(String(corps.id || ""));
     if (!avant || !ch.some((c) => c.id === avant.chantier)) throw new SuiviRefuse("Pièce introuvable.", 404);
-    await coffre.suiviSupprimer(avant.id);
-    await coffre.suiviNoter(avant.id, avant.chantier, compte.email, "Pièce supprimée", resume(avant));
-    await coffre.noter(compte.email, "Pièce supprimée (suivi administratif)", resume(avant));
+    await ecrireEnBase.suiviSupprimer(avant.id);
+    await ecrireEnBase.suiviNoter(avant.id, avant.chantier, compte.email, "Pièce supprimée", resume(avant));
+    await ecrireEnBase.noter(compte.email, "Pièce supprimée (suivi administratif)", resume(avant));
     return {};
   }
   if (action === "modele") {
     exiger(compte, "administration");
     const l = (Array.isArray(corps.modele) ? corps.modele : []).filter((x) => x && Object.hasOwn(TYPES, x.type)).slice(0, 40).map((x) => ({ type: x.type, libelle: propre(x.libelle, 80) || TYPES[x.type].nom }));
     if (!l.length) throw new SuiviRefuse("Le modèle doit contenir au moins une pièce.");
-    await coffre.ecrireReglage("suivi:modele", JSON.stringify(l));
-    await coffre.noter(compte.email, "Modèle de pièces modifié (suivi administratif)", `${l.length} pièces`);
+    await ecrireEnBase.ecrireReglage("suivi:modele", JSON.stringify(l));
+    await ecrireEnBase.noter(compte.email, "Modèle de pièces modifié (suivi administratif)", `${l.length} pièces`);
     return {};
   }
   throw new SuiviRefuse("Action inconnue.");

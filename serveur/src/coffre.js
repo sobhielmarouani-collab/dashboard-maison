@@ -161,7 +161,7 @@ export class Coffre extends DurableObject {
         modifie  INTEGER NOT NULL
       );
       CREATE INDEX IF NOT EXISTS taches_pour ON taches (pour);
-      CREATE TABLE IF NOT EXISTS envois_taches (
+      CREATE TABLE IF NOT EXISTS envois (
         auteur  TEXT NOT NULL,
         cle     TEXT NOT NULL,
         contenu TEXT NOT NULL,
@@ -680,23 +680,21 @@ export class Coffre extends DurableObject {
     return this.sql.exec("INSERT INTO taches (texte, auteur, pour, priorite, limite, fait, cree, modifie, genre) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id", texte, auteur, pour, priorite, limite, fait, m, m, genre).toArray()[0].id;
   }
 
-  /*
-   * Une tâche envoyée depuis la page, avec son avis et sa ligne au journal : tout est écrit, ou rien.
-   * envoi : { cle, contenu } reconnaît un envoi répété après une coupure. Renvoie « creee », « deja » ou « autre »
-   * (déjà reçu, avec un autre contenu).
-   */
-  envoyerTache({ texte, auteur, pour, priorite, limite, genre }, envoi, avis, journal) {
+  /* ---------- gestes envoyés deux fois (voir envois.js) ---------- */
+
+  lireEnvoi(auteur, cle) {
+    return this.sql.exec("SELECT contenu FROM envois WHERE auteur = ? AND cle = ?", auteur, cle).toArray()[0]?.contenu ?? null;
+  }
+
+  /* Le numéro et toutes les écritures du geste, ou rien. Renvoie false si ce numéro a déjà servi pour un autre contenu. */
+  ecrireLot(auteur, { cle, contenu }, ecritures) {
     return this.ctx.storage.transactionSync(() => {
-      if (envoi) {
-        const recu = this.sql.exec("SELECT contenu FROM envois_taches WHERE auteur = ? AND cle = ?", auteur, envoi.cle).toArray()[0];
-        if (recu) return recu.contenu === envoi.contenu ? "deja" : "autre";
-        this.sql.exec("DELETE FROM envois_taches WHERE quand < ?", Date.now() - 60 * 24 * 60 * 60 * 1000);
-        this.sql.exec("INSERT INTO envois_taches (auteur, cle, contenu, quand) VALUES (?, ?, ?, ?)", auteur, envoi.cle, envoi.contenu, Date.now());
-      }
-      this.creerTache(texte, auteur, pour, priorite, limite, 0, genre);
-      if (avis) this.creerAvis(pour, avis);
-      if (journal) this.noter(auteur, journal.action, journal.detail);
-      return "creee";
+      const recu = this.lireEnvoi(auteur, cle);
+      if (recu !== null) return recu === contenu;
+      this.sql.exec("DELETE FROM envois WHERE quand < ?", Date.now() - 60 * 24 * 60 * 60 * 1000);
+      this.sql.exec("INSERT INTO envois (auteur, cle, contenu, quand) VALUES (?, ?, ?, ?)", auteur, cle, contenu, Date.now());
+      for (const [methode, valeurs] of ecritures) this[methode](...valeurs);
+      return true;
     });
   }
 

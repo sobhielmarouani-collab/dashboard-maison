@@ -49,7 +49,7 @@ test("R5 classe le schéma et détecte toute mutation d’une colonne métier te
 
     let exclusions = 0;
     for (const table of ["sessions", "demandes", "conso", "propositions",
-      "l5_seances", "l5_attentes", "l5_morceaux", "envois_taches", "lignes_supprimees"]) {
+      "l5_seances", "l5_attentes", "l5_morceaux", "envois", "lignes_supprimees"]) {
       const colonnes = base.prepare(`PRAGMA table_info("${table}")`).all();
       const valeurs = colonnes.map(({ type }) => /INT|REAL/.test(type) ? 1 : type === "BLOB" ? Buffer.from([1]) : "TRACEUR-EXCLU");
       base.prepare(`INSERT INTO "${table}" VALUES (${colonnes.map(() => "?").join(",")})`).run(...valeurs);

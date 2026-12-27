@@ -9,6 +9,9 @@ import { exigerQuota, lireConsommation } from "../src/conso.js";
 import { programmeArrete, reglerProgramme, surveillerProgramme, traitementProgramme } from "../src/proactif.js";
 import { verifierAction } from "../src/dashboard.js";
 import { agirTache } from "../src/taches.js";
+import { agirIdee } from "../src/idees.js";
+import { agirAgendaCommun } from "../src/agenda-commun.js";
+import { agirSuivi } from "../src/suivi.js";
 import { aujourdhuiParis } from "../src/agenda.js";
 
 const base = baseMemoire(), vrai = new Coffre(base.ctx, {});
@@ -334,6 +337,49 @@ assert.equal(comptes()[0], 5, "autre personne, autre envoi ou page d'avant la mi
 for (const t of sql("SELECT id FROM taches WHERE texte LIKE '[ESSAI] Couler%'")) await agirTache(envTaches, coffre, direction, { action: "supprimer", id: t.id });
 await envoyer({ cle: "envoi0000001" });
 assert.equal(comptes()[0], 0, "une tâche supprimée ne revient pas par un ancien envoi");
+
+const N = (n) => "envoi" + String(n).padStart(7, "0"), deuxFois = async (f) => { await Promise.all([f(), f()]); await f(); };
+const idee = (cle, texte = "[ESSAI] Ranger le dépôt") => agirIdee(coffre, direction, { action: "creer", texte, cle });
+await deuxFois(() => idee(N(10)));
+await assert.rejects(idee(N(10), "[ESSAI] Autre idée"), refus(409, /premier envoi/));
+await idee(N(11));
+assert.equal(nb("idees"), 2, "idée : renvoyée, une seule ; retapée volontairement, une deuxième");
+
+const rdv = (plus) => agirAgendaCommun(envTaches, coffre, direction, { action: "creer", titre: "[ESSAI] Réunion", genre: "reunion", chantier: "", debut: "2026-12-14T14:00", fin: "2026-12-14T15:00", participants: ["direction@example.com", "chef@example.com"], cle: N(20), ...plus });
+await rdv();
+await rdv();
+await rdv({ confirmer_conflit: true });
+assert.deepEqual([nb("agenda_commun"), nb("avis WHERE texte LIKE 'Nouveau rendez-vous%'")], [1, 1], "un rendez-vous renvoyé n'est ni en double, ni en conflit avec lui-même");
+await assert.rejects(rdv({ cle: N(21) }), refus(409, /Conflit horaire/));
+await assert.rejects(rdv({ titre: "[ESSAI] Autre" }), (e) => e.statut === 409 && e.code === "deja_recu");
+await rdv({ cle: N(21), confirmer_conflit: true });
+await rdv({ cle: N(21), confirmer_conflit: true });
+assert.equal(nb("agenda_commun"), 2, "conservé malgré le conflit, une seule fois");
+
+const suivi = (corps) => agirSuivi(coffre, { ...direction, droits: { ...droits, administratif: true, suivi_admin: true, montants: true } }, corps);
+await deuxFois(() => suivi({ action: "creer", chantier: vue.id, type: "retenue", libelle: "[ESSAI] Retenue", cle: N(30) }));
+assert.deepEqual([nb("adm_pieces"), nb("adm_historique")], [1, 1], "pièce : une seule, une ligne d'historique");
+const rg = sql("SELECT id FROM adm_pieces")[0].id, detail = () => JSON.parse(vrai.suiviLire(rg).retenue);
+await suivi({ action: "retenue", id: rg, montant: 10000 });
+await deuxFois(() => suivi({ action: "restitution", id: rg, montant: 4000, date: "2026-12-01", cle: N(31) }));
+assert.deepEqual(detail().restitutions.map((x) => x.montant), [4000], "une restitution renvoyée n'est comptée qu'une fois");
+await deuxFois(() => suivi({ action: "restitution", id: rg, montant: 6000, date: "2026-12-02", cle: N(32) }));
+assert.deepEqual([detail().restitutions.length, vrai.suiviLire(rg).effective], [2, "2026-12-02"], "le renvoi de la restitution qui solde n'est pas pris pour un dépassement");
+await deuxFois(() => suivi({ action: "restitution_retirer", id: rg, rang: 0, cle: N(33) }));
+assert.deepEqual(detail().restitutions.map((x) => x.montant), [6000], "un retrait renvoyé n'en retire pas une autre");
+await assert.rejects(suivi({ action: "restitution_retirer", id: rg, rang: 0, vue: { date: "2026-12-01", montant: 4000 } }), refus(409, /liste a changé/));
+assert.equal(detail().restitutions.length, 1, "une fiche dépassée ne retire pas la ligne d'à côté");
+await deuxFois(() => suivi({ action: "relance", id: rg, note: "[ESSAI] Appel", cle: N(34) }));
+await deuxFois(() => suivi({ action: "justificatif", id: rg, libelle: "[ESSAI] PV", lien: "https://drive.google.com/file/d/1QwErTyUiOpAsDfGh/view", cle: N(35) }));
+assert.deepEqual([detail().relances.length, detail().justificatifs.length], [1, 1]);
+await deuxFois(() => suivi({ action: "initialiser", chantier: vue.id, cle: N(36) }));
+assert.equal(nb("(SELECT 1 FROM adm_pieces GROUP BY type, libelle HAVING COUNT(*) > 1)"), 0, "liste de départ : aucune pièce en double");
+const panne = vrai.suiviNoter; vrai.suiviNoter = () => { throw new Error("panne simulée"); };
+await assert.rejects(suivi({ action: "relance", id: rg, note: "[ESSAI] Courrier", cle: N(37) }), /panne simulée/);
+vrai.suiviNoter = panne;
+assert.equal(detail().relances.length, 1, "écriture interrompue : rien n'est gardé à moitié");
+await suivi({ action: "relance", id: rg, note: "[ESSAI] Courrier", cle: N(37) });
+assert.equal(detail().relances.length, 2, "et le même envoi peut être refait");
 
 const gamma = { id: "essaiaaa0077", nom: "[ESSAI] Gamma", lieu: "", avancement: 0, statut: "en_cours", dossier: "", photo: 0 };
 await changer({ apres: gamma });

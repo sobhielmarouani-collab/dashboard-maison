@@ -3,6 +3,8 @@
  * Chacun voit ses propres idées ; la direction (droit « administration ») les voit toutes,
  * leur donne une suite (retenue, faite, écartée) et peut les supprimer.
  */
+import { uneFois } from "./envois.js";
+
 const ETATS = ["nouvelle", "retenue", "faite", "ecartee"];
 const TEXTE_MAX = 500;
 const EN_ATTENTE_MAX = 30; // idées encore « nouvelles » par personne
@@ -28,11 +30,13 @@ export async function agirIdee(coffre, compte, corps) {
   const gestion = !!compte.droits.administration;
   const action = String(corps?.action || "");
   if (action === "creer") {
-    const texte = String(corps.texte ?? "").replace(/[\u0000-\u0008\u000b-\u001f<>]/g, " ").replace(/[ \t]+/g, " ").trim().slice(0, TEXTE_MAX);
-    if (texte.length < 3) throw new IdeeRefusee("Écrivez votre idée en quelques mots.");
-    const miennes = await coffre.listerIdees(compte.email);
-    if (miennes.filter((l) => l.etat === "nouvelle").length >= EN_ATTENTE_MAX) throw new IdeeRefusee("Vous avez déjà beaucoup d'idées en attente de réponse.");
-    await coffre.creerIdee(compte.email, compte.nom || "", texte);
+    await uneFois(coffre, compte.email, corps, IdeeRefusee, async (ecrire) => {
+      const texte = String(corps.texte ?? "").replace(/[\u0000-\u0008\u000b-\u001f<>]/g, " ").replace(/[ \t]+/g, " ").trim().slice(0, TEXTE_MAX);
+      if (texte.length < 3) throw new IdeeRefusee("Écrivez votre idée en quelques mots.");
+      const miennes = await coffre.listerIdees(compte.email);
+      if (miennes.filter((l) => l.etat === "nouvelle").length >= EN_ATTENTE_MAX) throw new IdeeRefusee("Vous avez déjà beaucoup d'idées en attente de réponse.");
+      await ecrire.creerIdee(compte.email, compte.nom || "", texte);
+    });
     return;
   }
   const id = Number(corps?.id);

@@ -38,7 +38,7 @@ export const INVENTAIRE_L2 = Object.freeze(Object.fromEntries([
 // chacune limitée aux méthodes du Coffre dont elle a besoin.
 const AVERTIR = ["creerAvis", "noter"];
 export const ECRITURES_AB = Object.freeze({
-  "POST /taches": ["creerTache", "envoyerTache", "modifierTache", "cocherTache", "terminerTache", "validerTache", "renvoyerTache",
+  "POST /taches": ["creerTache", "modifierTache", "cocherTache", "terminerTache", "validerTache", "renvoyerTache",
     "accepterTache", "noterTache", "supprimerTache", "marquerAvisLus", ...AVERTIR],
   "POST /agenda-commun": ["creerRendezVous", "modifierRendezVous", "supprimerRendezVous", ...AVERTIR],
   "POST /rapports-lot-b": [],
@@ -55,7 +55,7 @@ const methodesLecture = new Set([
   "anLireFichier", "anListerRegles", "anLireRegle", "anLireHistorique", "lireBriefing",
   "dernierBriefing", "lireConso", "totalConso", "dernierJourConso", "tailleBase", "listerIdees", "lireIdee", "lirePhotos",
   "listerTaches", "lireTache", "lireAvis", "lireAvisRecents", "lireJournal", "lireReglage",
-  "porteeAgenda", "lireAgenda", "essaiLire", "listerRendezVous", "lireRendezVous",
+  "porteeAgenda", "lireAgenda", "essaiLire", "listerRendezVous", "lireRendezVous", "lireEnvoi",
 ]);
 const technique = {
   connexion: ["creerSession"],
@@ -81,6 +81,13 @@ export function environnementLecture(env, regle) {
             return (compte, chemin, verbe, corps) => {
               if (verbe === "GET" && regle === "lecture") return base.lotB(compte, chemin, "GET");
               if (verbe === "POST" && regle === `POST ${chemin}` && ecritureOuverte(env, regle)) return base.lotB(compte, chemin, "POST", corps);
+              throw new Error("Écriture ou méthode non autorisée en recette.");
+            };
+          }
+          // Un lot n'est admis que si chacune de ses écritures l'est pour ce geste.
+          if (methode === "ecrireLot") {
+            return (auteur, envoi, lot) => {
+              if (lot.length && lot.every(([m]) => ecritures.includes(m))) return base.ecrireLot(auteur, envoi, lot);
               throw new Error("Écriture ou méthode non autorisée en recette.");
             };
           }

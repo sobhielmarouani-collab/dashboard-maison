@@ -5,7 +5,6 @@ const comptes={"d@x":{email:"d@x",nom:"Direction",profil:"direction",actif:true}
 const coffre={ listerComptes:()=>Object.values(comptes).filter(c=>c.email!=="d@x").map(c=>({...c,actif:1,droits:"{}"})), lireCompte:(e)=>comptes[e]&&e!=="d@x"?{...comptes[e],actif:1,droits:"{}"}:null,
  listerTaches:(e)=>T.filter(t=>!e||t.pour===e||t.auteur===e), lireTache:(i)=>T.find(t=>t.id===i)||null,
  creerTache:(texte,auteur,pour,priorite,limite,fait=0)=>{T.push({id:++n,texte,auteur,pour,priorite,limite,fait,cree:1,modifie:1,pris:0,note:""});return n},
- envoyerTache(t, _envoi, avis, journal) { this.creerTache(t.texte, t.auteur, t.pour, t.priorite, t.limite, 0, t.genre); if (avis) this.creerAvis(t.pour, avis); if (journal) this.noter?.(t.auteur, journal.action, journal.detail); return "creee"; },
  cocherTache:(i,f)=>{T.find(t=>t.id===i).fait=f?Date.now():0}, accepterTache:(i)=>{T.find(t=>t.id===i).pris=Date.now()}, noterTache:(i,x)=>{T.find(t=>t.id===i).note=x},
  modifierTache:()=>{}, supprimerTache:(i)=>{T=T.filter(t=>t.id!==i)},
  creerAvis:(pour,texte)=>{A.push({id:++na,pour,texte,quand:1,lu:0})}, lireAvis:(p)=>A.filter(a=>a.pour===p&&!a.lu), lireAvisRecents:(p)=>A.filter(a=>a.pour===p), marquerAvisLus:(p)=>{A.forEach(a=>{if(a.pour===p)a.lu=1})}, noter:()=>{} };

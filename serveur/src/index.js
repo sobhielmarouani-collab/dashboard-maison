@@ -952,7 +952,7 @@ export default {
         }
         return json({ ...(await lireAgendaCommun(env, c, compte, p.get("du"), p.get("au"), String(p.get("dispo") || "").toLowerCase())), ...resultat }, 200, autorisee);
       } catch (e) {
-        if (e instanceof AgendaRefuse) return json({ erreur: e.message }, e.statut, autorisee);
+        if (e instanceof AgendaRefuse) return json({ erreur: e.message, code: e.code }, e.statut, autorisee);
         console.error("Agenda commun :", e);
         return json({ erreur: "Erreur du serveur." }, 500, autorisee);
       }

@@ -18,6 +18,7 @@
  *   - une tâche qu'on s'est donnée à soi-même se termine directement.
  */
 import { compteDe, listerComptes, PROFILS } from "./comptes.js";
+import { uneFois } from "./envois.js";
 
 const PRIORITES = ["normale", "haute", "urgente"];
 const GENRES = { tache: "Nouvelle tâche", message: "Nouveau message", document: "Demande de document" };
@@ -34,11 +35,6 @@ function nettoyerTexte(v) {
   const t = String(v ?? "").replace(/[\u0000-\u001f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, 200);
   if (!t) throw new TacheRefusee("Tâche vide.");
   return t;
-}
-
-async function empreinte(texte) {
-  const octets = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(texte)));
-  return Array.from(octets, (o) => o.toString(16).padStart(2, "0")).join("");
 }
 
 function nettoyerPriorite(v) {
@@ -135,20 +131,21 @@ export async function agirTache(env, coffre, compte, corps) {
   }
 
   if (action === "creer") {
-    const texte = nettoyerTexte(corps.texte);
-    const pour = String(corps.pour || moi).trim().toLowerCase();
-    if (pour !== moi) {
-      const dest = await compteDe(env, coffre, pour);
-      if (!peutDonner(compte, dest?.profil)) throw new TacheRefusee(REFUS_DONNER, 403);
-      if (!dest) throw new TacheRefusee("Destinataire inconnu ou désactivé.");
-    }
-    const genre = pour === moi ? "tache" : nettoyerGenre(corps.genre);
-    const tache = { texte, auteur: moi, pour, priorite: nettoyerPriorite(corps.priorite), limite: nettoyerLimite(corps.limite), genre };
-    const envoi = typeof corps.cle === "string" && /^[a-z0-9]{12}$/.test(corps.cle) ? { cle: corps.cle, contenu: await empreinte(JSON.stringify(tache)) } : null;
-    const recu = await coffre.envoyerTache(tache, envoi,
-      pour !== moi ? `${GENRES[genre]} de ${nomDe(moi)} : ${texte}` : "",
-      pour !== moi ? { action: { tache: "Tâche donnée", message: "Message envoyé", document: "Document demandé" }[genre], detail: `à ${pour} : ${texte}` } : null);
-    if (recu === "autre") throw new TacheRefusee("Votre premier envoi a bien été enregistré, avec un autre contenu : regardez la liste. Pour ajouter aussi celui-ci, envoyez-le de nouveau.", 409);
+    await uneFois(coffre, moi, corps, TacheRefusee, async (ecrire) => {
+      const texte = nettoyerTexte(corps.texte);
+      const pour = String(corps.pour || moi).trim().toLowerCase();
+      if (pour !== moi) {
+        const dest = await compteDe(env, coffre, pour);
+        if (!peutDonner(compte, dest?.profil)) throw new TacheRefusee(REFUS_DONNER, 403);
+        if (!dest) throw new TacheRefusee("Destinataire inconnu ou désactivé.");
+      }
+      const genre = pour === moi ? "tache" : nettoyerGenre(corps.genre);
+      await ecrire.creerTache(texte, moi, pour, nettoyerPriorite(corps.priorite), nettoyerLimite(corps.limite), 0, genre);
+      if (pour !== moi) {
+        await ecrire.creerAvis(pour, `${GENRES[genre]} de ${nomDe(moi)} : ${texte}`);
+        await ecrire.noter(moi, { tache: "Tâche donnée", message: "Message envoyé", document: "Document demandé" }[genre], `à ${pour} : ${texte}`);
+      }
+    });
     return;
   }
 
