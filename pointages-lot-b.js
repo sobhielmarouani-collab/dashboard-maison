@@ -65,30 +65,42 @@ async function activerLotBpointages() {
     if (!feuilles.length) contenu.textContent = "Aucun pointage transmis.";
     for (const feuille of feuilles) {
       const chantier = donnees.chantiers.find(c => c.id === feuille.chantier);
-      const personnes = feuille.equipe ?? chantier.equipe;
-      if (chef && !personnes.length) {
-        const vide = document.createElement("p");
-        vide.textContent = chantier.nom + " : aucune équipe n'est enregistrée. Demandez au Conducteur de la compléter.";
-        contenu.append(vide);
-        continue;
-      }
+      const depart = feuille.equipe ?? chantier.equipe;
+      const personnes = [...depart];
       const modifiable = chef && (!feuille.etat || ["brouillon", "renvoye"].includes(feuille.etat));
       const form = document.createElement("form");
       form.innerHTML = '<h3></h3><div data-equipe></div><output></output><div data-actions></div>';
       form.querySelector("h3").textContent = chantier.nom + " · " + feuille.date + " · " + (feuille.controleTerrain && feuille.etat === "transmis" ? "À contrôler" : labels[feuille.etat] || "À saisir") + (!chef && feuille.nomAuteur ? " · " + feuille.nomAuteur : "");
       const equipe = form.querySelector("[data-equipe]");
-      for (const [i, personne] of personnes.entries()) {
+      const chercher = nom => personnes.findIndex(p => p.localeCompare(nom, "fr", { sensitivity: "base" }) === 0);
+      function montrerPersonne(personne, minutes) {
         const ligne = document.createElement("div");
-        const minutes = feuille.lignes?.[i];
+        const horsEquipe = modifiable ? !chantier.equipe.includes(personne) : feuille.horsEquipe?.includes(personne);
         if (modifiable) {
           ligne.innerHTML = '<label><span></span><input type="number" min="0" max="24" step="0.25" required inputmode="decimal" placeholder="h"></label>';
-          ligne.querySelector("span").textContent = personne + " (heures)";
+          ligne.querySelector("span").textContent = personne + (horsEquipe ? " (heures, hors équipe)" : " (heures)");
           ligne.querySelector("input").value = minutes == null ? "" : minutes / 60;
+          if (horsEquipe) {
+            const retirer = document.createElement("button");
+            retirer.type = "button";
+            retirer.textContent = "Retirer";
+            retirer.setAttribute("aria-label", "Retirer " + personne);
+            retirer.addEventListener("click", () => {
+              personnes.splice(personnes.indexOf(personne), 1);
+              ligne.remove();
+              form.dispatchEvent(new Event("input"));
+              form.querySelector("[data-renfort] input").focus();
+            });
+            ligne.dataset.horsEquipe = "";
+            ligne.append(retirer);
+          }
         } else {
-          ligne.textContent = personne + " · " + (minutes === 0 ? "0 h · aucune heure déclarée" : heures(minutes));
+          ligne.textContent = personne + (horsEquipe ? " (hors équipe)" : "") + " · " + (minutes === 0 ? "0 h · aucune heure déclarée" : heures(minutes));
         }
         equipe.append(ligne);
+        return ligne;
       }
+      personnes.forEach((personne, i) => montrerPersonne(personne, feuille.lignes?.[i]));
       const saisir = () => [...equipe.querySelectorAll("input")].map(input => Math.round(input.valueAsNumber * 60));
       const total = () => {
         const minutes = (modifiable ? saisir() : feuille.lignes).reduce((a, n) => a + (n || 0), 0);
@@ -96,6 +108,23 @@ async function activerLotBpointages() {
       };
       form.addEventListener("input", total);
       total();
+      if (modifiable) {
+        equipe.insertAdjacentHTML("afterend", '<div data-renfort><label><span>Autre personne présente</span><input type="text" maxlength="60" autocomplete="off" placeholder="Prénom et nom"></label><button type="button">Ajouter</button></div>');
+        if (!personnes.length) equipe.textContent = "Aucune équipe n'est enregistrée pour ce chantier. Ajoutez les personnes présentes ci-dessous.";
+        const nom = form.querySelector("[data-renfort] input");
+        const ajouter = () => {
+          const personne = nom.value.replace(/[\u0000-\u001f<>]/g, " ").replace(/\s+/g, " ").trim();
+          if (!personne) { nom.focus(); return; }
+          const deja = chercher(personne);
+          if (deja < 0 && !personnes.length) equipe.textContent = "";
+          const ligne = deja < 0 ? montrerPersonne(personnes[personnes.push(personne) - 1], null) : equipe.children[deja];
+          nom.value = "";
+          form.dispatchEvent(new Event("input"));
+          ligne.querySelector("input").focus();
+        };
+        form.querySelector("[data-renfort] button").addEventListener("click", ajouter);
+        nom.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); ajouter(); } });
+      }
       const actions = form.querySelector("[data-actions]");
       if (modifiable) {
         const destinataire = donnees.controleTerrain ? "au Conducteur" : "à la Secrétaire";
@@ -134,13 +163,29 @@ async function activerLotBpointages() {
           // rangé par nom : une équipe modifiée entre-temps ne donne jamais les heures d'une personne à une autre
           lire: () => ({ heures: [...equipe.querySelectorAll("input")].map((i, k) => [personnes[k], i.value]), motif: form.elements.motif?.value }),
           poser: v => {
-            const heures = new Map(v.heures ?? (v.length === personnes.length ? personnes.map((nom, k) => [nom, v[k]]) : []));
-            equipe.querySelectorAll("input").forEach((i, k) => { i.value = heures.get(personnes[k]) ?? ""; });
+            // les saisies d'avant n'ont pas de noms : dès que l'équipe est tenue dans SIGMA, rien ne dit à qui sont ces heures
+            const sansNoms = modifiable && !v.heures && (chantier.configure || v.length !== personnes.length);
+            if (sansNoms) message.textContent = "Cette ancienne saisie ne porte pas de noms (" + v.filter(Boolean).map(h => h + " h").join(", ") + "). Saisissez de nouveau les heures de chacun.";
+            else if (modifiable) {
+              const saisies = v.heures ?? personnes.map((nom, k) => [nom, v[k]]);
+              equipe.querySelectorAll("input").forEach(i => { i.value = ""; });
+              for (const [nom, valeur] of saisies) {
+                let k = chercher(nom);
+                // plus dans l'équipe, mais des heures étaient notées : la personne revient sur la feuille, le Chef décide
+                if (k < 0 && !(Number(valeur) > 0)) continue;
+                if (k < 0) {
+                  if (!personnes.length) equipe.textContent = "";
+                  k = personnes.push(nom) - 1;
+                  montrerPersonne(nom, null);
+                }
+                equipe.children[k].querySelector("input").value = valeur;
+              }
+            }
             if (form.elements.motif) form.elements.motif.value = v.motif ?? v[0] ?? "";
             total();
           },
           recommencer: afficher,
-          depart: modifiable && chantier.configure ? JSON.stringify(personnes) : "",
+          depart: modifiable && chantier.configure ? JSON.stringify(depart) : "",
         });
       }
       form.addEventListener("submit", e => {
@@ -148,6 +193,8 @@ async function activerLotBpointages() {
         const action = e.submitter?.value;
         if (!action) return;
         agir(async () => {
+          if (modifiable && !personnes.length) throw Error("Ajoutez au moins une personne.");
+          if (modifiable && form.querySelector("[data-renfort] input").value.trim()) throw Error("Une personne est écrite mais pas ajoutée : cliquez sur « Ajouter » ou effacez son nom.");
           await requete({ chantier: feuille.chantier, date: feuille.date, version: feuille.version,
             action, motif: form.elements.motif?.value, equipe: modifiable ? personnes : undefined, lignes: modifiable ? saisir() : undefined });
           await oublier();

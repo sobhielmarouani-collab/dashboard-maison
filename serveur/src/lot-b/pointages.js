@@ -1,3 +1,6 @@
+import { doublon, memeNom, nomValide, texte } from "./equipes.js";
+
+const PERSONNES_MAX = 60;
 export const chantiersPointageFictifs = [
   { id: "essaiaaa0001", nom: "[ESSAI] Résidence Alpha", equipe: ["Lina Essai", "Hugo Essai", "Maya Essai"] },
   { id: "essaiaaa0002", nom: "[ESSAI] Clos Bêta", equipe: ["Noa Essai"] },
@@ -7,11 +10,15 @@ const affectations = { chef1: chantiersPointageFictifs[0].id, chef2: chantiersPo
 const nomsDe = f => f.equipe ?? chantiersPointageFictifs.find(c => c.id === f.chantier)?.equipe ?? [];
 /*
  * Les noms sont figés dans chaque feuille : changer l'équipe ne déplace jamais des heures d'une personne à l'autre.
- * Une feuille encore modifiable suit l'équipe du jour, et garde toute personne partie à qui des heures sont déjà notées.
+ * Une feuille encore modifiable suit l'équipe du jour, et garde toute autre personne à qui des heures sont déjà notées.
+ * Un nom dont seuls les majuscules ou les accents ont été corrigés reste la même personne.
  */
 function personnesDe(feuille, site) {
-  const notees = feuille ? nomsDe(feuille).filter((nom, i) => site.equipe.includes(nom) || feuille.lignes[i] > 0) : [];
-  return [...notees, ...site.equipe.filter(nom => !notees.includes(nom))];
+  const notees = (feuille ? nomsDe(feuille) : []).flatMap((ancien, i) => {
+    const nom = site.equipe.find(n => memeNom(n, ancien));
+    return nom || feuille.lignes[i] > 0 ? [{ nom: nom ?? ancien, minutes: feuille.lignes[i] }] : [];
+  });
+  return [...notees, ...site.equipe.filter(nom => !notees.some(p => p.nom === nom)).map(nom => ({ nom, minutes: null }))];
 }
 const modifiable = f => ["brouillon", "renvoye"].includes(f.etat);
 const reponse = (status, data) => ({ status, data });
@@ -28,9 +35,10 @@ export function creerRegistrePointages(etat = [], { controleTerrain = false, cha
     const autorise = id => portee ? Boolean(autorises?.includes(id)) : secretaire || (conducteur ? chantiers.some(c => c.id === id) : affectation === id);
     if (portee ? !autorises : !secretaire && !conducteur && !affectation) return erreur(403, "Accès au pointage refusé.");
     const montrer = f => {
-      const site = chantiers.find(c => c.id === f.chantier), noms = nomsDe(f);
-      const equipe = !secretaire && !conducteur && site && modifiable(f) ? personnesDe(f, site) : noms;
-      return { ...f, equipe, lignes: equipe.map(nom => f.lignes[noms.indexOf(nom)] ?? null) };
+      const site = chantiers.find(c => c.id === f.chantier);
+      if (secretaire || conducteur || !site || !modifiable(f)) return { ...f, equipe: nomsDe(f) };
+      const personnes = personnesDe(f, site);
+      return { ...f, equipe: personnes.map(p => p.nom), lignes: personnes.map(p => p.minutes) };
     };
     if (methode === "GET") {
       return reponse(200, {
@@ -83,18 +91,23 @@ export function creerRegistrePointages(etat = [], { controleTerrain = false, cha
       return erreur(409, "Le pointage a changé ou a déjà été transmis.");
     }
     if (!ancienne && site.ferme) return erreur(409, "Ce chantier est terminé : aucun nouveau pointage n'est possible.");
-    const equipe = personnesDe(ancienne, site);
-    if (!equipe.length) return erreur(409, "Aucune équipe n'est enregistrée pour ce chantier. Demandez au Conducteur de la compléter.");
-    if (corps.equipe === undefined ? site.configure : JSON.stringify(corps.equipe) !== JSON.stringify(equipe)) {
+    // le Chef peut ajouter une personne présente ce jour-là (intérimaire, renfort) ; il ne peut pas oublier quelqu'un de l'équipe
+    if (corps.equipe !== undefined && !Array.isArray(corps.equipe)) return erreur(400, "Équipe invalide.");
+    const equipe = corps.equipe?.map(texte) ?? personnesDe(ancienne, site).map(p => p.nom);
+    if (corps.equipe === undefined ? site.configure : site.equipe.some(nom => !equipe.includes(nom))) {
       return erreur(409, "L'équipe du chantier a changé entre-temps. Fermez puis rouvrez le pointage : votre saisie y est gardée.");
     }
+    if (!equipe.length) return erreur(400, "Ajoutez au moins une personne.");
+    if (equipe.length > PERSONNES_MAX || !equipe.every(nomValide)) return erreur(400, `${PERSONNES_MAX} personnes au plus, chacune avec un nom de 60 caractères au plus.`);
+    const double = doublon(equipe);
+    if (double) return erreur(400, `« ${double} » figure deux fois. Pour deux personnes du même nom, ajoutez une précision.`);
     if (!Array.isArray(lignes) || lignes.length !== equipe.length ||
         lignes.some((minutes, i) => !(i in lignes) || !Number.isInteger(minutes) || minutes < 0 || minutes > 1440)) {
       return erreur(400, "Renseignez de 0 à 24 heures pour chaque personne.");
     }
     const retransmission = ancienne?.etat === "renvoye" && action === "transmettre";
     const etat = action === "transmettre" ? "transmis" : ancienne?.etat === "renvoye" ? "renvoye" : "brouillon";
-    const feuille = { ...ancienne, chantier, date, equipe, lignes, ...(portee ? { auteur: qui } : {}), controleTerrain: ancienne?.controleTerrain ?? controleTerrain,
+    const feuille = { ...ancienne, chantier, date, equipe, lignes, horsEquipe: equipe.filter(nom => !site.equipe.includes(nom)), ...(portee ? { auteur: qui } : {}), controleTerrain: ancienne?.controleTerrain ?? controleTerrain,
       version: version + 1, etat };
     if (retransmission) feuille.historique = [...ancienne.historique,
       { action: "retransmission", date: new Date().toISOString(), equipe, lignes }];

@@ -93,7 +93,7 @@ async function activerLotBrapports() {
       ${h.action === "transmettre" ? `<details><summary>Voir cette version</summary><p>${html(h.travaux)}</p><p>${html(h.difficultes)}</p>${afficherPhotos(h.photos)}</details>` : ""}</li>`).join("");
     contenu.innerHTML = '<button type="button" data-liste>Retour aux rapports</button>'
       + (r ? `<h3>${html(nom(r.chantier))} · ${html(r.date)} · ${labels[r.etat]}</h3>` : "<h3>Nouveau rapport</h3>")
-      + '<p data-effectif></p>' + (!chef ? '<p>Rédigé par ' + html(r.nomAuteur ?? r.auteur) + '</p>' : '')
+      + '<p data-effectif></p>' + (!chef ? '<p>Rédigé par ' + html(r.nomAuteur) + '</p>' : '')
       + (modifiable ? `<form data-redaction data-id="${html(r?.id)}">
         ${r ? "" : `<input type="hidden" name="envoi" value="${crypto.randomUUID()}"><label>Chantier <select name="chantier">${donnees.chantiers.filter(c => !c.ferme).map(c =>
           `<option value="${html(c.id)}">${html(c.nom)}</option>`).join("")}</select></label>

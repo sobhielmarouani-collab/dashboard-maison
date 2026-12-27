@@ -75,7 +75,7 @@ async function activerLotBsignalements() {
     contenu.innerHTML = '<button type="button" data-liste>Retour aux signalements</button>' +
       '<h3>' + html(s.titre) + ' · ' + etats[s.etat] + '</h3><p>' + html(chantier.nom) + ' · ' +
       types[s.type] + ' · ' + (s.priorite === "urgente" ? "Priorité urgente" : "Priorité normale") + '</p>' +
-      (!chef ? '<p>Signalé par ' + html(s.nomAuteur ?? s.auteur) + '</p>' : '') +
+      (!chef ? '<p>Signalé par ' + html(s.nomAuteur) + '</p>' : '') +
       '<p class="signalement-detail">' + html(s.description) + '</p><h4>Historique</h4><ol>' +
       s.historique.map(h => '<li>' + date.format(new Date(h.date)) + ' · ' + etats[h.etat] +
         (h.note ? ' — ' + html(h.note) : '') + '</li>').join("") + '</ol>';

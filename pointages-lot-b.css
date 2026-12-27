@@ -21,3 +21,7 @@
 [data-lot-b] > #sigma-pointage-entree { position: static; margin: 0 0 .5rem; }
 #sigma-pointages form button:not([type=button]) { background: var(--action); border-color: var(--action); color: var(--sur-action); }
 #sigma-pointages [role=status]:not(:empty) { padding: .5rem .7rem; border-radius: 4px; background: color-mix(in srgb, var(--signal) 22%, var(--feuille)); }
+#sigma-pointages [data-hors-equipe] { display: flex; align-items: center; gap: .5rem; }
+#sigma-pointages [data-hors-equipe] label { flex: 1; }
+#sigma-pointages [data-renfort] { display: flex; align-items: end; gap: .5rem; padding: .6rem 0; }
+#sigma-pointages [data-renfort] label { flex: 1; flex-direction: column; align-items: stretch; gap: .25rem; }

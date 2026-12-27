@@ -71,10 +71,10 @@ assert.deepEqual(await fiche("conducteur", nord), { id: nord, nom: "Immeuble Nor
 
 // sans équipe, pas de pointage vide
 const jour = { chantier: nord, date: "2026-12-14" };
-await refus("chef", pt, { ...jour, action: "transmettre", version: 0, equipe: [], lignes: [] }, 409);
+await refus("chef", pt, { ...jour, action: "transmettre", version: 0, equipe: [], lignes: [] }, 400);
 const regler = { chantier: nord, version: 0, equipe: [" Alix  Fictif ", "Bao Fictif", ""], lots: [{ nom: "Gros œuvre" }, { nom: "Fondations" }] };
 for (const [corps, statut] of [
-  [{ ...regler, chantier: sud }, 403], [{ ...regler, chantier: est }, 403], [{ ...regler, equipe: "x" }, 400], [{ ...regler, equipe: ["Alix", "ALIX"] }, 400],
+  [{ ...regler, chantier: sud }, 403], [{ ...regler, chantier: est }, 403], [{ ...regler, equipe: "x" }, 400], [{ ...regler, equipe: ["Alix", "ÀLIX"] }, 400],
   [{ ...regler, lots: [{ nom: "Peinture" }, { nom: "peinture" }] }, 400], [{ ...regler, equipe: ["x".repeat(61)] }, 400], [{ ...regler, equipe: ["—"] }, 400],
   [{ ...regler, equipe: Array.from({ length: 61 }, (_, i) => "P" + i) }, 400], [{ ...regler, lots: [{ id: "inconnu", nom: "A" }] }, 409], [{ ...regler, version: 1 }, 409],
 ]) await refus("conducteur", eq, corps, statut);
@@ -87,7 +87,8 @@ await refus("direction", eq, regler, 409);
 const feuille = async (role = "chef", date = jour.date) => (await appel(role, pt)).feuilles.find(x => x.date === date);
 const saisie = { ...jour, action: "brouillon", version: 0, equipe: ["Alix Fictif", "Bao Fictif"], lignes: [480, 420] };
 await refus("chef", pt, { ...saisie, equipe: undefined }, 409);
-await refus("chef", pt, { ...saisie, equipe: ["Bao Fictif", "Alix Fictif"] }, 409);
+await refus("chef", pt, { ...saisie, equipe: ["Bao Fictif", "Renfort"] }, 409);
+for (const equipe of [[...saisie.equipe, "alix fictif"], [...saisie.equipe, " "], [...saisie.equipe, "x".repeat(61)]]) await refus("chef", pt, { ...saisie, equipe, lignes: [1, 2, 3] }, 400);
 await refus("autre", pt, saisie, 403);
 await appel("chef", pt, saisie);
 await appel("chef", pt, { ...saisie, date: "2026-12-11", action: "transmettre" });
@@ -104,19 +105,43 @@ assert.deepEqual(recues.map(x => [x.date, x.equipe, x.lignes, x.nomAuteur]), [
 ]);
 await appel("sec", pt, { ...jour, date: "2026-12-11", action: "verifier", version: 1 });
 
+// --- le Chef ajoute une personne présente ce jour-là ; un nom dont l'écriture est corrigée reste la même personne
+const renfort = { ...jour, date: "2026-12-10", action: "brouillon", version: 0, equipe: ["Chloé Fictif", "Bao Fictif", "Intérim <b>Fictif</b>"], lignes: [60, 120, 180] };
+await appel("chef", pt, renfort);
+f = await appel("direction", eq, { chantier: nord, version: 2, equipe: ["CHLOE Fictif", "Bao Fictif"], lots: f.lots });
+const reprise = await feuille("chef", renfort.date);
+assert.deepEqual([reprise.equipe, reprise.lignes], [["CHLOE Fictif", "Bao Fictif", "Intérim b Fictif /b"], [60, 120, 180]]);
+await appel("chef", pt, { ...renfort, version: 1, equipe: ["Bao Fictif", "CHLOE Fictif", "Dana Fictif"], lignes: [120, 60, 30], action: "transmettre" });
+assert.deepEqual((await feuille("sec", renfort.date)).horsEquipe, ["Dana Fictif"]);
+await appel("sec", pt, { ...jour, date: renfort.date, action: "verifier", version: 2 });
+
 // --- lots : renommer garde le suivi, retirer puis remettre le retrouve
 const lot = async (nom, role = "conducteur") => (await appel(role, av)).chantiers.find(c => c.id === nord).lots.find(l => l.nom === nom);
 await appel("chef", av, { chantier: nord, lot: "fondations", action: "proposer", version: 0, avancement: 60, note: "Semelles" });
-const sansFondations = { chantier: nord, version: 2, equipe: f.equipe, lots: [{ id: "gros-oeuvre", nom: "Maçonnerie" }] };
+const sansFondations = { chantier: nord, version: 3, equipe: f.equipe, lots: [{ id: "gros-oeuvre", nom: "Maçonnerie" }] };
 assert.match((await refus("conducteur", eq, sansFondations, 409)).message, /proposition d'avancement/);
 await appel("conducteur", av, { chantier: nord, lot: "fondations", action: "valider", version: 1 });
 await appel("conducteur", av, { chantier: nord, lot: "gros-oeuvre", action: "relever", version: 0, avancement: 25, note: "Visite" });
 await appel("conducteur", eq, sansFondations);
 assert.equal((await lot("Maçonnerie")).avancement, 25);
 assert.equal(await lot("Fondations"), undefined);
-f = await appel("conducteur", eq, { ...sansFondations, version: 3, lots: [{ id: "gros-oeuvre", nom: "Maçonnerie" }, { nom: "fondations" }, { nom: "Gros œuvre" }] });
+f = await appel("conducteur", eq, { ...sansFondations, version: 4, lots: [{ id: "gros-oeuvre", nom: "Maçonnerie" }, { nom: "fondations" }, { nom: "Gros œuvre" }] });
 assert.deepEqual(f.lots.map(l => l.id), ["gros-oeuvre", "fondations", "gros-oeuvre-2"], "un nouveau lot ne reprend jamais le suivi d'un autre");
 assert.equal((await lot("fondations")).avancement, 60);
+
+// deux lots ont porté le même nom : c'est le dernier retiré qui revient ; une proposition renvoyée ne bloque pas le retrait
+{
+  const { creerRegistreEquipes } = await import("../src/lot-b/equipes.js");
+  let etat = [], lots = [];
+  const regle = (...l) => { const r = creerRegistreEquipes(etat, { chantiers: [{ id: "c", nom: "C", equipe: [], lots }], portee: () => ["c"] });
+    const x = r.traiter("d", "POST", { chantier: "c", version: etat[0]?.[1].version ?? 0, equipe: [], lots: l }); assert.equal(x.status, 200, x.data.message); etat = r.exporter(); return lots = x.data.lots; };
+  regle({ nom: "Peinture" }, { nom: "Sols" }); regle({ id: "sols", nom: "Sols" }); regle({ id: "sols", nom: "Peinture" }); regle();
+  assert.deepEqual(regle({ nom: "Peinture" }), [{ id: "sols", nom: "Peinture" }]);
+  assert.deepEqual(regle({ nom: "Zone A+" }, { nom: "Zone A-" }, { nom: "Дом" }).map(l => l.id), ["zone-a", "zone-a-2", "lot"]);
+}
+await appel("chef", av, { chantier: nord, lot: "gros-oeuvre-2", action: "proposer", version: 0, avancement: 5, note: "Essai" });
+await appel("conducteur", av, { chantier: nord, lot: "gros-oeuvre-2", action: "renvoyer", version: 1, motif: "À revoir" });
+await appel("conducteur", eq, { chantier: nord, version: 5, equipe: f.equipe, lots: f.lots.slice(0, 2) });
 
 // --- rapports et signalements : vrais chantiers, auteur nommé, aucun nom d'équipe envoyé
 const { id: rapport } = await appel("chef", rp, { ...jour, action: "transmettre", travaux: "Coulage" });
@@ -125,20 +150,35 @@ const [lus, signales] = [await appel("conducteur", rp), await appel("conducteur"
 assert.deepEqual([lus.rapports[0].id, lus.rapports[0].nomAuteur, lus.avis.length, signales.signalements[0].nomAuteur], [rapport, "Personne chef", 1, "Personne chef"]);
 assert.equal((await appel("tous", rp)).rapports.length, 1);
 assert.ok(!/Bao/.test(JSON.stringify([lus, signales])));
+const recu = await appel("sec", pt);
+assert.ok(!/@/.test(JSON.stringify([signales, lus.rapports, recu, await appel("chef", pt)])), "aucune adresse envoyée aux pages");
+assert.deepEqual(Object.keys(recu.chantiers[0]).sort(), ["configure", "equipe", "ferme", "id", "nom"]);
 for (const [chemin, corps] of [[rp, { action: "transmettre", travaux: "x", date: jour.date }], [sg, { action: "signaler", type: "panne", priorite: "normale", titre: "x", description: "x" }],
   [pt, { ...saisie }]]) assert.match((await refus("chef", chemin, { ...corps, chantier: est }, 409)).message, /terminé/);
 
 // --- chantier terminé, puis retiré de la liste : les heures et les rapports restent lisibles
 chantiers(liste.map(c => c.id === nord ? { ...c, statut: "termine" } : c));
-assert.equal((await appel("sec", pt)).feuilles.length, 2);
+assert.equal((await appel("sec", pt)).feuilles.length, 3);
 assert.equal((await appel("conducteur", av)).chantiers.length, 0);
 await appel("sec", pt, { ...jour, action: "verifier", version: 2 });
 chantiers(liste.filter(c => c.id !== nord));
 const apres = await appel("sec", pt);
-assert.deepEqual([apres.feuilles.length, apres.chantiers.find(c => c.id === nord).nom], [2, "Immeuble Nord (retiré de la liste)"]);
+assert.deepEqual([apres.feuilles.length, apres.chantiers.find(c => c.id === nord).nom], [3, "Immeuble Nord (retiré de la liste)"]);
 assert.equal((await appel("conducteur", rp)).rapports.length, 1);
 await refus("chef", pt, { ...saisie, date: "2026-12-15" }, 409);
 assert.ok(coffre.lireJournal().some(l => l.action === "Équipe et lots modifiés"));
+
+// jamais réglé, puis supprimé : son nom reste ; une liste illisible se dit sans rien écrire
+await appel("autre", rp, { chantier: sud, date: jour.date, action: "transmettre", travaux: "Dalle" });
+chantiers([ligne(est, "Quai Est", "termine")]);
+assert.ok((await appel("tous", rp)).chantiers.some(c => c.nom === "Halle Sud (retiré de la liste)"));
+for (const valeur of ["null", "{}", "[null]", "[{"]) {
+  coffre.ecrirePartage("chantiers", valeur, "x");
+  for (const [role, chemin] of [["direction", eq], ["sec", pt], ["chef", rp], ["chef", sg], ["chef", av]]) assert.match((await refus(role, chemin, undefined, 500)).message, /illisible/);
+}
+chantiers(liste);
+coffre.ecrirePartage("planning", "null", "x");
+assert.deepEqual((await fiche("direction", nord)).planning, []);
 
 // --- essai : une feuille saisie avant les équipes réelles garde ses noms fictifs
 {
