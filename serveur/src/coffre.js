@@ -354,8 +354,9 @@ export class Coffre extends DurableObject {
   /*
    * N'écrit que si la liste est encore celle qui a été lue (attendue : son texte, ou null si elle n'existait pas).
    * Une ligne supprimée ne revient jamais sous le même identifiant : { supprimee } si la nouvelle liste en contient une.
+   * suites : écritures liées ([méthode, valeurs]), gardées avec la liste ou pas du tout.
    */
-  remplacerPartage(cle, attendue, valeur, auteur) {
+  remplacerPartage(cle, attendue, valeur, auteur, suites = []) {
     if ((this.lirePartage(cle)?.valeur ?? null) !== attendue) return false;
     const avant = JSON.parse(attendue ?? "[]"), apres = JSON.parse(valeur);
     const ids = (l) => new Set(l.map((x) => x?.id).filter(Boolean));
@@ -365,6 +366,7 @@ export class Coffre extends DurableObject {
     this.ctx.storage.transactionSync(() => {
       for (const id of anciens) if (!nouveaux.has(id)) this.sql.exec("INSERT OR IGNORE INTO lignes_supprimees (liste, id, quand) VALUES (?, ?, ?)", cle, id, Date.now());
       this.ecrirePartage(cle, valeur, auteur);
+      for (const [methode, valeurs] of suites) this[methode](...valeurs);
     });
     return true;
   }
@@ -485,7 +487,9 @@ export class Coffre extends DurableObject {
     return this.sql.exec("SELECT * FROM adm_pieces WHERE id = ?", id).toArray()[0] || null;
   }
 
-  suiviEcrire(p) {
+  /* vue : la pièce telle qu'elle a été lue. Si elle a changé depuis, rien n'est écrit (renvoie false). */
+  suiviEcrire(p, vue = null) {
+    if (vue && !this.suiviInchangee(p.id, vue)) return false;
     this.sql.exec(
       `INSERT INTO adm_pieces (id, chantier, type, libelle, tiers, etat, date, echeance, prevue, effective, lien, drive_id, note, cree, modifie, par)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
@@ -496,13 +500,17 @@ export class Coffre extends DurableObject {
     );
   }
 
+  suiviInchangee(id, vue) {
+    const p = this.suiviLire(id);
+    return !!p && Object.keys(p).every((k) => p[k] === vue[k]);
+  }
+
   /*
    * Le détail d'une retenue de garantie est écrit à part : une modification de la pièce ne l'efface jamais.
    * vue : la pièce telle qu'elle a été lue. Si elle a changé depuis, rien n'est écrit (renvoie false).
    */
   suiviRetenue(id, retenue, vue = null) {
-    const p = vue && this.suiviLire(id);
-    if (vue && (!p || p.retenue !== vue.retenue || p.modifie !== vue.modifie)) return false;
+    if (vue && !this.suiviInchangee(id, vue)) return false;
     this.sql.exec("UPDATE adm_pieces SET retenue = ?, modifie = ? WHERE id = ?", retenue, Date.now(), id);
   }
 

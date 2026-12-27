@@ -81,12 +81,12 @@ async function lireListe(coffre, cle) {
  * Relit la liste, applique la modification et n'enregistre que si personne n'a écrit entre-temps ; sinon recommence
  * sur la liste à jour. « modifier » reçoit les lignes actuelles et renvoie les nouvelles.
  */
-export async function modifierListe(coffre, cle, auteur, modifier) {
+export async function modifierListe(coffre, cle, auteur, modifier, suites = () => []) {
   for (let essai = 0; essai < 8; essai++) {
     const l = await coffre.lirePartage(cle);
-    const lignes = modifier(decoder(l));
+    const avant = decoder(l), lignes = modifier(avant);
     if (lignes.length > LIGNES_MAX) throw new PartageRefuse(`Liste trop longue : ${LIGNES_MAX} lignes au plus.`);
-    const ecrite = await coffre.remplacerPartage(cle, l?.valeur ?? null, JSON.stringify(lignes), auteur);
+    const ecrite = await coffre.remplacerPartage(cle, l?.valeur ?? null, JSON.stringify(lignes), auteur, suites(avant));
     if (ecrite?.supprimee) throw Object.assign(new PartageRefuse(`${nomDe(lignes.find((x) => x.id === ecrite.supprimee))} a été supprimé entre-temps. Rien n'a été enregistré. Pour le remettre, enregistrez-le de nouveau.`, 409), { supprimee: true });
     if (ecrite) return;
   }
@@ -186,15 +186,12 @@ export async function ecrirePartage(coffre, compte, corps) {
   const objet = (x) => x && typeof x === "object" && !Array.isArray(x);
   const changements = Array.isArray(corps.changements) ? corps.changements : [];
   if (!changements.length || changements.length > LIGNES_MAX || !changements.every((c) => objet(c) && (objet(c.avant) || !c.avant) && (objet(c.apres) || (c.avant && c.apres === null)))) throw new PartageRefuse("Modification invalide.");
-  let retirees = [];
-  await modifierListe(coffre, cle, compte.email, (lignes) => {
-    retirees = changements.filter((c) => !c.apres && lignes.some((l) => l.id === String(c.avant.id)));
-    return changements.reduce((l, c) => appliquer(def.champs, l, c), lignes);
-  });
-  for (const c of retirees) {
-    if (cle === "chantiers" && ID_LIGNE.test(c.avant.id)) await coffre.supprimerPhoto(c.avant.id);
-    await coffre.noter(compte.email, "Ligne supprimée", `${cle} : ${JSON.stringify(nettoyerLigne(def.champs, c.avant, 1))}`); // de quoi la ressaisir
-  }
+  // l'image et la trace au journal partent avec la ligne : une suppression interrompue n'est jamais faite à moitié
+  const suites = (lignes) => changements.filter((c) => !c.apres && lignes.some((l) => l.id === String(c.avant.id))).flatMap((c) => [
+    ...(cle === "chantiers" && ID_LIGNE.test(c.avant.id) ? [["supprimerPhoto", [c.avant.id]]] : []),
+    ["noter", [compte.email, "Ligne supprimée", `${cle} : ${JSON.stringify(nettoyerLigne(def.champs, c.avant, 1))}`]], // de quoi la ressaisir
+  ]);
+  await modifierListe(coffre, cle, compte.email, (lignes) => changements.reduce((l, c) => appliquer(def.champs, l, c), lignes), suites);
 }
 
 /*

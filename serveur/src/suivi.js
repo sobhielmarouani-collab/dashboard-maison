@@ -126,7 +126,7 @@ function retenuePour(p, a, montants) {
     reception: r.reception || "", prevue_suggeree: r.reception && !p.prevue ? plusUnAn(r.reception) : "",
     caution: { reference: r.caution?.reference || "", date: r.caution?.date || "", mainlevee: r.caution?.mainlevee || "" },
     relances: (r.relances || []).slice(-20), justificatifs: r.justificatifs || [],
-    restitutions: (r.restitutions || []).map((x) => (montants ? x : { date: x.date, note: x.note })),
+    restitutions: (r.restitutions || []).map((x) => (montants ? x : { id: x.id, date: x.date, note: x.note })),
     ...(montants ? { montant: c.initial, restitue: c.restitue, restant: c.restant } : {}),
     soldee: c.soldee,
   };
@@ -233,7 +233,7 @@ export async function agirSuivi(coffre, compte, corps) {
 }
 
 /* « coffre » lit, « ecrireEnBase » écrit. */
-async function appliquer(coffre, ecrireEnBase, compte, corps) {
+async function appliquer(coffre, ecrireEnBase, compte, corps, essai = 0) {
   const action = String(corps?.action || "");
   const ch = await chantiers(coffre, compte);
   const m = Date.now();
@@ -267,7 +267,10 @@ async function appliquer(coffre, ecrireEnBase, compte, corps) {
     const n = nettoyer(corps, avant);
     const change = ["libelle", "tiers", "etat", "date", "echeance", "prevue", "effective", "lien", "note"].filter((k) => (avant[k] || "") !== n[k]);
     if (!change.length) return {};
-    await ecrireEnBase.suiviEcrire({ ...avant, ...n, modifie: m, par: compte.email });
+    if ((await ecrireEnBase.suiviEcrire({ ...avant, ...n, modifie: m, par: compte.email }, avant)) === false) {
+      if (essai < 8) return appliquer(coffre, ecrireEnBase, compte, corps, essai + 1); // changée entre-temps : seuls les champs envoyés s'y appliquent
+      throw new SuiviRefuse("Cette pièce est en cours de modification sur un autre poste. Rien n'a été enregistré : recommencez.", 409);
+    }
     const NOMS = { libelle: "intitulé", tiers: "entreprise", etat: "état", date: "date", echeance: "échéance", prevue: "restitution prévue", effective: "restitution effective", lien: "lien Drive", note: "note" };
     await ecrireEnBase.suiviNoter(avant.id, avant.chantier, compte.email, "Pièce modifiée", change.map((k) => (k === "etat" ? `état : ${ETATS[avant.etat]} → ${ETATS[n.etat]}` : k === "lien" || k === "note" || k === "libelle" || k === "tiers" ? NOMS[k] : `${NOMS[k]} : ${avant[k] || "—"} → ${n[k] || "—"}`)).join(" ; "));
     return {};
@@ -277,7 +280,7 @@ async function appliquer(coffre, ecrireEnBase, compte, corps) {
     if (!p || p.type !== "retenue" || !ch.some((c) => c.id === p.chantier)) throw new SuiviRefuse("Retenue de garantie introuvable.", 404);
     const r = lireRetenue(p), a = aujourdhui(m);
     const ecrire = async (n) => {
-      if ((await ecrireEnBase.suiviRetenue(p.id, JSON.stringify(n), { retenue: p.retenue, modifie: p.modifie })) === false) throw new SuiviRefuse("Cette retenue vient d'être modifiée sur un autre poste. Rien n'a été enregistré : vérifiez, puis recommencez.", 409);
+      if ((await ecrireEnBase.suiviRetenue(p.id, JSON.stringify(n), p)) === false) throw new SuiviRefuse("Cette retenue vient d'être modifiée sur un autre poste. Rien n'a été enregistré : vérifiez, puis recommencez.", 409);
     };
     const noter = (quoi, detail = "") => ecrireEnBase.suiviNoter(p.id, p.chantier, compte.email, quoi, detail);
     const dateOu = (v, defaut = "") => { if (v === undefined || v === "") return defaut; if (!jour(v)) throw new SuiviRefuse("Date illisible : attendu AAAA-MM-JJ."); return v; };
@@ -307,7 +310,7 @@ async function appliquer(coffre, ecrireEnBase, compte, corps) {
       const montant = somme(corps.montant);
       if (montant > c.restant) throw new SuiviRefuse("Cette restitution dépasse le montant restant à restituer.");
       const d = dateOu(corps.date, a);
-      await ecrire({ ...r, restitutions: [...(r.restitutions || []), { date: d, montant, note: propre(corps.note, 120) }].slice(-50) });
+      await ecrire({ ...r, restitutions: [...(r.restitutions || []), { id: identifiant(), date: d, montant, note: propre(corps.note, 120) }].slice(-50) });
       // une restitution qui solde la retenue fixe la date de restitution effective, corrigeable ensuite
       if (montant === c.restant && !p.effective) await ecrireEnBase.suiviEcrire({ ...p, effective: d, modifie: m, par: compte.email });
       await noter(montant === c.restant ? "Restitution : retenue soldée" : "Restitution partielle", `le ${d}`);

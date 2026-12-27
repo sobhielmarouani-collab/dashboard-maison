@@ -4722,21 +4722,25 @@ html[data-tel] #chef .c-apercu button,html[data-tel] #adm .a-apercu button{heigh
     }
     /* Gestes qui ne doivent compter qu'une fois (g : tache, idee, rdv). Chacun porte un numéro, gardé tant que le serveur n'a pas
        répondu : renvoyé après une coupure, il n'est enregistré qu'une fois. Une saisie recommencée repart d'un numéro neuf,
-       sauf si l'on ignore encore le sort du dernier envoi : ni en route, ni perdu sans que la liste ait été relue depuis. */
+       sauf si l'on ignore encore le sort du dernier envoi (en route, ou perdu sans que la liste ait été relue depuis) :
+       l'ancien numéro ne resert alors que pour le même contenu. */
     var numeros={tache:{},idee:{},rdv:{}}, pertes={}, nPertes=0, enRoute={}, ecrits={};
     var COUPURE='La connexion a été coupée : on ne sait pas si c\'est enregistré. Ce que vous avez tapé est gardé. Recommencez : rien ne sera créé en double.', DEJA='C\'était déjà enregistré : rien n\'a été ajouté en double.';
-    function numero(g,geste){ return numeros[g][geste]||(numeros[g][geste]=neufId()); }
-    function saisieNeuve(g){ if(!pertes[g]&&!enRoute[g]) numeros[g]={}; }
+    function numeroter(g,geste,corps){ var contenu=JSON.stringify(Object.assign({},corps,{cle:0,confirmer_conflit:0})), n=numeros[g][geste];
+      if(!n||(n.ancien&&n.contenu!==contenu)) n=numeros[g][geste]={cle:neufId()};
+      n.ancien=false; n.contenu=contenu; corps.cle=n.cle; return corps; }
+    function saisieNeuve(g){ if(!pertes[g]&&!enRoute[g]) numeros[g]={}; else Object.keys(numeros[g]).forEach(function(k){ numeros[g][k].ancien=true; }); }
     /* À appeler au départ d'une lecture ; la fonction rendue dit à l'arrivée si la liste reçue est à jour (aucune écriture entre-temps). */
     function lecture(g){ var n=pertes[g], e=ecrits[g]; return function(){ if(e!==ecrits[g]) return false; if(pertes[g]===n) pertes[g]=0; return true; }; }
-    function ecriture(g,geste,envoi){ enRoute[g]=(enRoute[g]||0)+1;
-      return envoi.then(function(j){ enRoute[g]--; ecrits[g]=(ecrits[g]||0)+1; if(geste) delete numeros[g][geste]; return j; },function(x){ enRoute[g]--;
-        if(!x.statut||x.statut>=500) pertes[g]=++nPertes; else if(x.code==='deja_recu') delete numeros[g][geste]; throw x; }); }
+    function ecriture(g,geste,cle,envoi){ function oublier(){ if((numeros[g][geste]||{}).cle===cle) delete numeros[g][geste]; }
+      enRoute[g]=(enRoute[g]||0)+1;
+      return envoi.then(function(j){ enRoute[g]--; ecrits[g]=(ecrits[g]||0)+1; oublier(); return j; },function(x){ enRoute[g]--;
+        if(!x.statut||x.statut>=500) pertes[g]=++nPertes; else if(x.code==='deja_recu') oublier(); throw x; }); }
     function ligneDe(cle,id){ return lignes(cle).filter(function(y){ return y.id===id; })[0]; }
     window.supprimerChantierPartage=function(id){ var x=ligneDe('chantiers',id); return x?enregistrer('chantiers',[{avant:x,apres:null}]):null; };
     function chargerTaches(){ var aJour=lecture('tache'); return appelServeur('/taches',{methode:'GET'}).then(function(j){ if(!aJour()) return; T=j; peindre(); surAvis(); },function(){}); }
-    function tache(corps){ if(corps.action==='creer') corps.cle=numero('tache','creer');
-      return ecriture('tache',corps.action,appelServeur('/taches',{corps:corps})).then(function(j){ T=j; peindre(); surAvis(); return j; },function(x){ chargerTaches(); throw x; }); }
+    function tache(corps){ if(corps.action==='creer') numeroter('tache','creer',corps);
+      return ecriture('tache',corps.action,corps.cle,appelServeur('/taches',{corps:corps})).then(function(j){ T=j; peindre(); surAvis(); return j; },function(x){ chargerTaches(); throw x; }); }
     /* nouvelles des autres postes : pastille sur la cloche, et un bandeau qui s'affiche quelques secondes */
     window.tachesEquipe=function(){ return T.taches?mesTaches().length:null; };
     window.avisEquipe=function(){ return T.avis_recents||(T.avis||[]).map(function(x){ return {id:x.id,texte:x.texte,lu:false}; }); };
@@ -5065,13 +5069,13 @@ html[data-tel] #chef .c-apercu button,html[data-tel] #adm .a-apercu button{heigh
         : '<li class="cc-nd">'+(ID.gestion?'Aucune idée reçue pour le moment.':'Vous n\'avez pas encore envoyé d\'idée.')+'</li>';
     }
     function chargerIdees(){ if(!adresseServeur()||!session()) return; var aJour=lecture('idee'); appelServeur('/idees',{methode:'GET'}).then(function(j){ if(aJour()) recuIdees(j); },function(){}); }
-    function idee(corps,ok){ $('id-msg').textContent='Envoi…'; ecriture('idee',corps.action,appelServeur('/idees',{corps:corps})).then(function(j){ recuIdees(j); $('id-msg').textContent=ok||''; },function(z){ $('id-msg').textContent='Non enregistré : '+(z.message||'erreur')+'.'; }); }
-    $('cc-idee').addEventListener('click',function(){ saisieNeuve('idee'); $('id-msg').textContent=(adresseServeur()&&session())?'':'Connectez-vous dans Réglages pour envoyer une idée.'; dessinerIdees(); chargerIdees(); $('id-voile').classList.add('ouvert'); setTimeout(function(){ $('id-texte').focus(); },60); });
+    function idee(corps,ok){ $('id-msg').textContent='Envoi…'; ecriture('idee',corps.action,'',appelServeur('/idees',{corps:corps})).then(function(j){ recuIdees(j); $('id-msg').textContent=ok||''; },function(z){ $('id-msg').textContent='Non enregistré : '+(z.message||'erreur')+'.'; }); }
+    $('cc-idee').addEventListener('click',function(){ if(!$('id-texte').value.trim()) saisieNeuve('idee'); $('id-msg').textContent=(adresseServeur()&&session())?'':'Connectez-vous dans Réglages pour envoyer une idée.'; dessinerIdees(); chargerIdees(); $('id-voile').classList.add('ouvert'); setTimeout(function(){ $('id-texte').focus(); },60); });
     $('id-voile').addEventListener('click',function(e){ var b; if(e.target===this||e.target.closest('[data-fermer]')){ this.classList.remove('ouvert'); return; }
       if((b=e.target.closest('[data-idee-suppr]'))) idee({action:'supprimer',id:+b.getAttribute('data-idee-suppr')},'Idée supprimée.'); });
     $('id-voile').addEventListener('change',function(e){ var x=e.target.closest('[data-idee-etat]'); if(x) idee({action:'etat',id:+x.getAttribute('data-idee-etat'),etat:x.value},'Enregistré.'); });
     $('id-form').addEventListener('submit',function(e){ e.preventDefault(); var t=$('id-texte').value.trim(); if(t.length<3){ $('id-msg').textContent='Écrivez votre idée en quelques mots.'; return; }
-      $('id-msg').textContent='Envoi…'; ecriture('idee','creer',appelServeur('/idees',{corps:{action:'creer',cle:numero('idee','creer'),texte:t}})).then(function(j){ recuIdees(j); $('id-texte').value=''; $('id-msg').textContent=j.deja?DEJA:'Merci, votre idée est envoyée à la direction.'; },function(z){
+      $('id-msg').textContent='Envoi…'; var envoiIdee=numeroter('idee','creer',{action:'creer',texte:t}); ecriture('idee','creer',envoiIdee.cle,appelServeur('/idees',{corps:envoiIdee})).then(function(j){ recuIdees(j); $('id-texte').value=''; $('id-msg').textContent=j.deja?DEJA:'Merci, votre idée est envoyée à la direction.'; },function(z){
         $('id-msg').textContent=z.statut?'Non envoyée : '+phraseErreur(z):COUPURE; chargerIdees(); }); });
 
     /* ---- fiche « image et dossier » d'un chantier ---- */
@@ -5728,7 +5732,8 @@ html[data-tel] #chef .c-apercu button,html[data-tel] #adm .a-apercu button{heigh
       if((e=$('sx-val-c'))) e.innerHTML=p==='conducteur'?sxAcces():'';
     }
     /* fenêtre de saisie : renvoi avec motif, rendez-vous */
-    function sxFenetre(h){ var f=$('sx-fen'); if(!f){ f=document.createElement('div'); f.id='sx-fen'; document.body.appendChild(f); } f.innerHTML='<div role="dialog" aria-modal="true">'+h+'</div>'; f.hidden=false; var i=f.querySelector('input,textarea,select'); if(i) i.focus(); }
+    var sxNo=0;   // une réponse tardive ne touche qu'à la fenêtre d'où l'envoi est parti
+    function sxFenetre(h){ sxNo++; var f=$('sx-fen'); if(!f){ f=document.createElement('div'); f.id='sx-fen'; document.body.appendChild(f); } f.innerHTML='<div role="dialog" aria-modal="true">'+h+'</div>'; f.hidden=false; var i=f.querySelector('input,textarea,select'); if(i) i.focus(); }
     function sxFermer(){ var f=$('sx-fen'); if(f){ f.hidden=true; f.innerHTML=''; } }
     function sxMsg(t,err){ var m=document.querySelector('#sx-fen .msg'); if(m){ m.textContent=t; m.hidden=!t; m.className='msg'+(err?' err':''); } }
     function sxFenRdv(r){ saisieNeuve('rdv');
@@ -5745,8 +5750,9 @@ html[data-tel] #chef .c-apercu button,html[data-tel] #adm .a-apercu button{heigh
     }
     var sxEnAttente=null;
     function sxEnvoyerRdv(corps){
-      var p=sxPeriode(), geste=corps.action+' '+(corps.id||''); corps.cle=numero('rdv',geste);
-      return ecriture('rdv',geste,appelServeur('/agenda-commun?du='+p[0]+'&au='+p[1]+(SX.dispo?'&dispo='+encodeURIComponent(SX.dispo):''),{corps:corps})).then(function(j){ SX.ag=j; SX.quand=Date.now(); sxEnAttente=null; sxRepeindre(); sxFermer(); },function(x){
+      var p=sxPeriode(), geste=corps.action+' '+(corps.id||''), no=sxNo; numeroter('rdv',geste,corps);
+      return ecriture('rdv',geste,corps.cle,appelServeur('/agenda-commun?du='+p[0]+'&au='+p[1]+(SX.dispo?'&dispo='+encodeURIComponent(SX.dispo):''),{corps:corps})).then(function(j){ SX.ag=j; SX.quand=Date.now(); sxRepeindre(); if(no===sxNo){ sxEnAttente=null; sxFermer(); } },function(x){
+        if(no!==sxNo||$('sx-fen').hidden){ sxCharger(true); dire(NOM,'Rendez-vous'+(corps.titre?' « '+corps.titre+' »':'')+' : '+(x&&x.statut?'non enregistré. '+phraseErreur(x):'la connexion a été coupée, vérifiez dans l\'agenda s\'il est enregistré.'),false); return; }
         if(x&&x.code==='deja_recu'){ sxEnAttente=null; sxMsg('Non enregistré : '+phraseErreur(x),true); sxCharger(true); return; }
         if(!(x&&x.statut)){ sxMsg(COUPURE,true); sxCharger(true); return; }
         // conflit : rien n'est enregistré ; la personne choisit de conserver le rendez-vous ou de changer l'horaire
@@ -5757,6 +5763,7 @@ html[data-tel] #chef .c-apercu button,html[data-tel] #adm .a-apercu button{heigh
     document.addEventListener('change',function(e){ var s=e.target.closest('select[data-sx]'); if(!s) return; SX[s.getAttribute('data-sx')]=s.value; if(s.getAttribute('data-sx')==='dispo') sxCharger(true); sxRepeindre(); });
     document.addEventListener('input',function(e){
       if(e.target.id==='tp-texte'&&!e.target.value) saisieNeuve('tache');
+      if(e.target.id==='id-texte'&&!e.target.value) saisieNeuve('idee');
       // renvoi : le message d'erreur disparaît dès que le motif est valide
       if(e.target.id==='sx-motif'&&e.target.value.trim().length>=3) sxMsg('',false);
       // rendez-vous : toute modification après un avertissement de conflit annule la confirmation proposée
