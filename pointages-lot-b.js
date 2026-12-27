@@ -12,7 +12,7 @@ async function activerLotBpointages() {
   const formatDate = new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeStyle: "short", timeZone: "Europe/Paris" });
   const heures = minutes => Math.floor(minutes / 60) + " h " + String(minutes % 60).padStart(2, "0");
   const aujourdhui = () => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Paris" }).format(new Date());
-  let jour = aujourdhui();
+  const enClair = d => d.split("-").reverse().join("/");
   const style = document.createElement("link");
   style.rel = "stylesheet";
   style.href = "pointages-lot-b.css";
@@ -31,7 +31,9 @@ async function activerLotBpointages() {
   document.body.append(dialogue);
   const contenu = dialogue.querySelector("[data-contenu]");
   const message = dialogue.querySelector("[role=status]");
-  let date = jour;
+  let date = aujourdhui();
+  let dateMiseLe = date; // jour où la date affichée a été proposée ou choisie
+  let veilleGardee; // feuille d'un autre jour que le Chef a confirmée aujourd'hui
   let donnees;
   let chantierChoisi;
   let attente = false;
@@ -47,6 +49,30 @@ async function activerLotBpointages() {
       headers: { Authorization: "Bearer " + jeton, "Content-Type": "application/json" },
       body: corps ? JSON.stringify(corps) : undefined,
     });
+  }
+
+  function allerAu(jour) {
+    date = jour;
+    dateMiseLe = aujourdhui();
+  }
+
+  // des heures saisies un autre jour et jamais envoyées ne doivent pas être oubliées sur l'appareil
+  async function rappelerSaisies(rappel, choix, site) {
+    const debut = `${worker ? worker.email : jeton}|pointage|`;
+    const affichee = site.id + "|" + date;
+    const oubliees = (await window.saisiesLotBGardees(debut)).map(cle => cle.slice(debut.length).split("|")).filter(([chantier, d, version]) => {
+      const f = donnees.feuilles.find(x => x.chantier === chantier && x.date === d);
+      return chantier + "|" + d !== affichee && choix.some(c => c.id === chantier) && String(f?.version ?? 0) === version && (!f || ["brouillon", "renvoye"].includes(f.etat));
+    }).sort((a, b) => b[1].localeCompare(a[1]));
+    if (!oubliees.length || !rappel.isConnected) return;
+    rappel.textContent = oubliees.length > 1 ? "Des saisies ne sont pas encore envoyées : " : "Une saisie n'est pas encore envoyée : ";
+    for (const [chantier, d] of oubliees) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = enClair(d) + (choix.length > 1 ? " · " + choix.find(c => c.id === chantier).nom : "");
+      b.addEventListener("click", () => { chantierChoisi = chantier; allerAu(d); message.textContent = ""; afficher(); });
+      rappel.append(b);
+    }
   }
 
   function afficher() {
@@ -97,6 +123,13 @@ async function activerLotBpointages() {
       h.textContent = attendus ? (n ? "À vérifier (" + n + ")" : "Aucun pointage à vérifier") : n ? "Vérifiés sur la période (" + n + ")" : "Aucun pointage vérifié sur cette période";
       contenu.append(h);
     };
+    if (chef) {
+      const rappel = document.createElement("p");
+      rappel.dataset.enAttente = "";
+      rappel.setAttribute("role", "status");
+      contenu.append(rappel);
+      void rappelerSaisies(rappel, choix, site);
+    }
     if (periode) { titreGroupe(true); if (!feuilles.some(enAttente)) titreGroupe(false); }
     for (const [rang, feuille] of feuilles.entries()) {
       if (periode && rang && enAttente(feuilles[rang - 1]) && !enAttente(feuille)) titreGroupe(false);
@@ -240,12 +273,12 @@ async function activerLotBpointages() {
                 let k = chercher(nom);
                 // plus dans l'équipe, mais des heures étaient notées : la personne revient sur la feuille, le Chef décide
                 if (k < 0 && !ajoutee && !(Number(valeur) > 0)) continue;
-                if (k < 0 && ajoutee) ajoutees.add(nom);
                 if (k < 0) {
                   if (!personnes.length) equipe.textContent = "";
                   k = personnes.push(nom) - 1;
                   montrerPersonne(nom, null);
                 }
+                if (ajoutee) ajoutees.add(personnes[k]);
                 const champ = equipe.children[k].querySelector("input");
                 // un même nom gardé sous deux écritures : une case vide ou à 0 n'efface aucune heure, deux durées restent toutes deux visibles
                 if (Number(valeur) > 0 && Number(champ.value) > 0) {
@@ -265,18 +298,40 @@ async function activerLotBpointages() {
           depart: modifiable && chantier.configure ? JSON.stringify(depart) : "",
         });
       }
+      // fenêtre restée ouverte la nuit : la feuille affichée est peut-être celle de la veille sans que le Chef l'ait vu
+      const demanderJour = bouton => {
+        const maintenant = aujourdhui(), question = document.createElement("div");
+        form.querySelector("[data-veille]")?.remove();
+        question.dataset.veille = "";
+        question.setAttribute("role", "alert");
+        question.innerHTML = '<p></p><button type="button" disabled></button><button type="button" disabled></button>';
+        question.querySelector("p").textContent = "Cette feuille est celle du " + enClair(feuille.date) + ", et nous sommes le " + enClair(maintenant) + ". Rien n'est envoyé.";
+        const [garder, changer] = question.querySelectorAll("button");
+        garder.textContent = "Continuer avec le " + enClair(feuille.date);
+        changer.textContent = "Passer au " + enClair(maintenant);
+        garder.addEventListener("click", () => {
+          veilleGardee = [feuille.chantier, feuille.date, aujourdhui()].join("|");
+          question.remove();
+          form.requestSubmit(bouton);
+        });
+        changer.addEventListener("click", () => { allerAu(aujourdhui()); message.textContent = ""; afficher(); });
+        actions.after(question);
+        question.scrollIntoView({ block: "nearest" });
+        // un double clic sur l'envoi ne doit pas répondre à la question
+        setTimeout(() => { garder.disabled = changer.disabled = false; }, 800);
+      };
       form.addEventListener("submit", e => {
         e.preventDefault();
         const action = e.submitter?.value;
         if (!action) return;
+        const maintenant = aujourdhui();
+        if (modifiable && dateMiseLe !== maintenant && feuille.date !== maintenant && veilleGardee !== [feuille.chantier, feuille.date, maintenant].join("|")) {
+          if (!attente) demanderJour(e.submitter);
+          return;
+        }
         agir(async () => {
           if (modifiable && !personnes.length) throw Error("Ajoutez au moins une personne.");
           if (modifiable && form.querySelector("[data-renfort] input").value.trim()) throw Error("Une personne est écrite mais pas ajoutée : cliquez sur « Ajouter » ou effacez son nom.");
-          // fenêtre restée ouverte la nuit : la feuille proposée d'office est celle de la veille, le Chef confirme par un second clic
-          if (modifiable && feuille.date === jour && jour !== aujourdhui()) {
-            jour = aujourdhui();
-            throw Error("Cette feuille est celle du " + feuille.date.split("-").reverse().join("/") + ", et nous sommes le " + jour.split("-").reverse().join("/") + ". Rien n'est envoyé : vérifiez le jour, puis cliquez de nouveau.");
-          }
           await requete({ chantier: feuille.chantier, date: feuille.date, version: feuille.version,
             action, motif: form.elements.motif?.value, equipe: modifiable ? personnes : undefined, lignes: modifiable ? saisir() : undefined });
           await oublier();
@@ -304,7 +359,7 @@ async function activerLotBpointages() {
 
   function ouvrir() {
     if (!dialogue.open) dialogue.showModal();
-    if (jour !== aujourdhui()) date = jour = aujourdhui(); // page restée ouverte la nuit
+    if (dateMiseLe !== aujourdhui()) allerAu(aujourdhui()); // page restée ouverte la nuit
     contenu.textContent = ""; // l'ancien contenu serait remplacé sous les doigts pendant une saisie
     agir(async () => { donnees = await requete(); afficher(); });
   }
@@ -314,7 +369,7 @@ async function activerLotBpointages() {
   contenu.addEventListener("change", e => {
     if (!e.target.value) return;
     if (e.target.matches("[data-chantier]")) chantierChoisi = e.target.value;
-    else if (e.target.matches("[data-date]")) date = e.target.value;
+    else if (e.target.matches("[data-date]")) allerAu(e.target.value);
     else return;
     message.textContent = "";
     afficher();

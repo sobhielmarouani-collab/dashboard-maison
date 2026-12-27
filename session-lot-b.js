@@ -38,7 +38,8 @@ async function demanderProfil(jeton) {
 // Pour un lot, « Zone A » et « Zone B » sont des repères ; pour une personne, « J Dupont » et « G Dupont » restent à vérifier,
 // comme « Ana Roy » et « Ana Roy (2) », numéro posé quand une saisie porte deux durées pour un même nom.
 window.nomsProches = (a, b, lots = false) => {
-  if (!lots) [a, b] = [a, b].map(t => t.replace(/ \(\d+\)$/, ""));
+  const numero = / \(\d+\)$/;
+  if (!lots && numero.test(a) !== numero.test(b)) [a, b] = [a, b].map(t => t.replace(numero, ""));
   const mots = t => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/œ/g, "oe").match(/[\p{L}\p{N}]+/gu) ?? [];
   const [x, y] = [mots(a), mots(b)], [p, q] = [x.join(""), y.join("")];
   if (!p || !q || p.replace(/\D/g, "") !== q.replace(/\D/g, "")) return false;
@@ -46,7 +47,7 @@ window.nomsProches = (a, b, lots = false) => {
   if (x.length > 1 && [...x].sort().join(" ") === [...y].sort().join(" ")) return true;
   // « Zone A » et « Zone B », « Étage I » et « Étage II » : des repères différents, pas une faute de frappe
   const repere = m => /^(?:\p{L}|[ivx]+)$/u.test(m), ecarts = x.length === y.length ? x.flatMap((m, k) => m === y[k] ? [] : [[m, y[k]]]) : [];
-  if (lots && x.length > 1 && ecarts.length === 1 && ecarts[0].every(repere)) return false;
+  if (x.length > 1 && ecarts.length === 1 && ecarts[0].every(repere) && (lots || ecarts[0].every(m => m.length === 1))) return !lots;
   if (Math.min(p.length, q.length) < 5 || Math.abs(p.length - q.length) > 1) return false;
   let i = 0;
   while (i < p.length && p[i] === q[i]) i++;
@@ -82,6 +83,7 @@ const saisies = (() => {
     lire: cle => geste("readonly", m => m.get(cle)),
     garder: (cle, valeur, depart) => geste("readwrite", m => m.put({ valeur, depart, le: Date.now() }, cle)),
     oublier: cle => geste("readwrite", m => m.delete(cle)),
+    cles: () => geste("readonly", m => m.getAllKeys()),
     purger: () => geste("readwrite", m => {
       const r = m.openCursor();
       r.addEventListener("success", () => { const c = r.result; if (!c) return; if (c.value.le < Date.now() - 30 * 86400000) c.delete(); c.continue(); });
@@ -90,6 +92,7 @@ const saisies = (() => {
   };
 })();
 void saisies.purger();
+window.saisiesLotBGardees = async debut => ((await saisies.cles()) ?? []).filter(cle => cle.startsWith(debut));
 window.saisieLotBCommencee = async cle => !!(await saisies.lire(cle));
 
 // Garde un formulaire à chaque frappe et le remplit de nouveau à sa réouverture. Renvoie la fonction à appeler après un envoi réussi.
