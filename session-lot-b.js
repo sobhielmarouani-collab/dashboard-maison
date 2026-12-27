@@ -35,7 +35,10 @@ async function demanderProfil(jeton) {
 }
 // Deux écritures qui désignent peut-être la même personne ou le même lot : tiret, ordre des mots, une lettre d'écart.
 // Ce n'est qu'un avertissement : deux homonymes ou deux frères restent possibles.
-window.nomsProches = (a, b) => {
+// Pour un lot, « Zone A » et « Zone B » sont des repères ; pour une personne, « J Dupont » et « G Dupont » restent à vérifier,
+// comme « Ana Roy » et « Ana Roy (2) », numéro posé quand une saisie porte deux durées pour un même nom.
+window.nomsProches = (a, b, lots = false) => {
+  if (!lots) [a, b] = [a, b].map(t => t.replace(/ \(\d+\)$/, ""));
   const mots = t => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/œ/g, "oe").match(/[\p{L}\p{N}]+/gu) ?? [];
   const [x, y] = [mots(a), mots(b)], [p, q] = [x.join(""), y.join("")];
   if (!p || !q || p.replace(/\D/g, "") !== q.replace(/\D/g, "")) return false;
@@ -43,7 +46,7 @@ window.nomsProches = (a, b) => {
   if (x.length > 1 && [...x].sort().join(" ") === [...y].sort().join(" ")) return true;
   // « Zone A » et « Zone B », « Étage I » et « Étage II » : des repères différents, pas une faute de frappe
   const repere = m => /^(?:\p{L}|[ivx]+)$/u.test(m), ecarts = x.length === y.length ? x.flatMap((m, k) => m === y[k] ? [] : [[m, y[k]]]) : [];
-  if (x.length > 1 && ecarts.length === 1 && ecarts[0].every(repere)) return false;
+  if (lots && x.length > 1 && ecarts.length === 1 && ecarts[0].every(repere)) return false;
   if (Math.min(p.length, q.length) < 5 || Math.abs(p.length - q.length) > 1) return false;
   let i = 0;
   while (i < p.length && p[i] === q[i]) i++;
@@ -51,8 +54,8 @@ window.nomsProches = (a, b) => {
   return reste(p, 1) === reste(q, 1) || reste(p, 1) === reste(q, 0) || reste(p, 0) === reste(q, 1)
     || (p[i] === q[i + 1] && p[i + 1] === q[i] && reste(p, 2) === reste(q, 2));
 };
-window.avisNomsProches = noms => {
-  const paires = noms.flatMap((a, i) => noms.slice(i + 1).filter(b => window.nomsProches(a, b)).map(b => "« " + a + " » et « " + b + " »"));
+window.avisNomsProches = (noms, lots = false) => {
+  const paires = noms.flatMap((a, i) => noms.slice(i + 1).filter(b => window.nomsProches(a, b, lots)).map(b => "« " + a + " » et « " + b + " »"));
   return paires.length ? "Noms très proches : " + paires.slice(0, 3).join(", ") + (paires.length > 3 ? "…" : "") + ". Vérifiez qu'il s'agit bien de " + (paires.length > 1 ? "noms différents." : "deux noms différents.") : "";
 };
 window.mentionEssaiLotB = worker => !worker || worker.essai ? "<p>Essai · données fictives</p>" : "";

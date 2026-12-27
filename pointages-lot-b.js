@@ -12,7 +12,7 @@ async function activerLotBpointages() {
   const formatDate = new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeStyle: "short", timeZone: "Europe/Paris" });
   const heures = minutes => Math.floor(minutes / 60) + " h " + String(minutes % 60).padStart(2, "0");
   const aujourdhui = () => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Paris" }).format(new Date());
-  const jour = aujourdhui();
+  let jour = aujourdhui();
   const style = document.createElement("link");
   style.rel = "stylesheet";
   style.href = "pointages-lot-b.css";
@@ -249,7 +249,10 @@ async function activerLotBpointages() {
                 const champ = equipe.children[k].querySelector("input");
                 // un même nom gardé sous deux écritures : une case vide ou à 0 n'efface aucune heure, deux durées restent toutes deux visibles
                 if (Number(valeur) > 0 && Number(champ.value) > 0) {
-                  const autre = nom.slice(0, 54) + " (2)";
+                  const base = nom.replace(/ \(\d+\)$/, "").slice(0, 54);
+                  let n = 2;
+                  while (chercher(base + " (" + n + ")") >= 0) n++;
+                  const autre = base + " (" + n + ")";
                   personnes.push(autre);
                   montrerPersonne(autre, null).querySelector("input").value = valeur;
                 } else if (valeur !== "" && !(Number(champ.value) > 0)) champ.value = valeur;
@@ -269,6 +272,11 @@ async function activerLotBpointages() {
         agir(async () => {
           if (modifiable && !personnes.length) throw Error("Ajoutez au moins une personne.");
           if (modifiable && form.querySelector("[data-renfort] input").value.trim()) throw Error("Une personne est écrite mais pas ajoutée : cliquez sur « Ajouter » ou effacez son nom.");
+          // fenêtre restée ouverte la nuit : la feuille proposée d'office est celle de la veille, le Chef confirme par un second clic
+          if (modifiable && feuille.date === jour && jour !== aujourdhui()) {
+            jour = aujourdhui();
+            throw Error("Cette feuille est celle du " + feuille.date.split("-").reverse().join("/") + ", et nous sommes le " + jour.split("-").reverse().join("/") + ". Rien n'est envoyé : vérifiez le jour, puis cliquez de nouveau.");
+          }
           await requete({ chantier: feuille.chantier, date: feuille.date, version: feuille.version,
             action, motif: form.elements.motif?.value, equipe: modifiable ? personnes : undefined, lignes: modifiable ? saisir() : undefined });
           await oublier();
@@ -296,6 +304,7 @@ async function activerLotBpointages() {
 
   function ouvrir() {
     if (!dialogue.open) dialogue.showModal();
+    if (jour !== aujourdhui()) date = jour = aujourdhui(); // page restée ouverte la nuit
     contenu.textContent = ""; // l'ancien contenu serait remplacé sous les doigts pendant une saisie
     agir(async () => { donnees = await requete(); afficher(); });
   }

@@ -78,7 +78,7 @@ async function activerEquipesLotB() {
     const comparer = () => {
       const v = lire();
       for (const [genre, noms] of [["equipe", v.equipe], ["lots", v.lots.map(l => l.nom)]]) {
-        const avis = window.avisNomsProches(noms.map(n => n.trim()).filter(Boolean)), p = form.querySelector('[data-proches="' + genre + '"]');
+        const avis = window.avisNomsProches(noms.map(n => n.trim()).filter(Boolean), genre === "lots"), p = form.querySelector('[data-proches="' + genre + '"]');
         if (p.textContent !== avis) p.textContent = avis;
       }
     };
