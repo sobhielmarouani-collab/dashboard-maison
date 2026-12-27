@@ -76,6 +76,7 @@ assert.equal((await agir(memeCle)).deja, true, "le même envoi n'ajoute pas un d
 c = await lire();
 assert.equal(c.appels.length, 1);
 assert.deepEqual([c.calcul.appele, c.calcul.encaisse, c.calcul.a_appeler], [45000, 0, 0]);
+assert.deepEqual([c.appels[0].montants[a.id], c.appels[0].montants[b.id], c.appels[0].detail], [{ ht: 20833, tva: 4167, ttc: 25000 }, { ht: 16667, tva: 3333, ttc: 20000 }, undefined], "HT et TVA déduits du TTC, sans rien enregistrer de plus");
 await assert.rejects(agir({ action: "appeler", version: c.version, echeance: plus(20) }), refus(400, /Rien à appeler/));
 await assert.rejects(agir({ action: "entreprise_retirer", id: a.id, rev: a.rev }), refus(400, /reste dans le compte/));
 
@@ -108,6 +109,7 @@ await assert.rejects(agir({ action: "entreprise_modifier", id: a2.id, rev: a2.re
 c = await lire();
 assert.equal(c.calcul.lignes.reduce((t, x) => t + x.reste, 0), 0, "ce qui monte chez l'une descend chez les autres");
 assert.ok(c.calcul.lignes[2].reste < 0);
+for (const { reste, prochain: z } of c.calcul.lignes) assert.ok(z.ttc === reste && z.ht + z.tva === reste && Math.abs(z.tva - z.ht / 5) <= 1);
 await agir({ action: "appeler", version: c.version, echeance: plus(5) });
 c = await lire();
 assert.equal(c.appels[1].lignes[b.id], c.appels[1].restes[b.id]);
@@ -305,6 +307,7 @@ await D({ action: "cloturer", version: z.version });
   assert.ok(k.calcul.lignes.every((x) => x.reste === 0));
   await assert.rejects(P({ action: "appeler", version: (await lp()).version, echeance: plus(1) }), refus(400, /Rien à appeler/));
   k = await lp();
+  assert.ok(k.appels.every((x) => JSON.stringify(x.montants) === JSON.stringify(x.detail)));
   assert.deepEqual(k.calcul.lignes.map((x) => x.appele), [0, 180003, 18000]);
   assert.equal(k.verifications.find((v) => /numéro/.test(v.nom)).ok, false);
   await noter(B, "F-5");

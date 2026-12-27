@@ -161,6 +161,8 @@ const solde = (du, e) => Object.values(du).reduce((t, l) => t + (l[e] || 0), 0);
 const demandes = (l) => ({ a_appeler: l.reduce((t, x) => t + Math.max(0, x), 0), a_rendre: l.reduce((t, x) => t + Math.max(0, -x), 0) });
 
 const avecTva = (ht) => { const tva = Math.sign(ht) * Math.round((Math.abs(ht) * (TVA_APPEL / 100)) / 1000); return { ht, tva, ttc: ht + tva }; };
+/* hors pourcentage, les parts sont en TTC : le TTC ne bouge pas, le HT et la TVA de la facture s'en déduisent */
+const depuisTtc = (ttc) => { const ht = Math.sign(ttc) * Math.round((Math.abs(ttc) * ENTIER) / (ENTIER + TVA_APPEL)); return { ht, tva: ttc - ht, ttc }; };
 /* Ce que doit une entreprise au pourcentage. Chaque appel est arrondi au centime comme sa facture, donc tous sont égaux ;
    un avenant signé après un appel se rattrape au suivant, ou par un appel de plus s'ils sont tous faits.
    « plan » : le nombre d'appels prévu, et ses changements en route (à partir de combien d'appels faits). Chaque changement
@@ -200,7 +202,7 @@ export function calculer(d, a) {
     // une retenue au DGD n'est encaissée qu'une fois versée par le maître d'ouvrage
     const siennes = (d.retenues || []).filter((x) => x.entreprise === e.id), attendu = siennes.reduce((t, x) => t + (x.verse ? 0 : x.montant), 0);
     if (!e.signature) regle = d.reglements.reduce((t, x) => t + (x.entreprise === e.id ? x.montant : 0), 0) + siennes.reduce((t, x) => t + (x.verse ? x.montant : 0), 0);
-    return { id: e.id, solde: e.signature ? 0 : solde(du, e.id), attendu, part: communs ? poids[i] / somme : null, commun: communs ? communs[i] : null, seule, appele, regle, retard, rendre, reste: communs ? communs[i] + seule - appele : null, ...(pct && !manque.length && (e.signature ? { du_ht: 0, prochain: avecTva(0), reste: 0 } : auPourcentage(d, e))) };
+    return { id: e.id, solde: e.signature ? 0 : solde(du, e.id), attendu, part: communs ? poids[i] / somme : null, commun: communs ? communs[i] : null, seule, appele, regle, retard, rendre, reste: communs ? communs[i] + seule - appele : null, ...(communs && { prochain: depuisTtc(communs[i] + seule - appele) }), ...(pct && !manque.length && (e.signature ? { du_ht: 0, prochain: avecTva(0), reste: 0 } : auPourcentage(d, e))) };
   });
   const autres = lignes.filter((_, i) => !d.entreprises[i].signature), s = (l, k) => l.reduce((t, x) => t + (x[k] || 0), 0);
   // un total HT ou TVA partiel tromperait : rien tant qu'une dépense n'a pas son détail
@@ -307,7 +309,7 @@ export async function lireProrata(coffre, compte, choisi = "", maintenant = Date
     const g = l.d.mode === "gestionnaire", calc = g ? calculer(l.d, a) : null, { restes: du, retenu } = suivre(l.d);
     detail = {
       chantier: l.chantier, version: l.version, ...l.d, retenues: l.d.retenues || [], cloture: l.d.cloture && { date: l.d.cloture.date }, calcul: calc,
-      appels: l.d.appels.map((p) => ({ ...p, repere: repere(l.d, p), retenu: retenu[p.id], restes: Object.fromEntries(l.d.entreprises.filter((e) => !e.signature).map((e) => [e.id, du[p.id][e.id] || 0])) })),
+      appels: l.d.appels.map((p) => ({ ...p, repere: repere(l.d, p), montants: p.detail || Object.fromEntries(Object.entries(p.lignes).map(([e, m]) => [e, depuisTtc(m)])), retenu: retenu[p.id], restes: Object.fromEntries(l.d.entreprises.filter((e) => !e.signature).map((e) => [e.id, du[p.id][e.id] || 0])) })),
       a_traiter: aTraiter(l.d, calc, a),
       verifications: g ? verifications(l.d, calc) : verificationsRecus(l.d),
       // le nom de la personne, jamais son adresse
