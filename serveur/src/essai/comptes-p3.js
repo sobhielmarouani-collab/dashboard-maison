@@ -17,6 +17,8 @@ const chantiersAB = JSON.stringify(chantiersPointageFictifs.map(({ id, nom }) =>
 // l'avancement change avec les relevés du lot C : il ne compte pas pour reconnaître ces deux chantiers
 const memesChantiers = (valeur) => JSON.stringify(JSON.parse(valeur ?? "[]").map((c) => ({ ...c, avancement: 0 }))) === chantiersAB;
 const droitsAB = {
+  // le compte prorata se tient par la Secrétaire : c'est le seul droit ajouté à son profil d'origine
+  secretaire: JSON.stringify({ prorata: true, _revu: true }),
   conducteur: JSON.stringify({ _tous_chantiers: false, _chantiers_an: [chantiersPointageFictifs[0].id] }),
   chef: JSON.stringify({ _chantiers: [chantiersPointageFictifs[0].id] }),
 };
@@ -55,11 +57,18 @@ export async function inscrireComptesP3(coffre, env, session) {
     const existants = comptes.map((compte) => coffre.lireCompte(compte.email));
     const chantiers = lotBActif(env) ? coffre.lirePartage("chantiers") : null;
     if (existants.some(Boolean) || chantiers) {
+      // Secrétaire inscrite avant l'ouverture du compte prorata : sa fiche, restée intacte, reçoit le droit manquant
+      const aCompleter = (compte, existant) => lotBActif(env) && compte.profil === "secretaire" && existant?.droits === "{}";
       const dejaInscrits = comptes.every(({ profil, nom, droits }, index) => {
         const existant = existants[index];
-        return existant?.profil === profil && existant.nom === nom && existant.actif === 1 && existant.droits === droits;
+        return existant?.profil === profil && existant.nom === nom && existant.actif === 1 &&
+          (existant.droits === droits || aCompleter(comptes[index], existant));
       });
-      return dejaInscrits && (!lotBActif(env) || memesChantiers(chantiers?.valeur)) ? 200 : 409;
+      if (!dejaInscrits || (lotBActif(env) && !memesChantiers(chantiers?.valeur))) return 409;
+      comptes.forEach((compte, index) => {
+        if (aCompleter(compte, existants[index])) coffre.ecrireCompte(compte.email, compte.nom, compte.profil, true, compte.droits);
+      });
+      return 200;
     }
     for (const { email: cible, nom, profil, droits } of comptes) {
       coffre.ecrireCompte(cible, nom, profil, true, droits);

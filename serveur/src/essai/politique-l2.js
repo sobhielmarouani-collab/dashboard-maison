@@ -34,7 +34,7 @@ export const INVENTAIRE_L2 = Object.freeze(Object.fromEntries([
   ["POST /essai/p3/comptes", "inscription-p3"],
 ]));
 
-// Écritures des lots A et B : refusées par l'inventaire, ouvertes dans la seule base « recette-lot-b »,
+// Écritures des lots A et B et du compte prorata : refusées par l'inventaire, ouvertes dans la seule base « recette-lot-b »,
 // chacune limitée aux méthodes du Coffre dont elle a besoin.
 const AVERTIR = ["creerAvis", "noter"];
 export const ECRITURES_AB = Object.freeze({
@@ -45,6 +45,7 @@ export const ECRITURES_AB = Object.freeze({
   "POST /pointages-lot-b": [],
   "POST /signalements-lot-b": [],
   "POST /avancement-lot-c": [],
+  "POST /prorata": ["prorataEcrire", "prorataSupprimer", "prorataNoter", "noter"],
 });
 export const ecritureOuverte = (env, geste) => lotBActif(env) && Object.hasOwn(ECRITURES_AB, geste);
 

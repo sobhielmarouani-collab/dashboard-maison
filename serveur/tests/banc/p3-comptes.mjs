@@ -25,6 +25,7 @@ export class CoffreBanc extends Coffre {
   }
   conflit() { this.ecrireCompte(${JSON.stringify(liste.chef)}, "Existant", "chef", false, "{}"); }
   chantierExistant() { this.ecrirePartage("chantiers", "[]", "autre@example.invalid"); }
+  avantProrata(nom = "[ESSAI] Secrétaire") { this.ecrireCompte(${JSON.stringify(liste.secretaire)}, nom, "secretaire", true, "{}"); }
   releve() { this.ecrirePartage("chantiers", JSON.stringify(JSON.parse(this.lirePartage("chantiers").valeur).map((c) => ({ ...c, avancement: 35 }))), "conducteur@example.invalid"); }
   etat() { return { comptes: this.listerComptes(), chantiers: this.lirePartage("chantiers"), changements: this.sql.exec("SELECT total_changes() AS n").one().n }; }
 }
@@ -35,6 +36,8 @@ export default {
     if (chemin === "/_banc/preparer") { await coffre.preparer(); return new Response(null, { status: 204 }); }
     if (chemin === "/_banc/conflit") { await coffre.conflit(); return new Response(null, { status: 204 }); }
     if (chemin === "/_banc/chantier") { await coffre.chantierExistant(); return new Response(null, { status: 204 }); }
+    if (chemin === "/_banc/avant-prorata") { await coffre.avantProrata(); return new Response(null, { status: 204 }); }
+    if (chemin === "/_banc/modifiee") { await coffre.avantProrata("Autre nom"); return new Response(null, { status: 204 }); }
     if (chemin === "/_banc/releve") { await coffre.releve(); return new Response(null, { status: 204 }); }
     if (chemin === "/_banc/etat") return Response.json(await coffre.etat());
     return worker.fetch(requete, { ...env, ASSETS: { fetch: () => new Response(null, { status: 404 }) } }, ctx);
@@ -82,7 +85,7 @@ await verifier(config, async ({ appeler, post, etat }) => {
   assert.equal(apres.changements - avant.changements, lotsAB ? 4 : 3);
   const droits = Object.fromEntries(apres.comptes.filter(({ email }) => email !== nonProprietaire).map((c) => [c.profil, JSON.parse(c.droits)]));
   if (lotsAB) {
-    assert.deepEqual(droits, { conducteur: { _tous_chantiers: false, _chantiers_an: ["essaiaaa0001"] }, chef: { _chantiers: ["essaiaaa0001"] }, secretaire: {} });
+    assert.deepEqual(droits, { conducteur: { _tous_chantiers: false, _chantiers_an: ["essaiaaa0001"] }, chef: { _chantiers: ["essaiaaa0001"] }, secretaire: { prorata: true, _revu: true } });
     const chantiers = JSON.parse(apres.chantiers.valeur);
     assert.deepEqual(chantiers.map(({ id }) => id), ["essaiaaa0001", "essaiaaa0002"]);
     assert.ok(chantiers.every(({ nom, lieu }) => nom.startsWith("[ESSAI] ") && lieu.startsWith("[ESSAI] ")));
@@ -98,6 +101,13 @@ await verifier(config, async ({ appeler, post, etat }) => {
     await appeler("/_banc/releve");
     assert.equal((await post()).status, 200, "un relevé d'avancement n'empêche pas de préparer à nouveau");
     assert.ok(JSON.parse((await etat()).chantiers.valeur).every((c) => c.avancement === 35));
+    const droitsSecretaire = async () => (await etat()).comptes.find((c) => c.profil === "secretaire").droits;
+    await appeler("/_banc/avant-prorata");
+    assert.equal((await post()).status, 200);
+    assert.deepEqual(JSON.parse(await droitsSecretaire()), { prorata: true, _revu: true }, "fiche d'avant le compte prorata : complétée");
+    await appeler("/_banc/modifiee");
+    assert.equal((await post()).status, 409);
+    assert.equal(await droitsSecretaire(), "{}", "fiche changée depuis : refus, rien n'est écrit");
   }
 });
 

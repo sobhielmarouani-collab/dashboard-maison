@@ -20,6 +20,7 @@ const profils = {
   chef: ["chef", { _chantiers: [alpha] }],
   autreChef: ["chef", { _chantiers: [beta] }],
   secretaire: ["secretaire", {}],
+  gestionnaire: ["secretaire", { prorata: true, _revu: true }],
 };
 const emailDe = (role) => `${role.toLowerCase()}@example.invalid`;
 const jetonDe = (role) => `session-fictive-${role}`.padEnd(32, "0");
@@ -171,6 +172,32 @@ try {
   });
   console.log("Lot B — Rapport et photo validés, pointage vérifié, signalement résolu ; profils et chantiers non autorisés refusés.");
 
+  // Compte prorata : tenu par la Secrétaire qui en a le droit, lu par la Direction, fermé aux autres.
+  const pr = "/prorata", numero = (n) => `prorata${String(n).padStart(5, "0")}`;
+  let envois = 0;
+  const prorata = (corps, role = "gestionnaire", statut = 200) => appel(role, pr, { cle: numero(++envois), chantier: alpha, ...corps }, statut);
+  await sansEcriture("compte prorata, autres profils", async () => {
+    for (const role of ["direction", "conducteur", "chef", "secretaire"]) await prorata({ action: "ouvrir", mode: "gestionnaire", base: "fixe" }, role, 403);
+    for (const role of ["conducteur", "chef", "secretaire"]) await appel(role, pr, undefined, 403);
+  });
+  let { compte } = await prorata({ action: "ouvrir", mode: "gestionnaire", base: "fixe" });
+  await prorata({ action: "entreprise_modifier", id: compte.entreprises[0].id, rev: 1, lot: "", marche: 0, avenants: 0, taux: 60000 });
+  await prorata({ action: "entreprise_ajouter", nom: "[ESSAI] Entreprise", lot: "", marche: 0, avenants: 0, taux: 40000 });
+  const depense = { action: "depense_ajouter", cle: "envoiprorata", date: "2026-12-09", nature: "[ESSAI] Benne", montant: 10000, qui: "toutes" };
+  await prorata(depense);
+  ({ compte } = await prorata(depense));
+  assert.equal(compte.depenses.length, 1, "envoi répété : une seule dépense");
+  ({ compte } = await prorata({ action: "appeler", version: compte.version, echeance: "2099-01-01" }));
+  const autre = compte.entreprises[1].id, date = "2026-12-09";
+  ({ compte } = await prorata({ action: "reglement", appel: compte.appels[0].id, entreprise: autre, montant: 4000, reste: 4000, date }));
+  assert.deepEqual([compte.calcul.appele, compte.calcul.encaisse], [4000, 4000]);
+  await prorata({ action: "ouvrir", chantier: beta, mode: "participant", part: 1000 });
+  await prorata({ action: "supprimer", chantier: beta });
+  const suivi = await appel("direction", pr + "?chantier=" + alpha);
+  assert.equal(suivi.droits.ecrire, false);
+  assert.equal(suivi.compte.depenses.length, 1);
+  console.log("Compte prorata — Ouvert, dépense partagée, appel et règlement ; Direction en lecture, autres profils refusés.");
+
   // Tout le reste demeure fermé, même pour la Direction ; seules les tables prévues ont changé.
   await sansEcriture("gestes fermés", async () => {
     for (const [geste, regle] of Object.entries(INVENTAIRE_L2)) {
@@ -192,7 +219,7 @@ try {
   });
   const fin = await mesurer();
   assert.deepEqual(Object.keys(fin.contenu).filter((t) => fin.contenu[t] !== depart.contenu[t]).sort(),
-    ["avis", "envois", "journal", "lot_b_documents", "partage", "taches"]);
+    ["avis", "envois", "journal", "lot_b_documents", "partage", "prorata", "prorata_historique", "taches"]);
   const chantiers = (mesure) => JSON.parse(JSON.parse(mesure.contenu.partage)[0].valeur);
   assert.deepEqual(chantiers(fin), chantiers(depart).map((c) => c.id === alpha ? { ...c, avancement: 35 } : c));
   assert.equal(sorties, 0);
