@@ -496,8 +496,13 @@ export class Coffre extends DurableObject {
     );
   }
 
-  /* Le détail d'une retenue de garantie est écrit à part : une modification de la pièce ne l'efface jamais. */
-  suiviRetenue(id, retenue) {
+  /*
+   * Le détail d'une retenue de garantie est écrit à part : une modification de la pièce ne l'efface jamais.
+   * vue : la pièce telle qu'elle a été lue. Si elle a changé depuis, rien n'est écrit (renvoie false).
+   */
+  suiviRetenue(id, retenue, vue = null) {
+    const p = vue && this.suiviLire(id);
+    if (vue && (!p || p.retenue !== vue.retenue || p.modifie !== vue.modifie)) return false;
     this.sql.exec("UPDATE adm_pieces SET retenue = ?, modifie = ? WHERE id = ?", retenue, Date.now(), id);
   }
 
@@ -686,16 +691,25 @@ export class Coffre extends DurableObject {
     return this.sql.exec("SELECT contenu FROM envois WHERE auteur = ? AND cle = ?", auteur, cle).toArray()[0]?.contenu ?? null;
   }
 
-  /* Le numéro et toutes les écritures du geste, ou rien. Renvoie false si ce numéro a déjà servi pour un autre contenu. */
+  /*
+   * Le numéro et toutes les écritures du geste, ou rien. Renvoie « ecrit », « deja » (même envoi), « autre » (numéro déjà
+   * pris par un autre contenu) ou « change » (une écriture a renvoyé false : la donnée lue n'est plus à jour).
+   */
   ecrireLot(auteur, { cle, contenu }, ecritures) {
-    return this.ctx.storage.transactionSync(() => {
-      const recu = this.lireEnvoi(auteur, cle);
-      if (recu !== null) return recu === contenu;
-      this.sql.exec("DELETE FROM envois WHERE quand < ?", Date.now() - 60 * 24 * 60 * 60 * 1000);
-      this.sql.exec("INSERT INTO envois (auteur, cle, contenu, quand) VALUES (?, ?, ?, ?)", auteur, cle, contenu, Date.now());
-      for (const [methode, valeurs] of ecritures) this[methode](...valeurs);
-      return true;
-    });
+    const recu = this.lireEnvoi(auteur, cle);
+    if (recu !== null) return recu === contenu ? "deja" : "autre";
+    const change = new Error("donnée changée");
+    try {
+      this.ctx.storage.transactionSync(() => {
+        this.sql.exec("DELETE FROM envois WHERE quand < ?", Date.now() - 60 * 24 * 60 * 60 * 1000);
+        this.sql.exec("INSERT INTO envois (auteur, cle, contenu, quand) VALUES (?, ?, ?, ?)", auteur, cle, contenu, Date.now());
+        for (const [methode, valeurs] of ecritures) if (this[methode](...valeurs) === false) throw change;
+      });
+    } catch (e) {
+      if (e === change) return "change";
+      throw e;
+    }
+    return "ecrit";
   }
 
   modifierTache(id, texte, pour, priorite, limite) {

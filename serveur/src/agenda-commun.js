@@ -158,12 +158,17 @@ export async function lireAgendaCommun(env, coffre, compte, du, au, dispo = "") 
 
 export async function agirAgendaCommun(env, coffre, compte, corps) {
   if (compte.profil === "chef") throw new AgendaRefuse("Le chef de chantier consulte l'agenda sans le modifier.", 403);
+  return uneFois(coffre, compte.email, corps, AgendaRefuse, (ecrire) => appliquer(env, coffre, ecrire, compte, corps));
+}
+
+/* « coffre » lit, « ecrire » écrit. */
+async function appliquer(env, coffre, ecrire, compte, corps) {
   const action = String(corps?.action || "");
   const [{ comptes, noms }, liste] = await Promise.all([annuaire(env, coffre), listeChantiers(coffre)]);
   const chantiers = mesChantiers(compte);
   const nomDe = (e) => noms[e] || e.split("@")[0];
   // le titre est un texte libre : il n'est écrit dans l'avis que si la personne a le droit d'envoyer un message au participant
-  const prevenir = async (r, phrase, sauf, ecrire = coffre) => {
+  const prevenir = async (r, phrase, sauf) => {
     const titre = (e) => (peutDonner(compte, comptes.find((c) => c.email === e)?.profil) ? ` : ${r.titre}` : "");
     for (const e of r.participants) if (e !== sauf) await ecrire.creerAvis(e, `${phrase}${titre(e)}, le ${r.debut.slice(8, 10)}/${r.debut.slice(5, 7)} à ${r.debut.slice(11)}`);
   };
@@ -179,15 +184,15 @@ export async function agirAgendaCommun(env, coffre, compte, corps) {
     return a;
   };
 
-  if (action === "creer") return uneFois(coffre, compte.email, corps, AgendaRefuse, async (ecrire) => {
+  if (action === "creer") {
     const r = nettoyer(corps, comptes, new Set(liste.map((c) => c.id)));
     if (!peutEcrire(compte, r.genre, r.chantier, chantiers)) throw new AgendaRefuse("Votre profil ne permet pas de créer ce rendez-vous.", 403);
     const conflit = await verifierConflit(r, 0);
     const id = await ecrire.creerRendezVous(r, compte.email);
-    await prevenir(r, `Nouveau rendez-vous de ${nomDe(compte.email)}`, compte.email, ecrire);
+    await prevenir(r, `Nouveau rendez-vous de ${nomDe(compte.email)}`, compte.email);
     await ecrire.noter(compte.email, "Rendez-vous créé", `${r.titre} (${r.debut})`);
     return { id, avertissement: conflit ? "Conservé malgré le conflit horaire, à votre demande. Rien n'a été déplacé." : "" };
-  });
+  }
 
   const id = Number(corps?.id);
   const ancien = Number.isInteger(id) && id > 0 ? await coffre.lireRendezVous(id) : null;
@@ -201,16 +206,16 @@ export async function agirAgendaCommun(env, coffre, compte, corps) {
     const r = nettoyer(corps, comptes, new Set(liste.map((c) => c.id)));
     if (!peutEcrire(compte, r.genre, r.chantier, chantiers)) throw new AgendaRefuse("Votre profil ne permet pas ce rendez-vous.", 403);
     const conflit = await verifierConflit(r, id);
-    await coffre.modifierRendezVous(id, r);
+    await ecrire.modifierRendezVous(id, r);
     await prevenir({ ...r, participants: [...new Set([...r.participants, ...participantsDe(ancien)])] }, `Rendez-vous modifié par ${nomDe(compte.email)}`, compte.email);
-    await coffre.noter(compte.email, "Rendez-vous modifié", `${r.titre} (${r.debut})`);
+    await ecrire.noter(compte.email, "Rendez-vous modifié", `${r.titre} (${r.debut})`);
     return { id, avertissement: conflit ? "Conservé malgré le conflit horaire, à votre demande. Rien n'a été déplacé." : "" };
   }
 
   if (action === "supprimer") {
-    await coffre.supprimerRendezVous(id);
+    await ecrire.supprimerRendezVous(id);
     await prevenir({ titre: ancien.titre, debut: ancien.debut, participants: participantsDe(ancien) }, `Rendez-vous annulé par ${nomDe(compte.email)}`, compte.email);
-    await coffre.noter(compte.email, "Rendez-vous annulé", `${ancien.titre} (${ancien.debut})`);
+    await ecrire.noter(compte.email, "Rendez-vous annulé", `${ancien.titre} (${ancien.debut})`);
     return { id };
   }
   throw new AgendaRefuse("Action inconnue.");

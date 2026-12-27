@@ -186,8 +186,12 @@ export async function ecrirePartage(coffre, compte, corps) {
   const objet = (x) => x && typeof x === "object" && !Array.isArray(x);
   const changements = Array.isArray(corps.changements) ? corps.changements : [];
   if (!changements.length || changements.length > LIGNES_MAX || !changements.every((c) => objet(c) && (objet(c.avant) || !c.avant) && (objet(c.apres) || (c.avant && c.apres === null)))) throw new PartageRefuse("Modification invalide.");
-  await modifierListe(coffre, cle, compte.email, (lignes) => changements.reduce((l, c) => appliquer(def.champs, l, c), lignes));
-  for (const c of changements.filter((c) => !c.apres)) {
+  let retirees = [];
+  await modifierListe(coffre, cle, compte.email, (lignes) => {
+    retirees = changements.filter((c) => !c.apres && lignes.some((l) => l.id === String(c.avant.id)));
+    return changements.reduce((l, c) => appliquer(def.champs, l, c), lignes);
+  });
+  for (const c of retirees) {
     if (cle === "chantiers" && ID_LIGNE.test(c.avant.id)) await coffre.supprimerPhoto(c.avant.id);
     await coffre.noter(compte.email, "Ligne supprimée", `${cle} : ${JSON.stringify(nettoyerLigne(def.champs, c.avant, 1))}`); // de quoi la ressaisir
   }

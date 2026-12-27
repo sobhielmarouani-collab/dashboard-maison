@@ -1765,6 +1765,7 @@ html:not([data-tel]) .entete{height:52px}
 #sx-fen .msg{color:var(--texte);border-radius:6px}
 #sx-fen label,#sx-fen .pp,#sx-fen .pp label{color:var(--texte);font-weight:400;font-size:15px}
 #sx-fen input,#sx-fen select,#sx-fen textarea{color:var(--texte);background:var(--champ);border:1px solid color-mix(in srgb,var(--discret) 45%,var(--feuille));border-radius:6px}
+#sx-fen .pp input{padding:0;border:2px solid var(--discret)}#sx-fen .pp input:checked{background:var(--action);border-color:var(--action)}
 #sx-fen .bt button{color:var(--texte);border-color:color-mix(in srgb,var(--discret) 45%,var(--feuille));border-radius:6px}#sx-fen .bt button.ok{background:var(--action);border-color:var(--action);color:var(--sur-action)}
 #av-bandeau{background:var(--feuille);color:var(--texte);border:1px solid var(--action);border-radius:8px;box-shadow:0 12px 28px rgba(10,25,20,.2)}
 #ps-barre,#rdv-barre,#pf-apercu{border-radius:8px;box-shadow:0 12px 28px rgba(10,25,20,.2)}#ps-barre button,#rdv-barre button,#pf-apercu button{border-radius:6px}
@@ -4703,9 +4704,9 @@ html[data-tel] #chef .c-apercu button,html[data-tel] #adm .a-apercu button{heigh
       if(!adresseServeur()||!session()){ etatDonnees='Connexion à configurer dans Réglages.'; peindre(); return; }
       if(!forcer&&Date.now()-dernier<25000) return; dernier=Date.now();
       chargerIdees();
-      if(vu()==='direction'){ appelServeur('/partage?cles=chantiers,dossiers',{methode:'GET'}).then(function(j){ L=j.listes||{}; etatDonnees=''; surChantiersRecus(); peindre(); chargerPhotos(); },function(){ peindre(); }); appelServeur('/taches',{methode:'GET'}).then(function(j){ T=j; peindre(); surAvis(); },function(){}); return; }
+      if(vu()==='direction'){ appelServeur('/partage?cles=chantiers,dossiers',{methode:'GET'}).then(function(j){ L=j.listes||{}; etatDonnees=''; surChantiersRecus(); peindre(); chargerPhotos(); },function(){ peindre(); }); chargerTaches(); return; }
       appelServeur('/partage?cles='+Object.keys(DEFS).join(','),{methode:'GET'}).then(function(j){ L=j.listes||{}; etatDonnees=''; surChantiersRecus(); peindre(); chargerPhotos(); },function(x){ etatDonnees='Données non disponibles ('+(x.message||'erreur')+').'; peindre(); });
-      appelServeur('/taches',{methode:'GET'}).then(function(j){ T=j; peindre(); surAvis(); },function(){});
+      chargerTaches();
       chargerMails();
     }
     /* Seules les lignes changées partent, l'une après l'autre : {apres} ajoute, {avant,apres} modifie, {avant,apres:null} supprime.
@@ -4719,12 +4720,23 @@ html[data-tel] #chef .c-apercu button,html[data-tel] #adm .a-apercu button{heigh
       fileEnvois=envoi.then(null,function(){});
       return envoi;
     }
-    /* Un numéro par geste, gardé tant que le serveur n'a pas répondu : renvoyé après une coupure, il n'est enregistré qu'une fois. */
-    var numeros={}, COUPURE='La connexion a été coupée : on ne sait pas si c\'est enregistré. Ce que vous avez tapé est gardé. Recommencez : rien ne sera créé en double.';
-    function numero(geste){ return numeros[geste]||(numeros[geste]=neufId()); }
+    /* Gestes qui ne doivent compter qu'une fois (g : tache, idee, rdv). Chacun porte un numéro, gardé tant que le serveur n'a pas
+       répondu : renvoyé après une coupure, il n'est enregistré qu'une fois. Une saisie recommencée repart d'un numéro neuf,
+       sauf si l'on ignore encore le sort du dernier envoi : ni en route, ni perdu sans que la liste ait été relue depuis. */
+    var numeros={tache:{},idee:{},rdv:{}}, pertes={}, nPertes=0, enRoute={}, ecrits={};
+    var COUPURE='La connexion a été coupée : on ne sait pas si c\'est enregistré. Ce que vous avez tapé est gardé. Recommencez : rien ne sera créé en double.', DEJA='C\'était déjà enregistré : rien n\'a été ajouté en double.';
+    function numero(g,geste){ return numeros[g][geste]||(numeros[g][geste]=neufId()); }
+    function saisieNeuve(g){ if(!pertes[g]&&!enRoute[g]) numeros[g]={}; }
+    /* À appeler au départ d'une lecture ; la fonction rendue dit à l'arrivée si la liste reçue est à jour (aucune écriture entre-temps). */
+    function lecture(g){ var n=pertes[g], e=ecrits[g]; return function(){ if(e!==ecrits[g]) return false; if(pertes[g]===n) pertes[g]=0; return true; }; }
+    function ecriture(g,geste,envoi){ enRoute[g]=(enRoute[g]||0)+1;
+      return envoi.then(function(j){ enRoute[g]--; ecrits[g]=(ecrits[g]||0)+1; if(geste) delete numeros[g][geste]; return j; },function(x){ enRoute[g]--;
+        if(!x.statut||x.statut>=500) pertes[g]=++nPertes; else if(x.code==='deja_recu') delete numeros[g][geste]; throw x; }); }
     function ligneDe(cle,id){ return lignes(cle).filter(function(y){ return y.id===id; })[0]; }
     window.supprimerChantierPartage=function(id){ var x=ligneDe('chantiers',id); return x?enregistrer('chantiers',[{avant:x,apres:null}]):null; };
-    function tache(corps){ return appelServeur('/taches',{corps:corps}).then(function(j){ T=j; peindre(); surAvis(); }); }
+    function chargerTaches(){ var aJour=lecture('tache'); return appelServeur('/taches',{methode:'GET'}).then(function(j){ if(!aJour()) return; T=j; peindre(); surAvis(); },function(){}); }
+    function tache(corps){ if(corps.action==='creer') corps.cle=numero('tache','creer');
+      return ecriture('tache',corps.action,appelServeur('/taches',{corps:corps})).then(function(j){ T=j; peindre(); surAvis(); return j; },function(x){ chargerTaches(); throw x; }); }
     /* nouvelles des autres postes : pastille sur la cloche, et un bandeau qui s'affiche quelques secondes */
     window.tachesEquipe=function(){ return T.taches?mesTaches().length:null; };
     window.avisEquipe=function(){ return T.avis_recents||(T.avis||[]).map(function(x){ return {id:x.id,texte:x.texte,lu:false}; }); };
@@ -5052,16 +5064,15 @@ html[data-tel] #chef .c-apercu button,html[data-tel] #adm .a-apercu button{heigh
           +((ID.gestion||i.etat==='nouvelle')?'<button type="button" class="x" data-idee-suppr="'+i.id+'" aria-label="Supprimer cette idée" title="Supprimer">✕</button>':'')+'</span></li>'; }).join('')
         : '<li class="cc-nd">'+(ID.gestion?'Aucune idée reçue pour le moment.':'Vous n\'avez pas encore envoyé d\'idée.')+'</li>';
     }
-    function chargerIdees(){ if(!adresseServeur()||!session()) return; appelServeur('/idees',{methode:'GET'}).then(function(j){ recuIdees(j); },function(){}); }
-    function idee(corps,ok){ $('id-msg').textContent='Envoi…'; appelServeur('/idees',{corps:corps}).then(function(j){ recuIdees(j); $('id-msg').textContent=ok||''; },function(z){ $('id-msg').textContent='Non enregistré : '+(z.message||'erreur')+'.'; }); }
-    $('cc-idee').addEventListener('click',function(){ $('id-msg').textContent=(adresseServeur()&&session())?'':'Connectez-vous dans Réglages pour envoyer une idée.'; dessinerIdees(); chargerIdees(); $('id-voile').classList.add('ouvert'); setTimeout(function(){ $('id-texte').focus(); },60); });
+    function chargerIdees(){ if(!adresseServeur()||!session()) return; var aJour=lecture('idee'); appelServeur('/idees',{methode:'GET'}).then(function(j){ if(aJour()) recuIdees(j); },function(){}); }
+    function idee(corps,ok){ $('id-msg').textContent='Envoi…'; ecriture('idee',corps.action,appelServeur('/idees',{corps:corps})).then(function(j){ recuIdees(j); $('id-msg').textContent=ok||''; },function(z){ $('id-msg').textContent='Non enregistré : '+(z.message||'erreur')+'.'; }); }
+    $('cc-idee').addEventListener('click',function(){ saisieNeuve('idee'); $('id-msg').textContent=(adresseServeur()&&session())?'':'Connectez-vous dans Réglages pour envoyer une idée.'; dessinerIdees(); chargerIdees(); $('id-voile').classList.add('ouvert'); setTimeout(function(){ $('id-texte').focus(); },60); });
     $('id-voile').addEventListener('click',function(e){ var b; if(e.target===this||e.target.closest('[data-fermer]')){ this.classList.remove('ouvert'); return; }
       if((b=e.target.closest('[data-idee-suppr]'))) idee({action:'supprimer',id:+b.getAttribute('data-idee-suppr')},'Idée supprimée.'); });
     $('id-voile').addEventListener('change',function(e){ var x=e.target.closest('[data-idee-etat]'); if(x) idee({action:'etat',id:+x.getAttribute('data-idee-etat'),etat:x.value},'Enregistré.'); });
     $('id-form').addEventListener('submit',function(e){ e.preventDefault(); var t=$('id-texte').value.trim(); if(t.length<3){ $('id-msg').textContent='Écrivez votre idée en quelques mots.'; return; }
-      $('id-msg').textContent='Envoi…'; appelServeur('/idees',{corps:{action:'creer',cle:numero('idee'),texte:t}}).then(function(j){ numeros.idee=''; recuIdees(j); $('id-texte').value=''; $('id-msg').textContent='Merci, votre idée est envoyée à la direction.'; },function(z){
-        if(z.statut===409) numeros.idee='';
-        $('id-msg').textContent=z.statut?'Non envoyée : '+phraseErreur(z):COUPURE; if(!z.statut||z.statut===409) chargerIdees(); }); });
+      $('id-msg').textContent='Envoi…'; ecriture('idee','creer',appelServeur('/idees',{corps:{action:'creer',cle:numero('idee','creer'),texte:t}})).then(function(j){ recuIdees(j); $('id-texte').value=''; $('id-msg').textContent=j.deja?DEJA:'Merci, votre idée est envoyée à la direction.'; },function(z){
+        $('id-msg').textContent=z.statut?'Non envoyée : '+phraseErreur(z):COUPURE; chargerIdees(); }); });
 
     /* ---- fiche « image et dossier » d'un chantier ---- */
     var rgId='', rgAvant=null, rgImage=null;   // rgImage : null = inchangée, '' = à retirer, sinon la nouvelle image réduite
@@ -5610,8 +5621,8 @@ html[data-tel] #chef .c-apercu button,html[data-tel] #adm .a-apercu button{heigh
     function sxCharger(force){
       var p=sxPeriode(), cle=SX.vue+p[0]+SX.dispo;
       if(!force&&SX.cle===cle&&Date.now()-SX.quand<60000) return;
-      SX.cle=cle; SX.quand=Date.now();
-      appelServeur('/agenda-commun?du='+p[0]+'&au='+p[1]+(SX.dispo?'&dispo='+encodeURIComponent(SX.dispo):''),{methode:'GET'}).then(function(j){ if(SX.cle!==cle) return; SX.ag=j; SX.erreur=''; sxRepeindre(); },function(x){ if(SX.cle!==cle) return; SX.erreur=x&&x.message||'erreur'; sxRepeindre(); });
+      SX.cle=cle; SX.quand=Date.now(); var aJour=lecture('rdv');
+      appelServeur('/agenda-commun?du='+p[0]+'&au='+p[1]+(SX.dispo?'&dispo='+encodeURIComponent(SX.dispo):''),{methode:'GET'}).then(function(j){ if(SX.cle!==cle) return; if(!aJour()){ sxCharger(true); return; } SX.ag=j; SX.erreur=''; sxRepeindre(); },function(x){ if(SX.cle!==cle) return; SX.erreur=x&&x.message||'erreur'; sxRepeindre(); });
     }
     /* autre compte : rien de l'agenda précédent ne reste en mémoire */
     document.addEventListener('sigma-lot-b-connexion',function(){ SX.ag=null; SX.cle=''; SX.dispo=''; SX.chantier=''; });
@@ -5720,7 +5731,7 @@ html[data-tel] #chef .c-apercu button,html[data-tel] #adm .a-apercu button{heigh
     function sxFenetre(h){ var f=$('sx-fen'); if(!f){ f=document.createElement('div'); f.id='sx-fen'; document.body.appendChild(f); } f.innerHTML='<div role="dialog" aria-modal="true">'+h+'</div>'; f.hidden=false; var i=f.querySelector('input,textarea,select'); if(i) i.focus(); }
     function sxFermer(){ var f=$('sx-fen'); if(f){ f.hidden=true; f.innerHTML=''; } }
     function sxMsg(t,err){ var m=document.querySelector('#sx-fen .msg'); if(m){ m.textContent=t; m.hidden=!t; m.className='msg'+(err?' err':''); } }
-    function sxFenRdv(r){
+    function sxFenRdv(r){ saisieNeuve('rdv');
       var A=SX.ag||{}, d=r?r.debut.slice(0,10):SX.ref, h='<h3>'+(r?'Modifier le rendez-vous':'Nouveau rendez-vous')+'</h3>';
       h+='<label>Titre<input id="sx-titre" maxlength="120" value="'+esc(r?r.titre:'')+'"></label>';
       h+='<label>Type<select id="sx-genre">'+(A.genres||[]).map(function(g){ return '<option value="'+g.cle+'"'+(r&&r.genre===g.cle?' selected':'')+'>'+esc(g.nom)+'</option>'; }).join('')+'</select></label>';
@@ -5734,10 +5745,10 @@ html[data-tel] #chef .c-apercu button,html[data-tel] #adm .a-apercu button{heigh
     }
     var sxEnAttente=null;
     function sxEnvoyerRdv(corps){
-      var p=sxPeriode();
-      return appelServeur('/agenda-commun?du='+p[0]+'&au='+p[1]+(SX.dispo?'&dispo='+encodeURIComponent(SX.dispo):''),{corps:corps}).then(function(j){ SX.ag=j; SX.quand=Date.now(); sxEnAttente=null; if(corps.cle) numeros.rdv=''; sxRepeindre(); sxFermer(); },function(x){
-        if(x&&x.code==='deja_recu'){ numeros.rdv=''; sxEnAttente=null; sxMsg('Non enregistré : '+phraseErreur(x),true); sxCharger(true); return; }
-        if(corps.cle&&!(x&&x.statut)){ sxMsg(COUPURE,true); sxCharger(true); return; }
+      var p=sxPeriode(), geste=corps.action+' '+(corps.id||''); corps.cle=numero('rdv',geste);
+      return ecriture('rdv',geste,appelServeur('/agenda-commun?du='+p[0]+'&au='+p[1]+(SX.dispo?'&dispo='+encodeURIComponent(SX.dispo):''),{corps:corps})).then(function(j){ SX.ag=j; SX.quand=Date.now(); sxEnAttente=null; sxRepeindre(); sxFermer(); },function(x){
+        if(x&&x.code==='deja_recu'){ sxEnAttente=null; sxMsg('Non enregistré : '+phraseErreur(x),true); sxCharger(true); return; }
+        if(!(x&&x.statut)){ sxMsg(COUPURE,true); sxCharger(true); return; }
         // conflit : rien n'est enregistré ; la personne choisit de conserver le rendez-vous ou de changer l'horaire
         if(x&&x.statut===409&&corps.action!=='supprimer'){ sxEnAttente=corps; sxMsg(x.message,false);
           var bt=document.querySelector('#sx-fen .bt'); if(bt&&!bt.querySelector('[data-sx="conserver"]')) bt.insertAdjacentHTML('afterbegin','<button type="button" class="ok" data-sx="conserver">Conserver malgré le conflit</button>'); return; }
@@ -5745,6 +5756,7 @@ html[data-tel] #chef .c-apercu button,html[data-tel] #adm .a-apercu button{heigh
     }
     document.addEventListener('change',function(e){ var s=e.target.closest('select[data-sx]'); if(!s) return; SX[s.getAttribute('data-sx')]=s.value; if(s.getAttribute('data-sx')==='dispo') sxCharger(true); sxRepeindre(); });
     document.addEventListener('input',function(e){
+      if(e.target.id==='tp-texte'&&!e.target.value) saisieNeuve('tache');
       // renvoi : le message d'erreur disparaît dès que le motif est valide
       if(e.target.id==='sx-motif'&&e.target.value.trim().length>=3) sxMsg('',false);
       // rendez-vous : toute modification après un avertissement de conflit annule la confirmation proposée
@@ -5773,7 +5785,6 @@ html[data-tel] #chef .c-apercu button,html[data-tel] #adm .a-apercu button{heigh
       if(a==='enregistrer'){ var j=$('sx-date').value;
         var corps={action:b.getAttribute('data-id')?'modifier':'creer',id:+b.getAttribute('data-id')||undefined,titre:$('sx-titre').value,genre:$('sx-genre').value,chantier:$('sx-chantier').value,debut:j+'T'+$('sx-debut').value,fin:j+'T'+$('sx-fin').value,
           participants:[].map.call(document.querySelectorAll('#sx-fen .sx-pp:checked'),function(x){ return x.value; })};
-        if(corps.action==='creer') corps.cle=numero('rdv');
         sxEnvoyerRdv(corps); return; }
     });
     function peindre(){ var p=vu(); if(p==='conducteur') dessinerConducteur(); else if(p==='secretaire') dessinerSecretaire(); else dessinerChantiers(etatDonnees); dessinerPages(); dessinerDossiers(); chefSync='ok'; chefDessiner(); admDessiner(); sxPeindre(); }
@@ -5801,10 +5812,8 @@ html[data-tel] #chef .c-apercu button,html[data-tel] #adm .a-apercu button{heigh
       if(f.id==='tp-form'){ e.preventDefault(); var t=$('tp-texte').value.trim(); if(!t) return;
         var g=$('tp-genre-l').hidden?'tache':$('tp-genre').value;
         $('tp-msg').textContent='Enregistrement…';
-        tache({action:'creer',cle:numero('tache'),texte:t,pour:$('tp-pour-l').hidden?'':$('tp-pour').value,genre:g,priorite:$('tp-prio').value,limite:$('tp-limite').value}).then(function(){ numeros.tache=''; f.reset(); tpChoisi=false; $('tp-genre-l').hidden=true; $('tp-msg').textContent=g==='message'?'Message envoyé.':g==='document'?'Demande envoyée.':'Tâche ajoutée.'; },function(z){
-          if(z.statut===409) numeros.tache='';
-          $('tp-msg').textContent=z.statut?'Non enregistrée : '+phraseErreur(z):COUPURE;
-          if(!z.statut||z.statut===409) appelServeur('/taches',{methode:'GET'}).then(function(j){ T=j; peindre(); surAvis(); },function(){}); }); }
+        tache({action:'creer',texte:t,pour:$('tp-pour-l').hidden?'':$('tp-pour').value,genre:g,priorite:$('tp-prio').value,limite:$('tp-limite').value}).then(function(j){ f.reset(); tpChoisi=false; $('tp-genre-l').hidden=true; $('tp-msg').textContent=j.deja?DEJA:g==='message'?'Message envoyé.':g==='document'?'Demande envoyée.':'Tâche ajoutée.'; },function(z){
+          $('tp-msg').textContent=z.statut?'Non enregistrée : '+phraseErreur(z):COUPURE; }); }
     });
     var idAjout={};
     function finEdition(cle){ enEdition[cle]=null; idAjout[cle]=''; var f=document.querySelector('form[data-liste="'+cle+'"]'); f.reset(); $('pt-'+cle).textContent='Ajouter '+DEFS[cle].un; f.querySelector('[data-annuler]').hidden=true; }

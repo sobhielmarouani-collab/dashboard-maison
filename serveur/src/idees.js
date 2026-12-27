@@ -30,14 +30,13 @@ export async function agirIdee(coffre, compte, corps) {
   const gestion = !!compte.droits.administration;
   const action = String(corps?.action || "");
   if (action === "creer") {
-    await uneFois(coffre, compte.email, corps, IdeeRefusee, async (ecrire) => {
+    return uneFois(coffre, compte.email, corps, IdeeRefusee, async (ecrire) => {
       const texte = String(corps.texte ?? "").replace(/[\u0000-\u0008\u000b-\u001f<>]/g, " ").replace(/[ \t]+/g, " ").trim().slice(0, TEXTE_MAX);
       if (texte.length < 3) throw new IdeeRefusee("Écrivez votre idée en quelques mots.");
       const miennes = await coffre.listerIdees(compte.email);
       if (miennes.filter((l) => l.etat === "nouvelle").length >= EN_ATTENTE_MAX) throw new IdeeRefusee("Vous avez déjà beaucoup d'idées en attente de réponse.");
       await ecrire.creerIdee(compte.email, compte.nom || "", texte);
     });
-    return;
   }
   const id = Number(corps?.id);
   const idee = Number.isInteger(id) ? await coffre.lireIdee(id) : null;

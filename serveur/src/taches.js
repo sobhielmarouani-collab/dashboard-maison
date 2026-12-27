@@ -131,7 +131,7 @@ export async function agirTache(env, coffre, compte, corps) {
   }
 
   if (action === "creer") {
-    await uneFois(coffre, moi, corps, TacheRefusee, async (ecrire) => {
+    return uneFois(coffre, moi, corps, TacheRefusee, async (ecrire) => {
       const texte = nettoyerTexte(corps.texte);
       const pour = String(corps.pour || moi).trim().toLowerCase();
       if (pour !== moi) {
@@ -146,7 +146,6 @@ export async function agirTache(env, coffre, compte, corps) {
         await ecrire.noter(moi, { tache: "Tâche donnée", message: "Message envoyé", document: "Document demandé" }[genre], `à ${pour} : ${texte}`);
       }
     });
-    return;
   }
 
   const id = Number(corps?.id);

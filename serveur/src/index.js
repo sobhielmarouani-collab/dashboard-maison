@@ -870,13 +870,14 @@ export default {
         }
         return json({ ...fait, ...(await lireSuivi(c, compte)) }, 200, autorisee);
       } catch (e) {
-        if (e instanceof SuiviRefuse) return json({ erreur: e.message }, e.statut, autorisee);
+        if (e instanceof SuiviRefuse) return json({ erreur: e.message, code: e.code }, e.statut, autorisee);
         console.error("Suivi administratif :", e?.message || e);
         return json({ erreur: "Suivi administratif indisponible." }, 500, autorisee);
       }
     }
     if (chemin === "/idees") {
       const c = coffre(env);
+      let fait;
       try {
         if (requete.method === "POST") {
           let corps;
@@ -885,11 +886,11 @@ export default {
           } catch {
             return json({ erreur: "Corps JSON invalide." }, 400, autorisee);
           }
-          await agirIdee(c, compte, corps);
+          fait = await agirIdee(c, compte, corps);
         }
-        return json(await listerIdees(c, compte), 200, autorisee);
+        return json({ ...fait, ...(await listerIdees(c, compte)) }, 200, autorisee);
       } catch (e) {
-        if (e instanceof IdeeRefusee) return json({ erreur: e.message }, e.statut, autorisee);
+        if (e instanceof IdeeRefusee) return json({ erreur: e.message, code: e.code }, e.statut, autorisee);
         console.error("Idées :", e);
         return json({ erreur: "Erreur du serveur." }, 500, autorisee);
       }
@@ -916,6 +917,7 @@ export default {
     }
     if (chemin === "/taches") {
       const c = coffre(env);
+      let fait;
       try {
         if (requete.method === "POST") {
           let corps;
@@ -924,12 +926,12 @@ export default {
           } catch {
             return json({ erreur: "Corps JSON invalide." }, 400, autorisee);
           }
-          await agirTache(env, c, compte, corps);
+          fait = await agirTache(env, c, compte, corps);
         } else if (compte.profil === "direction" && !lectureSeuleEssai) await surveillerProgramme(env, c).catch((e) => console.error("Surveillance :", e?.message));
         // chaque réponse renvoie la liste à jour, telle que cette personne a le droit de la voir
-        return json(await lireTaches(env, c, compte), 200, autorisee);
+        return json({ ...fait, ...(await lireTaches(env, c, compte)) }, 200, autorisee);
       } catch (e) {
-        if (e instanceof TacheRefusee) return json({ erreur: e.message }, e.statut, autorisee);
+        if (e instanceof TacheRefusee) return json({ erreur: e.message, code: e.code }, e.statut, autorisee);
         console.error("Tâches :", e);
         return json({ erreur: "Erreur du serveur." }, 500, autorisee);
       }

@@ -381,10 +381,44 @@ assert.equal(detail().relances.length, 1, "écriture interrompue : rien n'est ga
 await suivi({ action: "relance", id: rg, note: "[ESSAI] Courrier", cle: N(37) });
 assert.equal(detail().relances.length, 2, "et le même envoi peut être refait");
 
+/* second envoi parti pendant que le premier s'écrit, et gestes de deux personnes sur la même retenue */
+const lent = (attente) => new Proxy(vrai, { get: (o, k) => (typeof o[k] === "function" ? async (...a) => { await new Promise((ok) => setTimeout(ok, attente)); const x = o[k](...a); await new Promise((ok) => setTimeout(ok, attente)); return x; } : o[k]) });
+const admin = { ...direction, droits: { ...droits, administratif: true, suivi_admin: true, montants: true } };
+const remettre = (l) => { const d = detail(); vrai.suiviRetenue(rg, JSON.stringify({ ...d, montant: 10000, restitutions: l })); };
+for (let retard = 1; retard < 40; retard += 4) {
+  const deux = (f) => Promise.all([f(lent(2)), new Promise((ok) => setTimeout(ok, retard)).then(() => f(lent(2)))]), k = (n) => N(1000 + retard * 10 + n);
+  remettre([]);
+  await deux((c) => agirSuivi(c, admin, { action: "restitution", id: rg, montant: 10000, date: "2026-12-03", cle: k(1) }));
+  assert.equal(detail().restitutions.length, 1, "restitution qui solde, décalage " + retard);
+  await deux((c) => agirSuivi(c, admin, { action: "restitution_retirer", id: rg, rang: 0, cle: k(2) }));
+  const debut = "2027-02-" + String(1 + (retard - 1) / 4).padStart(2, "0"), avantRdv = nb("agenda_commun");
+  await deux((c) => agirAgendaCommun(envTaches, c, direction, { action: "creer", titre: "[ESSAI] Décalé", genre: "reunion", chantier: "", debut: debut + "T09:00", fin: debut + "T10:00", participants: ["direction@example.com"], cle: k(3) }));
+  assert.equal(nb("agenda_commun"), avantRdv + 1);
+  const relances = detail().relances.length;
+  await Promise.all([agirSuivi(lent(2), admin, { action: "restitution", id: rg, montant: 4000, date: "2026-12-03", cle: k(4) }),
+    new Promise((ok) => setTimeout(ok, retard)).then(() => agirSuivi(lent(2), { ...admin, email: "sec@example.com" }, { action: "relance", id: rg, note: "[ESSAI] En même temps", cle: k(5) }))]);
+  assert.deepEqual([detail().restitutions.length, detail().relances.length], [1, relances + 1], "restitution et relance simultanées : les deux restent, décalage " + retard);
+  remettre([]);
+  const sept = await Promise.allSettled(["direction@example.com", "sec@example.com"].map((email, i) => new Promise((ok) => setTimeout(ok, i * retard)).then(() => agirSuivi(lent(2), { ...admin, email }, { action: "restitution", id: rg, montant: 7000, date: "2026-12-03", cle: k(6) }))));
+  assert.deepEqual([sept.filter((x) => x.status === "fulfilled").length, detail().restitutions.length], [1, 1], "deux fois 7 000 sur 10 000 : une acceptée, l'autre refusée");
+  remettre([]);
+  const sans = await Promise.allSettled([1000, 2000].map((montant) => agirSuivi(lent(2), admin, { action: "restitution", id: rg, montant, date: "2026-12-03" })));
+  assert.equal(detail().restitutions.length, sans.filter((x) => x.status === "fulfilled").length, "sans numéro : jamais « ok » pour une restitution perdue");
+}
+const jourRdv = { titre: "[ESSAI] Modifié", genre: "reunion", chantier: "", debut: "2027-03-01T09:00", fin: "2027-03-01T10:00", participants: ["chef@example.com"] };
+const { id: idRdv } = await agirAgendaCommun(envTaches, coffre, direction, { action: "creer", ...jourRdv });
+await deuxFois(() => agirAgendaCommun(envTaches, coffre, direction, { action: "modifier", id: idRdv, ...jourRdv, fin: "2027-03-01T11:00", cle: N(60) }));
+await deuxFois(() => agirAgendaCommun(envTaches, coffre, direction, { action: "supprimer", id: idRdv, cle: N(61) }));
+assert.deepEqual(["modifié", "annulé"].map((m) => nb(`avis WHERE pour = 'chef@example.com' AND texte LIKE 'Rendez-vous ${m}%Modifié%'`)), [1, 1], "modifier ou supprimer deux fois : un seul avis");
+await deuxFois(() => suivi({ action: "supprimer", id: rg, cle: N(62) }));
+assert.equal((await suivi({ action: "supprimer", id: rg, cle: N(62) })).deja, true, "la page sait que rien de neuf n'a été écrit");
+
 const gamma = { id: "essaiaaa0077", nom: "[ESSAI] Gamma", lieu: "", avancement: 0, statut: "en_cours", dossier: "", photo: 0 };
 await changer({ apres: gamma });
 await changer({ apres: gamma });
 await changer({ avant: gamma, apres: null });
+await changer({ avant: gamma, apres: null });
+assert.equal(nb("journal WHERE action = 'Ligne supprimée' AND detail LIKE '%Gamma%'"), 1, "suppression renvoyée : une seule ligne au journal");
 await assert.rejects(changer({ apres: gamma }), refus(409, /Gamma.*a été supprimé/));
 const parFiche = { action: "chantier", nouveau: "essaiaaa0088", nom: "[ESSAI] Delta", lieu: "", budgets: {} };
 await agirAnalytique({}, coffre, direction, parFiche);

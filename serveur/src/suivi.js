@@ -276,7 +276,9 @@ async function appliquer(coffre, ecrireEnBase, compte, corps) {
     const p = await coffre.suiviLire(String(corps.id || ""));
     if (!p || p.type !== "retenue" || !ch.some((c) => c.id === p.chantier)) throw new SuiviRefuse("Retenue de garantie introuvable.", 404);
     const r = lireRetenue(p), a = aujourdhui(m);
-    const ecrire = (n) => ecrireEnBase.suiviRetenue(p.id, JSON.stringify(n));
+    const ecrire = async (n) => {
+      if ((await ecrireEnBase.suiviRetenue(p.id, JSON.stringify(n), { retenue: p.retenue, modifie: p.modifie })) === false) throw new SuiviRefuse("Cette retenue vient d'être modifiée sur un autre poste. Rien n'a été enregistré : vérifiez, puis recommencez.", 409);
+    };
     const noter = (quoi, detail = "") => ecrireEnBase.suiviNoter(p.id, p.chantier, compte.email, quoi, detail);
     const dateOu = (v, defaut = "") => { if (v === undefined || v === "") return defaut; if (!jour(v)) throw new SuiviRefuse("Date illisible : attendu AAAA-MM-JJ."); return v; };
     const somme = (v) => { const n = Number(v); if (!Number.isFinite(n) || n <= 0 || n > 100000000) throw new SuiviRefuse("Montant illisible."); return arrondi(n); };
