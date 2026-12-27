@@ -3929,11 +3929,11 @@ html[data-tel] #chef .c-apercu button,html[data-tel] #adm .a-apercu button{heigh
     document.addEventListener('keydown',function(e){ if(e.key==='Escape') $('cc-voile').classList.remove('ouvert'); if(e.key==='/'&&!/INPUT|TEXTAREA|SELECT/.test((e.target||{}).tagName||'')){ e.preventDefault(); ouvrirListe('Recherche',true); } });
 
     /* compte prorata : une seule fenêtre, elle revient devant si elle est déjà ouverte */
-    function ouvrirProrata(){ var f=window.open('prorata.html','signature-prorata','popup=yes,width=1480,height=940,left=70,top=50'); if(f){ try{ f.focus(); }catch(z){} } else dire(NOM,'La fenêtre du compte prorata a été bloquée par le navigateur. Autorisez les fenêtres pour cette application.',false); }
+    window.ouvrirProrata=function(){ var f=window.open('prorata.html','signature-prorata','popup=yes,width=1480,height=940,left=70,top=50'); if(f){ try{ f.focus(); }catch(z){} } else dire(NOM,'La fenêtre du compte prorata a été bloquée par le navigateur. Autorisez les fenêtres pour cette application.',false); };
     /* ---- raccourci SIGMA : retour à l'accueil et écoute ---- */
     $('nav').addEventListener('click',function(e){
       var b=e.target.closest('[data-special]'); if(!b) return;
-      if(b.getAttribute('data-special')==='prorata') return ouvrirProrata();
+      if(b.getAttribute('data-special')==='prorata') return window.ouvrirProrata();
       if(b.getAttribute('data-special')==='analytique'){
         /* une seule fenêtre : si elle est déjà ouverte, elle revient devant */
         var f=window.open('analytique.html#','signature-analytique','popup=yes,width=1480,height=940,left=80,top=60');
@@ -5345,7 +5345,7 @@ html[data-tel] #chef .c-apercu button,html[data-tel] #adm .a-apercu button{heigh
       if(b.hasAttribute('data-al-vue')) return admCloche(b.getAttribute('data-al-vue'));
       if(b.hasAttribute('data-al')) return admAlerte(b);
       var x=b.getAttribute('data-adm'), id;
-      if((id=b.getAttribute('data-adm-va'))){ if(id==='accueil') return; if(id==='analytique') return admOuvrirAn(); if(id==='suivi') return admOuvrirSu(); if(id==='prorata') return ouvrirProrata(); document.documentElement.setAttribute('data-adm-fond',''); aller(id); return; }
+      if((id=b.getAttribute('data-adm-va'))){ if(id==='accueil') return; if(id==='analytique') return admOuvrirAn(); if(id==='suivi') return admOuvrirSu(); if(id==='prorata') return window.ouvrirProrata(); document.documentElement.setAttribute('data-adm-fond',''); aller(id); return; }
       if((id=b.getAttribute('data-adm-prendre'))){ b.disabled=true; tache({action:'accepter',id:+id}).then(null,function(z){ dire(NOM,'Non enregistré : '+(z.message||'erreur')+'.',false); }); return; }
       if((id=b.getAttribute('data-adm-fait'))){ b.disabled=true; tache({action:'cocher',id:+id,fait:true}).then(null,function(z){ dire(NOM,'Non enregistré : '+(z.message||'erreur')+'.',false); }); return; }
       if(x==='parler') $('ia').click();

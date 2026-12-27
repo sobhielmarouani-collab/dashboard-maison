@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { baseMemoire } from "./base-memoire.mjs";
 import { Coffre } from "../src/coffre.js";
 import { droitsDe } from "../src/comptes.js";
-import { agirProrata, calculer, lireProrata, repartir } from "../src/prorata.js";
+import { agirProrata, calculer, lireProrata, repartir, restes } from "../src/prorata.js";
 
 const base = baseMemoire(), vrai = new Coffre(base.ctx, {});
 const coffre = new Proxy(vrai, { get: (o, k) => (typeof o[k] === "function" ? async (...a) => o[k](...a) : o[k]) });
@@ -80,12 +80,14 @@ await assert.rejects(agir({ action: "entreprise_retirer", id: a.id, rev: a.rev }
 
 /* ---------- règlements ---------- */
 const p1 = c.appels[0].id;
-const regler = (entreprise, montant, plusieurs = {}) => agir({ action: "reglement", appel: p1, entreprise, montant, date: auj, ...plusieurs });
+const du = async (appel, e) => (await lire()).appels.find((p) => p.id === appel)?.restes[e];
+const regler = async (entreprise, montant, plusieurs = {}) => agir({ action: "reglement", appel: p1, entreprise, montant, date: auj, reste: await du(plusieurs.appel || p1, entreprise), ...plusieurs });
 await assert.rejects(regler(sig.id, 100), refus(400, /rien à régler/));
 await assert.rejects(regler(a.id, 100, { date: plus(2) }), refus(400, /futur/));
 await regler(a.id, 10000);
 c = await lire();
 assert.equal(c.appels[0].restes[a.id], 15000, "règlement partiel");
+await assert.rejects(regler(a.id, 10000, { reste: 25000 }), refus(409, /autre poste/, "change"), "le même règlement noté sur deux postes");
 await assert.rejects(regler(a.id, 20000), refus(409, /trop-perçu/, "confirmer"));
 await regler(a.id, 20000, { confirmer: true });
 c = await lire();
@@ -118,9 +120,9 @@ assert.equal(plusTard.droits.ecrire, false);
 /* ---------- clôture ---------- */
 await assert.rejects(agir({ action: "cloturer", version: c.version }), refus(400, /Clôture impossible/));
 for (const x of c.depenses.filter((d) => d.qui !== "hors")) await agir({ action: "depense_modifier", ...x, lien: `https://drive.google.com/file/d/fictif-${x.id}-0000000000/view` });
-for (const e of [a.id, b.id]) await agir({ action: "reglement", appel: c.appels[1].id, entreprise: e, montant: c.appels[1].restes[e], date: auj });
+for (const e of [a.id, b.id]) await regler(e, c.appels[1].restes[e], { appel: c.appels[1].id });
 c = await lire();
-assert.deepEqual(c.verifications.map((v) => v.ok), [true, true, true, true]);
+assert.deepEqual(c.verifications.map((v) => v.ok), [true, true, true, true, true]);
 await agir({ action: "cloturer", version: c.version });
 await assert.rejects(dep({}), refus(409, /clôturé/));
 assert.deepEqual((await lire()).a_traiter, []);
@@ -140,6 +142,15 @@ assert.deepEqual([calculer(d0, auj).frais, calculer(d0, auj).lignes[1].commun], 
 d0.entreprises[1].taux = 40000;
 assert.match(calculer(d0, auj).manque[0], /90 % au lieu de 100 %/);
 
+/* ---------- compensation : jamais en retard et à rendre à la fois ---------- */
+const lignes = (x) => ({ lignes: { s: 0, ...x } });
+const d1 = { ...d0, entreprises: [{ id: "s", signature: true, taux: 40000 }, { id: "x", taux: 40000 }, { id: "y", taux: 20000 }], depenses: [], appels: [{ id: "1", no: 1, echeance: "2026-01-01", ...lignes({ x: 400, y: 200 }) }, { id: "2", no: 2, echeance: "2026-02-01", ...lignes({ x: -400, y: -200 }) }] };
+assert.deepEqual([calculer(d1, auj).retard, calculer(d1, auj).rendre], [0, 0], "dépense annulée après l'appel : personne ne doit rien");
+const d2 = { ...d1, appels: [d1.appels[0], { ...d1.appels[1], ...lignes({ x: 200 }) }], reglements: [{ appel: "1", entreprise: "x", montant: 600 }] };
+assert.deepEqual(restes(d2), { 1: { s: 0, x: 0, y: 200 }, 2: { s: 0, x: 0 } }, "le trop-perçu couvre l'appel suivant");
+const d3 = { ...d1, reglements: [{ appel: "1", entreprise: "x", montant: 100 }] };
+assert.deepEqual([calculer(d3, auj).retard, calculer(d3, auj).rendre], [0, 100]);
+
 /* ---------- SIGNATURE participante ---------- */
 await agir({ action: "ouvrir", chantier: "cb", mode: "participant", part: 1500 });
 const recu = { chantier: "cb", libelle: "Appel 1", date: plus(-40), echeance: plus(-10), montant: 90000, conforme: false, paye: "", lien: "" };
@@ -149,6 +160,7 @@ let pb = await lire("cb");
 assert.equal(pb.a_traiter.length, 2);
 assert.equal((await lireProrata(coffre, secretaire)).chantiers.find((x) => x.id === "cb").compte.retard, 90000);
 await assert.rejects(agir({ action: "cloturer", chantier: "cb", version: pb.version }), refus(400, /à contrôler/));
+await assert.rejects(agir({ action: "recu_modifier", ...recu, id: pb.recus[0].id, rev: 1, conforme: true, paye: plus(3) }), refus(400, /futur/));
 await agir({ action: "recu_modifier", ...recu, id: pb.recus[0].id, rev: 1, conforme: true, paye: auj });
 pb = await lire("cb");
 await agir({ action: "cloturer", chantier: "cb", version: pb.version });
@@ -159,6 +171,7 @@ const tout = await lireProrata(coffre, secretaire, "ca");
 assert.equal(tout.chantiers.find((x) => x.id === "ca").supprime, true, "le compte d'un chantier supprimé reste visible");
 assert.ok(tout.compte);
 await agir({ action: "ouvrir", chantier: "cc", mode: "participant", part: 0 });
+await assert.rejects(agir({ action: "cloturer", chantier: "cc", version: 1 }), refus(400, /Aucun appel/));
 await agir({ action: "supprimer", chantier: "cc" });
 assert.equal(await lire("cc"), null);
 await assert.rejects(agir({ action: "supprimer" }), refus(400, /déjà des lignes/));

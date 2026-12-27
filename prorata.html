@@ -168,7 +168,7 @@ legend{font-weight:700;margin-bottom:6px;padding:0}
 
   var D=null, vu='', onglet='rep', repere='', erreur='';
   var ONGLETS=[['rep','Répartition'],['dep','Dépenses'],['app','Appels et règlements'],['conv','Convention'],['clo','Clôture']];
-  var VERS={depenses:'dep',appels:'app',convention:'conv',recus:'rec'};
+  var VERS={depenses:'dep',appels:'app',convention:'conv'};
   var RAISONS={initial:'La part suit le montant signé au début. Les avenants ne changent rien.',avenants:'La part est recalculée quand un avenant est signé. Les écarts sont régularisés au prochain appel.',fixe:'Les pourcentages sont écrits dans la convention, entreprise par entreprise.'};
   function C(){ return D.compte; }
   function ecrire(){ return D.droits.ecrire&&!(C()&&C().cloture); }
@@ -180,7 +180,8 @@ legend{font-weight:700;margin-bottom:6px;padding:0}
 
   /* ---------- écran ---------- */
   function dessiner(){
-    var actif=document.activeElement, onActif=actif&&actif.getAttribute('data-o'), chActif=actif&&actif.getAttribute('data-ch');
+    /* l'écran est refait : le clavier reste sur le même bouton, ou sur l'onglet ouvert s'il a disparu */
+    var actif=document.activeElement, place=actif&&actif!==document.body&&!actif.closest('dialog')&&['data-o','data-ch','data-vu','data-fiche'].filter(function(k){ return actif.hasAttribute(k); })[0], cle=place&&[place,actif.getAttribute(place),actif.getAttribute('data-id')];
     if(erreur||!D||!D.chantiers.length){ $('rail-liste').innerHTML=''; $('tete').innerHTML='<h1>Compte prorata</h1>';
       $('feuille').innerHTML='<div class="vide"><h2>'+(erreur?'Compte prorata indisponible':D?'Aucun chantier':'Chargement…')+'</h2><p class="note">'+esc(erreur||(D?'Les chantiers se créent dans le tableau de bord. Ils apparaîtront ici.':''))+'</p>'+(erreur&&adresse()&&session()?'<button type="button" class="b" data-relire>Réessayer</button>':'')+'</div>'; return; }
     var ch=trouver(D.chantiers,vu), c=C();
@@ -190,7 +191,7 @@ legend{font-weight:700;margin-bottom:6px;padding:0}
       +'<select id="choix-tel" aria-label="Chantier">'+D.chantiers.map(function(x){ return '<option value="'+esc(x.id)+'"'+(x.id===vu?' selected':'')+'>'+esc(x.nom)+'</option>'; }).join('')+'</select>'
       +(!c?'':c.mode==='participant'?bouton('Ajouter un appel reçu','recu','','p'):bouton('Ajouter une dépense','depense','','p')+bouton('Préparer un appel de fonds','appeler','',true));
     $('feuille').innerHTML=!c?(ch.compte?'<div class="vide"><h2>Chargement…</h2></div>':absent()):c.mode==='participant'?participant(c):gestion(c);
-    var r=onActif?document.querySelector('[data-o="'+onActif+'"]'):chActif?[].filter.call(document.querySelectorAll('[data-ch]'),function(b){ return b.getAttribute('data-ch')===chActif; })[0]:null; if(r) r.focus();
+    if(cle){ var r=[].filter.call(document.querySelectorAll('['+cle[0]+']'),function(b){ return b.getAttribute(cle[0])===cle[1]&&b.getAttribute('data-id')===cle[2]; })[0]||document.querySelector('[role=tab][aria-selected=true]'); if(r) r.focus({preventScroll:true}); }
   }
   function absent(){ return '<div class="vide"><h2>Aucun compte prorata sur ce chantier</h2><p class="note">'+(D.droits.ecrire?'Ouvrez-le avec la convention sous les yeux : la règle de partage change d\'un chantier à l\'autre.':'La Secrétaire de direction ouvre et gère les comptes.')+'</p>'+(D.droits.ecrire&&!trouver(D.chantiers,vu).supprime?'<button type="button" class="b p" data-fiche="ouvrir">Ouvrir le compte prorata</button>':'')+'</div>'; }
   function chiffres(l){ return '<dl class="chiffres">'+l.map(function(x){ return '<div><dt>'+x[0]+'</dt><dd>'+x[1]+(x[2]?'<small>'+x[2]+'</small>':'')+'</dd></div>'; }).join('')+'</dl>'; }
@@ -216,7 +217,7 @@ legend{font-weight:700;margin-bottom:6px;padding:0}
   function appels(c){ return c.appels.length?c.appels.slice().reverse().map(function(p,rang){ var passe=p.echeance<D.aujourdhui;
       return '<section><div class="ligne"><div><h2>Appel n°\u00a0'+p.no+'</h2><p class="note">Enregistré le '+jr(p.date)+', à régler avant le '+jr(p.echeance)+'</p></div>'+(!rang&&!c.reglements.some(function(r){ return r.appel===p.id; })?bouton('Supprimer cet appel','appel_retirer',p.id):'')+'</div><div class="defile" style="margin-top:6px"><table class="empile"><thead><tr><th>Entreprise</th><th class="n">Montant</th><th>Règlements</th><th>État</th>'+(ecrire()?'<th></th>':'')+'</tr></thead><tbody>'
         +c.entreprises.filter(function(e){ return !e.signature&&p.lignes[e.id]; }).map(function(e){ var m=p.lignes[e.id], r=p.restes[e.id], l=c.reglements.filter(function(x){ return x.appel===p.id&&x.entreprise===e.id; });
-          return '<tr><td><b>'+esc(e.nom)+'</b></td><td class="n" data-l="Montant">'+(m<0?'À rendre '+eu(-m):eu(m))+'</td><td data-l="Règlements">'+(l.length?l.map(function(x){ return '<div>'+(x.montant<0?'Rendu ':'Reçu ')+eu(Math.abs(x.montant))+' le '+jr(x.date)+' '+bouton('Retirer','reglement_retirer',x.id,'lien')+'</div>'; }).join(''):'Aucun')+'</td><td data-l="État">'+(!r?'<span class="etat">Soldé</span>':r<0?'<span class="etat non">'+eu(-r)+' à rendre</span>':passe?'<span class="du">'+eu(r)+' en retard</span>':eu(r)+' en attente')+'</td>'
+          return '<tr><td><b>'+esc(e.nom)+'</b></td><td class="n" data-l="Montant">'+(m<0?'À rendre '+eu(-m):eu(m))+'</td><td data-l="Règlements">'+(l.length?l.map(function(x){ return '<div>'+(x.montant<0?'Rendu ':'Reçu ')+eu(Math.abs(x.montant))+' le '+jr(x.date)+' '+bouton('Retirer','reglement_retirer',x.id,'lien')+'</div>'; }).join(''):'Aucun')+'</td><td data-l="État">'+(!r?'<span class="etat">'+(l.reduce(function(t,x){ return t+x.montant; },0)===m?'Soldé':'Soldé par compensation')+'</span>':r<0?'<span class="etat non">'+eu(-r)+' à rendre</span>':passe?'<span class="du">'+eu(r)+' en retard</span>':eu(r)+' en attente')+'</td>'
             +(ecrire()?'<td class="n">'+(r?bouton(r<0?'Noter le remboursement':'Noter un règlement','reglement',p.id+' '+e.id)+' ':'')+(r>0?bouton('Texte à envoyer','texte',p.id+' '+e.id):'')+'</td>':'')+'</tr>'; }).join('')+'</tbody></table></div></section>'; }).join('')
       :'<h2>Appels de fonds</h2><p class="note">Aucun appel pour le moment. SIGMA prépare les montants, vous relisez et vous envoyez vous-même : aucun mail ne part tout seul.</p>'; }
   function convention(c,k){ var r=c.regle, f=r.base==='fixe';
@@ -228,7 +229,7 @@ legend{font-weight:700;margin-bottom:6px;padding:0}
     if(c.cloture) return '<h2>Compte clôturé le '+jr(c.cloture.date)+'</h2><p class="note">Plus rien ne bouge. L\'état final de chaque entreprise se trouve dans « Répartition ».</p><div class="ligne g"><button type="button" class="b" data-imprimer>Imprimer l\'état final</button>'+(D.droits.ecrire?'<button type="button" class="b" data-fiche="rouvrir">Rouvrir le compte</button>':'')+'</div>';
     return '<h2>Clôture du compte</h2><p class="note">Une fois clôturé, le compte ne bouge plus. Il reste possible de le rouvrir, en notant pourquoi.</p><ul class="verif">'+c.verifications.map(function(x){ return '<li class="'+(x.ok?'':'non')+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+(x.ok?'M5 12.500l4.500 4.500L19 7':'M12 5v9M12 18.500v.2')+'"/></svg><div><b>'+esc(x.nom)+'</b><span>'+(x.ok?'C\'est fait':esc(x.detail))+'</span></div></li>'; }).join('')+'</ul>'+(D.droits.ecrire?'<div class="ligne g"><button type="button" class="b p" data-fiche="cloturer"'+(ok?'':' disabled')+'>Clôturer le compte</button></div>':''); }
   function qui(m){ return String(m).split('@')[0]; }
-  function cote(c){ return '<aside class="cote" aria-label="À traiter et dernières opérations"><h2>À traiter</h2>'+(c.a_traiter.length?'<ul>'+c.a_traiter.map(function(x){ return '<li><button type="button" data-o="'+VERS[x.vers]+'">'+(x.retard?'<span class="du">En retard</span>':'')+'<b>'+esc(x.texte)+'</b><span>'+esc(x.detail)+'</span></button></li>'; }).join('')+'</ul>':'<p class="note">Rien à traiter sur ce compte.</p>')
+  function cote(c){ return '<aside class="cote" aria-label="À traiter et dernières opérations"><h2>À traiter</h2>'+(c.a_traiter.length?'<ul>'+c.a_traiter.map(function(x){ var t=(x.retard?'<span class="du">En retard</span>':'')+'<b>'+esc(x.texte)+'</b><span>'+esc(x.detail)+'</span>', va=x.vers!=='recus'?'data-o="'+VERS[x.vers]+'"':ecrire()?'data-fiche="recu" data-id="'+esc(x.id)+'"':''; return '<li>'+(va?'<button type="button" '+va+'>'+t+'</button>':t)+'</li>'; }).join('')+'</ul>':'<p class="note">Rien à traiter sur ce compte.</p>')
       +'<h2>Dernières opérations</h2><ul>'+c.historique.slice(0,4).map(function(x){ return '<li><b>'+esc(x.action)+'</b><span>'+esc(x.detail)+(x.detail?'<br>':'')+new Date(x.quand).toLocaleDateString('fr-FR')+', '+esc(qui(x.qui))+'</span></li>'; }).join('')+'</ul><button type="button" class="b petit" data-historique>Voir tout</button></aside>'; }
   function participant(c){ var t=0, p=0; c.recus.forEach(function(x){ t+=x.montant; if(x.paye) p+=x.montant; }); var ok=c.recus.length&&c.verifications.every(function(v){ return v.ok; });
     return chiffres([['Part de SIGNATURE',pm(c.regle.part),'Selon la convention'],['Appels reçus',eu(t),pl(c.recus.length,'appel')],['Réglé',eu(p)],['Reste à payer',eu(t-p)]])
@@ -265,7 +266,7 @@ legend{font-weight:700;margin-bottom:6px;padding:0}
         return {titre:'Préparer un appel de fonds',ok:pret&&'Enregistrer cet appel',html:k.manque.length?'<p class="note">Les parts ne sont pas encore calculées. '+k.manque.map(esc).join(' ')+'</p>':!pret?'<p class="note">Rien à appeler : toutes les dépenses l\'ont déjà été.</p>':'<p class="note">Relisez les montants. SIGMA les enregistre, vous envoyez l\'appel vous-même : aucun mail ne part tout seul.</p><table><thead><tr><th>Entreprise</th><th class="n">À demander</th></tr></thead><tbody>'+(l.map(function(x){ return '<tr><td><b>'+esc(x.e.nom)+'</b><small>'+esc(x.e.lot)+'</small></td><td class="n">'+(x.m<0?'À rendre '+eu(-x.m):eu(x.m))+'</td></tr>'; }).join('')||'<tr><td colspan="2">Seule la part de SIGNATURE est à constater.</td></tr>')+'</tbody></table><div class="champs">'+champ('À régler avant le','echeance','',{date:true,requis:true})+'</div>'}; },
       corps:function(f){ return {action:'appeler',echeance:f.echeance}; }, fait:'Appel enregistré. À envoyer par vos soins.', apres:function(){ onglet='app'; } },
     reglement:{ objet:deux, vue:function(x){ var r=x.reste; return {titre:x.e.nom+', appel n°\u00a0'+x.p.no,ok:'Enregistrer',html:'<p class="note">'+(r<0?eu(-r)+' à lui rendre.':eu(r)+' encore dus. Un règlement partiel est accepté.')+'</p><div class="champs">'+liste('Sens','sens',r<0?'-':'+',[['+','Reçu de l\'entreprise'],['-','Rendu à l\'entreprise']])+champ('Date','date',D.aujourdhui,{date:true,requis:true})+champ('Montant (€)','montant',saisie(Math.abs(r),2),{nombre:true,requis:true,max:20})+'</div>'}; },
-      corps:function(f,x){ var m=montant(f,'montant','Montant'); if(m<=0) throw new Error('Le montant doit être supérieur à zéro.'); return {action:'reglement',appel:x.p.id,entreprise:x.e.id,date:f.date,montant:f.sens==='-'?-m:m}; }, fait:'Règlement noté.' },
+      corps:function(f,x){ var m=montant(f,'montant','Montant'); if(m<=0) throw new Error('Le montant doit être supérieur à zéro.'); return {action:'reglement',appel:x.p.id,entreprise:x.e.id,reste:x.reste,date:f.date,montant:f.sens==='-'?-m:m}; }, fait:'Règlement noté.' },
     reglement_retirer:{ objet:function(id){ return trouver(C().reglements,id); }, vue:function(r){ return {titre:'Retirer ce règlement ?',ok:'Retirer',html:'<p>'+esc(ent(r.entreprise).nom)+', '+eu(Math.abs(r.montant))+' le '+jr(r.date)+'. Le retrait reste visible dans l\'historique.</p>'}; }, corps:function(){ return {action:'reglement_retirer'}; }, fait:'Règlement retiré.' },
     appel_retirer:{ objet:function(id){ return trouver(C().appels,id); }, vue:function(p){ return {titre:'Supprimer l\'appel n°\u00a0'+p.no+' ?',ok:'Supprimer',html:'<p>Ses montants redeviendront à appeler. S\'il a déjà été envoyé aux entreprises, prévenez-les.</p>'}; }, corps:function(){ return {action:'appel_retirer'}; }, fait:'Appel supprimé.' },
     supprimer:{ vue:function(){ return {titre:'Supprimer ce compte vide ?',ok:'Supprimer',html:'<p>Utile si le compte a été ouvert avec le mauvais rôle. Vous pourrez le rouvrir.</p>'}; }, corps:function(){ return {action:'supprimer'}; }, fait:'Compte supprimé.' },
@@ -274,13 +275,16 @@ legend{font-weight:700;margin-bottom:6px;padding:0}
     texte:{ objet:deux, vue:function(x){ var tard=x.p.echeance<D.aujourdhui, t='Bonjour,\n\n'+(tard?'Sauf erreur de notre part, nous n\'avons pas reçu le règlement complet de':'Veuillez trouver')+' l\'appel de fonds n° '+x.p.no+' du compte prorata du chantier « '+trouver(D.chantiers,vu).nom+' ».\n\nEntreprise : '+x.e.nom+'\nMontant de l\'appel : '+eu(x.p.lignes[x.e.id])+' HT\nReste à régler : '+eu(x.reste)+' HT\nDate limite : '+jr(x.p.echeance)+'\n\nCordialement,';
         return {titre:'Texte à relire et à envoyer',html:'<p class="note">SIGMA n\'envoie rien : copiez ce texte dans votre mail et adaptez-le.</p><textarea id="texte" aria-label="Texte">'+esc(t)+'</textarea><div><button type="button" class="b p" data-copier>Copier le texte</button></div>'}; } }
   };
-  var F=null, cles={}, enVol=0, version=0, demande=0;
+  /* gardes : un ajout dont on ignore le sort garde sa saisie et sa clé, même fiche fermée. Ailleurs, rev, version ou reste suffisent. */
+  var F=null, gardes={}, enVol=0, version=0, demande=0;
   function neufId(){ return Array.from(crypto.getRandomValues(new Uint8Array(6)),function(o){ return ('0'+o.toString(16)).slice(-2); }).join(''); }
   function valeurs(){ return Object.fromEntries(new FormData($('f'))); }
   function dire(t){ $('dit').textContent=t; clearTimeout(dire.m); dire.m=setTimeout(function(){ $('dit').textContent=''; },4500); }
   function message(t,non){ var m=$('msg'); if(m){ m.textContent=t; m.className=non?'non':''; if(t) m.scrollIntoView({block:'nearest'}); } }
 
-  function ouvrir(type,id){ F={type:type,id:id||'',chantier:vu,geste:[vu,type,id||''].join(' ')}; F.cle=cles[F.geste]||neufId(); if(peindre()&&!$('fiche').open) $('fiche').showModal(); }
+  function ouvrir(type,id){ F={type:type,id:id||'',chantier:vu,geste:[vu,type,id||''].join(' ')}; var g=gardes[F.geste]; delete gardes[F.geste]; F.cle=g?g.cle:neufId(); F.incertain=!!g; F.valeurs=g&&g.valeurs;
+    if(peindre(g&&g.valeurs)&&!$('fiche').open){ $('fiche').showModal(); if(g) message('Cet envoi a été coupé : on ne sait pas s\'il est enregistré. Renvoyez-le tel quel, rien ne sera créé en double.',true); } }
+  function mettreDeCote(f){ if(!f.objet.rev&&!FICHES[f.type].version) gardes[f.geste]={cle:f.cle,valeurs:f.valeurs}; }
   /* (re)dessine la fiche d'après les dernières données ; garde : ce que la personne avait tapé */
   function peindre(garde){ var d=FICHES[F.type], o=d.objet?(F.id||!d.neuf?d.objet(F.id):d.neuf):{}, v;
     if(!o){ dire('Cette ligne n\'existe plus.'); $('fiche').close(); return false; }
@@ -295,16 +299,17 @@ legend{font-weight:700;margin-bottom:6px;padding:0}
     if(!retirer&&!$('f').reportValidity()) return;
     try{ corps=retirer?{action:d.retirer}:d.corps(valeurs(),f.objet); }catch(x){ return message(x.message,true); }
     corps.chantier=f.chantier; if(f.id&&corps.action!=='reglement') corps.id=f.id; if(f.objet.rev) corps.rev=f.objet.rev; if(d.version) corps.version=f.version; if(f.confirmer) corps.confirmer=true;
-    corps.cle=f.cle; cles[f.geste]=f.cle; f.envoi=true; enVol++; version++; var n=version;
+    corps.cle=f.cle; f.valeurs=valeurs(); f.envoi=true; enVol++; version++; var n=version;
     [].forEach.call($('f').querySelectorAll('#envoyer,#retirer'),function(b){ b.disabled=true; }); message('Enregistrement…');
     function ici(){ return F===f&&$('fiche').open; }
     function libre(){ f.envoi=false; enVol--; if(ici()) [].forEach.call($('f').querySelectorAll('#envoyer,#retirer'),function(b){ b.disabled=false; }); }
-    appel('/prorata',corps).then(function(j){ libre(); delete cles[f.geste]; if(ici()){ if(d.apres&&!retirer) d.apres(); $('fiche').close(); }
+    appel('/prorata',corps).then(function(j){ libre(); f.incertain=false; if((gardes[f.geste]||{}).cle===f.cle) delete gardes[f.geste]; if(ici()){ if(d.apres&&!retirer) d.apres(); $('fiche').close(); }
       if(n===version&&vu===f.chantier) recevoir(j); else charger();
       dire(j.deja?'C\'était déjà enregistré : rien n\'a été ajouté en double.':retirer?'Suppression enregistrée.':d.fait);
     },function(x){ libre(); version++;
       var inconnu=!x.statut||x.statut>=500, t=inconnu?'La connexion a été coupée : on ne sait pas si c\'est enregistré. Ce que vous avez tapé est gardé. Recommencez : rien ne sera créé en double.':x.message;
-      if(!inconnu){ delete cles[f.geste]; if(x.code==='deja_recu') f.cle=neufId(); }
+      f.incertain=inconnu; if(!inconnu){ if((gardes[f.geste]||{}).cle===f.cle) delete gardes[f.geste]; if(x.code==='deja_recu') f.cle=neufId(); }
+      else if(!ici()){ mettreDeCote(f); t='La connexion a été coupée : on ne sait pas si c\'est enregistré. Rouvrez la fiche : ce que vous avez tapé y est gardé.'; }
       if(x.code==='confirmer'&&ici()){ f.confirmer=true; $('envoyer').textContent='Confirmer'; return message(t,true); }
       if(ici()) message(t,true); else dire(t);
       if(!inconnu&&x.statut!==409&&x.statut!==404) return;
@@ -318,27 +323,28 @@ legend{font-weight:700;margin-bottom:6px;padding:0}
     dessiner(); return true; }
   /* une lecture dépassée (autre chantier choisi, écriture partie depuis) est refaite, jamais affichée */
   function charger(){ var n=version, ch=vu, d=++demande; charger.quand=Date.now();
-    return appel('/prorata?chantier='+encodeURIComponent(ch)).then(function(j){ if(d!==demande||ch!==vu) return false; if(n!==version) return charger(); if(!enVol) cles={}; return recevoir(j); },function(x){ if(d!==demande) return false; if(D&&(C()||!x.statut)&&x.statut!==401&&x.statut!==403){ dire(x.message); return false; }
+    return appel('/prorata?chantier='+encodeURIComponent(ch)).then(function(j){ if(d!==demande||ch!==vu) return false; if(n!==version) return charger(); return recevoir(j); },function(x){ if(d!==demande) return false; if(D&&(C()||!(trouver(D.chantiers,vu)||{}).compte)&&x.statut!==401&&x.statut!==403){ dire(x.message); return false; }
       erreur=x.statut===403?'Votre profil n\'a pas accès au compte prorata. La Direction peut l\'accorder à la Secrétaire de direction.':x.statut===401?'Votre connexion a expiré. Reconnectez-vous dans le tableau de bord, puis réessayez.':x.message; dessiner(); return false; }); }
-  function choisir(ch){ if(ch===vu) return; vu=ch; onglet='rep'; repere=''; if(D) D.compte=null; dessiner(); charger(); }
+  function choisir(ch){ if(ch===vu&&!erreur) return; vu=ch; onglet='rep'; repere=''; if(D) D.compte=null; dessiner(); charger(); }
 
   document.addEventListener('click',function(e){ var b=e.target.closest('button'), a; if(!b) return;
     if((a=b.getAttribute('data-ch'))) return choisir(a);
-    if((a=b.getAttribute('data-o'))){ if(a!=='rec'){ onglet=a; dessiner(); } return; }
+    if((a=b.getAttribute('data-o'))){ onglet=a; dessiner(); return; }
     if((a=b.getAttribute('data-vu'))){ repere=repere===a?'':a; dessiner(); return; }
     if((a=b.getAttribute('data-fiche'))) return ouvrir(a,b.getAttribute('data-id'));
     if(b.hasAttribute('data-fermer')) return $('fiche').close();
     if(b.hasAttribute('data-relire')){ erreur=''; D=null; dessiner(); return charger(); }
     if(b.hasAttribute('data-imprimer')){ onglet='rep'; dessiner(); return window.print(); }
     if(b.hasAttribute('data-copier')){ var z=$('texte'); z.select(); return navigator.clipboard.writeText(z.value).then(function(){ message('Texte copié.'); },function(){ message('Le navigateur refuse la copie : le texte est sélectionné, faites Ctrl + C.',true); }); }
-    if(b.id==='retirer'){ if(!F.retirer){ F.retirer=true; b.textContent='Confirmer la suppression'; return; } return envoyer(true); }
-    if(b.hasAttribute('data-historique')){ F=null; $('fiche').innerHTML='<h2 id="fiche-titre">Historique du compte</h2><table style="margin:12px 0"><tbody>'+C().historique.map(function(x){ var d=new Date(x.quand); return '<tr><td><b>'+esc(x.action)+'</b><small>'+esc(x.detail)+'</small></td><td class="n">'+d.toLocaleDateString('fr-FR')+' '+d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})+'<small>'+esc(qui(x.qui))+'</small></td></tr>'; }).join('')+'</tbody></table><button type="button" class="b" data-fermer>Fermer</button>'; $('fiche').showModal(); }
+    if(b.id==='retirer'){ if(!F.retirer){ F.retirer=Date.now(); b.textContent='Confirmer la suppression'; return; } /* le second clic d'un double clic n'est pas une confirmation */ return Date.now()-F.retirer>700?envoyer(true):undefined; }
+    if(b.hasAttribute('data-historique')){ F=null; $('fiche').innerHTML='<h2 id="fiche-titre">Historique du compte</h2>'+(C().historique.length>=200?'<p class="note">Les 200 dernières opérations.</p>':'')+'<table style="margin:12px 0"><tbody>'+C().historique.map(function(x){ var d=new Date(x.quand); return '<tr><td><b>'+esc(x.action)+'</b><small>'+esc(x.detail)+'</small></td><td class="n">'+d.toLocaleDateString('fr-FR')+' '+d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})+'<small>'+esc(qui(x.qui))+'</small></td></tr>'; }).join('')+'</tbody></table><button type="button" class="b" data-fermer>Fermer</button>'; $('fiche').showModal(); }
   });
   document.addEventListener('keydown',function(e){ var o=e.target.getAttribute&&e.target.getAttribute('role')==='tab'&&{ArrowRight:1,ArrowLeft:-1}[e.key]; if(!o) return; var l=[].slice.call(document.querySelectorAll('[role=tab]')); l=l[(l.indexOf(e.target)+o+l.length)%l.length]; l.focus(); l.click(); });
   document.addEventListener('change',function(e){ if(e.target.id==='choix-tel') choisir(e.target.value); else if(e.target.name==='mode') selon(); });
   /* une valeur retouchée annule la confirmation demandée pour l'ancienne */
   document.addEventListener('input',function(e){ if(F&&F.confirmer&&e.target.form===$('f')){ F.confirmer=false; $('envoyer').textContent='Enregistrer'; message(''); } });
   document.addEventListener('submit',function(e){ e.preventDefault(); if(F&&$('envoyer')) envoyer(false); });
+  $('fiche').addEventListener('close',function(){ if(F&&F.incertain) mettreDeCote(F); F=null; });
   window.addEventListener('focus',function(){ if(D&&!enVol&&Date.now()-charger.quand>15000) charger(); });
 
   if(!adresse()||!session()){ erreur='Ouvrez d\'abord le tableau de bord SIGNATURE et connectez-vous : ce module utilise la même connexion.'; dessiner(); }

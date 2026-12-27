@@ -723,7 +723,7 @@ export class Coffre extends DurableObject {
   /* version : celle qui a été lue (0 : pas encore de compte). Si le compte a changé depuis, rien n'est écrit (renvoie false). */
   prorataEcrire(chantier, nom, donnees, version, par) {
     if ((this.prorataLire(chantier)?.version || 0) !== version) return false;
-    this.sql.exec("INSERT INTO prorata (chantier, nom, donnees, version, modifie, par) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(chantier) DO UPDATE SET donnees = excluded.donnees, version = excluded.version, modifie = excluded.modifie, par = excluded.par", chantier, nom, donnees, version + 1, Date.now(), par);
+    this.sql.exec("INSERT INTO prorata (chantier, nom, donnees, version, modifie, par) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(chantier) DO UPDATE SET nom = excluded.nom, donnees = excluded.donnees, version = excluded.version, modifie = excluded.modifie, par = excluded.par", chantier, nom, donnees, version + 1, Date.now(), par);
   }
 
   prorataSupprimer(chantier, version) {
