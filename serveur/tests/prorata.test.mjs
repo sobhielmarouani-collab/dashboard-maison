@@ -276,6 +276,11 @@ await D({ action: "cloturer", version: z.version });
   const appeler = async () => { k = await lp(); await P({ action: "appeler", version: k.version, echeance: plus(30) }); k = await lp(); return k.appels.at(-1); };
   let p = await appeler();
   const A = k.entreprises[1].id, B = k.entreprises[2].id;
+  // appel supprimé puis refait : il reste le premier sur trois, seul l'historique garde le numéro interne
+  await P({ action: "appel_retirer", id: p.id }); p = await appeler();
+  assert.deepEqual([p.no, p.repere], [2, "1 sur 3"]);
+  assert.deepEqual(k.historique.slice(0, 3).map((x) => x.action.replace(/\u00a0/g, " ")), ["Appel 1 sur 3 (n° interne 2) enregistré", "Appel 1 sur 3 supprimé", "Appel 1 sur 3 enregistré"]);
+  assert.match(k.a_traiter.find((x) => /factures d'appel/.test(x.texte)).detail, /, appel 1 sur 3…$/);
   assert.deepEqual([p.lignes, p.detail], [{ [A]: 60001, [B]: 30000 }, { [A]: { ht: 50001, tva: 10000 }, [B]: { ht: 25000, tva: 5000 } }], "les dépenses ne changent pas l'appel");
   assert.ok(k.a_traiter.some((x) => x.texte === "Appel 2 sur 3 à préparer") && k.a_traiter.some((x) => x.texte === "2 factures d'appel à noter"));
   await assert.rejects(P({ ...regle, rev: 2, base: "initial" }), refus(400, /supprimez-les/));
@@ -306,7 +311,7 @@ await D({ action: "cloturer", version: z.version });
   // avenant signé après le dernier appel : un appel de plus, pour sa seule différence
   await P({ action: "entreprise_modifier", ...(await lp()).entreprises[2], avenants: -3000000 });
   p = await appeler();
-  assert.deepEqual([p.no, p.detail], [4, { [B]: { ht: 15000, tva: 3000 } }]);
+  assert.deepEqual([p.no, p.repere, p.detail], [5, "4", { [B]: { ht: 15000, tva: 3000 } }]);
   await noter(B, "F-6");
   await P({ action: "depense_modifier", ...k.depenses[0], lien: "https://drive.google.com/file/d/fictif-benne-0000000000/view" });
   for (let i = 0; i < 9; i++) { k = await lp(); const q = k.appels.find((y) => y.restes[A] || y.restes[B]); if (!q) break; const x = q.restes[A] ? A : B; await P({ action: "reglement", appel: q.id, entreprise: x, montant: q.restes[x], reste: q.restes[x], date: auj }); }

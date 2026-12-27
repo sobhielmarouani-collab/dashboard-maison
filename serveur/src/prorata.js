@@ -214,6 +214,13 @@ export function calculer(d, a) {
 }
 
 /* factures d'appel faites dans le logiciel de facturation, dont le numéro n'est pas encore noté */
+/* « 1 sur 3 » avec un pourcentage du marché, sinon le numéro. Le numéro n'est jamais réutilisé : après une suppression il ne suit plus le rang, l'historique garde alors les deux. */
+const repere = (d, p) => {
+  if (d.regle.base !== "pourcentage") return `n°\u00a0${p.no}`;
+  const rang = d.appels.indexOf(p) + 1;
+  return rang <= d.regle.nombre ? `${rang} sur ${d.regle.nombre}` : String(rang);
+};
+const repereTrace = (d, p) => repere(d, p) + (d.regle.base === "pourcentage" && d.appels.indexOf(p) + 1 !== p.no ? ` (n°\u00a0interne ${p.no})` : "");
 const sansNumero = (d) => d.appels.flatMap((p) => Object.keys(p.detail || {}).filter((e) => !p.factures?.[e]).map((e) => ({ p, e })));
 const sansTva = (d) => d.depenses.filter((x) => x.qui !== "hors" && !x.tva);
 const sansFacture = (d) => d.depenses.filter((x) => x.qui !== "hors" && !x.lien);
@@ -255,8 +262,8 @@ function aTraiter(d, c, a) {
   const du = restes(d);
   for (const p of d.appels) for (const e of d.entreprises) {
     const reste = e.signature ? 0 : du[p.id][e.id] || 0;
-    if (reste > 0 && p.echeance < a) l.push({ texte: `${e.nom} doit encore régler l'appel n°\u00a0${p.no}`, detail: `${euros(reste)}, échéance du ${jourFr(p.echeance)}`, retard: true, vers: "appels" });
-    if (reste < 0) l.push({ texte: `${euros(-reste)} à rendre à ${e.nom}`, detail: `Appel n°\u00a0${p.no}`, vers: "appels" });
+    if (reste > 0 && p.echeance < a) l.push({ texte: `${e.nom} doit encore régler l'appel ${repere(d, p)}`, detail: `${euros(reste)}, échéance du ${jourFr(p.echeance)}`, retard: true, vers: "appels" });
+    if (reste < 0) l.push({ texte: `${euros(-reste)} à rendre à ${e.nom}`, detail: `Appel ${repere(d, p)}`, vers: "appels" });
   }
   l.push(...aRecevoir(d));
   const sf = sansFacture(d);
@@ -264,7 +271,7 @@ function aTraiter(d, c, a) {
   const st = sansTva(d);
   if (st.length) l.push({ texte: "TVA à compléter", detail: st.length > 1 ? `${st.length} dépenses` : `${st[0].nature}, ${euros(st[0].montant)}`, vers: "depenses" });
   const sn = sansNumero(d);
-  if (sn.length) l.push({ texte: sn.length > 1 ? `${sn.length} factures d'appel à noter` : "Facture d'appel à noter", detail: `${d.entreprises.find((e) => e.id === sn[0].e)?.nom}, appel n°\u00a0${sn[0].p.no}${sn.length > 1 ? "…" : ""}`, vers: "appels" });
+  if (sn.length) l.push({ texte: sn.length > 1 ? `${sn.length} factures d'appel à noter` : "Facture d'appel à noter", detail: `${d.entreprises.find((e) => e.id === sn[0].e)?.nom}, appel ${repere(d, sn[0].p)}${sn.length > 1 ? "…" : ""}`, vers: "appels" });
   if (c.lignes.some((x) => x.reste)) l.push({ texte: d.regle.base === "pourcentage" && d.appels.length < d.regle.nombre ? `Appel ${d.appels.length + 1} sur ${d.regle.nombre} à préparer` : "Un appel de fonds est à préparer", detail: c.a_appeler > 0 ? `${euros(c.a_appeler)} à demander aux entreprises` : "Des parts sont à régulariser", vers: "appels" });
   return l;
 }
@@ -300,7 +307,7 @@ export async function lireProrata(coffre, compte, choisi = "", maintenant = Date
     const g = l.d.mode === "gestionnaire", calc = g ? calculer(l.d, a) : null, { restes: du, retenu } = suivre(l.d);
     detail = {
       chantier: l.chantier, version: l.version, ...l.d, retenues: l.d.retenues || [], cloture: l.d.cloture && { date: l.d.cloture.date }, calcul: calc,
-      appels: l.d.appels.map((p) => ({ ...p, retenu: retenu[p.id], restes: Object.fromEntries(l.d.entreprises.filter((e) => !e.signature).map((e) => [e.id, du[p.id][e.id] || 0])) })),
+      appels: l.d.appels.map((p) => ({ ...p, repere: repere(l.d, p), retenu: retenu[p.id], restes: Object.fromEntries(l.d.entreprises.filter((e) => !e.signature).map((e) => [e.id, du[p.id][e.id] || 0])) })),
       a_traiter: aTraiter(l.d, calc, a),
       verifications: g ? verifications(l.d, calc) : verificationsRecus(l.d),
       // le nom de la personne, jamais son adresse
@@ -497,7 +504,7 @@ async function appliquer(coffre, ecrire, compte, corps) {
     const no = Math.max(d.dernier_appel || 0, ...d.appels.map((p) => p.no)) + 1; // un numéro déjà donné ne resservira pas : l'appel supprimé a pu être envoyé
     d.dernier_appel = no;
     d.appels.push({ id: identifiant(), no, date: a, echeance, lignes, ...(pct && { detail: Object.fromEntries(l.map((x) => [x.id, { ht: x.prochain.ht, tva: x.prochain.tva }])), factures: {} }) });
-    await garder(d, `Appel n°\u00a0${no} enregistré`, `${euros(c.a_appeler)} à demander${c.a_rendre ? `, ${euros(c.a_rendre)} en faveur d'entreprises` : ""}, à régler avant le ${jourFr(echeance)}`);
+    await garder(d, `Appel ${repereTrace(d, d.appels.at(-1))} enregistré`, `${euros(c.a_appeler)} à demander${c.a_rendre ? `, ${euros(c.a_rendre)} en faveur d'entreprises` : ""}, à régler avant le ${jourFr(echeance)}`);
     return {};
   }
   if (action === "facture_noter") {
@@ -510,7 +517,7 @@ async function appliquer(coffre, ecrire, compte, corps) {
     const m = (t) => (t.toLowerCase().match(/[a-z]+|\d+/g) || [t]).join("-");
     if (numero && d.appels.some((q) => Object.entries(q.factures || {}).some(([k, v]) => (q !== p || k !== e.id) && m(v) === m(numero)))) throw new ProrataRefuse("Ce numéro est déjà noté pour une autre facture de ce compte.", 409);
     if (numero) p.factures[e.id] = numero; else delete p.factures[e.id];
-    await garder(d, numero ? "Facture d'appel notée" : "Numéro de facture effacé", `${e.nom}, appel n°\u00a0${p.no}, ${numero || avant}${numero && avant ? `, à la place de ${avant}` : ""}`);
+    await garder(d, numero ? "Facture d'appel notée" : "Numéro de facture effacé", `${e.nom}, appel ${repereTrace(d, p)}, ${numero || avant}${numero && avant ? `, à la place de ${avant}` : ""}`);
     return {};
   }
   if (action === "appel_retirer") {
@@ -519,9 +526,10 @@ async function appliquer(coffre, ecrire, compte, corps) {
     if (d.reglements.some((r) => r.appel === p.id)) throw new ProrataRefuse("Cet appel a déjà un règlement : retirez-le d'abord.");
     if (Object.keys(suivre(d).retenu[p.id]).length) throw new ProrataRefuse("Cet appel est couvert par une retenue au DGD : retirez-la d'abord.");
     if (Object.keys(p.factures || {}).length) throw new ProrataRefuse("Une facture est déjà notée sur cet appel : effacez d'abord son numéro.");
+    const nom = repereTrace(d, p);
     retirer(d.appels, p);
     if (d.regle.plan?.length) d.regle.plan = d.regle.plan.map((x) => ({ ...x, des: Math.min(x.des, d.appels.length) })).filter((x, i, l) => x.des !== l[i + 1]?.des);
-    await garder(d, `Appel n°\u00a0${p.no} supprimé`, "Ses montants redeviennent à appeler");
+    await garder(d, `Appel ${nom} supprimé`, "Ses montants redeviennent à appeler");
     return {};
   }
   if (action === "reglement") {
@@ -534,7 +542,7 @@ async function appliquer(coffre, ecrire, compte, corps) {
     if ((montant > 0 ? montant > Math.max(0, reste) : montant < Math.min(0, reste)) && corps.confirmer !== true) throw new ProrataRefuse(montant > 0 ? `Ce règlement dépasse de ${euros(montant - Math.max(0, reste))} ce qui reste dû. Confirmez pour le garder en trop-perçu.` : `Ce remboursement dépasse de ${euros(Math.min(0, reste) - montant)} ce qui est à rendre. Confirmez pour l'enregistrer.`, 409, "confirmer");
     place(d.reglements, MAX.reglements);
     d.reglements.push({ id: identifiant(), appel: p.id, entreprise: e.id, date, montant });
-    await garder(d, montant > 0 ? "Règlement reçu" : "Remboursement fait", `${e.nom}, appel n°\u00a0${p.no}, ${euros(Math.abs(montant))}, le ${jourFr(date)}`);
+    await garder(d, montant > 0 ? "Règlement reçu" : "Remboursement fait", `${e.nom}, appel ${repereTrace(d, p)}, ${euros(Math.abs(montant))}, le ${jourFr(date)}`);
     return {};
   }
   if (action === "reglement_retirer") {
