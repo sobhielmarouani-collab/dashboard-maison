@@ -25,3 +25,9 @@
 #sigma-pointages [data-hors-equipe] label { flex: 1; }
 #sigma-pointages [data-renfort] { display: flex; align-items: end; gap: .5rem; padding: .6rem 0; }
 #sigma-pointages [data-renfort] label { flex: 1; flex-direction: column; align-items: stretch; gap: .25rem; }
+#sigma-pointages [data-periode] { display: flex; flex-wrap: wrap; align-items: end; gap: .35rem .5rem; padding-top: 0; border-top: 0; }
+#sigma-pointages [data-periode] label { flex-direction: column; align-items: start; gap: .15rem; }
+#sigma-pointages [data-groupe] { margin-block: .9rem .5rem; }
+#sigma-pointages [data-groupe] + form { border-top: 0; }
+#sigma-pointages p[data-proches], #sigma-pointages [data-proches] p { margin: .4rem 0; padding: .5rem .7rem; border-radius: 4px; background: color-mix(in srgb, var(--signal) 22%, var(--feuille)); }
+#sigma-pointages div[data-proches][role=status] { padding: 0; background: none; }

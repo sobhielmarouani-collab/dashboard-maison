@@ -11,15 +11,30 @@ const nomsDe = f => f.equipe ?? chantiersPointageFictifs.find(c => c.id === f.ch
 /*
  * Les noms sont figés dans chaque feuille : changer l'équipe ne déplace jamais des heures d'une personne à l'autre.
  * Une feuille encore modifiable suit l'équipe du jour, et garde toute autre personne à qui des heures sont déjà notées.
- * Un nom dont seuls les majuscules ou les accents ont été corrigés reste la même personne.
+ * Un nom dont seuls les majuscules ou les accents ont été corrigés reste la même personne. Notée deux fois avec des heures,
+ * elle garde deux lignes (« Ana », « Ana (2) ») : au Chef de dire laquelle est bonne, rien n'est additionné ni effacé d'office.
  */
 function personnesDe(feuille, site) {
-  const notees = (feuille ? nomsDe(feuille) : []).flatMap((ancien, i) => {
-    const nom = site.equipe.find(n => memeNom(n, ancien));
-    return nom || feuille.lignes[i] > 0 ? [{ nom: nom ?? ancien, minutes: feuille.lignes[i] }] : [];
-  });
+  const notees = [];
+  for (const [i, ancien] of (feuille ? nomsDe(feuille) : []).entries()) {
+    const minutes = feuille.lignes[i], connu = site.equipe.find(n => memeNom(n, ancien));
+    if (!connu && !(minutes > 0)) continue;
+    const nom = connu ?? ancien, deja = notees.find(p => memeNom(p.nom, nom));
+    if (!deja) notees.push({ nom, minutes });
+    else if (!(deja.minutes > 0)) deja.minutes = minutes;
+    else if (minutes > 0) {
+      let n = 2;
+      const suivant = () => nom.slice(0, 54) + " (" + n + ")";
+      while ([...site.equipe, ...nomsDe(feuille), ...notees.map(p => p.nom)].some(x => memeNom(x, suivant()))) n++;
+      notees.push({ nom: suivant(), minutes });
+    }
+  }
   return [...notees, ...site.equipe.filter(nom => !notees.some(p => p.nom === nom)).map(nom => ({ nom, minutes: null }))];
 }
+const jourValide = date => {
+  const jour = new Date(date + "T12:00:00Z");
+  return typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date) && Number.isFinite(+jour) && jour.toISOString().slice(0, 10) === date;
+};
 const modifiable = f => ["brouillon", "renvoye"].includes(f.etat);
 const reponse = (status, data) => ({ status, data });
 const erreur = (status, message) => reponse(status, { message });
@@ -41,20 +56,20 @@ export function creerRegistrePointages(etat = [], { controleTerrain = false, cha
       return { ...f, equipe: personnes.map(p => p.nom), lignes: personnes.map(p => p.minutes) };
     };
     if (methode === "GET") {
+      // période demandée par la Secrétaire : elle ne porte que sur les feuilles vérifiées, une feuille en attente reste toujours visible
+      const { du, au } = corps ?? {};
+      if ([du, au].some(d => d !== undefined && !jourValide(d)) || (du && au && du > au)) return erreur(400, "Période invalide.");
+      const dansPeriode = f => !secretaire || f.etat !== "verifie" || ((!du || f.date >= du) && (!au || f.date <= au));
       return reponse(200, {
         controleTerrain,
         chantiers: chantiers.filter(c => autorise(c.id)),
-        feuilles: [...feuilles.values()].filter(f => autorise(f.chantier) && (!(secretaire || conducteur) || f.etat !== "brouillon")).map(montrer),
+        feuilles: [...feuilles.values()].filter(f => autorise(f.chantier) && (!(secretaire || conducteur) || f.etat !== "brouillon") && dansPeriode(f)).map(montrer),
       });
     }
     if (methode !== "POST") return erreur(405, "Méthode refusée.");
     if (!corps || typeof corps !== "object") return erreur(400, "Pointage invalide.");
     const { chantier, date, action, version, lignes } = corps;
-    const jour = new Date(date + "T12:00:00Z");
-    if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
-        !Number.isFinite(+jour) || jour.toISOString().slice(0, 10) !== date) {
-      return erreur(400, "Date de pointage invalide.");
-    }
+    if (!jourValide(date)) return erreur(400, "Date de pointage invalide.");
     const site = chantiers.find(c => c.id === chantier);
     if (!site || !autorise(chantier)) return erreur(403, "Chantier non autorisé.");
     const id = chantier + "/" + date;
@@ -98,7 +113,8 @@ export function creerRegistrePointages(etat = [], { controleTerrain = false, cha
       return erreur(409, "L'équipe du chantier a changé entre-temps. Fermez puis rouvrez le pointage : votre saisie y est gardée.");
     }
     if (!equipe.length) return erreur(400, "Ajoutez au moins une personne.");
-    if (equipe.length > PERSONNES_MAX || !equipe.every(nomValide)) return erreur(400, `${PERSONNES_MAX} personnes au plus, chacune avec un nom de 60 caractères au plus.`);
+    if (equipe.length > PERSONNES_MAX) return erreur(400, `${PERSONNES_MAX} personnes au plus sur une feuille.`);
+    if (!equipe.every(nomValide)) return erreur(400, "Chaque nom doit contenir des lettres ou des chiffres, 60 caractères au plus.");
     const double = doublon(equipe);
     if (double) return erreur(400, `« ${double} » figure deux fois. Pour deux personnes du même nom, ajoutez une précision.`);
     if (!Array.isArray(lignes) || lignes.length !== equipe.length ||

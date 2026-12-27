@@ -72,7 +72,7 @@ export function creerRegistreRapports(effectifsPour = () => [], etat = { rapport
       }
       const recues = corps.photos ?? rapport?.photos ?? [], connues = rapport ? photosDe(rapport) : [];
       if (!Array.isArray(recues) || recues.length > 3 || !recues.every(p => connues.includes(p) || photoPrepareeValide(p))) {
-        return erreur(400, "Seules trois copies PNG préparées et sans métadonnées sont acceptées.");
+        return erreur(400, "Trois photos au plus, préparées dans SIGMA et sans métadonnées.");
       }
       if (!rapport) {
         if (chantiers.find(c => c.id === chantier)?.ferme) return erreur(409, "Ce chantier est terminé : aucun nouveau rapport n'est possible.");

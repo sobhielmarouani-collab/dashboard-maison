@@ -1,23 +1,26 @@
-async function nettoyerPngRapport(blob) {
+// Garde l'image seule : la position, la date, l'appareil et les commentaires ne sont pas recopiés.
+async function nettoyerJpegRapport(blob) {
   const octets = new Uint8Array(await blob.arrayBuffer());
   const vue = new DataView(octets.buffer);
-  if (octets.length < 45 || vue.getUint32(0) !== 0x89504e47 || vue.getUint32(4) !== 0x0d0a1a0a) {
-    throw Error("La copie générée ne correspond pas à une image PNG.");
+  if (octets.length < 4 || vue.getUint16(0) !== 0xffd8) throw Error("La copie générée ne correspond pas à une photo.");
+  const segments = [octets.subarray(0, 2)];
+  for (let i = 2; i + 4 <= octets.length && octets[i] === 0xff;) {
+    const type = octets[i + 1], suite = i + 2 + vue.getUint16(i + 2);
+    if (type === 0xda) return new Blob([...segments, octets.subarray(i)], { type: "image/jpeg" });
+    if (!(type >= 0xe0 && type <= 0xef) && type !== 0xfe) segments.push(octets.subarray(i, suite));
+    i = suite;
   }
-  const morceauxImage = new Set(["IHDR", "PLTE", "tRNS", "IDAT", "IEND"]);
-  const segments = [octets.subarray(0, 8)];
-  let contientImage = false;
-  for (let i = 8; i + 12 <= octets.length;) {
-    const taille = vue.getUint32(i);
-    const fin = i + taille + 12;
-    const type = String.fromCharCode(...octets.subarray(i + 4, i + 8));
-    if (fin > octets.length || (i === 8 && (type !== "IHDR" || taille !== 13))) break;
-    if (morceauxImage.has(type)) segments.push(octets.subarray(i, fin));
-    if (type === "IDAT") contientImage = true;
-    if (type === "IEND" && taille === 0 && contientImage) return new Blob(segments, { type: "image/png" });
-    i = fin;
+  throw Error("La copie de la photo est incomplète. Préparez-la à nouveau.");
+}
+// Assez nette pour lire un détail de chantier, assez légère pour partir en 4G : la qualité baisse seulement si la photo est lourde.
+async function copieLegere(canvas) {
+  for (const qualite of [0.8, 0.65, 0.5, 0.35]) {
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", qualite));
+    if (!blob?.size || blob.type !== "image/jpeg") throw Error("Impossible de préparer cette image. Choisissez une autre photo.");
+    const copie = await nettoyerJpegRapport(blob);
+    if (copie.size <= (qualite === 0.35 ? 590_000 : 400_000)) return copie;
   }
-  throw Error("La copie PNG est incomplète. Préparez à nouveau la photo.");
+  throw Error("La copie est trop volumineuse. Choisissez une image plus légère.");
 }
 
 window.editerPhotosRapport = (panneau, anciennes, afficherPhotos, lirePhoto) => {
@@ -53,9 +56,11 @@ window.editerPhotosRapport = (panneau, anciennes, afficherPhotos, lirePhoto) => 
       if (!blob || blob.size > 18_000_000) throw Error("Choisissez une image de moins de 18 Mo.");
       const image = await createImageBitmap(blob);
       try {
-        const ratio = Math.min(1, 1024 / Math.max(image.width, image.height));
+        const ratio = Math.min(1, 1280 / Math.max(image.width, image.height));
         canvas.width = Math.max(1, Math.round(image.width * ratio));
         canvas.height = Math.max(1, Math.round(image.height * ratio));
+        ctx.fillStyle = "#fff";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
         ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
       } finally { image.close(); }
       zones = 0;
@@ -112,15 +117,12 @@ window.editerPhotosRapport = (panneau, anciennes, afficherPhotos, lirePhoto) => 
     chargement = true;
     rafraichir();
     try {
-      const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/png"));
-      if (!blob?.size || blob.type !== "image/png") throw Error("Impossible de préparer cette image. Choisissez une autre photo.");
-      const png = await nettoyerPngRapport(blob);
-      if (png.size > 2_990_000) throw Error("La copie est trop volumineuse. Choisissez une image plus légère.");
+      const legere = await copieLegere(canvas);
       const copie = await new Promise((resolve, reject) => {
         const lecteur = new FileReader();
         lecteur.onload = () => resolve(lecteur.result);
-        lecteur.onerror = () => reject(Error("La copie PNG est illisible."));
-        lecteur.readAsDataURL(png);
+        lecteur.onerror = () => reject(Error("La copie de la photo est illisible."));
+        lecteur.readAsDataURL(legere);
       });
       photos.push(copie);
       signaler();
@@ -162,18 +164,18 @@ window.afficherCopiesPhotos = (racine, lirePhoto = async photo => photo) => {
     });
   }
   function afficher(image, copie) {
-    const prefixe = "data:image/png;base64,";
+    const [, type, contenu] = /^data:(image\/(?:png|jpeg));base64,(.*)$/s.exec(copie) ?? [];
     const echec = () => {
       const message = document.createElement("p");
       message.setAttribute("role", "status");
       message.textContent = "Aperçu de la photo indisponible. Retirez la pièce jointe et préparez-la à nouveau.";
       image.replaceWith(message);
     };
-    if (!copie.startsWith(prefixe)) { echec(); return; }
+    if (!type) { echec(); return; }
 
     try {
-      const octets = Uint8Array.from(atob(copie.slice(prefixe.length)), c => c.charCodeAt(0));
-      const url = URL.createObjectURL(new Blob([octets], { type: "image/png" }));
+      const octets = Uint8Array.from(atob(contenu), c => c.charCodeAt(0));
+      const url = URL.createObjectURL(new Blob([octets], { type }));
       image.addEventListener("load", () => URL.revokeObjectURL(url), { once: true });
       image.addEventListener("error", () => { URL.revokeObjectURL(url); echec(); }, { once: true });
       image.src = url;

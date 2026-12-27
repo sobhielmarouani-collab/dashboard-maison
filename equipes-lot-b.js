@@ -23,7 +23,7 @@ async function activerEquipesLotB() {
   document.body.append(dialogue);
 
   const contenu = dialogue.querySelector("[data-contenu]");
-  const message = dialogue.querySelector("[role=status]");
+  const message = dialogue.querySelector("[role=status]"); // le premier : celui de la fenêtre
   let chantiers = [];
   let attente = false;
 
@@ -54,9 +54,9 @@ async function activerEquipesLotB() {
     if (!chantier) { liste(); return; }
     contenu.innerHTML = '<button type="button" data-liste>Retour aux chantiers</button><h3>' + html(chantier.nom) + "</h3><form>" +
       '<fieldset><legend>Équipe pointée</legend><p>Ces noms apparaissent dans le pointage du Chef. Les feuilles déjà transmises gardent leurs noms.</p>' +
-      '<ul data-lignes="equipe"></ul><button type="button" data-ajouter="equipe">Ajouter une personne</button></fieldset>' +
+      '<ul data-lignes="equipe"></ul><p data-proches="equipe" role="status"></p><button type="button" data-ajouter="equipe">Ajouter une personne</button></fieldset>' +
       '<fieldset><legend>Lots suivis</legend><p>Un lot renommé garde son avancement. Un lot retiré le retrouve si vous le remettez.</p>' +
-      '<ul data-lignes="lots"></ul><button type="button" data-ajouter="lots">Ajouter un lot</button>' +
+      '<ul data-lignes="lots"></ul><p data-proches="lots" role="status"></p><button type="button" data-ajouter="lots">Ajouter un lot</button>' +
       (chantier.planning.length ? '<button type="button" data-planning>Reprendre les lots du planning</button>' : "") + "</fieldset>" +
       "<button>Enregistrer</button></form>";
     const form = contenu.querySelector("form");
@@ -75,13 +75,22 @@ async function activerEquipesLotB() {
       equipe: [...lignes("equipe").children].map(li => li.querySelector("input").value),
       lots: [...lignes("lots").children].map(li => ({ id: li.dataset.id, nom: li.querySelector("input").value })),
     });
+    const comparer = () => {
+      const v = lire();
+      for (const [genre, noms] of [["equipe", v.equipe], ["lots", v.lots.map(l => l.nom)]]) {
+        const avis = window.avisNomsProches(noms.map(n => n.trim()).filter(Boolean)), p = form.querySelector('[data-proches="' + genre + '"]');
+        if (p.textContent !== avis) p.textContent = avis;
+      }
+    };
     const poser = v => {
       lignes("equipe").replaceChildren();
       lignes("lots").replaceChildren();
       v.equipe.forEach(nom => ajouter("equipe", nom));
       v.lots.forEach(l => ajouter("lots", l.nom, l.id));
+      comparer();
     };
     poser(chantier);
+    form.addEventListener("input", comparer);
     const oublier = window.garderSaisieLotB(form, [worker.email, "equipes", id].join("|"), { lire, poser, depart: String(chantier.version), recommencer: () => fiche(id) });
     const signaler = () => form.dispatchEvent(new Event("input"));
     form.addEventListener("click", e => {

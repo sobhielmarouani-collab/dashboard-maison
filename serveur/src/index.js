@@ -661,6 +661,9 @@ export default {
           if (Number(requete.headers.get("Content-Length")) > limite) return json({ message: "Requête trop volumineuse." }, 413, autorisee);
           corps = await lireCorps(requete, limite);
         } catch { return json({ message: "Requête JSON invalide ou trop volumineuse." }, 400, autorisee); }
+      } else {
+        const p = new URL(requete.url).searchParams;
+        corps = { du: p.get("du") ?? undefined, au: p.get("au") ?? undefined };
       }
       const resultat = await coffre(env).lotB(compte, chemin, requete.method, corps);
       return json(resultat.data, resultat.status, autorisee);

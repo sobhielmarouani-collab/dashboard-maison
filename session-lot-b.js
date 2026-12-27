@@ -33,6 +33,25 @@ async function demanderProfil(jeton) {
     return profil ? { jeton, profil: profil.profil, email: profil.email, essai: cfg.test === true } : null;
   } catch { return null; }
 }
+// Deux écritures qui désignent peut-être la même personne ou le même lot : tiret, ordre des mots, une lettre d'écart.
+// Ce n'est qu'un avertissement : deux homonymes ou deux frères restent possibles.
+window.nomsProches = (a, b) => {
+  const mots = t => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/œ/g, "oe").match(/[\p{L}\p{N}]+/gu) ?? [];
+  const [x, y] = [mots(a), mots(b)], [p, q] = [x.join(""), y.join("")];
+  if (!p || !q || p.replace(/\D/g, "") !== q.replace(/\D/g, "")) return false;
+  if (p === q) return a.replace(/[\p{L}\p{N}\s'’.-]/gu, "") === b.replace(/[\p{L}\p{N}\s'’.-]/gu, "");
+  if (x.length > 1 && [...x].sort().join(" ") === [...y].sort().join(" ")) return true;
+  if (Math.min(p.length, q.length) < 5 || Math.abs(p.length - q.length) > 1) return false;
+  let i = 0;
+  while (i < p.length && p[i] === q[i]) i++;
+  const reste = (s, n) => s.slice(i + n);
+  return reste(p, 1) === reste(q, 1) || reste(p, 1) === reste(q, 0) || reste(p, 0) === reste(q, 1)
+    || (p[i] === q[i + 1] && p[i + 1] === q[i] && reste(p, 2) === reste(q, 2));
+};
+window.avisNomsProches = noms => {
+  const paires = noms.flatMap((a, i) => noms.slice(i + 1).filter(b => window.nomsProches(a, b)).map(b => "« " + a + " » et « " + b + " »"));
+  return paires.length ? "Noms très proches : " + paires.slice(0, 3).join(", ") + (paires.length > 3 ? "…" : "") + ". Vérifiez qu'il s'agit bien de " + (paires.length > 1 ? "noms différents." : "deux noms différents.") : "";
+};
 window.mentionEssaiLotB = worker => !worker || worker.essai ? "<p>Essai · données fictives</p>" : "";
 
 // Saisies pas encore envoyées, gardées sur l'appareil (photos comprises, d'où IndexedDB) et rangées par compte.

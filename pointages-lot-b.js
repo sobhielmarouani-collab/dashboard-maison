@@ -34,9 +34,14 @@ async function activerLotBpointages() {
   let donnees;
   let chantierChoisi;
   let attente = false;
+  const mois = decalage => {
+    const [a, m] = jour.split("-").map(Number), iso = (y, n, d) => new Date(Date.UTC(y, n, d)).toISOString().slice(0, 10);
+    return { du: iso(a, m - 1 + decalage, 1), au: iso(a, m + decalage, 0) };
+  };
+  let periode = worker && !chef ? mois(0) : null;
 
   async function requete(corps) {
-    return window.envoyerLotB(worker ? "/pointages-lot-b" : "http://127.0.0.1:" + port + "/pointages-lot-b", {
+    return window.envoyerLotB(worker ? "/pointages-lot-b" + (periode && !corps ? "?" + new URLSearchParams(periode) : "") : "http://127.0.0.1:" + port + "/pointages-lot-b", {
       method: corps ? "POST" : "GET",
       headers: { Authorization: "Bearer " + jeton, "Content-Type": "application/json" },
       body: corps ? JSON.stringify(corps) : undefined,
@@ -59,11 +64,41 @@ async function activerLotBpointages() {
       label.append(select);
       contenu.prepend(label);
     }
+    const enAttente = f => f.etat !== "verifie";
+    if (periode) {
+      contenu.innerHTML = '<form data-periode><label>Vérifiés du <input type="date" name="du" required></label><label>au <input type="date" name="au" required></label>' +
+        '<button type="submit" value="afficher">Afficher</button><button type="button" data-mois="0">Ce mois</button><button type="button" data-mois="-1">Mois dernier</button></form>';
+      const choixPeriode = contenu.querySelector("form");
+      choixPeriode.elements.du.value = periode.du;
+      choixPeriode.elements.au.value = periode.au;
+      const changer = suivante => agir(async () => {
+        const avant = periode;
+        periode = suivante;
+        try { donnees = await requete(); } catch (e) { periode = avant; throw e; }
+        afficher();
+      });
+      choixPeriode.addEventListener("submit", e => {
+        e.preventDefault();
+        const { du, au } = choixPeriode.elements;
+        if (du.value > au.value) { message.textContent = "La date de fin précède la date de début."; return; }
+        changer({ du: du.value, au: au.value });
+      });
+      choixPeriode.querySelectorAll("[data-mois]").forEach(b => b.addEventListener("click", () => changer(mois(Number(b.dataset.mois)))));
+    }
     const feuilles = chef
       ? [donnees.feuilles.find(f => f.date === date && f.chantier === site.id) || { chantier: site.id, date, version: 0 }]
-      : donnees.feuilles;
-    if (!feuilles.length) contenu.textContent = "Aucun pointage transmis.";
-    for (const feuille of feuilles) {
+      // à vérifier d'abord, la plus ancienne en tête ; puis les vérifiés, la plus récente en tête
+      : [...donnees.feuilles].sort((a, b) => enAttente(b) - enAttente(a) || (enAttente(a) ? a.date.localeCompare(b.date) : b.date.localeCompare(a.date)));
+    if (!feuilles.length && !periode) contenu.textContent = "Aucun pointage transmis.";
+    const titreGroupe = attendus => {
+      const n = feuilles.filter(f => enAttente(f) === attendus).length, h = document.createElement("h3");
+      h.dataset.groupe = "";
+      h.textContent = attendus ? (n ? "À vérifier (" + n + ")" : "Aucun pointage à vérifier") : n ? "Vérifiés sur la période (" + n + ")" : "Aucun pointage vérifié sur cette période";
+      contenu.append(h);
+    };
+    if (periode) { titreGroupe(true); if (!feuilles.some(enAttente)) titreGroupe(false); }
+    for (const [rang, feuille] of feuilles.entries()) {
+      if (periode && rang && enAttente(feuilles[rang - 1]) && !enAttente(feuille)) titreGroupe(false);
       const chantier = donnees.chantiers.find(c => c.id === feuille.chantier);
       const depart = feuille.equipe ?? chantier.equipe;
       const personnes = [...depart];
@@ -73,6 +108,12 @@ async function activerLotBpointages() {
       form.querySelector("h3").textContent = chantier.nom + " · " + feuille.date + " · " + (feuille.controleTerrain && feuille.etat === "transmis" ? "À contrôler" : labels[feuille.etat] || "À saisir") + (!chef && feuille.nomAuteur ? " · " + feuille.nomAuteur : "");
       const equipe = form.querySelector("[data-equipe]");
       const chercher = nom => personnes.findIndex(p => p.localeCompare(nom, "fr", { sensitivity: "base" }) === 0);
+      const ajoutees = new Set(); // ajoutées par le Chef : gardées à la reprise même sans heures
+      function enlever(personne, ligne) {
+        personnes.splice(personnes.indexOf(personne), 1);
+        ajoutees.delete(personne);
+        ligne.remove();
+      }
       function montrerPersonne(personne, minutes) {
         const ligne = document.createElement("div");
         const horsEquipe = modifiable ? !chantier.equipe.includes(personne) : feuille.horsEquipe?.includes(personne);
@@ -86,8 +127,7 @@ async function activerLotBpointages() {
             retirer.textContent = "Retirer";
             retirer.setAttribute("aria-label", "Retirer " + personne);
             retirer.addEventListener("click", () => {
-              personnes.splice(personnes.indexOf(personne), 1);
-              ligne.remove();
+              enlever(personne, ligne);
               form.dispatchEvent(new Event("input"));
               form.querySelector("[data-renfort] input").focus();
             });
@@ -101,6 +141,13 @@ async function activerLotBpointages() {
         return ligne;
       }
       personnes.forEach((personne, i) => montrerPersonne(personne, feuille.lignes?.[i]));
+      const proches = !modifiable && !chef && feuille.etat !== "verifie" ? window.avisNomsProches(personnes) : "";
+      if (proches) {
+        const avis = document.createElement("p");
+        avis.dataset.proches = "";
+        avis.textContent = proches;
+        equipe.after(avis);
+      }
       const saisir = () => [...equipe.querySelectorAll("input")].map(input => Math.round(input.valueAsNumber * 60));
       const total = () => {
         const minutes = (modifiable ? saisir() : feuille.lignes).reduce((a, n) => a + (n || 0), 0);
@@ -109,20 +156,37 @@ async function activerLotBpointages() {
       form.addEventListener("input", total);
       total();
       if (modifiable) {
-        equipe.insertAdjacentHTML("afterend", '<div data-renfort><label><span>Autre personne présente</span><input type="text" maxlength="60" autocomplete="off" placeholder="Prénom et nom"></label><button type="button">Ajouter</button></div>');
+        equipe.insertAdjacentHTML("afterend", '<div data-renfort><label><span>Autre personne présente</span><input type="text" maxlength="60" autocomplete="off" placeholder="Prénom et nom"></label><button type="button">Ajouter</button></div><div data-proches role="status"></div>');
         if (!personnes.length) equipe.textContent = "Aucune équipe n'est enregistrée pour ce chantier. Ajoutez les personnes présentes ci-dessous.";
         const nom = form.querySelector("[data-renfort] input");
-        const ajouter = () => {
+        const proches = form.querySelector("[data-proches]");
+        nom.addEventListener("input", () => proches.replaceChildren());
+        const ajouter = (sur = false) => {
           const personne = nom.value.replace(/[\u0000-\u001f<>]/g, " ").replace(/\s+/g, " ").trim();
           if (!personne) { nom.focus(); return; }
-          const deja = chercher(personne);
+          const deja = chercher(personne), voisin = deja < 0 && !sur && personnes.find(p => window.nomsProches(p, personne));
+          if (voisin) {
+            proches.innerHTML = '<p></p><button type="button">C’est la même personne</button><button type="button">Ajouter quand même</button>';
+            proches.querySelector("p").textContent = "« " + voisin + " » est déjà sur la feuille.";
+            const [meme, autre] = proches.querySelectorAll("button");
+            meme.addEventListener("click", () => {
+              proches.replaceChildren();
+              nom.value = "";
+              equipe.children[personnes.indexOf(voisin)].querySelector("input").focus();
+            });
+            autre.addEventListener("click", () => ajouter(true));
+            meme.focus();
+            return;
+          }
+          proches.replaceChildren();
+          if (deja < 0) ajoutees.add(personne);
           if (deja < 0 && !personnes.length) equipe.textContent = "";
           const ligne = deja < 0 ? montrerPersonne(personnes[personnes.push(personne) - 1], null) : equipe.children[deja];
           nom.value = "";
           form.dispatchEvent(new Event("input"));
           ligne.querySelector("input").focus();
         };
-        form.querySelector("[data-renfort] button").addEventListener("click", ajouter);
+        form.querySelector("[data-renfort] button").addEventListener("click", () => ajouter());
         nom.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); ajouter(); } });
       }
       const actions = form.querySelector("[data-actions]");
@@ -161,7 +225,7 @@ async function activerLotBpointages() {
       if (modifiable || form.elements.motif) {
         oublier = window.garderSaisieLotB(form, `${worker ? worker.email : jeton}|pointage|${feuille.chantier}|${feuille.date}|${feuille.version}`, {
           // rangé par nom : une équipe modifiée entre-temps ne donne jamais les heures d'une personne à une autre
-          lire: () => ({ heures: [...equipe.querySelectorAll("input")].map((i, k) => [personnes[k], i.value]), motif: form.elements.motif?.value }),
+          lire: () => ({ heures: [...equipe.querySelectorAll("input")].map((i, k) => [personnes[k], i.value, ajoutees.has(personnes[k])]), motif: form.elements.motif?.value }),
           poser: v => {
             // les saisies d'avant n'ont pas de noms : dès que l'équipe est tenue dans SIGMA, rien ne dit à qui sont ces heures
             const sansNoms = modifiable && !v.heures && (chantier.configure || v.length !== personnes.length);
@@ -169,16 +233,25 @@ async function activerLotBpointages() {
             else if (modifiable) {
               const saisies = v.heures ?? personnes.map((nom, k) => [nom, v[k]]);
               equipe.querySelectorAll("input").forEach(i => { i.value = ""; });
-              for (const [nom, valeur] of saisies) {
+              // retirée par le Chef avant la fermeture : elle ne revient pas
+              if (v.heures) for (const personne of personnes.filter(p => !chantier.equipe.includes(p) && !saisies.some(([nom]) => nom === p))) enlever(personne, equipe.children[personnes.indexOf(personne)]);
+              for (const [nom, valeur, ajoutee] of saisies) {
                 let k = chercher(nom);
                 // plus dans l'équipe, mais des heures étaient notées : la personne revient sur la feuille, le Chef décide
-                if (k < 0 && !(Number(valeur) > 0)) continue;
+                if (k < 0 && !ajoutee && !(Number(valeur) > 0)) continue;
+                if (k < 0 && ajoutee) ajoutees.add(nom);
                 if (k < 0) {
                   if (!personnes.length) equipe.textContent = "";
                   k = personnes.push(nom) - 1;
                   montrerPersonne(nom, null);
                 }
-                equipe.children[k].querySelector("input").value = valeur;
+                const champ = equipe.children[k].querySelector("input");
+                // un même nom gardé sous deux écritures : une case vide n'efface rien, deux durées restent toutes deux visibles
+                if (Number(valeur) > 0 && Number(champ.value) > 0) {
+                  const autre = nom.slice(0, 54) + " (2)";
+                  personnes.push(autre);
+                  montrerPersonne(autre, null).querySelector("input").value = valeur;
+                } else if (valeur !== "" || champ.value === "") champ.value = valeur;
               }
             }
             if (form.elements.motif) form.elements.motif.value = v.motif ?? v[0] ?? "";
@@ -205,6 +278,7 @@ async function activerLotBpointages() {
         });
       });
     }
+    if (periode && feuilles.length && feuilles.every(enAttente)) titreGroupe(false);
   }
 
   async function agir(action) {
@@ -218,6 +292,7 @@ async function activerLotBpointages() {
 
   function ouvrir() {
     if (!dialogue.open) dialogue.showModal();
+    contenu.textContent = ""; // l'ancien contenu serait remplacé sous les doigts pendant une saisie
     agir(async () => { donnees = await requete(); afficher(); });
   }
 

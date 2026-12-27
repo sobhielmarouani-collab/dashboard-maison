@@ -57,7 +57,8 @@ const appelsLotB = [];
 const vueLecture = environnementLecture({ COFFRE: { idFromName: (nom) => nom, get: () => ({ lotB: (...args) => appelsLotB.push(args) }) } }, "lecture").COFFRE.get("base");
 vueLecture.lotB("compte", "/rapports-lot-b", "GET", "corps ignoré");
 assert.throws(() => vueLecture.lotB("compte", "/rapports-lot-b", "POST", {}), /non autorisée/);
-assert.deepEqual(appelsLotB, [["compte", "/rapports-lot-b", "GET"]]);
+vueLecture.lotB("compte", "/pointages-lot-b", "GET", { du: "2026-12-01", action: "verifier" });
+assert.deepEqual(appelsLotB, [["compte", "/rapports-lot-b", "GET", { du: undefined, au: undefined }], ["compte", "/pointages-lot-b", "GET", { du: "2026-12-01", au: undefined }]]);
 console.log("L2 — Lot B : lecture transmise sans corps, écriture refusée même par appel direct.");
 
 const scriptPath = resolve(process.argv[2] ?? "../.l1-build/entree-essai.js");

@@ -115,6 +115,45 @@ await appel("chef", pt, { ...renfort, version: 1, equipe: ["Bao Fictif", "CHLOE 
 assert.deepEqual((await feuille("sec", renfort.date)).horsEquipe, ["Dana Fictif"]);
 await appel("sec", pt, { ...jour, date: renfort.date, action: "verifier", version: 2 });
 
+// --- période de la Secrétaire : seules les feuilles vérifiées sont filtrées, une feuille en attente reste visible
+{
+  const dates = async (role, q) => (await appel(role, pt + q)).feuilles.map(x => x.date).sort();
+  assert.deepEqual(await dates("sec", ""), ["2026-12-10", "2026-12-11", "2026-12-14"]);
+  assert.deepEqual(await dates("sec", "?du=2026-12-11&au=2026-12-11"), ["2026-12-11", "2026-12-14"]);
+  assert.deepEqual(await dates("sec", "?du=2020-01-01&au=2020-01-31"), ["2026-12-14"]);
+  assert.deepEqual(await dates("chef", "?du=2020-01-01&au=2020-01-31"), ["2026-12-10", "2026-12-11", "2026-12-14"]);
+  for (const q of ["?du=x", "?du=2026-02-31", "?du=2026-12-02&au=2026-12-01"]) await refus("sec", pt + q, undefined, 400);
+}
+// --- brouillon où la même personne figure sous deux écritures
+{
+  const { creerRegistrePointages } = await import("../src/lot-b/pointages.js");
+  const lire = (equipe, lignes, actuelle) => {
+    const doc = ["c/2026-12-01", { chantier: "c", date: "2026-12-01", auteur: "x", etat: "brouillon", version: 1, equipe, lignes }];
+    const r = creerRegistrePointages([doc], { chantiers: [{ id: "c", equipe: actuelle, configure: true }], portee: () => ["c"], profil: () => "chef" });
+    const f = r.traiter("x", "GET").data.feuilles[0];
+    const envoi = r.traiter("x", "POST", { chantier: "c", date: f.date, version: 1, action: "transmettre", equipe: f.equipe, lignes: f.lignes.map(m => m ?? 0) });
+    assert.equal(envoi.status, 200, envoi.data.message);
+    return [f.equipe, f.lignes];
+  };
+  assert.deepEqual(lire(["Ana", "Bob", "ANA"], [480, 420, 0], ["ANA", "Bob"]), [["ANA", "Bob"], [480, 420]]);
+  assert.deepEqual(lire(["Ana", "ANA"], [0, 420], ["ANA"]), [["ANA"], [420]]);
+  assert.deepEqual(lire(["Ana", "ANA"], [480, 420], ["ANA"]), [["ANA", "ANA (2)"], [480, 420]]);
+  assert.deepEqual(lire(["Ana", "ANA", "ANA (2)"], [1, 2, 3], []), [["Ana", "ANA (3)", "ANA (2)"], [1, 2, 3]]);
+}
+// --- photos : JPEG sans aucune métadonnée
+{
+  const { photoPrepareeValide } = await import("../src/lot-b/photos-rapports.js");
+  const seg = (type, ...o) => [0xff, type, (o.length + 2) >> 8, (o.length + 2) & 255, ...o];
+  const jfif = (vx = 0) => seg(0xe0, 74, 70, 73, 70, 0, 1, 1, 0, 0, 1, 0, 1, vx, 0), cadre = (h, l) => seg(0xc0, 8, h >> 8, h & 255, l >> 8, l & 255, 1, 1, 17, 0);
+  const scan = [...seg(0xda, 1, 1, 0, 0, 63, 0), 1, 2, 0xff, 0, 3, 0xff, 0xd0, 4], debut = [0xff, 0xd8], fin = [0xff, 0xd9];
+  const valide = (...m) => photoPrepareeValide("data:image/jpeg;base64," + Buffer.from(m.flat()).toString("base64"));
+  assert.equal(valide(debut, jfif(), cadre(960, 1280), scan, fin), true);
+  for (const [nom, ...m] of [["Exif", debut, seg(0xe1, 69, 120, 105, 102, 0, 0), cadre(9, 9), scan, fin], ["commentaire", debut, jfif(), seg(0xfe, 65), cadre(9, 9), scan, fin],
+    ["Exif après l'image", debut, cadre(9, 9), scan, seg(0xe1, 69), fin], ["vignette", debut, jfif(1), cadre(9, 9), scan, fin], ["trop grande", debut, cadre(1281, 9), scan, fin],
+    ["octets en trop", debut, cadre(9, 9), scan, fin, 1], ["coupée", debut, cadre(9, 9), scan], ["sans image", debut, cadre(9, 9), fin], ["vide", []]]) assert.equal(valide(...m), false, nom);
+  assert.equal(photoPrepareeValide("data:image/jpeg;base64," + "A".repeat(800_000)), false);
+}
+
 // --- lots : renommer garde le suivi, retirer puis remettre le retrouve
 const lot = async (nom, role = "conducteur") => (await appel(role, av)).chantiers.find(c => c.id === nord).lots.find(l => l.nom === nom);
 await appel("chef", av, { chantier: nord, lot: "fondations", action: "proposer", version: 0, avancement: 60, note: "Semelles" });

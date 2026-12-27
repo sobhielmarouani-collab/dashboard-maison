@@ -82,7 +82,7 @@ export function environnementLecture(env, regle) {
           // Le lot B passe par une seule méthode : sa lecture est admise, son écriture seulement pour le geste ouvert.
           if (methode === "lotB") {
             return (compte, chemin, verbe, corps) => {
-              if (verbe === "GET" && regle === "lecture") return base.lotB(compte, chemin, "GET");
+              if (verbe === "GET" && regle === "lecture") return base.lotB(compte, chemin, "GET", { du: corps?.du, au: corps?.au }); // rien d'autre qu'une période
               if (verbe === "POST" && regle === `POST ${chemin}` && ecritureOuverte(env, regle)) return base.lotB(compte, chemin, "POST", corps);
               throw new Error("Écriture ou méthode non autorisée en recette.");
             };

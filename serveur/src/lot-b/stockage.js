@@ -1,6 +1,6 @@
 import { chantiersPermis, droitsDe, porteeAnalytique } from "../comptes.js";
 import { estEssai } from "../essai.js";
-import { creerRegistreEquipes, simple } from "./equipes.js";
+import { creerRegistreEquipes, memeNom, simple } from "./equipes.js";
 import { creerRegistreRapports } from "./rapports.js";
 import { creerRegistrePointages, chantiersPointageFictifs } from "./pointages.js";
 import { creerRegistreSignalements } from "./signalements.js";
@@ -147,7 +147,7 @@ export function traiterLotB(coffre, compte, chemin, methode, corps) {
     } else if (module === "equipes") {
       const planning = listeCommune(coffre, "planning") ?? [];
       registre = creerRegistreEquipes(copie, { ...contexte,
-        lotsDuPlanning: nom => [...new Map(planning.filter(p => simple(p.chantier) === simple(nom)).map(p => [simple(p.lot), p.lot])).values()],
+        lotsDuPlanning: nom => planning.filter(p => simple(p.chantier) === simple(nom)).map(p => String(p.lot ?? "")).filter((lot, i, lots) => lot && lots.findIndex(x => memeNom(x, lot)) === i),
         // renvoyée au Chef, elle n'attend plus personne ici : elle reste avec le lot retiré
         propositionOuverte: (chantier, lot) => { const p = lire(coffre.sql, "avancement").get(chantier + "/" + lot)?.proposition; return !!p && !p.renvoi; },
         tracer: detail => coffre.noter(compte.email, "Équipe et lots modifiés", detail) });
