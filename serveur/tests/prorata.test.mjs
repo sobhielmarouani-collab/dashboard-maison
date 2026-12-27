@@ -155,6 +155,53 @@ assert.deepEqual(restes(d2), { 1: { s: 0, x: 0, y: 200 }, 2: { s: 0, x: 0 } }, "
 const d3 = { ...d1, reglements: [{ appel: "1", entreprise: "x", montant: 100 }] };
 assert.deepEqual([calculer(d3, auj).retard, calculer(d3, auj).rendre], [0, 100]);
 
+/* ---------- retenue au DGD : solde l'entreprise, clôture possible, versement noté même après ---------- */
+const d4 = { ...d2, reglements: [], retenues: [{ id: "r", entreprise: "x", montant: 500, verse: "" }] };
+assert.deepEqual([restes(d4)[1].x, restes(d4)[2].x], [0, 100], "du plus ancien appel au plus récent");
+assert.deepEqual([calculer(d4, auj).encaisse, calculer(d4, auj).attendu], [0, 500], "retenu n'est pas encaissé");
+const d5 = { ...d4, appels: [d2.appels[0], { ...d2.appels[1], ...lignes({ x: -50 }) }], retenues: [{ ...d4.retenues[0], montant: 400 }] };
+assert.deepEqual([calculer(d5, auj).rendre, calculer(d5, auj).lignes[1].solde], [50, -50], "une régularisation après la retenue est à rendre");
+vrai.ecrirePartage("chantiers", JSON.stringify([{ id: "ce", nom: "[ESSAI] Epsilon" }]), "test");
+{
+  const E = (x, qui) => agir({ chantier: "ce", ...x }, qui), le = () => lire("ce");
+  await E({ action: "ouvrir", mode: "gestionnaire", base: "fixe" });
+  let q = await le();
+  await E({ action: "entreprise_modifier", id: q.entreprises[0].id, rev: 1, lot: "", marche: 0, avenants: 0, taux: 60000 });
+  await E({ action: "entreprise_ajouter", nom: "X", lot: "", marche: 0, avenants: 0, taux: 40000 });
+  await E({ action: "depense_ajouter", date: auj, nature: "Benne", montant: 120000, qui: "toutes", lien: "https://drive.google.com/file/d/fictif-benne-0000000000/view" });
+  q = await le(); await E({ action: "appeler", version: q.version, echeance: plus(3) });
+  q = await le();
+  const x = q.entreprises[1].id, noter = (m, plus = {}) => E({ action: "retenue_ajouter", id: x, reste: 33000, montant: m, date: auj, ...plus });
+  await E({ action: "reglement", appel: q.appels[0].id, entreprise: x, montant: 15000, date: auj, reste: 48000 });
+  await assert.rejects(noter(33000, { reste: 48000 }), refus(409, /autre poste/, "change"));
+  await assert.rejects(noter(33001), refus(400, /dépasse/));
+  await assert.rejects(noter(-1), refus(400, /montant/));
+  await assert.rejects(noter(33000, { date: plus(1) }), refus(400, /futur/));
+  await assert.rejects(noter(33000, { id: q.entreprises[0].id, reste: 0 }), refus(400, /rien à retenir/));
+  await assert.rejects(E({ action: "retenue_ajouter", id: x, reste: 33000, montant: 1, date: auj }, direction), refus(403, /non autorisé/));
+  q = await le(); await assert.rejects(E({ action: "cloturer", version: q.version }), refus(400, /retenue au DGD/));
+  await noter(33000);
+  q = await le();
+  assert.deepEqual([q.appels[0].restes[x], q.appels[0].retenu[x], q.calcul.encaisse, q.calcul.attendu], [0, 33000, 15000, 33000]);
+  await E({ action: "cloturer", version: q.version });
+  q = await le();
+  const r = q.retenues[0], versee = (verse, rev) => E({ action: "retenue_versee", id: r.id, rev, verse });
+  assert.match(q.a_traiter[0].texte, /à recevoir du maître d'ouvrage/, "suivie après la clôture");
+  await assert.rejects(E({ action: "retenue_retirer", id: r.id, rev: 1 }), refus(409, /clôturé/));
+  await assert.rejects(versee(plus(1), 1), refus(400, /futur/));
+  await assert.rejects(versee(plus(-1), 1), refus(400, /précéder/));
+  await versee(auj, 1);
+  await assert.rejects(versee("", 1), refus(409, /autre poste/, "change"));
+  q = await le();
+  assert.deepEqual([q.calcul.encaisse, q.calcul.attendu, q.a_traiter.length, !!q.cloture], [48000, 0, 0, true]);
+  await versee("", 2);
+  assert.equal((await le()).calcul.attendu, 33000, "un versement noté par erreur s'annule");
+  await E({ action: "rouvrir", motif: "Essai" });
+  q = await le(); assert.equal(q.retenues.length, 1);
+  await E({ action: "retenue_retirer", id: r.id, rev: 3 });
+  assert.equal((await le()).calcul.lignes[1].solde, 33000);
+}
+
 /* ---------- tout annulé après un appel : le compte se clôture, un numéro d'appel ne ressert jamais ---------- */
 vrai.ecrirePartage("chantiers", JSON.stringify([{ id: "cb", nom: "[ESSAI] Bêta" }, { id: "cd", nom: "[ESSAI] Delta" }]), "test");
 const D = (x) => agir({ chantier: "cd", ...x }), ld = () => lire("cd");

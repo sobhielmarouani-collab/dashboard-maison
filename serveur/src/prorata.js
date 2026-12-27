@@ -10,6 +10,10 @@
  *     la somme des parts est toujours exactement le total ;
  *   - la répartition est toujours recalculée sur l'ensemble du compte : un avenant ou une dépense corrigée après un
  *     appel se régularise à l'appel suivant, en plus ou en moins ;
+ *   - dépenses, appels et règlements sont en TTC, comme les factures. Les marchés restent en HT : ils ne servent qu'à
+ *     calculer les parts ;
+ *   - une entreprise qui n'a pas réglé au décompte général : le maître d'ouvrage retient la somme sur son DGD, puis la
+ *     verse à SIGNATURE. Notée, la retenue solde l'entreprise et permet la clôture ; son versement se note aussi après ;
  *   - rien n'est envoyé : SIGMA prépare les montants, la personne les envoie ;
  *   - un compte clôturé ne change plus, sauf réouverture motivée ;
  *   - les factures ne sont pas encore rapprochées de la gestion analytique : la règle d'écriture attend l'avis de
@@ -28,7 +32,7 @@ export class ProrataRefuse extends Error {
 
 export const BASES = { initial: "Marché de départ", avenants: "Marché avec avenants", fixe: "Taux fixes" };
 export const ENTIER = 100000; // 100 % en millièmes de pour cent
-const MAX_MONTANT = 1e12, MAX = { entreprises: 60, depenses: 1000, appels: 100, reglements: 2000, recus: 200 };
+const MAX_MONTANT = 1e12, MAX = { entreprises: 60, depenses: 1000, appels: 100, reglements: 2000, recus: 200, retenues: 200 };
 
 const propre = (v, max) => String(v ?? "").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
 const aujourdhui = (maintenant = Date.now()) => new Intl.DateTimeFormat("fr-CA", { timeZone: "Europe/Paris" }).format(new Date(maintenant));
@@ -85,10 +89,24 @@ export function manques(d) {
 
 /* Ce qui reste dû (+) ou à rendre (−), par appel et par entreprise. Un règlement compte d'abord sur son appel ; ce qui est
    en trop (trop-perçu, régularisation en moins) se compense ensuite avec ce que la même entreprise doit encore, du plus
-   ancien appel au plus récent. Une entreprise ne peut donc jamais devoir et être créditrice à la fois. */
-export function restes(d) {
+   ancien appel au plus récent. Une entreprise ne peut donc jamais devoir et être créditrice à la fois.
+   « retenu » : ce que les retenues au DGD couvrent, appel par appel. Une retenue devenue trop forte est à rendre. */
+function suivre(d) {
   const r = Object.fromEntries(d.appels.map((p) => [p.id, { ...p.lignes }]));
   for (const x of d.reglements) if (r[x.appel]) r[x.appel][x.entreprise] = (r[x.appel][x.entreprise] || 0) - x.montant;
+  const retenu = Object.fromEntries(d.appels.map((p) => [p.id, {}]));
+  for (const x of d.retenues || []) {
+    let m = x.montant;
+    const l = d.appels.filter((p) => p.lignes[x.entreprise]);
+    for (const p of l) {
+      const c = Math.min(m, Math.max(0, r[p.id][x.entreprise]));
+      if (!c) continue;
+      m -= c;
+      r[p.id][x.entreprise] -= c;
+      retenu[p.id][x.entreprise] = (retenu[p.id][x.entreprise] || 0) + c;
+    }
+    if (m && l.length) r[l.at(-1).id][x.entreprise] -= m;
+  }
   for (const e of d.entreprises) {
     const l = d.appels.map((p) => r[p.id]).filter((x) => x[e.id]), plus = l.filter((x) => x[e.id] > 0);
     for (const moins of l.filter((x) => x[e.id] < 0)) for (const x of plus) {
@@ -97,8 +115,11 @@ export function restes(d) {
       x[e.id] -= c;
     }
   }
-  return r;
+  return { restes: r, retenu };
 }
+export const restes = (d) => suivre(d).restes;
+/* tout ce qu'une entreprise doit encore, tous appels confondus : c'est ce que le maître d'ouvrage peut retenir */
+const solde = (du, e) => Object.values(du).reduce((t, l) => t + (l[e] || 0), 0);
 
 /* « à demander » et « à rendre » ne se mélangent jamais : ce ne sont pas les mêmes entreprises */
 const demandes = (l) => ({ a_appeler: l.reduce((t, x) => t + Math.max(0, x), 0), a_rendre: l.reduce((t, x) => t + Math.max(0, -x), 0) });
@@ -119,14 +140,16 @@ export function calculer(d, a) {
       if (reste > 0 && p.echeance < a) retard += reste;
       if (reste < 0) rendre -= reste;
     }
-    if (!e.signature) regle = d.reglements.reduce((t, x) => t + (x.entreprise === e.id ? x.montant : 0), 0);
-    return { id: e.id, part: communs ? poids[i] / somme : null, commun: communs ? communs[i] : null, seule, appele, regle, retard, rendre, reste: communs ? communs[i] + seule - appele : null };
+    // une retenue au DGD n'est encaissée qu'une fois versée par le maître d'ouvrage
+    const siennes = (d.retenues || []).filter((x) => x.entreprise === e.id), attendu = siennes.reduce((t, x) => t + (x.verse ? 0 : x.montant), 0);
+    if (!e.signature) regle = d.reglements.reduce((t, x) => t + (x.entreprise === e.id ? x.montant : 0), 0) + siennes.reduce((t, x) => t + (x.verse ? x.montant : 0), 0);
+    return { id: e.id, solde: e.signature ? 0 : solde(du, e.id), attendu, part: communs ? poids[i] / somme : null, commun: communs ? communs[i] : null, seule, appele, regle, retard, rendre, reste: communs ? communs[i] + seule - appele : null };
   });
   const autres = lignes.filter((_, i) => !d.entreprises[i].signature), s = (l, k) => l.reduce((t, x) => t + (x[k] || 0), 0);
   return {
     manque, frais, partage, lignes,
     total: d.depenses.filter((x) => x.qui !== "hors").reduce((t, x) => t + x.montant, 0),
-    appele: s(autres, "appele"), encaisse: s(autres, "regle"), retard: s(autres, "retard"), rendre: s(autres, "rendre"),
+    appele: s(autres, "appele"), encaisse: s(autres, "regle"), retard: s(autres, "retard"), rendre: s(autres, "rendre"), attendu: s(autres, "attendu"),
     ...(communs ? demandes(autres.map((x) => x.reste)) : { a_appeler: null, a_rendre: null }),
   };
 }
@@ -141,7 +164,7 @@ function verifications(d, c) {
     { nom: "Les parts sont calculées", ok: !c.manque.length, detail: c.manque[0] || "" },
     { nom: "Toutes les factures sont reliées", ok: !sj, detail: `${sj} facture${sj > 1 ? "s" : ""} à joindre` },
     { nom: "Tout a été appelé", ok: !c.manque.length && !ecart, detail: c.manque.length ? "Parts à compléter d'abord" : `${euros(ecart)} encore à appeler ou à régulariser` },
-    { nom: "Tous les règlements sont soldés", ok: !attente, detail: `${attente} règlement${attente > 1 ? "s" : ""} en attente` },
+    { nom: "Tous les règlements sont soldés", ok: !attente, detail: `${attente} règlement${attente > 1 ? "s" : ""} en attente, ou retenue au DGD à noter` },
   ];
 }
 function verificationsRecus(d) {
@@ -152,7 +175,10 @@ function verificationsRecus(d) {
     { nom: "Tous les appels reçus sont payés", ok: !np, detail: `${np} appel${np > 1 ? "s" : ""} à payer` },
   ];
 }
+/* sommes retenues au DGD, pas encore versées : suivies même après la clôture */
+const aRecevoir = (d) => (d.retenues || []).filter((x) => !x.verse).map((x) => ({ texte: `${euros(x.montant)} à recevoir du maître d'ouvrage`, detail: `${d.entreprises.find((e) => e.id === x.entreprise)?.nom}, retenue au DGD`, vers: "appels" }));
 function aTraiter(d, c, a) {
+  if (d.cloture) return aRecevoir(d);
   const l = [];
   if (d.mode === "participant") {
     for (const x of d.recus) {
@@ -168,6 +194,7 @@ function aTraiter(d, c, a) {
     if (reste > 0 && p.echeance < a) l.push({ texte: `${e.nom} doit encore régler l'appel n°\u00a0${p.no}`, detail: `${euros(reste)}, échéance du ${jourFr(p.echeance)}`, retard: true, vers: "appels" });
     if (reste < 0) l.push({ texte: `${euros(-reste)} à rendre à ${e.nom}`, detail: `Appel n°\u00a0${p.no}`, vers: "appels" });
   }
+  l.push(...aRecevoir(d));
   const sf = sansFacture(d);
   if (sf.length) l.push({ texte: sf.length > 1 ? `${sf.length} factures à joindre` : "Facture à joindre", detail: `${sf[0].nature}, ${euros(sf[0].montant)}${sf.length > 1 ? "…" : ""}`, vers: "depenses" });
   if (c.lignes.some((x) => x.reste)) l.push({ texte: "Un appel de fonds est à préparer", detail: c.a_appeler > 0 ? `${euros(c.a_appeler)} à demander aux entreprises` : "Des parts sont à régulariser", vers: "appels" });
@@ -195,18 +222,18 @@ export async function lireProrata(coffre, compte, choisi = "", maintenant = Date
   const liste = tous.map((c) => {
     const l = comptes.get(c.id);
     if (!l) return { ...c, compte: null };
-    const calc = l.d.mode === "gestionnaire" ? calculer(l.d, a) : null, faire = l.d.cloture ? [] : aTraiter(l.d, calc, a);
+    const calc = l.d.mode === "gestionnaire" ? calculer(l.d, a) : null, faire = aTraiter(l.d, calc, a);
     return { ...c, compte: { mode: l.d.mode, clos: !!l.d.cloture, a_traiter: faire.length, retard: calc ? calc.retard : l.d.recus.filter((x) => !x.paye && x.echeance && x.echeance < a).reduce((t, x) => t + x.montant, 0) } };
   });
   const l = comptes.get(String(choisi || ""));
   let detail = null;
   if (l) {
     const noms = new Map((await coffre.listerComptes()).map((c) => [c.email, c.nom]));
-    const g = l.d.mode === "gestionnaire", calc = g ? calculer(l.d, a) : null, du = restes(l.d);
+    const g = l.d.mode === "gestionnaire", calc = g ? calculer(l.d, a) : null, { restes: du, retenu } = suivre(l.d);
     detail = {
-      chantier: l.chantier, version: l.version, ...l.d, calcul: calc,
-      appels: l.d.appels.map((p) => ({ ...p, restes: Object.fromEntries(l.d.entreprises.filter((e) => !e.signature).map((e) => [e.id, du[p.id][e.id] || 0])) })),
-      a_traiter: l.d.cloture ? [] : aTraiter(l.d, calc, a),
+      chantier: l.chantier, version: l.version, ...l.d, retenues: l.d.retenues || [], calcul: calc,
+      appels: l.d.appels.map((p) => ({ ...p, retenu: retenu[p.id], restes: Object.fromEntries(l.d.entreprises.filter((e) => !e.signature).map((e) => [e.id, du[p.id][e.id] || 0])) })),
+      a_traiter: aTraiter(l.d, calc, a),
       verifications: g ? verifications(l.d, calc) : verificationsRecus(l.d),
       // le nom de la personne, jamais son adresse
       historique: (await coffre.prorataHistorique(l.chantier)).map((h) => ({ ...h, qui: noms.get(h.qui) || String(h.qui).split("@")[0] })),
@@ -217,7 +244,7 @@ export async function lireProrata(coffre, compte, choisi = "", maintenant = Date
 
 /* ---------- écriture ---------- */
 
-const vide = (mode, regle) => ({ mode, regle, entreprises: [], depenses: [], appels: [], reglements: [], recus: [], cloture: null });
+const vide = (mode, regle) => ({ mode, regle, entreprises: [], depenses: [], appels: [], reglements: [], retenues: [], recus: [], cloture: null });
 const perimee = (quoi) => new ProrataRefuse(`${quoi} a changé sur un autre poste. Rien n'a été enregistré : vérifiez, puis recommencez.`, 409, "change");
 
 export async function agirProrata(coffre, compte, corps) {
@@ -254,6 +281,7 @@ async function appliquer(coffre, ecrire, compte, corps) {
 
   if (!ligne) throw new ProrataRefuse("Ce chantier n'a pas de compte prorata.", 404);
   const d = JSON.parse(ligne.donnees);
+  d.retenues ||= []; // comptes ouverts avant les retenues au DGD
   if (action === "rouvrir") {
     if (!d.cloture) throw new ProrataRefuse("Ce compte n'est pas clôturé.");
     const motif = texte(corps.motif, 200, "Motif de la réouverture");
@@ -262,10 +290,22 @@ async function appliquer(coffre, ecrire, compte, corps) {
     await ecrire.noter(compte.email, "Compte prorata rouvert", `${ligne.nom} : ${motif}`);
     return {};
   }
-  if (d.cloture) throw new ProrataRefuse("Ce compte est clôturé : il ne change plus.", 409);
-
   const trouver = (l, quoi, cle = corps.id) => { const x = l.find((y) => y.id === String(cle || "")); if (!x) throw new ProrataRefuse(`${quoi} introuvable : la liste a peut-être changé.`, 404); return x; };
   const aJour = (x, quoi) => { if (corps.rev !== x.rev) throw perimee(quoi); };
+  const nomDe = (e) => d.entreprises.find((x) => x.id === e)?.nom;
+  // le maître d'ouvrage verse souvent après la clôture : c'est la seule ligne qui se note encore sur un compte clôturé
+  if (action === "retenue_versee") {
+    const x = trouver(d.retenues, "Retenue"), verse = jour(corps.verse, "Date du versement", true);
+    aJour(x, "Cette retenue");
+    if (verse > a) throw new ProrataRefuse("La date du versement est dans le futur.");
+    if (verse && verse < x.date) throw new ProrataRefuse(`Le versement ne peut pas précéder la retenue, notée le ${jourFr(x.date)}.`);
+    if (verse === x.verse) throw new ProrataRefuse(verse ? "Ce versement est déjà noté à cette date." : "Indiquez la date du versement.");
+    x.verse = verse;
+    x.rev += 1;
+    await garder(d, verse ? "Retenue au DGD versée" : "Versement de la retenue annulé", `${nomDe(x.entreprise)}, ${euros(x.montant)}${verse ? `, le ${jourFr(verse)}` : ""}`);
+    return {};
+  }
+  if (d.cloture) throw new ProrataRefuse("Ce compte est clôturé : il ne change plus.", 409);
   const vu = () => { if (corps.version !== ligne.version) throw perimee("Le compte"); };
   const place = (l, max) => { if (l.length >= max) throw new ProrataRefuse(`Limite atteinte pour ce compte (${max} lignes).`); };
   const retirer = (l, x) => l.splice(l.indexOf(x), 1);
@@ -377,6 +417,7 @@ async function appliquer(coffre, ecrire, compte, corps) {
     const p = trouver(d.appels, "Appel de fonds");
     if (p !== d.appels.at(-1)) throw new ProrataRefuse("Seul le dernier appel peut être supprimé.");
     if (d.reglements.some((r) => r.appel === p.id)) throw new ProrataRefuse("Cet appel a déjà un règlement : retirez-le d'abord.");
+    if (Object.keys(suivre(d).retenu[p.id]).length) throw new ProrataRefuse("Cet appel est couvert par une retenue au DGD : retirez-la d'abord.");
     retirer(d.appels, p);
     await garder(d, `Appel n°\u00a0${p.no} supprimé`, "Ses montants redeviennent à appeler");
     return {};
@@ -398,6 +439,25 @@ async function appliquer(coffre, ecrire, compte, corps) {
     const r = trouver(d.reglements, "Règlement");
     retirer(d.reglements, r);
     await garder(d, "Règlement retiré", `${d.entreprises.find((e) => e.id === r.entreprise)?.nom}, ${euros(r.montant)}, du ${jourFr(r.date)}`);
+    return {};
+  }
+  if (action === "retenue_ajouter") {
+    const e = trouver(d.entreprises, "Entreprise"), montant = centimes(corps.montant, "Retenue"), date = jour(corps.date, "Date de la retenue");
+    const reste = e.signature ? 0 : solde(restes(d), e.id);
+    if (corps.reste !== reste) throw perimee("Ce qui reste dû par cette entreprise");
+    if (reste <= 0) throw new ProrataRefuse("Cette entreprise ne doit plus rien : il n'y a rien à retenir.");
+    if (montant > reste) throw new ProrataRefuse(`La retenue dépasse ce que l'entreprise doit encore : ${euros(reste)}.`);
+    if (date > a) throw new ProrataRefuse("La date de la retenue est dans le futur.");
+    place(d.retenues, MAX.retenues);
+    d.retenues.push({ id: identifiant(), entreprise: e.id, date, montant, verse: "", rev: 1 });
+    await garder(d, "Retenue au DGD notée", `${e.nom}, ${euros(montant)}, le ${jourFr(date)}`);
+    return {};
+  }
+  if (action === "retenue_retirer") {
+    const x = trouver(d.retenues, "Retenue");
+    aJour(x, "Cette retenue");
+    retirer(d.retenues, x);
+    await garder(d, "Retenue au DGD retirée", `${nomDe(x.entreprise)}, ${euros(x.montant)}, du ${jourFr(x.date)}${x.verse ? `, versée le ${jourFr(x.verse)}` : ""}`);
     return {};
   }
   throw new ProrataRefuse("Action inconnue.");
