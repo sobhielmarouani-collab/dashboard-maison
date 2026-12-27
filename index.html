@@ -564,15 +564,6 @@ h2 svg{color:var(--neon)}
 .cc-fil small{font-size:13.5px;color:var(--discret);display:block;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cc-fil .cc-nd{grid-column:1/-1;margin:auto}
 .cc-tout{border:1px solid rgba(0,191,255,.6);border-radius:99px;background:rgba(6,20,40,.7);color:var(--texte);font-size:16.5px;padding:0 20px;height:42px;white-space:nowrap;box-shadow:0 0 12px rgba(0,191,255,.25)}
-.mu-encours{display:flex;align-items:center;justify-content:space-between;gap:16px;background:rgba(6,20,40,.6);border:1px solid var(--trait);border-radius:12px;padding:10px 16px}
-.mu-encours small{display:block;color:var(--neon);font-size:14px;text-transform:uppercase;letter-spacing:.05em}
-.mu-encours b{font-size:24px;display:block}
-.mu-vol{display:grid;grid-template-columns:auto 1fr 64px;gap:14px;align-items:center;font-size:18px;color:var(--discret)}
-.mu-vol input{height:auto;padding:0;accent-color:#00BFFF}
-.mu-rapides{display:flex;flex-wrap:wrap;gap:8px}
-.mu-rapides .bouton{height:44px;font-size:17px;padding:0 14px}
-#cc-musique.joue{border-color:var(--vert);box-shadow:0 0 14px rgba(0,229,160,.5)}
-#cc-musique .nb{background:var(--vert);color:#03101f;box-shadow:0 0 10px rgba(0,229,160,.8)}
 .app-bandeau{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:60;max-width:92vw;background:rgba(255,176,32,.96);color:#1b1200;font:600 15px/1.3 var(--police);padding:9px 18px;border-radius:99px;box-shadow:0 6px 24px rgba(0,0,0,.45);display:flex;align-items:center;gap:12px}
 .app-bandeau[hidden]{display:none}
 /* SIGMA TEST : bandeau permanent, pour ne jamais confondre l'essai avec la production */
@@ -738,7 +729,7 @@ button.carte:hover,a.carte:hover{border-color:color-mix(in srgb,var(--neon) 70%,
 .bouton.ok{background:linear-gradient(180deg,#3fb6ff,#2f7df0);border-color:rgba(255,255,255,.55);color:#03101f;box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 8px 20px rgba(30,120,240,.35)}
 .bouton.danger,.rond.suppr{background:linear-gradient(140deg,color-mix(in srgb,var(--rouge) 30%,transparent),color-mix(in srgb,var(--rouge) 12%,transparent));border-color:color-mix(in srgb,var(--rouge) 55%,transparent);color:var(--rouge)}
 input,select,textarea,.n-boite fieldset textarea,.g-boite textarea{background:var(--champ);border:1px solid var(--trait);border-radius:14px;color:var(--texte)}
-.cc-pilule,.cc-tout,.mu-encours,.cc-liste button,.cc-liste div,.pe-choix button,.cc-rang,.ag-liste li{background:var(--creux);border-color:var(--trait)}
+.cc-pilule,.cc-tout,.cc-liste button,.cc-liste div,.pe-choix button,.cc-rang,.ag-liste li{background:var(--creux);border-color:var(--trait)}
 .ag-c{background:var(--creux);border-radius:14px}
 .ag-c.we{background:transparent}
 .ag-c.choisi{background:linear-gradient(160deg,color-mix(in srgb,var(--neon) 50%,transparent),color-mix(in srgb,var(--bleu) 20%,transparent));border-color:color-mix(in srgb,var(--neon) 75%,white)}
@@ -1608,9 +1599,8 @@ html:not([data-tel]) .cc-tete .logo{display:none}
 .cc-sep{height:30px;width:1px}
 .cc-meteo .l1{font-size:17px}.cc-meteo>svg{width:38px;height:38px}#a-jours{font-size:14.5px;color:var(--discret)}
 .cc-actions{margin:0;gap:2px}.cc-tete .cc-rond{width:42px;height:42px;border-radius:6px}.cc-tete .cc-rond svg{width:23px;height:23px;stroke-width:1.8}
-#cc-idee svg{color:inherit}.cc-rond .nb,html[data-theme="clair"] .cc-rond .nb,#cc-musique .nb{background:var(--signal);color:#17211e;box-shadow:none;border-radius:4px}
+#cc-idee svg{color:inherit}.cc-rond .nb,html[data-theme="clair"] .cc-rond .nb{background:var(--signal);color:#17211e;box-shadow:none;border-radius:4px}
 .cc-profil{width:42px;height:42px;margin-left:6px;border:0;border-radius:6px;background:var(--sapin2);color:#fff;font-size:17px;box-shadow:none}.cc-profil i{right:-3px;bottom:-3px}
-#cc-musique.joue{border-color:var(--action);box-shadow:none}
 
 /* SIGMA : un bouton, et sa réponse dessous quand il parle */
 .ia-place{position:relative;flex:none;margin-left:auto}
@@ -1711,7 +1701,7 @@ html .cc-bloc .do-rail.acc:not(.mini){container-type:normal;display:block;height
 .bouton.ok,html[data-theme="clair"] .bouton.ok{background:var(--action);border-color:var(--action);color:var(--sur-action);box-shadow:none}.bouton.ok:hover{background:color-mix(in srgb,var(--action) 85%,#000)}
 .bouton.danger,.rond.suppr{background:var(--feuille);border-color:color-mix(in srgb,var(--rouge) 50%,var(--feuille));color:var(--rouge)}
 .bouton:disabled{opacity:.5}
-input,select,textarea,.n-boite fieldset textarea,.g-boite textarea,.mu-vol input{background:var(--champ);border:1px solid color-mix(in srgb,var(--discret) 45%,var(--feuille));border-radius:6px;color:var(--texte)}
+input,select,textarea,.n-boite fieldset textarea,.g-boite textarea{background:var(--champ);border:1px solid color-mix(in srgb,var(--discret) 45%,var(--feuille));border-radius:6px;color:var(--texte)}
 input:focus,select:focus,textarea:focus{border-color:var(--action)}
 input[type=checkbox]{border:2px solid var(--discret);border-radius:4px!important}input[type=checkbox]:checked,#a-taches input[type=checkbox]:checked{background:var(--action);border-color:var(--action);box-shadow:none}input[type=checkbox]:checked::after,#a-taches input[type=checkbox]:checked::after{border-color:var(--sur-action)}
 html[data-theme="clair"] .ag-form input,html[data-theme="clair"] #adm input,html[data-theme="clair"] #fi-form input{color-scheme:light}
@@ -1721,11 +1711,11 @@ html:not([data-tel]) .page{gap:12px}
 html:not([data-tel]) .entete{height:52px}
 .entete h1{font-size:26px;letter-spacing:-.01em}.entete h1 svg{display:none}.entete .h{font-size:22px;font-weight:400}
 .form h2{font-size:20px}.form label,.info{color:var(--discret)}.form label{font-weight:400;font-size:16px}
-.sous,.l-jour,.pf-tab th,.ag-sem,.ag-jour h2.ag-sous,.sx-jour,.sx-sec,.cc-liste small,.mu-encours small,#av-bandeau b{text-transform:none;letter-spacing:0}
+.sous,.l-jour,.pf-tab th,.ag-sem,.ag-jour h2.ag-sous,.sx-jour,.sx-sec,.cc-liste small,#av-bandeau b{text-transform:none;letter-spacing:0}
 .sous,.l-jour,.sx-sec,.sx-jour,.ag-jour h2.ag-sous{color:var(--texte);font-weight:700;font-size:16px}
 .ligne,.l-jour,.n-art,.n-src,.rdv,.pe-ligne,.tache,.semaine div,.pf-tab td,.ag-jour h2.ag-sous{border-color:var(--trait)}
 .barre,.kpi .bar{background:var(--trait)}.barre b{background:var(--action)}
-.n-rubriques button,.st-b,.cc-tout,.pe-choix button,.cc-pilule,.mu-encours,.cc-liste button,.cc-liste div,.cc-rang{border-radius:6px;box-shadow:none;background:var(--feuille)}
+.n-rubriques button,.st-b,.cc-tout,.pe-choix button,.cc-pilule,.cc-liste button,.cc-liste div,.cc-rang{border-radius:6px;box-shadow:none;background:var(--feuille)}
 .n-rubriques button[aria-pressed="true"],.pe-choix button[aria-pressed=true]{background:var(--sapin2);border-color:var(--sapin2);color:#fff;box-shadow:none}
 .pe-choix button.abs[aria-pressed=true]{background:var(--rouge);border-color:var(--rouge);color:var(--feuille);box-shadow:none}
 .heures small,.semaine small{color:var(--action)}
@@ -2061,7 +2051,6 @@ html[data-tel] #chef .c-apercu button,html[data-tel] #adm .a-apercu button{heigh
         <div id="pb-barre" hidden><button type="button" id="pb-ecouter">Écouter</button><button type="button" id="pb-lire">Lire</button><button type="button" id="pb-tard">Plus tard</button></div>
       </div>
       <div class="cc-actions">
-        <button class="cc-rond" type="button" id="cc-musique" aria-label="Musique : radios en ligne" title="Musique"><svg class="i" viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="16.500" cy="16" r="2.500"/></svg><span class="nb" id="mu-point" hidden>♪</span></button>
         <button class="cc-rond" type="button" id="cc-chercher" aria-label="Recherche"><svg class="i" viewBox="0 0 24 24"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500L21 21"/></svg></button>
         <button class="cc-rond" type="button" id="cc-theme" aria-label="Thème clair ou sombre" title="Thème clair ou sombre"><svg class="i soleil" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.500M12 19v2.500M2.500 12H5M19 12h2.500M5.300 5.300l1.800 1.800M16.900 16.900l1.800 1.800M5.300 18.700l1.800-1.800M16.900 7.100l1.800-1.800"/></svg><svg class="i lune" viewBox="0 0 24 24"><path d="M20 14.500A8 8 0 0 1 9.500 4a8 8 0 1 0 10.500 10.500z"/></svg></button>
         <button class="cc-rond" type="button" id="cc-plein" aria-label="Plein écran" title="Plein écran (touche F)"><svg class="i" viewBox="0 0 24 24"><path id="cc-plein-i" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
@@ -2565,19 +2554,6 @@ html[data-tel] #chef .c-apercu button,html[data-tel] #adm .a-apercu button{heigh
 
   <div class="app-bandeau" id="app-horsligne" hidden role="status">Hors connexion : Sigma, les mails, l'agenda, ProGBat et les actualités sont indisponibles. Vos tâches et vos données restent accessibles.</div>
   <div class="app-bandeau app-maj" id="app-maj" hidden role="status">Une nouvelle version est disponible. <button class="bouton ok" type="button" id="app-recharger">Mettre à jour</button></div>
-  <audio id="mu-audio" preload="none"></audio>
-  <div class="voile" id="mu-voile">
-    <div class="boite" style="width:860px">
-      <h3>Musique · radios en ligne</h3>
-      <div class="mu-encours"><div><small>En cours</small><b id="mu-nom">Aucune radio</b><span class="info" id="mu-msg"></span></div><button class="bouton danger" type="button" id="mu-stop">Arrêter</button></div>
-      <label class="mu-vol" for="mu-volume">Volume<input id="mu-volume" type="range" min="0" max="100" step="5" value="60"><b id="mu-vol-t">60 %</b></label>
-      <div class="mu-rapides" id="mu-rapides"></div>
-      <form class="form cc-ajout" id="mu-form" style="grid-template-columns:1fr auto"><label for="mu-q">Chercher une station ou un genre<input id="mu-q" type="search" autocomplete="off" placeholder="RTL2, FIP, jazz, rock…" maxlength="60"></label><button class="bouton ok" type="submit">Chercher</button></form>
-      <div class="cc-liste" id="mu-res" style="max-height:230px"></div>
-      <p class="info">Vous pouvez aussi dire « Sigma, mets RTL2 », « mets du jazz », « moins fort », « arrête la musique ». Le son baisse tout seul quand Sigma écoute ou parle.</p>
-      <div class="actions"><button class="bouton ok" type="button" data-fermer>Fermer</button></div>
-    </div>
-  </div>
 
   <div class="voile" id="pl-voile">
     <div class="boite" style="width:1040px">
@@ -3071,12 +3047,6 @@ html[data-tel] #chef .c-apercu button,html[data-tel] #adm .a-apercu button{heigh
     if((m=phrase.match(/ajoute(?:r)?\s+(?:la |une )?t[âa]che\s+(.+)/i))){ ajouterTache(m[1]); return 'Tâche ajoutée : '+m[1]+'.'; }
     if((m=s.match(/minuteur\D*(\d+)/))){ lancer(+m[1]); return 'Minuteur lancé pour '+m[1]+' minutes.'; }
     if(/arrete.*minuteur|stop.*minuteur/.test(s)){ arreter(); return 'Minuteur arrêté.'; }
-    if(window.musiqueSigma){
-      if(/(arrete|coupe|stop|eteins?).*(musique|radio)/.test(s)){ window.musiqueSigma.arreter(); return 'Musique arrêtée.'; }
-      if(/(moins fort|baisse.*(son|volume|musique|radio))/.test(s)){ window.musiqueSigma.volume(window.musiqueSigma.etat().volume-20); return 'Je baisse le son.'; }
-      if(/(plus fort|monte.*(son|volume|musique|radio))/.test(s)){ window.musiqueSigma.volume(window.musiqueSigma.etat().volume+20); return 'Je monte le son.'; }
-      if((m=s.match(/(?:mets?|lance|joue)\b.*?\b(?:radio|musique)\b\s*(.*)/))){ var st=m[1].replace(/^(s'il te plait|stp)$/,'').trim(); if(st){ window.musiqueSigma.jouer(st).catch(function(){}); return 'Je lance '+st+'.'; } window.musiqueSigma.reprendre().catch(function(){}); return 'Je lance la musique.'; }
-    }
     var allume=/allume|eclaire/.test(s), eteint=/etein|coupe/.test(s);
     if(allume||eteint){
       var cibles=LUMIERES.filter(function(p){ return s.indexOf(p[0].replace(/s$/,''))>=0; });
@@ -3124,7 +3094,6 @@ html[data-tel] #chef .c-apercu button,html[data-tel] #adm .a-apercu button{heigh
       chantiers:etat.chantiers.map(function(c){ return {nom:c.n,avancement:c.p}; }),
       agenda:etat.agenda.map(function(r){ return {heure:r.h,titre:r.t,detail:r.d||''}; }),
       minuteur:{actif:!!fin&&!sonne,reste_secondes:reste(),sonne:sonne},
-      musique:window.musiqueSigma?window.musiqueSigma.etat():{en_cours:false,station:'',volume:60},
       lumieres:etat.lum, volets_ouverts:!!etat.volets, chauffage:etat.chauffage,
       famille:etat.famille.filter(function(m){ return m.n; }).map(function(m){ return {nom:m.n,a_la_maison:!!m.la}; }),
       meteo:(meteoTexte+' '+meteoSemaine).trim(),
@@ -3178,9 +3147,6 @@ html[data-tel] #chef .c-apercu button,html[data-tel] #adm .a-apercu button{heigh
         case 'volets': etat.volets=!!d.ouverts; modifie=true; break;
         case 'chauffage': if(+d.consigne>=15&&+d.consigne<=25){ etat.chauffage=Math.round(+d.consigne*2)/2; modifie=true; } break;
         case 'presence': i=trouverPar(etat.famille,'n',d.nom); if(i>=0){ etat.famille[i].la=!!d.a_la_maison; modifie=true; } break;
-        case 'jouer_radio': if(window.musiqueSigma&&typeof d.recherche==='string'&&d.recherche) window.musiqueSigma.jouer(d.recherche).catch(function(){}); break;
-        case 'arreter_musique': if(window.musiqueSigma) window.musiqueSigma.arreter(); break;
-        case 'volume_musique': if(window.musiqueSigma) window.musiqueSigma.volume(d.niveau); break;
         case 'actualiser_meteo': meteo(); break;
         case 'afficher_actualites': aller('actualites'); chargerActualites(typeof d.rubrique==='string'?d.rubrique:''); break;
         case 'changer_ville': if(typeof d.ville==='string'&&d.ville){ chercherLieu(d.ville,d.pays).then(function(l){ if(l.length){ choisirLieu(l[0]); aller('meteo'); } },function(){}); } break;
@@ -4226,73 +4192,6 @@ html[data-tel] #chef .c-apercu button,html[data-tel] #adm .a-apercu button{heigh
         else if(e.target===this||e.target.closest('[data-fermer]')) this.classList.remove('ouvert');
       });
     });
-
-    /* ---- musique : radios en ligne, trouvées dans l'annuaire libre Radio Browser ---- */
-    var SERVEURS_RADIO=['https://de1.api.radio-browser.info','https://nl1.api.radio-browser.info','https://at1.api.radio-browser.info','https://de2.api.radio-browser.info'];
-    var RAPIDES=['FIP','RTL2','NRJ','Nostalgie','Chérie FM','France Info','France Inter','Jazz Radio','Radio Classique','Skyrock'];
-    var svMu=lireJSON('dashboard-musique-v1',{})||{}, mu={volume:+svMu.volume>=0&&+svMu.volume<=100?+svMu.volume:60, station:typeof svMu.station==='string'?svMu.station.slice(0,80):'', url:/^https:\/\//.test(svMu.url||'')?svMu.url:'', joue:false, essai:0};
-    var son=$('mu-audio');
-    function garderMu(){ ecrireJSON('dashboard-musique-v1',{volume:mu.volume,station:mu.station,url:mu.url}); }
-    function affMu(msg){
-      $('mu-nom').textContent=mu.joue?mu.station:(mu.station?mu.station+' (arrêtée)':'Aucune radio'); if(msg!=null) $('mu-msg').textContent=msg;
-      $('cc-musique').classList.toggle('joue',mu.joue); $('mu-point').hidden=!mu.joue; $('cc-musique').title=mu.joue?'Musique : '+mu.station:'Musique';
-      $('mu-volume').value=mu.volume; $('mu-vol-t').textContent=mu.volume+' %';
-    }
-    function interroger(params,i){
-      i=i||0; if(i>=SERVEURS_RADIO.length) return Promise.reject(new Error('annuaire des radios injoignable'));
-      var ctrl=window.AbortController?new AbortController():null, t=setTimeout(function(){ if(ctrl) ctrl.abort(); },6000);
-      return fetch(SERVEURS_RADIO[i]+'/json/stations/search?hidebroken=true&order=clickcount&reverse=true&limit=15&'+params,{signal:ctrl?ctrl.signal:undefined})
-        .then(function(r){ clearTimeout(t); if(!r.ok) throw new Error(r.status); return r.json(); })
-        .catch(function(){ clearTimeout(t); return interroger(params,i+1); });
-    }
-    /* cherche d'abord une station française de ce nom, puis un genre, puis dans le monde entier */
-    function chercherRadios(q){
-      q=String(q||'').replace(/^(la |le |les |du |de la |des |radio )+/i,'').trim().slice(0,60); if(!q) return Promise.resolve([]);
-      var e=encodeURIComponent(q), essais=['countrycode=FR&name='+e,'countrycode=FR&tag='+encodeURIComponent(q.toLowerCase()),'name='+e,'tag='+encodeURIComponent(q.toLowerCase())];
-      function suite(k){ if(k>=essais.length) return Promise.resolve([]); return interroger(essais[k]).then(function(l){
-        l=(Array.isArray(l)?l:[]).filter(function(x){ return x&&/^https:\/\//i.test(x.url_resolved||'')&&x.name; }).map(function(x){ return {nom:String(x.name).trim().slice(0,80),url:x.url_resolved,pays:String(x.country||'').slice(0,40),genre:String(x.tags||'').split(',').slice(0,3).join(', ').slice(0,60)}; });
-        return l.length?l:suite(k+1); }); }
-      return suite(0);
-    }
-    function lireStation(liste,k){
-      k=k||0; if(k>=liste.length||k>=4) return Promise.reject(new Error('aucune station ne répond'));
-      var st=liste[k];
-      return new Promise(function(ok,ko){
-        var fini=false, t=setTimeout(function(){ echec(); },9000);
-        function nettoyer(){ clearTimeout(t); son.removeEventListener('playing',reussi); son.removeEventListener('error',echec); }
-        function reussi(){ if(fini) return; fini=true; nettoyer(); mu.station=st.nom; mu.url=st.url; mu.joue=true; garderMu(); affMu(''); ok(st); }
-        function echec(){ if(fini) return; fini=true; nettoyer(); lireStation(liste,k+1).then(ok,ko); }
-        son.addEventListener('playing',reussi); son.addEventListener('error',echec);
-        son.src=st.url; son.volume=mu.volume/100;
-        var p=son.play(); if(p&&p.catch) p.catch(function(x){ if(fini) return; if(x&&x.name==='NotAllowedError'){ fini=true; nettoyer(); ko(new Error('le navigateur bloque le son tant que vous n\'avez pas cliqué dans la page')); } });
-      });
-    }
-    function jouerRadio(q){
-      affMu('Recherche de « '+q+' »…');
-      return chercherRadios(q).then(function(l){ if(!l.length) throw new Error('aucune station trouvée pour « '+q+' »'); return lireStation(l); })
-        .then(function(st){ return st; },function(x){ mu.joue=!son.paused&&!son.error&&!!son.currentSrc&&son.currentSrc===mu.url; if(!mu.joue){ try{ son.pause(); }catch(e){} } affMu('Impossible : '+(x.message||'erreur')+'.'); throw x; });
-    }
-    function arreterMusique(){ try{ son.pause(); son.removeAttribute('src'); son.load(); }catch(e){} mu.joue=false; affMu(''); }
-    function volumeMusique(n){ mu.volume=Math.max(0,Math.min(100,Math.round(+n||0))); garderMu(); affMu(); }
-    function reprendre(){ if(mu.url) return lireStation([{nom:mu.station,url:mu.url}]).catch(function(){ return jouerRadio(mu.station||'FIP'); }); return jouerRadio('FIP'); }
-    window.musiqueSigma={jouer:jouerRadio,arreter:arreterMusique,volume:volumeMusique,reprendre:reprendre,etat:function(){ return {en_cours:mu.joue,station:mu.station,volume:mu.volume}; }};
-    /* le son baisse pendant que Sigma écoute, réfléchit ou parle, pour qu'elle vous entende et ne s'entende pas */
-    setInterval(function(){ if(!mu.joue) return; var c=$('ia').classList, bas=c.contains('ecoute')||c.contains('parle')||c.contains('pense'); var v=mu.volume/100*(bas?0.12:1); if(Math.abs(son.volume-v)>0.01) son.volume=v; },250);
-    son.addEventListener('ended',function(){ mu.joue=false; affMu('La radio s\'est interrompue.'); });
-    $('cc-musique').addEventListener('click',function(){ affMu(); $('mu-voile').classList.add('ouvert'); });
-    $('mu-voile').addEventListener('click',function(e){ if(e.target===this||e.target.closest('[data-fermer]')) this.classList.remove('ouvert'); });
-    $('mu-stop').addEventListener('click',arreterMusique);
-    $('mu-volume').addEventListener('input',function(){ volumeMusique(this.value); });
-    $('mu-rapides').innerHTML=RAPIDES.map(function(n){ return '<button class="bouton" type="button" data-radio="'+esc(n)+'">'+esc(n)+'</button>'; }).join('');
-    $('mu-rapides').addEventListener('click',function(e){ var b=e.target.closest('[data-radio]'); if(b) jouerRadio(b.getAttribute('data-radio')).catch(function(){}); });
-    var muTrouvees=[];
-    $('mu-form').addEventListener('submit',function(e){
-      e.preventDefault(); var q=$('mu-q').value.trim(); if(!q) return; $('mu-res').innerHTML='<div><small>Recherche</small><span>En cours…</span></div>';
-      chercherRadios(q).then(function(l){ muTrouvees=l; $('mu-res').innerHTML=l.length?l.map(function(x,i){ return '<button type="button" data-st="'+i+'"><small>'+esc(x.pays||'Radio')+'</small><span>'+esc(x.nom)+(x.genre?' · '+esc(x.genre):'')+'</span></button>'; }).join(''):'<div><small>Recherche</small><span>Aucune station trouvée.</span></div>'; },
-        function(x){ $('mu-res').innerHTML='<div><small>Erreur</small><span>'+esc(x.message||'erreur')+'</span></div>'; });
-    });
-    $('mu-res').addEventListener('click',function(e){ var b=e.target.closest('[data-st]'); if(b){ var i=+b.getAttribute('data-st'); lireStation(muTrouvees.slice(i,i+1)).catch(function(x){ affMu('Cette station ne répond pas.'); }); } });
-    affMu('');
 
     /* ---- page Agenda : calendrier du mois, rendez-vous du jour choisi, création dans l'agenda Google ---- */
     (function(){

@@ -67,17 +67,6 @@ for (const fichier of readdirSync(sortie).filter((nom) => nom.endsWith(".html"))
       .replace(/(var url='https:\/\/api\.open-meteo\.com[\s\S]*?;\s*)fetch\(url\)/, "$1sigmaMeteoSimulee(url)")
       .replaceAll("https://geocoding-api.open-meteo.com", "/simulation-geocodage")
       .replaceAll("https://api.open-meteo.com", "/simulation-meteo");
-    const blocRadio = /\/\* ---- musique : radios en ligne,[\s\S]*?(?=\/\* ---- page Agenda)/;
-    if (!blocRadio.test(html)) throw new Error("Le bloc radio de la page a changé.");
-    html = html.replace(blocRadio, `
-      window.musiqueSigma = {
-        jouer: function(){ return Promise.reject(new Error("Radio désactivée en recette.")); },
-        reprendre: function(){ return Promise.resolve(); },
-        arreter: function(){}, volume: function(){},
-        etat: function(){ return { en_cours: false, station: "", volume: 0 }; }
-      };
-      $("cc-musique").disabled = true;
-    `);
     const imagesActualites = /, img=\/\^https:[^\n]*?(?=, c='<span class="vg')/;
     if (!imagesActualites.test(html)) throw new Error("Le rendu des images d’actualités a changé.");
     html = html.replace(imagesActualites, ", img=''");
