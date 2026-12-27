@@ -189,8 +189,8 @@ try {
   assert.equal(compte.depenses.length, 1, "envoi répété : une seule dépense");
   ({ compte } = await prorata({ action: "appeler", version: compte.version, echeance: "2099-01-01" }));
   const autre = compte.entreprises[1].id, date = "2026-12-09";
-  ({ compte } = await prorata({ action: "reglement", appel: compte.appels[0].id, entreprise: autre, montant: 4000, reste: 4000, date }));
-  assert.deepEqual([compte.calcul.appele, compte.calcul.encaisse], [4000, 4000]);
+  ({ compte } = await prorata({ action: "reglement", appel: compte.appels[0].id, entreprise: autre, montant: 4800, reste: 4800, date }));
+  assert.deepEqual([compte.calcul.appele, compte.calcul.encaisse], [4800, 4800]);
   await prorata({ action: "ouvrir", chantier: beta, mode: "participant", part: 1000 });
   await prorata({ action: "supprimer", chantier: beta });
   const suivi = await appel("direction", pr + "?chantier=" + alpha);

@@ -65,7 +65,8 @@ await assert.rejects(dep({ qui: "inconnue" }), refus(404, /introuvable/));
 c = await lire();
 assert.equal(c.calcul.total, 105001);
 assert.equal(c.calcul.lignes.reduce((t, x) => t + x.commun + x.seule, 0), 105001);
-assert.deepEqual(c.calcul.lignes.map((x) => x.reste), [60001, 25000, 20000]);
+assert.deepEqual(c.calcul.lignes.map((x) => x.commun + x.seule), [60001, 25000, 20000]);
+assert.deepEqual(c.calcul.lignes.map((x) => x.reste), [0, 30000, 24000], "HT partagé, TVA en plus ; SIGNATURE ne s'appelle pas");
 
 /* ---------- appel de fonds ---------- */
 await assert.rejects(agir({ action: "appeler", version: c.version - 1, echeance: plus(20) }), refus(409, /changé/, "change"));
@@ -75,8 +76,8 @@ await agir(memeCle);
 assert.equal((await agir(memeCle)).deja, true, "le même envoi n'ajoute pas un deuxième appel");
 c = await lire();
 assert.equal(c.appels.length, 1);
-assert.deepEqual([c.calcul.appele, c.calcul.encaisse, c.calcul.a_appeler], [45000, 0, 0]);
-assert.deepEqual([c.appels[0].montants[a.id], c.appels[0].montants[b.id], c.appels[0].detail], [{ ht: 20833, tva: 4167, ttc: 25000 }, { ht: 16667, tva: 3333, ttc: 20000 }, undefined], "HT et TVA déduits du TTC, sans rien enregistrer de plus");
+assert.deepEqual([c.calcul.appele, c.calcul.encaisse, c.calcul.a_appeler], [54000, 0, 0]);
+assert.deepEqual([c.appels[0].lignes, c.appels[0].montants], [{ [a.id]: 30000, [b.id]: 24000 }, { [a.id]: { ht: 25000, tva: 5000 }, [b.id]: { ht: 20000, tva: 4000 } }]);
 await assert.rejects(agir({ action: "appeler", version: c.version, echeance: plus(20) }), refus(400, /Rien à appeler/));
 await assert.rejects(agir({ action: "entreprise_retirer", id: a.id, rev: a.rev }), refus(400, /reste dans le compte/));
 
@@ -88,17 +89,17 @@ await assert.rejects(regler(sig.id, 100), refus(400, /rien à régler/));
 await assert.rejects(regler(a.id, 100, { date: plus(2) }), refus(400, /futur/));
 await regler(a.id, 10000);
 c = await lire();
-assert.equal(c.appels[0].restes[a.id], 15000, "règlement partiel");
+assert.equal(c.appels[0].restes[a.id], 20000, "règlement partiel");
 await assert.rejects(regler(a.id, 10000, { reste: 25000 }), refus(409, /autre poste/, "change"), "le même règlement noté sur deux postes");
-await assert.rejects(regler(a.id, 20000), refus(409, /trop-perçu/, "confirmer"));
-await regler(a.id, 20000, { confirmer: true });
+await assert.rejects(regler(a.id, 25000), refus(409, /trop-perçu/, "confirmer"));
+await regler(a.id, 25000, { confirmer: true });
 c = await lire();
 assert.deepEqual([c.appels[0].restes[a.id], c.calcul.rendre], [-5000, 5000]);
 await assert.rejects(regler(a.id, -6000), refus(409, /dépasse/, "confirmer"));
 await regler(a.id, -5000);
-await regler(b.id, 20000);
+await regler(b.id, 24000);
 c = await lire();
-assert.deepEqual([c.calcul.encaisse, c.calcul.rendre, c.calcul.retard], [45000, 0, 0]);
+assert.deepEqual([c.calcul.encaisse, c.calcul.rendre, c.calcul.retard], [54000, 0, 0]);
 await assert.rejects(agir({ action: "appel_retirer", id: p1 }), refus(400, /déjà un règlement/));
 
 /* ---------- avenant après appel : régularisation, y compris à rendre ---------- */
@@ -107,9 +108,9 @@ await agir({ action: "regle", rev: c.regle.rev, base: "avenants", frais: 0, lien
 await agir({ action: "entreprise_modifier", id: a2.id, rev: a2.rev, nom: a2.nom, lot: a2.lot, marche: a2.marche, avenants: 25000000, taux: a2.taux });
 await assert.rejects(agir({ action: "entreprise_modifier", id: a2.id, rev: a2.rev, nom: "Autre", lot: "", marche: 1, avenants: 0, taux: 0 }), refus(409, /autre poste/, "change"), "la saisie d'un collègue n'est pas écrasée");
 c = await lire();
-assert.equal(c.calcul.lignes.reduce((t, x) => t + x.reste, 0), 0, "ce qui monte chez l'une descend chez les autres");
+assert.equal(c.calcul.lignes.reduce((t, x) => t + x.commun + x.seule, 0), 105001, "ce qui monte chez l'une descend chez les autres");
 assert.ok(c.calcul.lignes[2].reste < 0);
-for (const { reste, prochain: z } of c.calcul.lignes) assert.ok(z.ttc === reste && z.ht + z.tva === reste && Math.abs(z.tva - z.ht / 5) <= 1);
+for (const { reste, prochain: z } of c.calcul.lignes) assert.ok(z.ttc === reste && z.ht + z.tva === reste && Math.abs(z.tva - z.ht / 5) <= 0.5);
 await agir({ action: "appeler", version: c.version, echeance: plus(5) });
 c = await lire();
 assert.equal(c.appels[1].lignes[b.id], c.appels[1].restes[b.id]);
@@ -144,8 +145,12 @@ await Promise.all(Array.from({ length: 5 }, (_, i) => dep({ nature: `Simultanée
 assert.equal((await lire()).depenses.length, avant + 5, "cinq ajouts simultanés : aucun perdu");
 
 /* ---------- frais de gestion et taux fixes ---------- */
-const d0 = { mode: "gestionnaire", regle: { base: "fixe", frais: 5000 }, entreprises: [{ id: "s", signature: true, taux: 50000 }, { id: "x", taux: 50000 }], depenses: [{ id: "1", montant: 10000, qui: "toutes" }], appels: [], reglements: [] };
+const d0 = { mode: "gestionnaire", regle: { base: "fixe", frais: 5000 }, entreprises: [{ id: "s", signature: true, taux: 50000 }, { id: "x", taux: 50000 }], depenses: [{ id: "1", montant: 10550, tva: [{ taux: 5500, ht: 10000, tva: 550 }], qui: "toutes" }], appels: [], reglements: [] };
 assert.deepEqual([calculer(d0, auj).frais, calculer(d0, auj).lignes[1].commun], [500, 5250]);
+assert.deepEqual(calculer(d0, auj).lignes[1].prochain, { ht: 5250, tva: 1050, ttc: 6300 }, "5,5 % payés au fournisseur, 20 % facturés : le HT est couvert");
+// un compte déjà appelé en TTC, sans détail, le reste : rien à régulariser, même avec une dépense sans TVA
+const ancien = calculer({ ...d0, regle: { base: "fixe", frais: 0 }, depenses: [{ id: "1", montant: 10000, qui: "toutes" }], appels: [{ id: "1", no: 1, echeance: auj, lignes: { s: 5000, x: 5000 } }] }, auj);
+assert.deepEqual([ancien.en_ht, ancien.manque, ancien.lignes.map((x) => [x.commun, x.reste])], [false, [], [[5000, 0], [5000, 0]]]);
 d0.entreprises[1].taux = 40000;
 assert.match(calculer(d0, auj).manque[0], /90 % au lieu de 100 %/);
 
@@ -241,7 +246,7 @@ await D({ action: "cloturer", version: z.version });
   for (const [tva, motif] of [[undefined, /version ancienne/], [[], /montant HT/], [[null], /taux/], [[t(19600, 100, 20)], /taux/], [[t(20000, 100, 20), t(20000, 100, 20)], /deux fois/], [[t(20000, 100000, 2000)], /à vérifier/], [[t(20000, 10000, -2000)], /à vérifier/], [[t(20000, 100, -20)], /à vérifier/], [[t(20000, 500, 0)], /à vérifier/], [[t(20000, 100, 120)], /à vérifier/], [[t(0, 1000, 10)], /Sans TVA/], [[t(20000, 0, 20)], /HT/], [[t(20000, 100.5, 20)], /HT/], [[t(20000, "100", 20)], /HT/], [[t(20000, 100, null)], /TVA/], [[t(20000, 1000, 200), t(0, -1200, 0)], /Total/]])
     await assert.rejects(V({ ...base, tva }), refus(400, motif), JSON.stringify(tva));
   await assert.rejects(V({ ...base, montant: 5000 }), refus(400, /version ancienne/), "une page restée ouverte n'enregistre pas un TTC sans TVA");
-  // une dépense d'avant : elle compte toujours en TTC, se signale, et se complète sans changer son total par surprise
+  // une dépense d'avant : son total est gardé, les parts attendent son HT, se signale, et se complète sans changer son total par surprise
   const l = vrai.prorataLire("cf"), avant = JSON.parse(l.donnees), hors = avant.depenses[2];
   delete avant.depenses[0].tva; delete hors.tva;
   await coffre.prorataEcrire("cf", l.nom, JSON.stringify(avant), l.version, secretaire.email);
@@ -249,12 +254,25 @@ await D({ action: "cloturer", version: z.version });
   assert.deepEqual([k.calcul.total, k.calcul.ht, k.calcul.tva], [16174, null, null]);
   assert.ok(k.a_traiter.some((x) => x.texte === "TVA à compléter" && /Facture/.test(x.detail)));
   assert.equal(k.verifications.find((v) => /TVA/.test(v.nom)).ok, false);
+  assert.deepEqual([k.calcul.sans_tva, k.calcul.manque, k.calcul.a_appeler, k.a_traiter.filter((x) => /TVA/.test(x.texte)).length], [true, ["Complétez le HT et la TVA de la dépense enregistrée sans détail."], null, 1]);
+  await assert.rejects(V({ action: "appeler", version: k.version, echeance: plus(1) }), refus(400, /Complétez le HT/));
   const { id, rev } = k.depenses[0], completer = (x) => V({ ...base, action: "depense_modifier", id, rev, ...x });
   await assert.rejects(completer({ tva: [t(20000, 10000, 2000)] }), refus(409, /172,80 € et devient 120,00 €/, "confirmer"));
   await completer({ tva: [t(20000, 10003, 2002), t(5500, 5000, 275)] });
   k = await lv();
   assert.deepEqual([k.calcul.total, k.calcul.ht, k.calcul.tva], [16174, 13998, 2176]);
   assert.equal(k.verifications.find((v) => /TVA/.test(v.nom)).ok, true, "une dépense hors du compte n'est pas réclamée");
+  assert.deepEqual(k.calcul.lignes[1].prochain, { ht: 5599, tva: 1120, ttc: 6719 });
+  // appel enregistré avant le calcul en HT : son HT et sa TVA se lisent, rien n'est écrit
+  const v = vrai.prorataLire("cf"), vieux = JSON.parse(v.donnees), [s, x] = vieux.entreprises.map((e) => e.id);
+  vieux.appels = [{ id: "vieux", no: 1, date: auj, echeance: auj, lignes: { [s]: 9704, [x]: 6470 } }];
+  await coffre.prorataEcrire("cf", v.nom, JSON.stringify(vieux), v.version, secretaire.email);
+  k = await lv();
+  assert.deepEqual([k.calcul.en_ht, k.calcul.a_appeler, k.appels[0].montants[x], k.appels[0].detail], [false, 0, { ht: 5392, tva: 1078, ttc: 6470 }, undefined]);
+  await V({ ...base, nature: "Suite", tva: [t(20000, 1000, 200)] });
+  k = await lv(); await V({ action: "appeler", version: k.version, echeance: plus(1) });
+  k = await lv();
+  assert.deepEqual([k.calcul.en_ht, k.appels[1].lignes[x], k.appels[1].detail], [false, 480, undefined], "un compte ne change pas de calcul en route");
 }
 
 /* ---------- pourcentage du marché ---------- */
