@@ -137,7 +137,7 @@ function verifications(d, c) {
   const du = restes(d), attente = d.appels.reduce((n, p) => n + d.entreprises.filter((e) => !e.signature && du[p.id][e.id]).length, 0);
   const sj = sansFacture(d).length, ecart = c.lignes.reduce((t, x) => t + Math.abs(x.reste || 0), 0);
   return [
-    { nom: "Le compte contient des dépenses", ok: d.depenses.some((x) => x.qui !== "hors"), detail: "Aucune dépense enregistrée" },
+    { nom: "Le compte contient des dépenses", ok: d.depenses.some((x) => x.qui !== "hors") || d.appels.length > 0, detail: "Aucune dépense enregistrée" },
     { nom: "Les parts sont calculées", ok: !c.manque.length, detail: c.manque[0] || "" },
     { nom: "Toutes les factures sont reliées", ok: !sj, detail: `${sj} facture${sj > 1 ? "s" : ""} à joindre` },
     { nom: "Tout a été appelé", ok: !c.manque.length && !ecart, detail: c.manque.length ? "Parts à compléter d'abord" : `${euros(ecart)} encore à appeler ou à régulariser` },
@@ -365,10 +365,10 @@ async function appliquer(coffre, ecrire, compte, corps) {
     const lignes = Object.fromEntries(c.lignes.filter((x) => x.reste).map((x) => [x.id, x.reste]));
     if (!Object.keys(lignes).length) throw new ProrataRefuse("Rien à appeler : tout l'a déjà été.");
     place(d.appels, MAX.appels);
-    const no = (d.dernier_appel || 0) + 1; // un numéro déjà donné ne resservira pas : l'appel supprimé a pu être envoyé
+    const no = Math.max(d.dernier_appel || 0, ...d.appels.map((p) => p.no)) + 1; // un numéro déjà donné ne resservira pas : l'appel supprimé a pu être envoyé
     d.dernier_appel = no;
     d.appels.push({ id: identifiant(), no, date: a, echeance, lignes });
-    await garder(d, `Appel n°\u00a0${no} enregistré`, `${euros(c.a_appeler)} à demander${c.a_rendre ? `, ${euros(c.a_rendre)} à rendre` : ""}, à régler avant le ${jourFr(echeance)}`);
+    await garder(d, `Appel n°\u00a0${no} enregistré`, `${euros(c.a_appeler)} à demander${c.a_rendre ? `, ${euros(c.a_rendre)} en faveur d'entreprises` : ""}, à régler avant le ${jourFr(echeance)}`);
     return {};
   }
   if (action === "appel_retirer") {

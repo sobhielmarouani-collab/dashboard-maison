@@ -181,7 +181,7 @@ legend{font-weight:700;margin-bottom:6px;padding:0}
   /* ---------- écran ---------- */
   function dessiner(){
     /* l'écran est refait : le clavier reste sur le même bouton, ou sur l'onglet ouvert s'il a disparu */
-    var actif=document.activeElement, place=actif&&actif!==document.body&&!actif.closest('dialog')&&['data-o','data-ch','data-vu','data-fiche'].filter(function(k){ return actif.hasAttribute(k); })[0], cle=place&&[place,actif.getAttribute(place),actif.getAttribute('data-id')];
+    var actif=document.activeElement, tel=actif&&actif.id==='choix-tel', place=actif&&actif!==document.body&&!actif.closest('dialog')&&['data-o','data-ch','data-vu','data-fiche'].filter(function(k){ return actif.hasAttribute(k); })[0], cle=place&&[place,actif.getAttribute(place),actif.getAttribute('data-id')];
     if(erreur||!D||!D.chantiers.length){ $('rail-liste').innerHTML=''; $('tete').innerHTML='<h1>Compte prorata</h1>';
       $('feuille').innerHTML='<div class="vide"><h2>'+(erreur?'Compte prorata indisponible':D?'Aucun chantier':'Chargement…')+'</h2><p class="note">'+esc(erreur||(D?'Les chantiers se créent dans le tableau de bord. Ils apparaîtront ici.':''))+'</p>'+(erreur&&adresse()&&session()?'<button type="button" class="b" data-relire>Réessayer</button>':'')+'</div>'; return; }
     var ch=trouver(D.chantiers,vu), c=C();
@@ -191,7 +191,7 @@ legend{font-weight:700;margin-bottom:6px;padding:0}
       +'<select id="choix-tel" aria-label="Chantier">'+D.chantiers.map(function(x){ return '<option value="'+esc(x.id)+'"'+(x.id===vu?' selected':'')+'>'+esc(x.nom)+'</option>'; }).join('')+'</select>'
       +(!c?'':c.mode==='participant'?bouton('Ajouter un appel reçu','recu','','p'):bouton('Ajouter une dépense','depense','','p')+bouton('Préparer un appel de fonds','appeler','',true));
     $('feuille').innerHTML=!c?(ch.compte?'<div class="vide"><h2>Chargement…</h2></div>':absent()):c.mode==='participant'?participant(c):gestion(c);
-    if(cle){ var r=[].filter.call(document.querySelectorAll('['+cle[0]+']'),function(b){ return b.getAttribute(cle[0])===cle[1]&&b.getAttribute('data-id')===cle[2]; })[0]||document.querySelector('[role=tab][aria-selected=true]'); if(r) r.focus({preventScroll:true}); }
+    if(tel) $('choix-tel').focus({preventScroll:true}); else if(cle){ var r=[].filter.call(document.querySelectorAll('['+cle[0]+']'),function(b){ return b.getAttribute(cle[0])===cle[1]&&b.getAttribute('data-id')===cle[2]; })[0]||document.querySelector('[role=tab][aria-selected=true]'); if(r) r.focus({preventScroll:true}); }
   }
   function absent(){ return '<div class="vide"><h2>Aucun compte prorata sur ce chantier</h2><p class="note">'+(D.droits.ecrire?'Ouvrez-le avec la convention sous les yeux : la règle de partage change d\'un chantier à l\'autre.':'La Secrétaire de direction ouvre et gère les comptes.')+'</p>'+(D.droits.ecrire&&!trouver(D.chantiers,vu).supprime?'<button type="button" class="b p" data-fiche="ouvrir">Ouvrir le compte prorata</button>':'')+'</div>'; }
   function chiffres(l){ return '<dl class="chiffres">'+l.map(function(x){ return '<div><dt>'+x[0]+'</dt><dd>'+x[1]+(x[2]?'<small>'+x[2]+'</small>':'')+'</dd></div>'; }).join('')+'</dl>'; }
@@ -207,7 +207,7 @@ legend{font-weight:700;margin-bottom:6px;padding:0}
     var L=[av,'Part','Dépenses communes','À sa seule charge','Déjà appelé','Réglé','Reste à appeler'];
     function cases(v){ return v.map(function(x,i){ return '<td class="n" data-l="'+L[i]+'">'+x+'</td>'; }).join(''); }
     return h+'<div class="defile"><table class="empile"><thead><tr><th>Entreprise</th>'+['Marché','Part','Dépenses<br>communes','À sa seule<br>charge','Déjà<br>appelé','Réglé','Reste<br>à appeler'].map(function(t){ return '<th class="n">'+t+'</th>'; }).join('')+'</tr></thead><tbody>'
-      +c.entreprises.map(function(e,i){ var x=k.lignes[i]; return '<tr'+(repere===e.id?' class="vu"':'')+'><td><b>'+esc(e.nom)+'</b><small>'+esc(e.lot)+'</small>'+(x.retard?'<span class="du">'+eu(x.retard)+' en retard</span>':'')+'</td>'+cases([eu(retenu(e)),pc(x.part),eu(x.commun),eu(x.seule),eu(x.appele),eu(x.regle),x.reste<0?(e.signature?eu(x.reste):'À rendre '+eu(-x.reste)):eu(x.reste)])+'</tr>'; }).join('')
+      +c.entreprises.map(function(e,i){ var x=k.lignes[i]; return '<tr'+(repere===e.id?' class="vu"':'')+'><td><b>'+esc(e.nom)+'</b><small>'+esc(e.lot)+'</small>'+(x.retard?'<span class="du">'+eu(x.retard)+' en retard</span>':'')+'</td>'+cases([eu(retenu(e)),pc(x.part),eu(x.commun),eu(x.seule),eu(x.appele),eu(x.regle),x.reste<0?(e.signature?eu(x.reste):'En sa faveur '+eu(-x.reste)):eu(x.reste)])+'</tr>'; }).join('')
       +'</tbody><tfoot><tr><td>Total</td>'+cases([eu(c.entreprises.reduce(function(t,e){ return t+retenu(e); },0)),'100\u00a0%',eu(s(function(x){ return x.commun; })),eu(s(function(x){ return x.seule; })),eu(s(function(x){ return x.appele; })),eu(s(function(x){ return x.regle; })),eu(s(function(x){ return x.reste; }))])+'</tr></tfoot></table></div>'
       +'<p class="note" style="margin-top:12px">SIGNATURE règle les factures communes : sa propre part est comptée comme réglée. L\'écart d\'arrondi, au plus quelques centimes, lui revient.</p>'; }
   function depenses(c){ var l=c.depenses.slice().sort(function(a,b){ return a.date<b.date?1:a.date>b.date?-1:0; });
@@ -217,7 +217,7 @@ legend{font-weight:700;margin-bottom:6px;padding:0}
   function appels(c){ return c.appels.length?c.appels.slice().reverse().map(function(p,rang){ var passe=p.echeance<D.aujourdhui;
       return '<section><div class="ligne"><div><h2>Appel n°\u00a0'+p.no+'</h2><p class="note">Enregistré le '+jr(p.date)+', à régler avant le '+jr(p.echeance)+'</p></div>'+(!rang&&!c.reglements.some(function(r){ return r.appel===p.id; })?bouton('Supprimer cet appel','appel_retirer',p.id):'')+'</div><div class="defile" style="margin-top:6px"><table class="empile"><thead><tr><th>Entreprise</th><th class="n">Montant</th><th>Règlements</th><th>État</th>'+(ecrire()?'<th></th>':'')+'</tr></thead><tbody>'
         +c.entreprises.filter(function(e){ return !e.signature&&p.lignes[e.id]; }).map(function(e){ var m=p.lignes[e.id], r=p.restes[e.id], l=c.reglements.filter(function(x){ return x.appel===p.id&&x.entreprise===e.id; });
-          return '<tr><td><b>'+esc(e.nom)+'</b></td><td class="n" data-l="Montant">'+(m<0?'À rendre '+eu(-m):eu(m))+'</td><td data-l="Règlements">'+(l.length?l.map(function(x){ return '<div>'+(x.montant<0?'Rendu ':'Reçu ')+eu(Math.abs(x.montant))+' le '+jr(x.date)+' '+bouton('Retirer','reglement_retirer',x.id,'lien')+'</div>'; }).join(''):'Aucun')+'</td><td data-l="État">'+(!r?'<span class="etat">'+(l.reduce(function(t,x){ return t+x.montant; },0)===m?'Soldé':'Soldé par compensation')+'</span>':r<0?'<span class="etat non">'+eu(-r)+' à rendre</span>':passe?'<span class="du">'+eu(r)+' en retard</span>':eu(r)+' en attente')+'</td>'
+          return '<tr><td><b>'+esc(e.nom)+'</b></td><td class="n" data-l="Montant">'+(m<0?'En sa faveur '+eu(-m):eu(m))+'</td><td data-l="Règlements">'+(l.length?l.map(function(x){ return '<div>'+(x.montant<0?'Rendu ':'Reçu ')+eu(Math.abs(x.montant))+' le '+jr(x.date)+' '+bouton('Retirer','reglement_retirer',x.id,'lien')+'</div>'; }).join(''):'Aucun')+'</td><td data-l="État">'+(!r?'<span class="etat">'+(l.reduce(function(t,x){ return t+x.montant; },0)===m?'Soldé':'Soldé par compensation')+'</span>':r<0?'<span class="etat non">'+eu(-r)+' à rendre</span>':passe?'<span class="du">'+eu(r)+' en retard</span>':eu(r)+' en attente')+'</td>'
             +(ecrire()?'<td class="n">'+(r?bouton(r<0?'Noter le remboursement':'Noter un règlement','reglement',p.id+' '+e.id)+' ':'')+(r>0?bouton('Texte à envoyer','texte',p.id+' '+e.id):'')+'</td>':'')+'</tr>'; }).join('')+'</tbody></table></div></section>'; }).join('')
       :'<h2>Appels de fonds</h2><p class="note">Aucun appel pour le moment. SIGMA prépare les montants, vous relisez et vous envoyez vous-même : aucun mail ne part tout seul.</p>'; }
   function convention(c,k){ var r=c.regle, f=r.base==='fixe';
@@ -263,7 +263,7 @@ legend{font-weight:700;margin-bottom:6px;padding:0}
       vue:function(x){ return {titre:x.id?'Appel reçu':'Ajouter un appel reçu',ok:x.id?'Enregistrer':'Ajouter',retirer:x.id&&'Supprimer cet appel',html:'<div class="champs">'+champ('Appel','libelle',x.libelle,{requis:true,ex:'Appel n° 3'})+champ('Montant HT (€)','montant',saisie(x.montant,2),{nombre:true,requis:true,max:20})+champ('Date de l\'appel','date',x.date||D.aujourdhui,{date:true,requis:true})+champ('À payer avant le','echeance',x.echeance,{date:true})+liste('Contrôle de la part','conforme',x.conforme?'oui':'non',[['non','À contrôler'],['oui','Conforme']])+champ('Payé le','paye',x.paye,{date:true})+champ('Lien Google Drive du document','lien',x.lien,LIEN)+'</div>'}; },
       corps:function(f,x){ return {action:x.id?'recu_modifier':'recu_ajouter',libelle:f.libelle.trim(),montant:montant(f,'montant','Montant'),date:f.date,echeance:f.echeance,conforme:f.conforme==='oui',paye:f.paye,lien:f.lien.trim()}; }, fait:'Appel reçu enregistré.' },
     appeler:{ version:true, vue:function(){ var c=C(), k=c.calcul, l=c.entreprises.map(function(e,i){ return {e:e,m:k.lignes[i].reste}; }).filter(function(x){ return x.m&&!x.e.signature; }), pret=!k.manque.length&&k.lignes.some(function(x){ return x.reste; });
-        return {titre:'Préparer un appel de fonds',ok:pret&&'Enregistrer cet appel',html:k.manque.length?'<p class="note">Les parts ne sont pas encore calculées. '+k.manque.map(esc).join(' ')+'</p>':!pret?'<p class="note">Rien à appeler : toutes les dépenses l\'ont déjà été.</p>':'<p class="note">Relisez les montants. SIGMA les enregistre, vous envoyez l\'appel vous-même : aucun mail ne part tout seul.</p><table><thead><tr><th>Entreprise</th><th class="n">À demander</th></tr></thead><tbody>'+(l.map(function(x){ return '<tr><td><b>'+esc(x.e.nom)+'</b><small>'+esc(x.e.lot)+'</small></td><td class="n">'+(x.m<0?'À rendre '+eu(-x.m):eu(x.m))+'</td></tr>'; }).join('')||'<tr><td colspan="2">Seule la part de SIGNATURE est à constater.</td></tr>')+'</tbody></table><div class="champs">'+champ('À régler avant le','echeance','',{date:true,requis:true})+'</div>'}; },
+        return {titre:'Préparer un appel de fonds',ok:pret&&'Enregistrer cet appel',html:k.manque.length?'<p class="note">Les parts ne sont pas encore calculées. '+k.manque.map(esc).join(' ')+'</p>':!pret?'<p class="note">Rien à appeler : toutes les dépenses l\'ont déjà été.</p>':'<p class="note">Relisez les montants. SIGMA les enregistre, vous envoyez l\'appel vous-même : aucun mail ne part tout seul.</p><table><thead><tr><th>Entreprise</th><th class="n">À demander</th></tr></thead><tbody>'+(l.map(function(x){ return '<tr><td><b>'+esc(x.e.nom)+'</b><small>'+esc(x.e.lot)+'</small></td><td class="n">'+(x.m<0?'En sa faveur '+eu(-x.m):eu(x.m))+'</td></tr>'; }).join('')||'<tr><td colspan="2">Seule la part de SIGNATURE est à constater.</td></tr>')+'</tbody></table>'+(l.some(function(x){ return x.m<0; })?'<p class="note">« En sa faveur » : somme déduite de ce que l\'entreprise doit encore, ou à lui rendre si elle a déjà payé.</p>':'')+'<div class="champs">'+champ('À régler avant le','echeance','',{date:true,requis:true})+'</div>'}; },
       corps:function(f){ return {action:'appeler',echeance:f.echeance}; }, fait:'Appel enregistré. À envoyer par vos soins.', apres:function(){ onglet='app'; } },
     reglement:{ objet:deux, vue:function(x){ var r=x.reste; return {titre:x.e.nom+', appel n°\u00a0'+x.p.no,ok:'Enregistrer',html:'<p class="note">'+(r<0?eu(-r)+' à lui rendre.':eu(r)+' encore dus. Un règlement partiel est accepté.')+'</p><div class="champs">'+liste('Sens','sens',r<0?'-':'+',[['+','Reçu de l\'entreprise'],['-','Rendu à l\'entreprise']])+champ('Date','date',D.aujourdhui,{date:true,requis:true})+champ('Montant (€)','montant',saisie(Math.abs(r),2),{nombre:true,requis:true,max:20})+'</div>'}; },
       corps:function(f,x){ var m=montant(f,'montant','Montant'); if(m<=0) throw new Error('Le montant doit être supérieur à zéro.'); return {action:'reglement',appel:x.p.id,entreprise:x.e.id,reste:x.reste,date:f.date,montant:f.sens==='-'?-m:m}; }, fait:'Règlement noté.' },
@@ -275,16 +275,19 @@ legend{font-weight:700;margin-bottom:6px;padding:0}
     texte:{ objet:deux, vue:function(x){ var tard=x.p.echeance<D.aujourdhui, t='Bonjour,\n\n'+(tard?'Sauf erreur de notre part, nous n\'avons pas reçu le règlement complet de':'Veuillez trouver')+' l\'appel de fonds n° '+x.p.no+' du compte prorata du chantier « '+trouver(D.chantiers,vu).nom+' ».\n\nEntreprise : '+x.e.nom+'\nMontant de l\'appel : '+eu(x.p.lignes[x.e.id])+' HT\nReste à régler : '+eu(x.reste)+' HT\nDate limite : '+jr(x.p.echeance)+'\n\nCordialement,';
         return {titre:'Texte à relire et à envoyer',html:'<p class="note">SIGMA n\'envoie rien : copiez ce texte dans votre mail et adaptez-le.</p><textarea id="texte" aria-label="Texte">'+esc(t)+'</textarea><div><button type="button" class="b p" data-copier>Copier le texte</button></div>'}; } }
   };
-  /* gardes : un ajout dont on ignore le sort garde sa saisie et sa clé, même fiche fermée. Ailleurs, rev, version ou reste suffisent. */
+  /* gardes : une saisie dont on ignore le sort est mise de côté si la fiche se ferme, avec sa clé et la demande exacte :
+     renvoyée telle quelle, le serveur la reconnaît. Les simples confirmations n'ont rien à garder : le compte relu dit où on en est. */
+  var SAISIES=['entreprise','depense','recu','reglement','regle'];
   var F=null, gardes={}, enVol=0, version=0, demande=0;
   function neufId(){ return Array.from(crypto.getRandomValues(new Uint8Array(6)),function(o){ return ('0'+o.toString(16)).slice(-2); }).join(''); }
   function valeurs(){ return Object.fromEntries(new FormData($('f'))); }
   function dire(t){ $('dit').textContent=t; clearTimeout(dire.m); dire.m=setTimeout(function(){ $('dit').textContent=''; },4500); }
   function message(t,non){ var m=$('msg'); if(m){ m.textContent=t; m.className=non?'non':''; if(t) m.scrollIntoView({block:'nearest'}); } }
 
-  function ouvrir(type,id){ F={type:type,id:id||'',chantier:vu,geste:[vu,type,id||''].join(' ')}; var g=gardes[F.geste]; delete gardes[F.geste]; F.cle=g?g.cle:neufId(); F.incertain=!!g; F.valeurs=g&&g.valeurs;
+  function ouvrir(type,id){ if(F&&F.incertain) mettreDeCote(F); F={type:type,id:id||'',chantier:vu,geste:[vu,type,id||''].join(' ')}; var g=(gardes[F.geste]||[]).shift(); F.corps=g&&g.corps; F.cle=g?g.cle:neufId(); F.incertain=!!g; F.valeurs=g&&g.valeurs;
     if(peindre(g&&g.valeurs)&&!$('fiche').open){ $('fiche').showModal(); if(g) message('Cet envoi a été coupé : on ne sait pas s\'il est enregistré. Renvoyez-le tel quel, rien ne sera créé en double.',true); } }
-  function mettreDeCote(f){ if(!f.objet.rev&&!FICHES[f.type].version) gardes[f.geste]={cle:f.cle,valeurs:f.valeurs}; }
+  function oublier(f){ gardes[f.geste]=(gardes[f.geste]||[]).filter(function(g){ return g.cle!==f.cle; }); }
+  function mettreDeCote(f){ if(SAISIES.indexOf(f.type)<0||f.corps.action===FICHES[f.type].retirer) return false; oublier(f); gardes[f.geste].push({cle:f.cle,valeurs:f.valeurs,corps:f.corps}); return true; }
   /* (re)dessine la fiche d'après les dernières données ; garde : ce que la personne avait tapé */
   function peindre(garde){ var d=FICHES[F.type], o=d.objet?(F.id||!d.neuf?d.objet(F.id):d.neuf):{}, v;
     if(!o){ dire('Cette ligne n\'existe plus.'); $('fiche').close(); return false; }
@@ -299,17 +302,17 @@ legend{font-weight:700;margin-bottom:6px;padding:0}
     if(!retirer&&!$('f').reportValidity()) return;
     try{ corps=retirer?{action:d.retirer}:d.corps(valeurs(),f.objet); }catch(x){ return message(x.message,true); }
     corps.chantier=f.chantier; if(f.id&&corps.action!=='reglement') corps.id=f.id; if(f.objet.rev) corps.rev=f.objet.rev; if(d.version) corps.version=f.version; if(f.confirmer) corps.confirmer=true;
-    corps.cle=f.cle; f.valeurs=valeurs(); f.envoi=true; enVol++; version++; var n=version;
+    corps.cle=f.cle; if(f.incertain&&f.corps&&f.corps.action===corps.action&&JSON.stringify(f.valeurs)===JSON.stringify(valeurs())) corps=f.corps; f.corps=corps; f.valeurs=valeurs(); f.envoi=true; enVol++; version++; var n=version;
     [].forEach.call($('f').querySelectorAll('#envoyer,#retirer'),function(b){ b.disabled=true; }); message('Enregistrement…');
     function ici(){ return F===f&&$('fiche').open; }
     function libre(){ f.envoi=false; enVol--; if(ici()) [].forEach.call($('f').querySelectorAll('#envoyer,#retirer'),function(b){ b.disabled=false; }); }
-    appel('/prorata',corps).then(function(j){ libre(); f.incertain=false; if((gardes[f.geste]||{}).cle===f.cle) delete gardes[f.geste]; if(ici()){ if(d.apres&&!retirer) d.apres(); $('fiche').close(); }
+    appel('/prorata',corps).then(function(j){ libre(); f.incertain=false; oublier(f); if(ici()){ if(d.apres&&!retirer) d.apres(); $('fiche').close(); }
       if(n===version&&vu===f.chantier) recevoir(j); else charger();
       dire(j.deja?'C\'était déjà enregistré : rien n\'a été ajouté en double.':retirer?'Suppression enregistrée.':d.fait);
     },function(x){ libre(); version++;
       var inconnu=!x.statut||x.statut>=500, t=inconnu?'La connexion a été coupée : on ne sait pas si c\'est enregistré. Ce que vous avez tapé est gardé. Recommencez : rien ne sera créé en double.':x.message;
-      f.incertain=inconnu; if(!inconnu){ if((gardes[f.geste]||{}).cle===f.cle) delete gardes[f.geste]; if(x.code==='deja_recu') f.cle=neufId(); }
-      else if(!ici()){ mettreDeCote(f); t='La connexion a été coupée : on ne sait pas si c\'est enregistré. Rouvrez la fiche : ce que vous avez tapé y est gardé.'; }
+      f.incertain=inconnu; if(!inconnu){ oublier(f); if(x.code==='deja_recu') f.cle=neufId(); }
+      else if(!ici()) t='La connexion a été coupée : on ne sait pas si c\'est enregistré. '+(mettreDeCote(f)?'Rouvrez la fiche : ce que vous avez tapé y est gardé.':'Vérifiez le compte, puis recommencez si besoin.');
       if(x.code==='confirmer'&&ici()){ f.confirmer=true; $('envoyer').textContent='Confirmer'; return message(t,true); }
       if(ici()) message(t,true); else dire(t);
       if(!inconnu&&x.statut!==409&&x.statut!==404) return;
@@ -344,7 +347,7 @@ legend{font-weight:700;margin-bottom:6px;padding:0}
   /* une valeur retouchée annule la confirmation demandée pour l'ancienne */
   document.addEventListener('input',function(e){ if(F&&F.confirmer&&e.target.form===$('f')){ F.confirmer=false; $('envoyer').textContent='Enregistrer'; message(''); } });
   document.addEventListener('submit',function(e){ e.preventDefault(); if(F&&$('envoyer')) envoyer(false); });
-  $('fiche').addEventListener('close',function(){ if(F&&F.incertain) mettreDeCote(F); F=null; });
+  $('fiche').addEventListener('close',function(){ if($('fiche').open) return; /* rouverte aussitôt : cette fermeture est l'ancienne */ if(F&&F.incertain) mettreDeCote(F); F=null; });
   window.addEventListener('focus',function(){ if(D&&!enVol&&Date.now()-charger.quand>15000) charger(); });
 
   if(!adresse()||!session()){ erreur='Ouvrez d\'abord le tableau de bord SIGNATURE et connectez-vous : ce module utilise la même connexion.'; dessiner(); }

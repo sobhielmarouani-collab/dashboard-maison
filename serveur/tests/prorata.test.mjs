@@ -151,6 +151,21 @@ assert.deepEqual(restes(d2), { 1: { s: 0, x: 0, y: 200 }, 2: { s: 0, x: 0 } }, "
 const d3 = { ...d1, reglements: [{ appel: "1", entreprise: "x", montant: 100 }] };
 assert.deepEqual([calculer(d3, auj).retard, calculer(d3, auj).rendre], [0, 100]);
 
+/* ---------- tout annulé après un appel : le compte se clôture, un numéro d'appel ne ressert jamais ---------- */
+vrai.ecrirePartage("chantiers", JSON.stringify([{ id: "cb", nom: "[ESSAI] Bêta" }, { id: "cd", nom: "[ESSAI] Delta" }]), "test");
+const D = (x) => agir({ chantier: "cd", ...x }), ld = () => lire("cd");
+await D({ action: "ouvrir", mode: "gestionnaire", base: "fixe" });
+let z = await ld();
+await D({ action: "entreprise_modifier", id: z.entreprises[0].id, rev: 1, lot: "", marche: 0, avenants: 0, taux: 50000 });
+await D({ action: "entreprise_ajouter", nom: "X", lot: "", marche: 0, avenants: 0, taux: 50000 });
+await D({ action: "depense_ajouter", date: auj, nature: "Erreur", montant: 1000, qui: "toutes" });
+for (const no of [1, 2]) { z = await ld(); await D({ action: "appeler", version: z.version, echeance: plus(3) }); z = await ld(); assert.equal(z.appels[0].no, no); if (no === 1) await D({ action: "appel_retirer", id: z.appels[0].id }); }
+await D({ action: "depense_retirer", id: z.depenses[0].id, rev: 1 });
+z = await ld();
+await D({ action: "appeler", version: z.version, echeance: plus(3) });
+z = await ld();
+await D({ action: "cloturer", version: z.version });
+
 /* ---------- SIGNATURE participante ---------- */
 await agir({ action: "ouvrir", chantier: "cb", mode: "participant", part: 1500 });
 const recu = { chantier: "cb", libelle: "Appel 1", date: plus(-40), echeance: plus(-10), montant: 90000, conforme: false, paye: "", lien: "" };
