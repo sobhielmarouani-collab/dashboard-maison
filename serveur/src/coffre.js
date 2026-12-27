@@ -224,6 +224,23 @@ export class Coffre extends DurableObject {
         detail   TEXT NOT NULL DEFAULT ''
       );
       CREATE INDEX IF NOT EXISTS adm_historique_piece ON adm_historique (piece);
+      CREATE TABLE IF NOT EXISTS prorata (
+        chantier TEXT PRIMARY KEY,
+        nom      TEXT NOT NULL DEFAULT '',
+        donnees  TEXT NOT NULL,
+        version  INTEGER NOT NULL,
+        modifie  INTEGER NOT NULL,
+        par      TEXT NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS prorata_historique (
+        id       INTEGER PRIMARY KEY AUTOINCREMENT,
+        chantier TEXT NOT NULL,
+        quand    INTEGER NOT NULL,
+        qui      TEXT NOT NULL,
+        action   TEXT NOT NULL,
+        detail   TEXT NOT NULL DEFAULT ''
+      );
+      CREATE INDEX IF NOT EXISTS prorata_historique_chantier ON prorata_historique (chantier);
       CREATE TABLE IF NOT EXISTS alertes (
         cle       TEXT NOT NULL,
         pour      TEXT NOT NULL,
@@ -691,6 +708,35 @@ export class Coffre extends DurableObject {
   creerTache(texte, auteur, pour, priorite, limite, fait = 0, genre = "tache") {
     const m = Date.now();
     return this.sql.exec("INSERT INTO taches (texte, auteur, pour, priorite, limite, fait, cree, modifie, genre) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id", texte, auteur, pour, priorite, limite, fait, m, m, genre).toArray()[0].id;
+  }
+
+  /* ---------- compte prorata (droits, règles et calculs dans prorata.js) ---------- */
+
+  prorataLister() {
+    return this.sql.exec("SELECT * FROM prorata ORDER BY nom, chantier").toArray();
+  }
+
+  prorataLire(chantier) {
+    return this.sql.exec("SELECT * FROM prorata WHERE chantier = ?", chantier).toArray()[0] || null;
+  }
+
+  /* version : celle qui a été lue (0 : pas encore de compte). Si le compte a changé depuis, rien n'est écrit (renvoie false). */
+  prorataEcrire(chantier, nom, donnees, version, par) {
+    if ((this.prorataLire(chantier)?.version || 0) !== version) return false;
+    this.sql.exec("INSERT INTO prorata (chantier, nom, donnees, version, modifie, par) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(chantier) DO UPDATE SET donnees = excluded.donnees, version = excluded.version, modifie = excluded.modifie, par = excluded.par", chantier, nom, donnees, version + 1, Date.now(), par);
+  }
+
+  prorataSupprimer(chantier, version) {
+    if (this.prorataLire(chantier)?.version !== version) return false;
+    this.sql.exec("DELETE FROM prorata WHERE chantier = ?", chantier);
+  }
+
+  prorataNoter(chantier, qui, action, detail) {
+    this.sql.exec("INSERT INTO prorata_historique (chantier, quand, qui, action, detail) VALUES (?, ?, ?, ?, ?)", chantier, Date.now(), qui, action, String(detail).slice(0, 400));
+  }
+
+  prorataHistorique(chantier) {
+    return this.sql.exec("SELECT quand, qui, action, detail FROM prorata_historique WHERE chantier = ? ORDER BY id DESC LIMIT 200", chantier).toArray();
   }
 
   /* ---------- gestes envoyés deux fois (voir envois.js) ---------- */

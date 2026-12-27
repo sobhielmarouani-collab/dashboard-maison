@@ -1,0 +1,376 @@
+/*
+ * Compte prorata : les dépenses communes d'un chantier, partagées entre les entreprises présentes. Un compte par chantier.
+ *
+ * Règles tenues ici, côté serveur (décisions 52, 86, 98 et 100) :
+ *   - la Secrétaire de direction gère, avec le droit « prorata » accordé par la direction ; la Direction lit, sans
+ *     modifier ; aucun accès pour le conducteur ni le chef de chantier ;
+ *   - aucune règle de répartition n'est supposée : elle est choisie à l'ouverture du compte, d'après sa convention ;
+ *   - deux modes : SIGNATURE tient le compte (« gestionnaire »), ou y participe et suit les appels reçus ;
+ *   - tout est en centimes entiers et en millièmes de pour cent. L'écart d'arrondi reste à SIGNATURE, gestionnaire :
+ *     la somme des parts est toujours exactement le total ;
+ *   - la répartition est toujours recalculée sur l'ensemble du compte : un avenant ou une dépense corrigée après un
+ *     appel se régularise à l'appel suivant, en plus ou en moins ;
+ *   - rien n'est envoyé : SIGMA prépare les montants, la personne les envoie ;
+ *   - un compte clôturé ne change plus, sauf réouverture motivée ;
+ *   - les factures ne sont pas encore rapprochées de la gestion analytique : la règle d'écriture attend l'avis de
+ *     l'expert-comptable. Aucun chiffre analytique n'est donc touché ici.
+ */
+import { uneFois } from "./envois.js";
+import { lienDrive } from "./suivi.js";
+
+export class ProrataRefuse extends Error {
+  constructor(message, statut = 400, code = undefined) {
+    super(message);
+    this.statut = statut;
+    if (code) this.code = code;
+  }
+}
+
+export const BASES = { initial: "Marché de départ", avenants: "Marché avec avenants", fixe: "Taux fixes" };
+export const ENTIER = 100000; // 100 % en millièmes de pour cent
+const MAX_MONTANT = 1e12, MAX = { entreprises: 60, depenses: 1000, appels: 100, reglements: 2000, recus: 200 };
+
+const propre = (v, max) => String(v ?? "").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, max);
+const aujourdhui = (maintenant = Date.now()) => new Intl.DateTimeFormat("fr-CA", { timeZone: "Europe/Paris" }).format(new Date(maintenant));
+const identifiant = () => crypto.randomUUID().replace(/-/g, "").slice(0, 12);
+const euros = (c) => `${(c / 100).toLocaleString("fr-FR", { minimumFractionDigits: 2 })} €`;
+const jourFr = (d) => d.split("-").reverse().join("/");
+
+function jour(v, nom, vide = false) {
+  if (vide && (v === "" || v === undefined || v === null)) return "";
+  const d = String(v ?? "");
+  const t = Date.parse(`${d}T00:00:00Z`);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || Number.isNaN(t) || new Date(t).toISOString().slice(0, 10) !== d) throw new ProrataRefuse(`${nom} : date à renseigner.`);
+  return d;
+}
+function centimes(v, nom, { negatif = false, zero = false } = {}) {
+  if (!Number.isSafeInteger(v) || Math.abs(v) > MAX_MONTANT || (!negatif && v < 0) || (!zero && v === 0)) throw new ProrataRefuse(`${nom} : montant à vérifier.`);
+  return v;
+}
+function taux(v, nom, max = ENTIER) {
+  if (!Number.isSafeInteger(v) || v < 0 || v > max) throw new ProrataRefuse(`${nom} : pourcentage à vérifier.`);
+  return v;
+}
+function texte(v, max, nom) {
+  const t = propre(v, max);
+  if (!t) throw new ProrataRefuse(`${nom} : à renseigner.`);
+  return t;
+}
+function lien(v) {
+  try { return lienDrive(v).lien; } catch (e) { throw new ProrataRefuse(e.message); }
+}
+
+/* ---------- calcul ---------- */
+
+/* Partage « total » selon les poids, au centime. Le premier poids est celui du gestionnaire : il porte l'écart d'arrondi. */
+export function repartir(total, poids) {
+  if (total < 0) return repartir(-total, poids).map((x) => (x ? -x : 0));
+  const somme = poids.reduce((a, p) => a + BigInt(p), 0n), t = BigInt(total);
+  const parts = poids.map((p) => Number((2n * t * BigInt(p) + somme) / (2n * somme)));
+  parts[0] += total - parts.reduce((a, x) => a + x, 0);
+  return parts;
+}
+
+const poidsDe = (e, base) => (base === "fixe" ? e.taux : base === "avenants" ? e.marche + e.avenants : e.marche);
+/* Ce qui empêche de calculer les parts : jamais de part inventée. */
+export function manques(d) {
+  const base = d.regle.base, l = [];
+  if (d.entreprises.length < 2) l.push("Ajoutez les entreprises qui participent au compte.");
+  if (base === "fixe") {
+    const s = d.entreprises.reduce((a, e) => a + e.taux, 0);
+    if (s !== ENTIER) l.push(`Les taux font ${(s / 1000).toLocaleString("fr-FR", { maximumFractionDigits: 3 })} % au lieu de 100 %.`);
+  } else for (const e of d.entreprises) if (poidsDe(e, base) <= 0) l.push(`Montant du marché à renseigner : ${e.nom}.`);
+  return l;
+}
+
+export const resteLigne = (d, a, id) => (a.lignes[id] || 0) - d.reglements.reduce((t, r) => t + (r.appel === a.id && r.entreprise === id ? r.montant : 0), 0);
+
+export function calculer(d, a) {
+  const manque = manques(d), partage = d.depenses.filter((x) => x.qui === "toutes").reduce((t, x) => t + x.montant, 0);
+  const frais = Math.sign(partage) * Math.round((Math.abs(partage) * d.regle.frais) / ENTIER);
+  const poids = d.entreprises.map((e) => poidsDe(e, d.regle.base)), communs = manque.length ? null : repartir(partage + frais, poids);
+  const somme = poids.reduce((t, x) => t + x, 0);
+  const lignes = d.entreprises.map((e, i) => {
+    const seule = d.depenses.filter((x) => x.qui === e.id).reduce((t, x) => t + x.montant, 0);
+    let appele = 0, regle = 0, retard = 0, rendre = 0;
+    for (const p of d.appels) {
+      const m = p.lignes[e.id] || 0;
+      appele += m;
+      if (e.signature) { regle += m; continue; } // SIGNATURE avance les dépenses : sa part n'attend aucun règlement
+      const reste = resteLigne(d, p, e.id);
+      regle += m - reste;
+      if (reste > 0 && p.echeance < a) retard += reste;
+      if (reste < 0) rendre -= reste;
+    }
+    return { id: e.id, part: communs ? poids[i] / somme : null, commun: communs ? communs[i] : null, seule, appele, regle, retard, rendre, reste: communs ? communs[i] + seule - appele : null };
+  });
+  const autres = lignes.filter((_, i) => !d.entreprises[i].signature), s = (l, k) => l.reduce((t, x) => t + (x[k] || 0), 0);
+  return {
+    manque, frais, partage, lignes,
+    total: d.depenses.filter((x) => x.qui !== "hors").reduce((t, x) => t + x.montant, 0),
+    appele: s(autres, "appele"), encaisse: s(autres, "regle"), retard: s(autres, "retard"), rendre: s(autres, "rendre"),
+    a_appeler: communs ? s(autres, "reste") : null,
+  };
+}
+
+const sansFacture = (d) => d.depenses.filter((x) => x.qui !== "hors" && !x.lien);
+/* Ce qui reste à faire avant de pouvoir clôturer. */
+function verifications(d, c) {
+  const attente = d.appels.reduce((n, p) => n + d.entreprises.filter((e) => !e.signature && resteLigne(d, p, e.id) !== 0).length, 0);
+  const sj = sansFacture(d).length, ecart = c.lignes.reduce((t, x) => t + Math.abs(x.reste || 0), 0);
+  return [
+    { nom: "Les parts sont calculées", ok: !c.manque.length, detail: c.manque[0] || "" },
+    { nom: "Toutes les factures sont reliées", ok: !sj, detail: `${sj} facture${sj > 1 ? "s" : ""} à joindre` },
+    { nom: "Tout a été appelé", ok: !c.manque.length && !ecart, detail: c.manque.length ? "Parts à compléter d'abord" : `${euros(ecart)} encore à appeler ou à régulariser` },
+    { nom: "Tous les règlements sont soldés", ok: !attente, detail: `${attente} règlement${attente > 1 ? "s" : ""} en attente` },
+  ];
+}
+function verificationsRecus(d) {
+  const np = d.recus.filter((x) => !x.paye).length, nc = d.recus.filter((x) => !x.conforme).length;
+  return [
+    { nom: "Tous les appels reçus sont contrôlés", ok: !nc, detail: `${nc} appel${nc > 1 ? "s" : ""} à contrôler` },
+    { nom: "Tous les appels reçus sont payés", ok: !np, detail: `${np} appel${np > 1 ? "s" : ""} à payer` },
+  ];
+}
+function aTraiter(d, c, a) {
+  const l = [];
+  if (d.mode === "participant") {
+    for (const x of d.recus) {
+      if (!x.conforme) l.push({ texte: `${x.libelle} à contrôler`, detail: euros(x.montant), vers: "recus" });
+      if (!x.paye) l.push({ texte: `${x.libelle} à payer`, detail: x.echeance ? `${euros(x.montant)}, échéance du ${jourFr(x.echeance)}` : euros(x.montant), retard: !!x.echeance && x.echeance < a, vers: "recus" });
+    }
+    return l;
+  }
+  for (const m of c.manque) l.push({ texte: m, detail: "", vers: "convention" });
+  for (const p of d.appels) for (const e of d.entreprises) {
+    const reste = e.signature ? 0 : resteLigne(d, p, e.id);
+    if (reste > 0 && p.echeance < a) l.push({ texte: `${e.nom} doit encore régler l'appel n°\u00a0${p.no}`, detail: `${euros(reste)}, échéance du ${jourFr(p.echeance)}`, retard: true, vers: "appels" });
+    if (reste < 0) l.push({ texte: `${euros(-reste)} à rendre à ${e.nom}`, detail: `Appel n°\u00a0${p.no}`, vers: "appels" });
+  }
+  const sf = sansFacture(d);
+  if (sf.length) l.push({ texte: sf.length > 1 ? `${sf.length} factures à joindre` : "Facture à joindre", detail: `${sf[0].nature}, ${euros(sf[0].montant)}${sf.length > 1 ? "…" : ""}`, vers: "depenses" });
+  if (c.lignes.some((x) => x.reste)) l.push({ texte: "Un appel de fonds est à préparer", detail: c.a_appeler > 0 ? `${euros(c.a_appeler)} à demander aux entreprises` : "Des parts sont à régulariser", vers: "appels" });
+  return l;
+}
+
+/* ---------- accès et lecture ---------- */
+
+const gere = (compte) => compte?.profil === "secretaire" && compte.droits?.prorata === true;
+function exigerLecture(compte) {
+  if (!gere(compte) && !(compte?.profil === "direction" && compte.droits?.prorata === true)) throw new ProrataRefuse("Accès non autorisé pour ce profil.", 403);
+}
+async function chantiers(coffre) {
+  let l = [];
+  try { l = JSON.parse((await coffre.lirePartage("chantiers"))?.valeur || "[]"); } catch {}
+  return (Array.isArray(l) ? l : []).filter((c) => c && c.id && c.id !== "fg").map((c) => ({ id: String(c.id), nom: String(c.nom || "") }));
+}
+
+export async function lireProrata(coffre, compte, choisi = "", maintenant = Date.now()) {
+  exigerLecture(compte);
+  const a = aujourdhui(maintenant), [ch, lignes] = await Promise.all([chantiers(coffre), coffre.prorataLister()]);
+  const comptes = new Map(lignes.map((l) => [l.chantier, { ...l, d: JSON.parse(l.donnees) }]));
+  // un chantier supprimé garde son compte : des sommes restent à suivre
+  const tous = [...ch, ...lignes.filter((l) => !ch.some((c) => c.id === l.chantier)).map((l) => ({ id: l.chantier, nom: l.nom, supprime: true }))];
+  const liste = tous.map((c) => {
+    const l = comptes.get(c.id);
+    if (!l) return { ...c, compte: null };
+    const calc = l.d.mode === "gestionnaire" ? calculer(l.d, a) : null, faire = l.d.cloture ? [] : aTraiter(l.d, calc, a);
+    return { ...c, compte: { mode: l.d.mode, clos: !!l.d.cloture, a_traiter: faire.length, retard: calc ? calc.retard : l.d.recus.filter((x) => !x.paye && x.echeance && x.echeance < a).reduce((t, x) => t + x.montant, 0) } };
+  });
+  const l = comptes.get(String(choisi || ""));
+  let detail = null;
+  if (l) {
+    const g = l.d.mode === "gestionnaire", calc = g ? calculer(l.d, a) : null;
+    detail = {
+      chantier: l.chantier, version: l.version, ...l.d, calcul: calc,
+      appels: l.d.appels.map((p) => ({ ...p, restes: Object.fromEntries(l.d.entreprises.filter((e) => !e.signature).map((e) => [e.id, resteLigne(l.d, p, e.id)])) })),
+      a_traiter: l.d.cloture ? [] : aTraiter(l.d, calc, a),
+      verifications: g ? verifications(l.d, calc) : verificationsRecus(l.d),
+      historique: await coffre.prorataHistorique(l.chantier),
+    };
+  }
+  return { droits: { ecrire: gere(compte) }, aujourdhui: a, bases: BASES, chantiers: liste, compte: detail };
+}
+
+/* ---------- écriture ---------- */
+
+const vide = (mode, regle) => ({ mode, regle, entreprises: [], depenses: [], appels: [], reglements: [], recus: [], cloture: null });
+const perimee = (quoi) => new ProrataRefuse(`${quoi} a changé sur un autre poste. Rien n'a été enregistré : vérifiez, puis recommencez.`, 409, "change");
+
+export async function agirProrata(coffre, compte, corps) {
+  if (!gere(compte)) throw new ProrataRefuse("Accès non autorisé pour ce profil.", 403);
+  if (!/^[a-z0-9]{12}$/.test(String(corps?.cle ?? ""))) throw new ProrataRefuse("Cette page est d'une version ancienne. Rechargez-la, puis recommencez.");
+  return uneFois(coffre, compte.email, corps, ProrataRefuse, (ecrire) => appliquer(coffre, ecrire, compte, corps));
+}
+
+async function appliquer(coffre, ecrire, compte, corps) {
+  const action = String(corps.action || ""), id = String(corps.chantier || ""), a = aujourdhui();
+  const ligne = await coffre.prorataLire(id);
+  const garder = async (d, quoi, detail, nom = ligne?.nom) => {
+    await ecrire.prorataEcrire(id, nom, JSON.stringify(d), ligne?.version || 0, compte.email);
+    await ecrire.prorataNoter(id, compte.email, quoi, detail);
+  };
+
+  if (action === "ouvrir") {
+    const c = (await chantiers(coffre)).find((x) => x.id === id);
+    if (!c) throw new ProrataRefuse("Chantier inconnu.", 404);
+    if (ligne) throw new ProrataRefuse("Ce chantier a déjà un compte prorata.", 409);
+    if (corps.mode === "participant") {
+      await garder(vide("participant", { base: "", frais: 0, part: taux(corps.part, "Part de SIGNATURE"), lien: "", date: "", rev: 1 }), "Compte ouvert", "SIGNATURE participe", c.nom);
+    } else if (corps.mode === "gestionnaire") {
+      if (!Object.hasOwn(BASES, corps.base)) throw new ProrataRefuse("Choisissez la règle de calcul écrite dans la convention.");
+      const d = vide("gestionnaire", { base: corps.base, frais: 0, part: 0, lien: "", date: "", rev: 1 });
+      d.entreprises.push({ id: identifiant(), nom: "SIGNATURE", lot: "Gros œuvre", marche: 0, avenants: 0, taux: 0, signature: true, rev: 1 });
+      await garder(d, "Compte ouvert", `SIGNATURE tient le compte. Règle : ${BASES[corps.base]}`, c.nom);
+    } else throw new ProrataRefuse("Indiquez si SIGNATURE tient le compte ou y participe.");
+    await ecrire.noter(compte.email, "Compte prorata ouvert", c.nom);
+    return {};
+  }
+
+  if (!ligne) throw new ProrataRefuse("Ce chantier n'a pas de compte prorata.", 404);
+  const d = JSON.parse(ligne.donnees);
+  if (action === "rouvrir") {
+    if (!d.cloture) throw new ProrataRefuse("Ce compte n'est pas clôturé.");
+    const motif = texte(corps.motif, 200, "Motif de la réouverture");
+    d.cloture = null;
+    await garder(d, "Compte rouvert", motif);
+    await ecrire.noter(compte.email, "Compte prorata rouvert", `${ligne.nom} : ${motif}`);
+    return {};
+  }
+  if (d.cloture) throw new ProrataRefuse("Ce compte est clôturé : il ne change plus.", 409);
+
+  const trouver = (l, quoi, cle = corps.id) => { const x = l.find((y) => y.id === String(cle || "")); if (!x) throw new ProrataRefuse(`${quoi} introuvable : la liste a peut-être changé.`, 404); return x; };
+  const aJour = (x, quoi) => { if (corps.rev !== x.rev) throw perimee(quoi); };
+  const vu = () => { if (corps.version !== ligne.version) throw perimee("Le compte"); };
+  const place = (l, max) => { if (l.length >= max) throw new ProrataRefuse(`Limite atteinte pour ce compte (${max} lignes).`); };
+  const retirer = (l, x) => l.splice(l.indexOf(x), 1);
+
+  if (action === "supprimer") {
+    if (d.depenses.length || d.appels.length || d.recus.length || d.entreprises.length > 1) throw new ProrataRefuse("Ce compte contient déjà des lignes : il ne peut plus être supprimé.");
+    await ecrire.prorataSupprimer(id, ligne.version);
+    await ecrire.prorataNoter(id, compte.email, "Compte supprimé", "Compte vide");
+    await ecrire.noter(compte.email, "Compte prorata vide supprimé", ligne.nom);
+    return {};
+  }
+  if (action === "regle") {
+    aJour(d.regle, "La règle");
+    const n = { ...d.regle, lien: lien(corps.lien), date: jour(corps.date, "Convention", true), rev: d.regle.rev + 1 };
+    if (d.mode === "participant") n.part = taux(corps.part, "Part de SIGNATURE");
+    else {
+      if (!Object.hasOwn(BASES, corps.base)) throw new ProrataRefuse("Règle de calcul inconnue.");
+      n.base = corps.base;
+      n.frais = taux(corps.frais, "Frais de gestion", 20000);
+    }
+    d.regle = n;
+    const pc = (v) => `${(v / 1000).toLocaleString("fr-FR", { maximumFractionDigits: 3 })} %`;
+    await garder(d, "Règle modifiée", d.mode === "participant" ? `Part de SIGNATURE : ${pc(n.part)}` : `${BASES[n.base]}, frais de gestion ${pc(n.frais)}`);
+    return {};
+  }
+  if (action === "cloturer") {
+    vu();
+    const v = d.mode === "gestionnaire" ? verifications(d, calculer(d, a)) : verificationsRecus(d), non = v.find((x) => !x.ok);
+    if (non) throw new ProrataRefuse(`Clôture impossible. ${non.detail}.`);
+    d.cloture = { date: a, par: compte.email };
+    await garder(d, "Compte clôturé", "");
+    await ecrire.noter(compte.email, "Compte prorata clôturé", ligne.nom);
+    return {};
+  }
+
+  if (d.mode === "participant") {
+    if (action === "recu_ajouter" || action === "recu_modifier") {
+      const x = { libelle: texte(corps.libelle, 80, "Appel reçu"), date: jour(corps.date, "Date de l'appel"), echeance: jour(corps.echeance, "Échéance", true), montant: centimes(corps.montant, "Montant de l'appel", { negatif: true }), conforme: corps.conforme === true, paye: jour(corps.paye, "Paiement", true), lien: lien(corps.lien) };
+      if (action === "recu_ajouter") { place(d.recus, MAX.recus); d.recus.push({ id: identifiant(), ...x, rev: 1 }); }
+      else { const y = trouver(d.recus, "Appel reçu"); aJour(y, "Cet appel"); Object.assign(y, x, { rev: y.rev + 1 }); }
+      await garder(d, action === "recu_ajouter" ? "Appel reçu ajouté" : "Appel reçu modifié", `${x.libelle}, ${euros(x.montant)}${x.paye ? `, payé le ${jourFr(x.paye)}` : ""}`);
+      return {};
+    }
+    if (action === "recu_retirer") {
+      const y = trouver(d.recus, "Appel reçu"); aJour(y, "Cet appel");
+      retirer(d.recus, y);
+      await garder(d, "Appel reçu supprimé", `${y.libelle}, ${euros(y.montant)}`);
+      return {};
+    }
+    throw new ProrataRefuse("Action inconnue pour ce compte.");
+  }
+
+  if (action === "entreprise_ajouter" || action === "entreprise_modifier") {
+    const y = action === "entreprise_modifier" ? trouver(d.entreprises, "Entreprise") : null;
+    if (y) aJour(y, "Cette entreprise");
+    const x = { nom: y?.signature ? "SIGNATURE" : texte(corps.nom, 80, "Nom de l'entreprise"), lot: propre(corps.lot, 80), marche: centimes(corps.marche, "Marché", { zero: true }), avenants: centimes(corps.avenants, "Avenants", { zero: true, negatif: true }), taux: taux(corps.taux, "Taux") };
+    if (d.entreprises.some((e) => e !== y && e.nom.toLowerCase() === x.nom.toLowerCase() && e.lot.toLowerCase() === x.lot.toLowerCase())) throw new ProrataRefuse("Cette entreprise est déjà dans le compte avec ce lot.", 409);
+    if (y) Object.assign(y, x, { rev: y.rev + 1 });
+    else { place(d.entreprises, MAX.entreprises); d.entreprises.push({ id: identifiant(), ...x, rev: 1 }); }
+    await garder(d, y ? "Entreprise modifiée" : "Entreprise ajoutée", `${x.nom}, marché ${euros(x.marche)}, avenants ${euros(x.avenants)}`);
+    return {};
+  }
+  if (action === "entreprise_retirer") {
+    const y = trouver(d.entreprises, "Entreprise"); aJour(y, "Cette entreprise");
+    if (y.signature) throw new ProrataRefuse("SIGNATURE tient le compte : elle ne peut pas en être retirée.");
+    if (d.depenses.some((x) => x.qui === y.id) || d.appels.some((p) => p.lignes[y.id])) throw new ProrataRefuse("Cette entreprise a déjà une dépense ou un appel : elle reste dans le compte.");
+    retirer(d.entreprises, y);
+    await garder(d, "Entreprise retirée", y.nom);
+    return {};
+  }
+  if (action === "depense_ajouter" || action === "depense_modifier") {
+    const y = action === "depense_modifier" ? trouver(d.depenses, "Dépense") : null;
+    if (y) aJour(y, "Cette dépense");
+    const qui = String(corps.qui || "");
+    if (!["toutes", "hors"].includes(qui)) trouver(d.entreprises, "Entreprise", qui);
+    const x = { date: jour(corps.date, "Date de la dépense"), nature: texte(corps.nature, 80, "Dépense"), montant: centimes(corps.montant, "Montant", { negatif: true }), qui, fournisseur: propre(corps.fournisseur, 80), numero: propre(corps.numero, 40), lien: lien(corps.lien) };
+    const m = (t) => t.toLowerCase().replace(/[^a-z0-9]/g, "");
+    // une facture déjà confirmée en deux lignes ne redemande rien tant que ses références ne changent pas
+    const facture = (z) => `${m(z.numero)}|${m(z.fournisseur)}`, lienNeuf = x.lien && x.lien !== y?.lien, numeroNeuf = m(x.numero) && (!y || facture(x) !== facture(y));
+    const meme = d.depenses.find((z) => z !== y && ((lienNeuf && z.lien === x.lien) || (numeroNeuf && facture(z) === facture(x))));
+    if (meme && corps.confirmer !== true) throw new ProrataRefuse(`Cette facture est déjà dans le compte : ${meme.nature}, ${euros(meme.montant)}. Confirmez seulement si elle doit être partagée en deux lignes.`, 409, "confirmer");
+    if (y) Object.assign(y, x, { rev: y.rev + 1 });
+    else { place(d.depenses, MAX.depenses); d.depenses.push({ id: identifiant(), ...x, rev: 1 }); }
+    await garder(d, y ? "Dépense modifiée" : "Dépense ajoutée", `${x.nature}, ${euros(x.montant)}, ${qui === "toutes" ? "partagée" : qui === "hors" ? "hors du compte" : `${d.entreprises.find((e) => e.id === qui).nom} seule`}`);
+    return {};
+  }
+  if (action === "depense_retirer") {
+    const y = trouver(d.depenses, "Dépense"); aJour(y, "Cette dépense");
+    retirer(d.depenses, y);
+    await garder(d, "Dépense supprimée", `${y.nature}, ${euros(y.montant)}`);
+    return {};
+  }
+  if (action === "appeler") {
+    vu(); // les montants enregistrés sont ceux que la personne vient de relire
+    const c = calculer(d, a), echeance = jour(corps.echeance, "Date limite de règlement");
+    if (c.manque.length) throw new ProrataRefuse(c.manque[0]);
+    if (echeance < a) throw new ProrataRefuse("La date limite de règlement est déjà passée.");
+    const lignes = Object.fromEntries(c.lignes.filter((x) => x.reste).map((x) => [x.id, x.reste]));
+    if (!Object.keys(lignes).length) throw new ProrataRefuse("Rien à appeler : tout l'a déjà été.");
+    place(d.appels, MAX.appels);
+    const no = d.appels.reduce((n, p) => Math.max(n, p.no), 0) + 1;
+    d.appels.push({ id: identifiant(), no, date: a, echeance, lignes });
+    await garder(d, `Appel n°\u00a0${no} enregistré`, `${euros(c.a_appeler)} demandés, à régler avant le ${jourFr(echeance)}`);
+    return {};
+  }
+  if (action === "appel_retirer") {
+    const p = trouver(d.appels, "Appel de fonds");
+    if (p !== d.appels.at(-1)) throw new ProrataRefuse("Seul le dernier appel peut être supprimé.");
+    if (d.reglements.some((r) => r.appel === p.id)) throw new ProrataRefuse("Cet appel a déjà un règlement : retirez-le d'abord.");
+    retirer(d.appels, p);
+    await garder(d, `Appel n°\u00a0${p.no} supprimé`, "Ses montants redeviennent à appeler");
+    return {};
+  }
+  if (action === "reglement") {
+    const p = trouver(d.appels, "Appel de fonds", corps.appel), e = trouver(d.entreprises, "Entreprise", corps.entreprise);
+    if (e.signature || !p.lignes[e.id]) throw new ProrataRefuse("Cette entreprise n'a rien à régler sur cet appel.");
+    const montant = centimes(corps.montant, "Règlement", { negatif: true }), date = jour(corps.date, "Date du règlement"), reste = resteLigne(d, p, e.id);
+    if (date > a) throw new ProrataRefuse("La date du règlement est dans le futur.");
+    // reçu (+) d'une entreprise qui doit, ou rendu (−) à une entreprise créditrice ; dépasser reste possible, mais voulu
+    if ((montant > 0 ? montant > Math.max(0, reste) : montant < Math.min(0, reste)) && corps.confirmer !== true) throw new ProrataRefuse(montant > 0 ? `Ce règlement dépasse de ${euros(montant - Math.max(0, reste))} ce qui reste dû. Confirmez pour le garder en trop-perçu.` : `Ce remboursement dépasse de ${euros(Math.min(0, reste) - montant)} ce qui est à rendre. Confirmez pour l'enregistrer.`, 409, "confirmer");
+    place(d.reglements, MAX.reglements);
+    d.reglements.push({ id: identifiant(), appel: p.id, entreprise: e.id, date, montant });
+    await garder(d, montant > 0 ? "Règlement reçu" : "Remboursement fait", `${e.nom}, appel n°\u00a0${p.no}, ${euros(Math.abs(montant))}, le ${jourFr(date)}`);
+    return {};
+  }
+  if (action === "reglement_retirer") {
+    const r = trouver(d.reglements, "Règlement");
+    retirer(d.reglements, r);
+    await garder(d, "Règlement retiré", `${d.entreprises.find((e) => e.id === r.entreprise)?.nom}, ${euros(r.montant)}, du ${jourFr(r.date)}`);
+    return {};
+  }
+  throw new ProrataRefuse("Action inconnue.");
+}

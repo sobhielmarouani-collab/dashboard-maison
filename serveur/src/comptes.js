@@ -50,11 +50,12 @@ export const DROITS = {
   an_paiement: { court: "autorisation de paiement", nom: "Analytique : autorisation de paiement (donne la lecture de toutes les factures)", par_defaut: [], nouveau: true },
   an_suppression: { court: "suppression de factures", nom: "Analytique : mettre une facture à la corbeille et la restaurer (donne la lecture de toutes les factures)", par_defaut: [], nouveau: true },
   suivi_admin: { court: "suivi administratif des chantiers", nom: "Suivi administratif des chantiers : pièces, échéances, retenues de garantie (conducteur : seulement ses chantiers autorisés)", par_defaut: [], nouveau: true },
+  prorata: { court: "compte prorata", nom: "Compte prorata des chantiers : dépenses communes, appels de fonds, règlements et clôture", par_defaut: [], nouveau: true },
   communication: { court: "communication avec tous", nom: "Envoyer messages, tâches et demandes de documents à tout le monde (sans cette permission, un conducteur n'écrit qu'aux chefs de chantier)", par_defaut: [], nouveau: true },
 };
 
 /* Jamais accordables à un chef de chantier, même par exception. */
-const INTERDITS_CHEF = ["finances", "montants", "facturation", "personnel_admin", "administratif", "documents", "actualites", "an_consultation", "an_import", "an_saisie", "an_avis", "an_validation", "an_comptable", "an_paiement", "an_suppression", "suivi_admin", "communication"];
+const INTERDITS_CHEF = ["finances", "montants", "facturation", "personnel_admin", "administratif", "documents", "actualites", "an_consultation", "an_import", "an_saisie", "an_avis", "an_validation", "an_comptable", "an_paiement", "an_suppression", "suivi_admin", "prorata", "communication"];
 /* Les permissions nouvelles, et les profils à qui la direction peut en accorder. */
 export const NOUVEAUX = Object.keys(DROITS).filter((cle) => DROITS[cle].nouveau);
 const PROFILS_A_CONFIGURER = ["conducteur", "secretaire"];
@@ -66,7 +67,7 @@ const PROFILS_A_CONFIGURER = ["conducteur", "secretaire"];
  */
 export const ACCORDABLES = {
   conducteur: ["an_consultation", "an_avis", "suivi_admin", "communication"],
-  secretaire: ["an_consultation", "an_import", "an_saisie", "an_validation", "an_comptable", "an_paiement", "an_suppression", "suivi_admin", "communication"],
+  secretaire: ["an_consultation", "an_import", "an_saisie", "an_validation", "an_comptable", "an_paiement", "an_suppression", "suivi_admin", "prorata", "communication"],
 };
 const accordable = (profil, cle) => !DROITS[cle]?.nouveau || (ACCORDABLES[profil] || []).includes(cle);
 /*

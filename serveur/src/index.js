@@ -44,6 +44,8 @@
  *   GET  /suivi              (session, droit suivi_admin) → suivi administratif des chantiers : pièces, états, échéances
  *   POST /suivi              (session, droit suivi_admin) { action: initialiser|creer|modifier|supprimer|modele, … } → même réponse
  *   GET  /suivi/historique   (session, droit suivi_admin) ?id= → historique d'une pièce
+ *   GET  /prorata            (session, droit prorata) ?chantier= → comptes prorata, et le détail du chantier demandé
+ *   POST /prorata            (session, droit prorata, secrétaire seulement) { action, chantier, cle, … } → même réponse
  *   GET  /idees              (session) → { idees, gestion, nouvelles }   boîte à idées : les siennes, ou toutes pour la direction
  *   POST /idees              (session) { action: creer|etat|supprimer, … } → même réponse
  *   GET  /photos             (session) ?ids=a,b → { photos: { id: image } }   images des chantiers (droit « chantiers »)
@@ -68,6 +70,7 @@ import { MINUTES_SESSION_URGENCE, MOT_URGENCE, pageUrgence } from "./urgence-pag
 import { lireTaches, agirTache, TacheRefusee } from "./taches.js";
 import { lireAgendaCommun, agirAgendaCommun, verifierPeriode, AgendaRefuse } from "./agenda-commun.js";
 import { listerIdees, agirIdee, IdeeRefusee } from "./idees.js";
+import { lireProrata, agirProrata, ProrataRefuse } from "./prorata.js";
 import { lireSuivi, agirSuivi, lireHistoriqueSuivi, SuiviRefuse } from "./suivi.js";
 import { lireAlertes, agirAlerte, lireHistoriqueAlerte, evaluerAlertes, AlerteRefusee } from "./alertes.js";
 import { briefingDuJour, surveillerProgramme, traitementProgramme, ProactifRefuse } from "./proactif.js";
@@ -169,6 +172,7 @@ const DROIT_EXIGE = {
   "/essai/jeu-ancien": "administration",
   "/suivi": "suivi_admin",
   "/suivi/historique": "suivi_admin",
+  "/prorata": "prorata",
 };
 
 /* Renvoie { email, empreinte, compte } si la session est valide et le compte toujours actif, sinon null. */
@@ -572,6 +576,7 @@ const ROUTES = {
   "/alertes": ["GET", "POST"],
   "/alertes/historique": ["GET"],
   "/suivi/historique": ["GET"],
+  "/prorata": ["GET", "POST"],
   "/briefing": ["GET", "POST"],
   "/analytique": ["GET", "POST"],
   "/analytique/pdf": ["GET"],
@@ -873,6 +878,27 @@ export default {
         if (e instanceof SuiviRefuse) return json({ erreur: e.message, code: e.code }, e.statut, autorisee);
         console.error("Suivi administratif :", e?.message || e);
         return json({ erreur: "Suivi administratif indisponible." }, 500, autorisee);
+      }
+    }
+    if (chemin === "/prorata") {
+      const c = coffre(env);
+      try {
+        let fait = {}, chantier = new URL(requete.url).searchParams.get("chantier");
+        if (requete.method === "POST") {
+          let corps;
+          try {
+            corps = await lireCorps(requete);
+          } catch {
+            return json({ erreur: "Corps JSON invalide." }, 400, autorisee);
+          }
+          fait = await agirProrata(c, compte, corps);
+          chantier = corps.chantier;
+        }
+        return json({ ...fait, ...(await lireProrata(c, compte, chantier)) }, 200, autorisee);
+      } catch (e) {
+        if (e instanceof ProrataRefuse) return json({ erreur: e.message, code: e.code }, e.statut, autorisee);
+        console.error("Compte prorata :", e?.message || e);
+        return json({ erreur: "Compte prorata indisponible." }, 500, autorisee);
       }
     }
     if (chemin === "/idees") {

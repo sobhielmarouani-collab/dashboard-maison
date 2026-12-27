@@ -27,6 +27,8 @@ export const COLONNES_R5 = Object.freeze({
   photos: ["id", "donnee", "modifie", "auteur"],
   preferences: ["email", "cle", "valeur"],
   propositions: ["id", "email", "donnees", "expire"],
+  prorata: ["chantier", "nom", "donnees", "version", "modifie", "par"],
+  prorata_historique: ["id", "chantier", "quand", "qui", "action", "detail"],
   reglages: ["cle", "valeur"],
   sessions: ["empreinte", "email", "expire"],
   taches: ["id", "texte", "auteur", "pour", "priorite", "limite", "fait", "cree", "modifie", "pris", "note", "genre", "a_valider", "renvoi", "valide_par"],
@@ -36,7 +38,10 @@ const COUVERTES = new Set([
   "comptes", "preferences", "partage", "taches", "idees", "photos", "avis", "journal", "briefings",
   "an_fiches", "an_factures", "an_fichiers", "an_regles", "an_historique",
   "adm_pieces", "adm_historique", "alertes", "alertes_historique", "agenda_commun",
+  "prorata", "prorata_historique",
 ]);
+// Nées après l'approbation du jeu fictif : vides, elles n'en changent pas l'empreinte ; une seule ligne la change.
+const TUES_SI_VIDES = new Set(["prorata", "prorata_historique"]);
 const EXCLUES = new Set(["sessions", "demandes", "conso", "propositions",
   "l5_seances", "l5_attentes", "l5_morceaux",
   "envois", "lignes_supprimees"]); // des numéros seulement, aucun contenu saisi
@@ -79,6 +84,7 @@ export function instantaneR5(sql) {
       continue;
     }
     if (!COUVERTES.has(name)) return null;
+    if (TUES_SI_VIDES.has(name) && !sql.exec(`SELECT count(*) AS nombre FROM "${name}"`).one().nombre) continue;
     // Le schéma fait partie de l'empreinte, ainsi que chaque colonne et chaque ligne.
     contenu.push([name, structure, sql.exec(`SELECT * FROM "${name}" ORDER BY rowid`).toArray()]);
   }

@@ -23,7 +23,7 @@ const AVANT = {
 };
 const ORIGINE = ["administration", "finances", "actualites", "facturation", "montants", "administratif", "documents", "personnel_admin", "chantiers", "affectations", "livraisons"];
 assert.deepEqual(Object.keys(DROITS).filter((k) => !DROITS[k].nouveau), ORIGINE, "les droits d'origine sont ceux de la production, dans le même ordre");
-assert.deepEqual(NOUVEAUX, ["an_consultation", "an_import", "an_saisie", "an_avis", "an_validation", "an_comptable", "an_paiement", "an_suppression", "suivi_admin", "communication"], "liste des permissions nouvelles");
+assert.deepEqual(NOUVEAUX, ["an_consultation", "an_import", "an_saisie", "an_avis", "an_validation", "an_comptable", "an_paiement", "an_suppression", "suivi_admin", "prorata", "communication"], "liste des permissions nouvelles");
 for (const cle of NOUVEAUX) assert.deepEqual(DROITS[cle].par_defaut, [], `${cle} : jamais accordée d'office, à aucun profil`);
 for (const [profil, attendus] of Object.entries(AVANT)) {
   const d = droitsDe(profil, {});

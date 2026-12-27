@@ -11,7 +11,7 @@
  * secours hors connexion. Une nouvelle version est donc prise au prochain chargement.
  */
 const CACHE = "signature-interface-v5";
-const INTERFACE = ["./", "index.html", "analytique.html", "suivi.html", "charte-fenetres.css", "polices/archivo.woff2", "manifest.webmanifest", "logo-signature.png", "sigma-5.jpg", "icones/icone-192.png", "icones/icone-512.png", "icones/apple-touch-icon.png"];
+const INTERFACE = ["./", "index.html", "analytique.html", "suivi.html", "prorata.html", "charte-fenetres.css", "polices/archivo.woff2", "manifest.webmanifest", "logo-signature.png", "sigma-5.jpg", "icones/icone-192.png", "icones/icone-512.png", "icones/apple-touch-icon.png"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(INTERFACE)).then(() => self.skipWaiting()));

@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#15342E">
+<title>SIGNATURE · Compte prorata</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icones/icone-192.png">
+<!--
+  Module « Compte prorata » du tableau de bord SIGNATURE (écran validé le 27 décembre 2026).
+  Une page de la même application, ouverte dans sa propre fenêtre : même connexion, même serveur, mêmes droits.
+  Tous les calculs viennent du serveur (serveur/src/prorata.js) : cette page affiche et saisit, elle ne répartit rien.
+  Les montants circulent en centimes entiers. SIGMA prépare les appels, il n'envoie rien.
+-->
+<style>
+@font-face{font-family:Archivo;src:url(polices/archivo.woff2) format("woff2");font-weight:400 700;font-display:swap}
+:root{color-scheme:dark;--sapin:#0d211d;--sapin2:#1d463d;--action:#5cc4a4;--sur-action:#08201a;--signal:#ffc928;--feuille:#182824;--marge:#1c2e29;--sol:#0f1a18;--texte:#edf3f0;--discret:#a9bab4;--trait:#30443e;--creux:#20332e;--teinte:#294a41;--bord:#5f756e;--rouge:#ff8b7e}
+html[data-theme="clair"]{color-scheme:light;--sapin:#15342e;--sapin2:#1f4a41;--action:#17614f;--sur-action:#fff;--feuille:#fff;--marge:#f7f9f8;--sol:#e9edeb;--texte:#17211e;--discret:#566460;--trait:#d5dbd8;--creux:#f0f3f2;--teinte:#d9e6e1;--bord:#a9b5b0;--rouge:#b4231a}
+*{box-sizing:border-box}
+::selection{background:var(--signal);color:#17211e}
+body{margin:0;background:var(--sol);color:var(--texte);font:15px/1.45 Archivo,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums;scrollbar-color:var(--bord) transparent}
+html[data-essai] body{padding-top:26px}
+#essai-bandeau{background:#8c1a12!important}
+h1,h2,h3,p,dl,dd,ul{margin:0;padding:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:var(--action)}
+:focus-visible{outline:3px solid var(--action);outline-offset:2px}
+.app{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100vh}
+.rail{background:var(--sapin);color:#d5e2dd;padding:18px 11px}
+.rail img{width:150px;display:block;margin:0 6px 20px}
+.rail h2{font-size:14px;font-weight:400;margin:0 0 6px;padding:0 13px;color:#a9c2b9}
+.rail button{display:block;width:100%;min-height:43px;padding:8px 13px;border:0;border-radius:6px;background:none;text-align:left;font-weight:600;line-height:1.25;overflow-wrap:anywhere}
+.rail button:hover{background:rgba(255,255,255,.07)}
+.rail button[aria-current=true]{background:var(--sapin2);color:#fff;font-weight:700}
+.rail button small{display:block;font-weight:400;font-size:13.5px;color:#b9cec6}
+.rail button small.att{color:var(--signal)}
+.rail :focus-visible{outline-color:var(--signal);outline-offset:-3px}
+.zone{padding:20px 24px 28px;min-width:0}
+.tete{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-bottom:16px}
+.tete h1{font-size:22px;line-height:1.2;margin-right:auto;overflow-wrap:anywhere;min-width:0}
+.tete h1 small{display:block;font-size:14px;font-weight:400;color:var(--discret)}
+#choix-tel{display:none}
+.feuille{background:var(--feuille);border:1px solid var(--trait);border-radius:8px;overflow:hidden}
+.chiffres{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--trait)}
+.chiffres div{padding:13px 20px;border-left:1px solid var(--trait)}
+.chiffres div:first-child{border-left:0}
+.chiffres dt{font-size:14px;color:var(--discret)}
+.chiffres dd{font-size:21px;font-weight:700;line-height:1.3}
+.chiffres small{display:block;font-size:13.5px;color:var(--discret);font-weight:400}
+.onglets{display:flex;overflow-x:auto;gap:4px;padding:0 14px;border-bottom:1px solid var(--trait)}
+.onglets button{border:0;background:none;padding:13px 10px 11px;font-weight:600;color:var(--discret);white-space:nowrap;border-bottom:3px solid transparent}
+.onglets button[aria-selected=true]{color:var(--texte);border-color:var(--action);font-weight:700}
+.onglets button:focus-visible{outline-offset:-3px}
+.deux{display:grid;grid-template-columns:minmax(0,1fr) 296px}
+.corps{padding:20px;min-width:0}
+.corps section+section{margin-top:28px}
+.cote{background:var(--marge);border-left:1px solid var(--trait);padding:20px}
+.cote h2+ul{margin-top:10px}.cote ul+h2,.cote p+h2,.cote button+h2{margin-top:22px}
+.cote li{list-style:none;padding:11px 0;border-top:1px solid var(--trait);overflow-wrap:anywhere}
+.cote li b{display:block}.cote li span{color:var(--discret);font-size:14px}
+.cote li .du{color:#17211e}
+.cote li button{border:0;background:none;padding:0;text-align:left;width:100%}.cote li button:hover b{text-decoration:underline}
+h2{font-size:18px;line-height:1.25}
+h2+.note{margin-top:4px}
+.note{color:var(--discret);max-width:72ch}
+.part{display:flex;gap:2px;margin:16px 0 6px;height:58px}
+.part button{border:0;background:var(--teinte);min-width:0;padding:7px 9px;text-align:left;overflow:hidden;line-height:1.2;white-space:nowrap}
+.part button:first-child{background:var(--sapin2);color:#fff;border-radius:5px 0 0 5px}
+.part button:last-child{border-radius:0 5px 5px 0}
+.part b{display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis}
+.part span{font-size:13px}
+.part button.vu{background:var(--action);color:var(--sur-action)}
+.defile{overflow-x:auto;margin-top:14px}
+table{width:100%;border-collapse:collapse}
+th{font-size:13.5px;font-weight:600;color:var(--discret);text-align:left;padding:8px 9px;border-bottom:1px solid var(--bord);vertical-align:bottom;line-height:1.2}
+td{padding:10px 9px;border-bottom:1px solid var(--trait);vertical-align:top}
+td:first-child{overflow-wrap:anywhere;min-width:130px}
+th:first-child,td:first-child{padding-left:0}th:last-child,td:last-child{padding-right:0}
+.n{text-align:right;white-space:nowrap}
+td small{display:block;color:var(--discret);font-size:13.5px}
+tfoot td{font-weight:700;border-bottom:0;border-top:1px solid var(--bord)}
+tr.vu td{background:var(--creux)}
+.du{background:var(--signal);color:#17211e;font-weight:700;padding:2px 7px;border-radius:3px;display:inline-block}
+.etat{display:inline-block;background:var(--teinte);font-weight:600;font-size:13.5px;border-radius:3px;padding:2px 7px;white-space:nowrap}
+.etat.non{background:var(--signal);color:#17211e}.etat.hors{background:var(--creux);color:var(--discret)}
+.b{min-height:42px;padding:0 15px;border-radius:6px;border:1px solid var(--bord);background:var(--feuille);font-weight:700}
+.b:hover{background:var(--creux)}
+.b.p{background:var(--action);border-color:var(--action);color:var(--sur-action)}.b.p:hover{filter:brightness(.92)}
+.b:disabled{background:var(--creux);border-color:var(--trait);color:var(--discret);cursor:not-allowed;filter:none}
+.b.petit{min-height:34px;padding:0 10px;font-size:14px}
+.lien{border:0;background:none;padding:2px 0;color:var(--action);text-decoration:underline;font-size:14px}
+.ligne{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.ligne.g{justify-content:flex-start;margin-top:14px}
+.regle{display:grid;grid-template-columns:repeat(3,auto);justify-content:start;gap:4px 44px;margin-top:14px}
+.regle dt{color:var(--discret);font-size:14px}.regle dd{font-weight:700}
+.verif{margin-top:14px}.verif li{list-style:none;display:grid;grid-template-columns:24px 1fr;gap:10px;padding:12px 0;border-top:1px solid var(--trait)}
+.verif svg{width:22px;height:22px;fill:none;stroke-width:2.2;stroke:var(--action);stroke-linecap:round;stroke-linejoin:round}.verif .non svg{stroke:var(--rouge)}
+.verif span{display:block;color:var(--discret)}
+.vide{padding:44px 20px;max-width:640px}
+.vide .b{margin-top:16px}
+dialog{border:1px solid var(--trait);border-radius:8px;background:var(--feuille);color:var(--texte);padding:22px;width:min(620px,calc(100vw - 24px));max-height:calc(100vh - 40px);overflow:auto;box-shadow:0 18px 50px rgba(10,25,20,.35)}
+dialog::backdrop{background:rgba(9,22,18,.55)}
+dialog form{display:grid;gap:14px}
+.champs{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.champs label{display:grid;gap:4px;font-weight:600;font-size:14px;align-content:start}
+.champs .large{grid-column:1/-1}
+.champs small{font-weight:400;color:var(--discret);font-size:13.5px}
+input,dialog select,textarea,#choix-tel{min-height:42px;border:1px solid var(--bord);border-radius:5px;background:var(--feuille);padding:0 10px;width:100%;min-width:0}
+textarea{min-height:220px;padding:10px;line-height:1.45}
+input:disabled{background:var(--creux);color:var(--discret)}
+fieldset{border:0;margin:0;padding:0}
+legend{font-weight:700;margin-bottom:6px;padding:0}
+.choix{display:grid;grid-template-columns:22px 1fr;gap:10px;padding:10px 0;border-top:1px solid var(--trait);cursor:pointer}
+.choix input{min-height:0;width:18px;height:18px;margin:2px 0 0;accent-color:var(--action)}
+.choix span{color:var(--discret)}.choix b{display:block;color:var(--texte)}
+#msg:empty{display:none}
+#msg{border-radius:5px;background:var(--creux);padding:10px 12px;font-weight:600}
+#msg.non{color:var(--rouge)}
+.droite{margin-left:auto}
+#dit{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#17211e;color:#fff;padding:11px 18px;border-radius:6px;box-shadow:0 8px 22px rgba(10,25,20,.28);width:max-content;max-width:92vw;z-index:5}
+#dit:empty{display:none}
+[hidden]{display:none!important}
+@media(max-width:1180px){.deux{grid-template-columns:minmax(0,1fr)}.cote{border-left:0;border-top:1px solid var(--trait)}}
+@media(max-width:760px){.app{grid-template-columns:minmax(0,1fr);align-content:start}.rail{padding:10px 14px}.rail img{margin:0;width:120px}#rail-liste{display:none}#choix-tel{display:block;font-weight:700}.zone{padding:14px 12px 80px}.chiffres{grid-template-columns:1fr 1fr}.chiffres div{padding:11px 14px}.chiffres div:nth-child(odd){border-left:0}.chiffres div:nth-child(n+3){border-top:1px solid var(--trait)}.corps,.cote{padding:16px 14px}.part button{padding:7px 5px}.part span{display:none}.part b{font-size:13px}.champs,.regle{grid-template-columns:1fr}.regle dd{margin-bottom:8px}.b,.b.petit{min-height:44px}dialog{padding:16px}
+.empile thead{display:none}.empile tr{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;padding:12px 0;border-bottom:1px solid var(--trait)}.empile td{border:0;padding:0;text-align:left;white-space:normal}.empile td:first-child{grid-column:1/-1;font-weight:700}.empile td:first-child small{font-weight:400}.lien{min-height:44px;padding:0 6px}.empile td[data-l]::before{content:attr(data-l);display:block;font-size:13px;font-weight:400;color:var(--discret)}.empile tfoot tr{border-top:1px solid var(--bord);border-bottom:0}}
+@media print{.lien,.rail,.tete .b,#choix-tel,.onglets,.cote,.part,#dit,.b,#essai-bandeau{display:none!important}.app,.deux{display:block}.feuille{border:0}body{background:#fff}.zone{padding:0}}
+</style>
+<script>document.documentElement.setAttribute('data-theme','clair'); try{ if(localStorage.getItem('dashboard-theme')==='sombre') document.documentElement.removeAttribute('data-theme'); }catch(e){}</script>
+</head>
+<body>
+<script>/* SIGMA TEST seulement : bandeau permanent, aussi sur les fenêtres secondaires. Sans effet ailleurs. */
+(function(){ if(!/^sigma-test[.-]/.test(location.hostname)) return; var b=document.createElement('div'); b.id='essai-bandeau'; b.setAttribute('role','status'); b.textContent='SIGMA TEST — ENVIRONNEMENT DE DÉVELOPPEMENT';
+  b.style.cssText='position:fixed;left:0;right:0;top:0;z-index:2000;height:26px;background:#FF5267;color:#fff;font:700 14px/26px system-ui,sans-serif;text-align:center;letter-spacing:.08em;pointer-events:none';
+  document.documentElement.setAttribute('data-essai',''); document.body.appendChild(b); document.title='SIGMA TEST — '+document.title; })();</script>
+<div class="app">
+<aside class="rail"><img src="logo-signature.png" alt="SIGNATURE"><nav id="rail-liste" aria-label="Chantiers"></nav></aside>
+<main class="zone"><div class="tete" id="tete"></div><section class="feuille" id="feuille"></section></main>
+</div>
+<dialog id="fiche" aria-labelledby="fiche-titre"></dialog>
+<div id="dit" role="status"></div>
+<script>
+(function(){
+  'use strict';
+  /* ---------- connexion : celle du tableau de bord (même navigateur, même jeton, même serveur) ---------- */
+  function lire(c){ try{ return localStorage.getItem(c)||''; }catch(e){ return ''; } }
+  function adresse(){ return lire('dashboard-maison-assistant').replace(/\/+$/,'').replace(/\/assistant$/,''); }
+  function session(){ try{ var s=JSON.parse(lire('dashboard-maison-session')||'null'); if(s&&s.jeton&&s.expire>Date.now()) return s; }catch(e){} return null; }
+  function appel(chemin,corps){ var s=session(), h=s?{Authorization:'Bearer '+s.jeton}:{}; if(corps) h['Content-Type']='application/json';
+    /* sans réponse au bout du délai, l'envoi est abandonné ; une réponse coupée en route n'est jamais une réussite */
+    var ctrl=new AbortController(), minuterie=setTimeout(function(){ ctrl.abort(); },45000), fin=function(){ clearTimeout(minuterie); };
+    var p=fetch(adresse()+chemin,{method:corps?'POST':'GET',headers:h,body:corps?JSON.stringify(corps):undefined,signal:ctrl.signal}).then(function(r){ return r.json().catch(function(){ if(r.ok) throw new Error('Réponse du serveur incomplète.'); return {}; }).then(function(j){ if(!r.ok) throw Object.assign(new Error(j.erreur||('Erreur '+r.status)),{statut:r.status,code:j.code}); return j; }); },function(){ throw new Error(ctrl.signal.aborted?'Le serveur ne répond pas.':'Serveur injoignable.'); });
+    p.then(fin,fin); return p; }
+
+  function $(id){ return document.getElementById(id); }
+  function esc(t){ return String(t==null?'':t).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function eu(c){ return (c/100).toLocaleString('fr-FR',{minimumFractionDigits:c%100?2:0,maximumFractionDigits:2})+'\u00a0€'; }
+  function pc(x){ return x==null?'À compléter':(x*100).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+'\u00a0%'; }
+  function pm(m){ return (m/1000).toLocaleString('fr-FR',{maximumFractionDigits:3})+'\u00a0%'; }
+  function jr(d){ return d?d.split('-').reverse().join('/'):''; }
+  function pl(n,t){ return n+' '+t+(n>1?'s':''); }
+  /* saisie → entier, sans calcul à virgule : 1 234,56 donne 123456. Renvoie null si ce n'est pas un nombre clair. */
+  function nombre(v,dec){ var t=String(v).replace(/[\s\u00a0\u202f€%]/g,'').replace(',','.').replace('−','-'), m=/^(-?)(\d{1,12})(?:\.(\d+))?$/.exec(t); if(!m||(m[3]||'').length>dec) return null; return (m[1]?-1:1)*(+(m[2]+((m[3]||'')+'0000').slice(0,dec)))||0; }
+  function saisie(n,dec){ if(!n) return ''; var s=String(Math.abs(n)).padStart(dec+1,'0'), f=s.slice(-dec).replace(/0+$/,''); if(dec===2&&f) f=s.slice(-2); return (n<0?'-':'')+s.slice(0,-dec)+(f?','+f:''); }
+  function montant(f,nom,quoi){ var n=nombre(f[nom]||'0',2); if(n===null) throw new Error(quoi+' : écrivez un montant comme 1234,56.'); return n; }
+  function pourcent(f,nom,quoi){ var n=nombre(f[nom]||'0',3); if(n===null) throw new Error(quoi+' : écrivez un pourcentage comme 12,5.'); return n; }
+
+  var D=null, vu='', onglet='rep', repere='', erreur='';
+  var ONGLETS=[['rep','Répartition'],['dep','Dépenses'],['app','Appels et règlements'],['conv','Convention'],['clo','Clôture']];
+  var VERS={depenses:'dep',appels:'app',convention:'conv',recus:'rec'};
+  var RAISONS={initial:'La part suit le montant signé au début. Les avenants ne changent rien.',avenants:'La part est recalculée quand un avenant est signé. Les écarts sont régularisés au prochain appel.',fixe:'Les pourcentages sont écrits dans la convention, entreprise par entreprise.'};
+  function C(){ return D.compte; }
+  function ecrire(){ return D.droits.ecrire&&!(C()&&C().cloture); }
+  function ent(id){ return C().entreprises.filter(function(e){ return e.id===id; })[0]||{nom:'Entreprise retirée'}; }
+  function trouver(l,id){ return l.filter(function(x){ return x.id===id; })[0]; }
+  function retenu(e){ return e.marche+(C().regle.base==='avenants'?e.avenants:0); }
+  function bouton(texte,fiche,id,plein){ return ecrire()?'<button type="button" class="'+(plein==='lien'?'lien':'b '+(plein==='p'?'p':plein===true?'':'petit'))+'" data-fiche="'+fiche+'"'+(id?' data-id="'+esc(id)+'"':'')+'>'+texte+'</button>':''; }
+  function drive(l,texte){ return '<a href="'+esc(l)+'" target="_blank" rel="noopener">'+texte+'</a>'; }
+
+  /* ---------- écran ---------- */
+  function dessiner(){
+    var actif=document.activeElement, onActif=actif&&actif.getAttribute('data-o'), chActif=actif&&actif.getAttribute('data-ch');
+    if(erreur||!D||!D.chantiers.length){ $('rail-liste').innerHTML=''; $('tete').innerHTML='<h1>Compte prorata</h1>';
+      $('feuille').innerHTML='<div class="vide"><h2>'+(erreur?'Compte prorata indisponible':D?'Aucun chantier':'Chargement…')+'</h2><p class="note">'+esc(erreur||(D?'Les chantiers se créent dans le tableau de bord. Ils apparaîtront ici.':''))+'</p>'+(erreur&&adresse()&&session()?'<button type="button" class="b" data-relire>Réessayer</button>':'')+'</div>'; return; }
+    var ch=trouver(D.chantiers,vu), c=C();
+    $('rail-liste').innerHTML='<h2>Chantiers</h2>'+D.chantiers.map(function(x){ var k=x.compte, n=k&&k.a_traiter, t=!k?'Pas de compte':k.clos?'Clôturé':n?n+' à traiter':'À jour';
+      return '<button type="button" data-ch="'+esc(x.id)+'" aria-current="'+(x.id===vu)+'">'+esc(x.nom)+'<small'+(n?' class="att"':'')+'>'+t+(x.supprime?', chantier supprimé':'')+'</small></button>'; }).join('');
+    $('tete').innerHTML='<h1>Compte prorata<small>'+esc(ch.nom)+(c&&c.cloture?', clôturé le '+jr(c.cloture.date):D.droits.ecrire?'':', lecture seule')+'</small></h1>'
+      +'<select id="choix-tel" aria-label="Chantier">'+D.chantiers.map(function(x){ return '<option value="'+esc(x.id)+'"'+(x.id===vu?' selected':'')+'>'+esc(x.nom)+'</option>'; }).join('')+'</select>'
+      +(!c?'':c.mode==='participant'?bouton('Ajouter un appel reçu','recu','','p'):bouton('Ajouter une dépense','depense','','p')+bouton('Préparer un appel de fonds','appeler','',true));
+    $('feuille').innerHTML=!c?(ch.compte?'<div class="vide"><h2>Chargement…</h2></div>':absent()):c.mode==='participant'?participant(c):gestion(c);
+    var r=onActif?document.querySelector('[data-o="'+onActif+'"]'):chActif?[].filter.call(document.querySelectorAll('[data-ch]'),function(b){ return b.getAttribute('data-ch')===chActif; })[0]:null; if(r) r.focus();
+  }
+  function absent(){ return '<div class="vide"><h2>Aucun compte prorata sur ce chantier</h2><p class="note">'+(D.droits.ecrire?'Ouvrez-le avec la convention sous les yeux : la règle de partage change d\'un chantier à l\'autre.':'La Secrétaire de direction ouvre et gère les comptes.')+'</p>'+(D.droits.ecrire&&!trouver(D.chantiers,vu).supprime?'<button type="button" class="b p" data-fiche="ouvrir">Ouvrir le compte prorata</button>':'')+'</div>'; }
+  function chiffres(l){ return '<dl class="chiffres">'+l.map(function(x){ return '<div><dt>'+x[0]+'</dt><dd>'+x[1]+(x[2]?'<small>'+x[2]+'</small>':'')+'</dd></div>'; }).join('')+'</dl>'; }
+  function du(v){ return v?'<span class="du">'+eu(v)+'</span>':'0\u00a0€'; }
+  function gestion(c){ var k=c.calcul, n=c.depenses.filter(function(d){ return d.qui!=='hors'; }).length;
+    return chiffres([['Dépenses du compte',eu(k.total),pl(n,'dépense')],['Appelé aux entreprises',eu(k.appele),pl(c.appels.length,'appel')+', hors SIGNATURE'],['Encaissé',eu(k.encaisse),k.rendre?eu(k.rendre)+' à rendre':''],['En retard',du(k.retard)]])
+      +'<div class="onglets" role="tablist" aria-label="Compte prorata">'+ONGLETS.map(function(o){ var s=onglet===o[0]; return '<button type="button" role="tab" aria-controls="corps" aria-selected="'+s+'" tabindex="'+(s?0:-1)+'" data-o="'+o[0]+'">'+o[1]+'</button>'; }).join('')+'</div>'
+      +'<div class="deux"><div class="corps" id="corps" role="tabpanel">'+{rep:repartition,dep:depenses,app:appels,conv:convention,clo:cloture}[onglet](c,k)+'</div>'+cote(c)+'</div>'; }
+  function repartition(c,k){ var s=function(f){ return k.lignes.reduce(function(t,x){ return t+(f(x)||0); },0); }, av=c.regle.base==='avenants'?'Marché avec avenants':'Marché', pret=!k.manque.length;
+    var h='<div class="ligne"><div><h2>Ce que doit chaque entreprise</h2><p class="note">'+{initial:'Parts calculées sur les marchés de départ, sans avenants.',avenants:'Parts calculées sur les marchés avec leurs avenants.',fixe:'Parts fixées dans la convention.'}[c.regle.base]+(c.regle.frais?' Frais de gestion ajoutés : '+pm(c.regle.frais)+', soit '+eu(k.frais)+'.':'')+'</p></div><button type="button" class="b petit" data-o="conv">Voir la règle</button></div>';
+    if(!pret) return h+'<p class="note" style="margin-top:18px"><b style="color:var(--texte)">Les parts ne sont pas encore calculées.</b> '+k.manque.map(esc).join(' ')+'</p><div class="ligne g"><button type="button" class="b" data-o="conv">Compléter la convention</button></div>';
+    h+='<div class="part" role="group" aria-label="Part de chaque entreprise">'+c.entreprises.map(function(e,i){ var p=k.lignes[i].part; return p?'<button type="button" style="flex:'+p+' 0 0" data-vu="'+esc(e.id)+'" aria-pressed="'+(repere===e.id)+'"'+(repere===e.id?' class="vu"':'')+' title="'+esc(e.nom+(e.lot?', '+e.lot:'')+' : '+pc(p))+'"><b>'+esc(e.nom)+'</b><span>'+Math.round(p*100)+'\u00a0%</span></button>':''; }).join('')+'</div>';
+    var L=[av,'Part','Dépenses communes','À sa seule charge','Déjà appelé','Réglé','Reste à appeler'];
+    function cases(v){ return v.map(function(x,i){ return '<td class="n" data-l="'+L[i]+'">'+x+'</td>'; }).join(''); }
+    return h+'<div class="defile"><table class="empile"><thead><tr><th>Entreprise</th>'+['Marché','Part','Dépenses<br>communes','À sa seule<br>charge','Déjà<br>appelé','Réglé','Reste<br>à appeler'].map(function(t){ return '<th class="n">'+t+'</th>'; }).join('')+'</tr></thead><tbody>'
+      +c.entreprises.map(function(e,i){ var x=k.lignes[i]; return '<tr'+(repere===e.id?' class="vu"':'')+'><td><b>'+esc(e.nom)+'</b><small>'+esc(e.lot)+'</small>'+(x.retard?'<span class="du">'+eu(x.retard)+' en retard</span>':'')+'</td>'+cases([eu(retenu(e)),pc(x.part),eu(x.commun),eu(x.seule),eu(x.appele),eu(x.regle),x.reste<0?(e.signature?eu(x.reste):'À rendre '+eu(-x.reste)):eu(x.reste)])+'</tr>'; }).join('')
+      +'</tbody><tfoot><tr><td>Total</td>'+cases([eu(c.entreprises.reduce(function(t,e){ return t+retenu(e); },0)),'100\u00a0%',eu(s(function(x){ return x.commun; })),eu(s(function(x){ return x.seule; })),eu(s(function(x){ return x.appele; })),eu(s(function(x){ return x.regle; })),eu(s(function(x){ return x.reste; }))])+'</tr></tfoot></table></div>'
+      +'<p class="note" style="margin-top:12px">SIGNATURE règle les factures communes : sa propre part est comptée comme réglée. L\'écart d\'arrondi, au plus quelques centimes, lui revient.</p>'; }
+  function depenses(c){ var l=c.depenses.slice().sort(function(a,b){ return a.date<b.date?1:a.date>b.date?-1:0; });
+    return '<h2>Dépenses communes</h2><p class="note">Chaque dépense est partagée, mise à la charge d\'une seule entreprise, ou gardée hors du compte.</p>'
+      +(l.length?'<div class="defile"><table class="empile"><thead><tr><th>Dépense</th><th>Date</th><th>Qui paie</th><th>Facture</th><th class="n">Montant HT</th>'+(ecrire()?'<th></th>':'')+'</tr></thead><tbody>'+l.map(function(d){
+        return '<tr><td><b>'+esc(d.nature)+'</b><small>'+esc([d.fournisseur,d.numero&&'facture '+d.numero].filter(Boolean).join(', '))+'</small></td><td data-l="Date">'+jr(d.date)+'</td><td data-l="Qui paie">'+(d.qui==='toutes'?'Toutes les entreprises':d.qui==='hors'?'<span class="etat hors">Hors du compte</span>':esc(ent(d.qui).nom)+' seule')+'</td><td data-l="Facture">'+(d.lien?drive(d.lien,'Ouvrir'):d.qui==='hors'?'Non reliée':'<span class="etat non">À joindre</span>')+'</td><td class="n" data-l="Montant HT">'+eu(d.montant)+'</td>'+(ecrire()?'<td class="n">'+bouton('Modifier','depense',d.id)+'</td>':'')+'</tr>'; }).join('')+'</tbody></table></div>':'<p class="note" style="margin-top:18px">Aucune dépense pour le moment.</p>'); }
+  function appels(c){ return c.appels.length?c.appels.slice().reverse().map(function(p,rang){ var passe=p.echeance<D.aujourdhui;
+      return '<section><div class="ligne"><div><h2>Appel n°\u00a0'+p.no+'</h2><p class="note">Enregistré le '+jr(p.date)+', à régler avant le '+jr(p.echeance)+'</p></div>'+(!rang&&!c.reglements.some(function(r){ return r.appel===p.id; })?bouton('Supprimer cet appel','appel_retirer',p.id):'')+'</div><div class="defile" style="margin-top:6px"><table class="empile"><thead><tr><th>Entreprise</th><th class="n">Montant</th><th>Règlements</th><th>État</th>'+(ecrire()?'<th></th>':'')+'</tr></thead><tbody>'
+        +c.entreprises.filter(function(e){ return !e.signature&&p.lignes[e.id]; }).map(function(e){ var m=p.lignes[e.id], r=p.restes[e.id], l=c.reglements.filter(function(x){ return x.appel===p.id&&x.entreprise===e.id; });
+          return '<tr><td><b>'+esc(e.nom)+'</b></td><td class="n" data-l="Montant">'+(m<0?'À rendre '+eu(-m):eu(m))+'</td><td data-l="Règlements">'+(l.length?l.map(function(x){ return '<div>'+(x.montant<0?'Rendu ':'Reçu ')+eu(Math.abs(x.montant))+' le '+jr(x.date)+' '+bouton('Retirer','reglement_retirer',x.id,'lien')+'</div>'; }).join(''):'Aucun')+'</td><td data-l="État">'+(!r?'<span class="etat">Soldé</span>':r<0?'<span class="etat non">'+eu(-r)+' à rendre</span>':passe?'<span class="du">'+eu(r)+' en retard</span>':eu(r)+' en attente')+'</td>'
+            +(ecrire()?'<td class="n">'+(r?bouton(r<0?'Noter le remboursement':'Noter un règlement','reglement',p.id+' '+e.id)+' ':'')+(r>0?bouton('Texte à envoyer','texte',p.id+' '+e.id):'')+'</td>':'')+'</tr>'; }).join('')+'</tbody></table></div></section>'; }).join('')
+      :'<h2>Appels de fonds</h2><p class="note">Aucun appel pour le moment. SIGMA prépare les montants, vous relisez et vous envoyez vous-même : aucun mail ne part tout seul.</p>'; }
+  function convention(c,k){ var r=c.regle, f=r.base==='fixe';
+    return '<section><div class="ligne"><div><h2>Règle de ce chantier</h2><p class="note">'+RAISONS[r.base]+'</p></div>'+bouton('Modifier la règle','regle')+'</div><dl class="regle"><div><dt>Calcul de la part</dt><dd>'+esc(D.bases[r.base])+'</dd></div><div><dt>Frais de gestion ajoutés</dt><dd>'+pm(r.frais)+'</dd></div><div><dt>Convention signée</dt><dd>'+(r.lien?drive(r.lien,'Ouvrir le document'):'Non reliée')+(r.date?', du '+jr(r.date):'')+'</dd></div></dl></section>'
+      +'<section><div class="ligne"><div><h2>Entreprises et marchés</h2>'+(k.manque.length?'<p class="note">'+k.manque.map(esc).join(' ')+'</p>':'')+'</div>'+bouton('Ajouter une entreprise','entreprise')+'</div><div class="defile"><table class="empile"><thead><tr><th>Entreprise</th><th class="n">Marché de départ HT</th><th class="n">Avenants HT</th>'+(f?'<th class="n">Taux fixe</th>':'')+(ecrire()?'<th></th>':'')+'</tr></thead><tbody>'
+      +c.entreprises.map(function(e){ return '<tr><td><b>'+esc(e.nom)+'</b><small>'+esc(e.lot)+'</small></td><td class="n" data-l="Marché de départ HT">'+(e.marche?eu(e.marche):f?'0\u00a0€':'<span class="etat non">À renseigner</span>')+'</td><td class="n" data-l="Avenants HT">'+eu(e.avenants)+'</td>'+(f?'<td class="n" data-l="Taux fixe">'+pm(e.taux)+'</td>':'')+(ecrire()?'<td class="n">'+bouton('Modifier','entreprise',e.id)+'</td>':'')+'</tr>'; }).join('')+'</tbody></table></div></section>'
+      +(c.entreprises.length<2&&!c.depenses.length&&!c.appels.length?'<section>'+bouton('Supprimer ce compte vide','supprimer')+'</section>':''); }
+  function cloture(c){ var ok=c.verifications.every(function(v){ return v.ok; });
+    if(c.cloture) return '<h2>Compte clôturé le '+jr(c.cloture.date)+'</h2><p class="note">Plus rien ne bouge. L\'état final de chaque entreprise se trouve dans « Répartition ».</p><div class="ligne g"><button type="button" class="b" data-imprimer>Imprimer l\'état final</button>'+(D.droits.ecrire?'<button type="button" class="b" data-fiche="rouvrir">Rouvrir le compte</button>':'')+'</div>';
+    return '<h2>Clôture du compte</h2><p class="note">Une fois clôturé, le compte ne bouge plus. Il reste possible de le rouvrir, en notant pourquoi.</p><ul class="verif">'+c.verifications.map(function(x){ return '<li class="'+(x.ok?'':'non')+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+(x.ok?'M5 12.500l4.500 4.500L19 7':'M12 5v9M12 18.500v.2')+'"/></svg><div><b>'+esc(x.nom)+'</b><span>'+(x.ok?'C\'est fait':esc(x.detail))+'</span></div></li>'; }).join('')+'</ul>'+(D.droits.ecrire?'<div class="ligne g"><button type="button" class="b p" data-fiche="cloturer"'+(ok?'':' disabled')+'>Clôturer le compte</button></div>':''); }
+  function qui(m){ return String(m).split('@')[0]; }
+  function cote(c){ return '<aside class="cote" aria-label="À traiter et dernières opérations"><h2>À traiter</h2>'+(c.a_traiter.length?'<ul>'+c.a_traiter.map(function(x){ return '<li><button type="button" data-o="'+VERS[x.vers]+'">'+(x.retard?'<span class="du">En retard</span>':'')+'<b>'+esc(x.texte)+'</b><span>'+esc(x.detail)+'</span></button></li>'; }).join('')+'</ul>':'<p class="note">Rien à traiter sur ce compte.</p>')
+      +'<h2>Dernières opérations</h2><ul>'+c.historique.slice(0,4).map(function(x){ return '<li><b>'+esc(x.action)+'</b><span>'+esc(x.detail)+(x.detail?'<br>':'')+new Date(x.quand).toLocaleDateString('fr-FR')+', '+esc(qui(x.qui))+'</span></li>'; }).join('')+'</ul><button type="button" class="b petit" data-historique>Voir tout</button></aside>'; }
+  function participant(c){ var t=0, p=0; c.recus.forEach(function(x){ t+=x.montant; if(x.paye) p+=x.montant; }); var ok=c.recus.length&&c.verifications.every(function(v){ return v.ok; });
+    return chiffres([['Part de SIGNATURE',pm(c.regle.part),'Selon la convention'],['Appels reçus',eu(t),pl(c.recus.length,'appel')],['Réglé',eu(p)],['Reste à payer',eu(t-p)]])
+      +'<div class="deux"><div class="corps"><section><div class="ligne"><div><h2>SIGNATURE participe à ce compte</h2><p class="note">Le compte est tenu par une autre entreprise. SIGMA suit seulement les appels reçus, leur contrôle et leur paiement.'+(c.regle.lien?' '+drive(c.regle.lien,'Ouvrir la convention'):'')+'</p></div>'+bouton('Modifier la part','regle')+'</div>'
+      +(c.recus.length?'<div class="defile"><table class="empile"><thead><tr><th>Appel reçu</th><th>Date</th><th>Contrôle de la part</th><th>Paiement</th><th class="n">Montant HT</th>'+(ecrire()?'<th></th>':'')+'</tr></thead><tbody>'+c.recus.map(function(x){ var rt=!x.paye&&x.echeance&&x.echeance<D.aujourdhui;
+        return '<tr><td><b>'+esc(x.libelle)+'</b>'+(x.lien?drive(x.lien,'Ouvrir le document'):'')+'</td><td data-l="Date">'+jr(x.date)+'</td><td data-l="Contrôle de la part"><span class="etat'+(x.conforme?'':' non')+'">'+(x.conforme?'Conforme':'À contrôler')+'</span></td><td data-l="Paiement">'+(x.paye?'Payé le '+jr(x.paye):rt?'<span class="du">En retard depuis le '+jr(x.echeance)+'</span>':x.echeance?'À payer avant le '+jr(x.echeance):'À payer')+'</td><td class="n" data-l="Montant HT">'+eu(x.montant)+'</td>'+(ecrire()?'<td class="n">'+bouton('Modifier','recu',x.id)+'</td>':'')+'</tr>'; }).join('')+'</tbody></table></div>':'<p class="note" style="margin-top:18px">Aucun appel reçu pour le moment.</p>')+'</section>'
+      +(D.droits.ecrire?'<section class="ligne g">'+(c.cloture?'<button type="button" class="b" data-fiche="rouvrir">Rouvrir le compte</button>':c.recus.length?'<button type="button" class="b" data-fiche="cloturer"'+(ok?'':' disabled title="Tous les appels doivent être contrôlés et payés"')+'>Clôturer le compte</button>':bouton('Supprimer ce compte vide','supprimer'))+'</section>':'')+'</div>'+cote(c)+'</div>'; }
+
+  /* ---------- fiches : toute écriture passe par ici ----------
+     Chaque fiche décrit son titre, ses champs et la demande envoyée. Sa clé ne change pas tant qu'on ignore le sort de l'envoi :
+     renvoyée après une coupure, elle ne compte qu'une fois. rev et version sont ceux de l'affichage : si un collègue a changé
+     la ligne depuis, le serveur refuse, et la fiche se rouvre avec ses valeurs à lui là où la personne n'a rien tapé. */
+  function champ(texte,nom,valeur,o){ o=o||{}; return '<label'+(o.large?' class="large"':'')+'>'+texte+'<input name="'+nom+'" value="'+esc(valeur)+'"'+(o.date?' type="date"':' autocomplete="off" maxlength="'+(o.max||80)+'"')+(o.nombre?' inputmode="decimal"':'')+(o.requis?' required':'')+(o.fige?' disabled':'')+(o.ex?' placeholder="'+esc(o.ex)+'"':'')+'>'+(o.aide?'<small>'+o.aide+'</small>':'')+'</label>'; }
+  function liste(texte,nom,valeur,l){ return '<label>'+texte+'<select name="'+nom+'">'+l.map(function(x){ return '<option value="'+esc(x[0])+'"'+(x[0]===valeur?' selected':'')+'>'+esc(x[1])+'</option>'; }).join('')+'</select></label>'; }
+  function radios(titre,nom,valeur,l){ return '<fieldset><legend>'+titre+'</legend>'+l.map(function(x){ return '<label class="choix"><input type="radio" required name="'+nom+'" value="'+x[0]+'"'+(x[0]===valeur?' checked':'')+'><span><b>'+x[1]+'</b>'+x[2]+'</span></label>'; }).join('')+'</fieldset>'; }
+  function bases(v){ return radios('Comment se calcule la part ?','base',v,Object.keys(D.bases).map(function(k){ return [k,esc(D.bases[k]),RAISONS[k]]; })); }
+  var LIEN={max:400,large:true,ex:'https://drive.google.com/…',aide:'Le document reste dans Google Drive.'};
+  function deux(id){ var k=id.split(' '), p=trouver(C().appels,k[0]); return p&&p.lignes[k[1]]!==undefined?{p:p,e:ent(k[1]),reste:p.restes[k[1]]}:null; }
+  var FICHES={
+    ouvrir:{ libre:true, vue:function(){ return {titre:'Ouvrir le compte prorata',ok:'Ouvrir le compte',html:radios('Quel est le rôle de SIGNATURE sur ce chantier ?','mode','',[['gestionnaire','SIGNATURE tient le compte','Elle règle les dépenses communes et appelle la part des autres entreprises.'],['participant','SIGNATURE participe au compte','Une autre entreprise tient le compte. SIGMA suit les appels reçus.']])+'<div data-si="gestionnaire">'+bases('')+'</div><div class="champs" data-si="participant">'+champ('Part de SIGNATURE (%)','part','',{nombre:true,requis:true,ex:'31,5'})+'</div>'}; },
+      corps:function(f){ return f.mode==='participant'?{action:'ouvrir',mode:f.mode,part:pourcent(f,'part','Part')}:{action:'ouvrir',mode:f.mode,base:f.base}; }, fait:'Compte ouvert.', apres:function(){ onglet='conv'; } },
+    regle:{ objet:function(){ return C().regle; }, vue:function(r){ var g=C().mode==='gestionnaire'; return {titre:g?'Règle de ce chantier':'Part de SIGNATURE',ok:'Enregistrer',html:(g?bases(r.base):'')+'<div class="champs">'+(g?champ('Frais de gestion ajoutés (%)','frais',saisie(r.frais,3),{nombre:true,ex:'0',aide:'Seulement si la convention en prévoit.'}):champ('Part de SIGNATURE (%)','part',saisie(r.part,3),{nombre:true,requis:true}))+champ('Date de la convention','date',r.date,{date:true})+champ('Lien Google Drive de la convention','lien',r.lien,LIEN)+'</div>'}; },
+      corps:function(f){ return C().mode==='gestionnaire'?{action:'regle',base:f.base,frais:pourcent(f,'frais','Frais de gestion'),date:f.date,lien:f.lien.trim()}:{action:'regle',part:pourcent(f,'part','Part'),date:f.date,lien:f.lien.trim()}; }, fait:'Règle enregistrée.' },
+    entreprise:{ objet:function(id){ return trouver(C().entreprises,id); }, neuf:{nom:'',lot:'',marche:0,avenants:0,taux:0}, retirer:'entreprise_retirer',
+      vue:function(e){ return {titre:e.id?e.nom:'Ajouter une entreprise',ok:e.id?'Enregistrer':'Ajouter',retirer:e.id&&!e.signature&&'Retirer l\'entreprise',html:'<div class="champs">'+champ('Entreprise','nom',e.nom,{requis:true,fige:e.signature})+champ('Lot','lot',e.lot)+champ('Marché de départ HT (€)','marche',saisie(e.marche,2),{nombre:true,max:20})+champ('Avenants HT (€)','avenants',saisie(e.avenants,2),{nombre:true,max:20,aide:'Total des avenants signés. Moins-value : mettez un signe moins.'})+(C().regle.base==='fixe'?champ('Taux fixe de la convention (%)','taux',saisie(e.taux,3),{nombre:true}):'')+'</div>'}; },
+      corps:function(f,e){ return {action:e.id?'entreprise_modifier':'entreprise_ajouter',nom:e.signature?e.nom:f.nom.trim(),lot:f.lot.trim(),marche:montant(f,'marche','Marché'),avenants:montant(f,'avenants','Avenants'),taux:'taux' in f?pourcent(f,'taux','Taux'):e.taux}; }, fait:'Entreprise enregistrée.' },
+    depense:{ objet:function(id){ return trouver(C().depenses,id); }, neuf:{nature:'',montant:0,qui:'toutes',fournisseur:'',numero:'',lien:''}, retirer:'depense_retirer',
+      vue:function(d){ return {titre:d.id?'Dépense':'Ajouter une dépense',ok:d.id?'Enregistrer':'Ajouter',retirer:d.id&&'Supprimer la dépense',html:'<div class="champs">'+champ('Dépense','nature',d.nature,{requis:true,ex:'Base vie, décembre'})+champ('Date','date',d.date||D.aujourdhui,{date:true,requis:true})+champ('Montant HT (€)','montant',saisie(d.montant,2),{nombre:true,requis:true,max:20,aide:'Un avoir se note avec un signe moins.'})+liste('Qui paie','qui',d.qui,[['toutes','Partagée entre toutes']].concat(C().entreprises.map(function(e){ return [e.id,e.nom+(e.lot?', '+e.lot:'')+' seule']; }),[['hors','Hors du compte']]))+champ('Fournisseur','fournisseur',d.fournisseur)+champ('Numéro de facture','numero',d.numero,{max:40})+champ('Lien Google Drive de la facture','lien',d.lien,LIEN)+'</div>'}; },
+      corps:function(f,d){ return {action:d.id?'depense_modifier':'depense_ajouter',nature:f.nature.trim(),date:f.date,montant:montant(f,'montant','Montant'),qui:f.qui,fournisseur:f.fournisseur.trim(),numero:f.numero.trim(),lien:f.lien.trim()}; }, fait:'Dépense enregistrée.', apres:function(){ onglet='dep'; } },
+    recu:{ objet:function(id){ return trouver(C().recus,id); }, neuf:{libelle:'',montant:0,echeance:'',conforme:false,paye:'',lien:''}, retirer:'recu_retirer',
+      vue:function(x){ return {titre:x.id?'Appel reçu':'Ajouter un appel reçu',ok:x.id?'Enregistrer':'Ajouter',retirer:x.id&&'Supprimer cet appel',html:'<div class="champs">'+champ('Appel','libelle',x.libelle,{requis:true,ex:'Appel n° 3'})+champ('Montant HT (€)','montant',saisie(x.montant,2),{nombre:true,requis:true,max:20})+champ('Date de l\'appel','date',x.date||D.aujourdhui,{date:true,requis:true})+champ('À payer avant le','echeance',x.echeance,{date:true})+liste('Contrôle de la part','conforme',x.conforme?'oui':'non',[['non','À contrôler'],['oui','Conforme']])+champ('Payé le','paye',x.paye,{date:true})+champ('Lien Google Drive du document','lien',x.lien,LIEN)+'</div>'}; },
+      corps:function(f,x){ return {action:x.id?'recu_modifier':'recu_ajouter',libelle:f.libelle.trim(),montant:montant(f,'montant','Montant'),date:f.date,echeance:f.echeance,conforme:f.conforme==='oui',paye:f.paye,lien:f.lien.trim()}; }, fait:'Appel reçu enregistré.' },
+    appeler:{ version:true, vue:function(){ var c=C(), k=c.calcul, l=c.entreprises.map(function(e,i){ return {e:e,m:k.lignes[i].reste}; }).filter(function(x){ return x.m&&!x.e.signature; }), pret=!k.manque.length&&k.lignes.some(function(x){ return x.reste; });
+        return {titre:'Préparer un appel de fonds',ok:pret&&'Enregistrer cet appel',html:k.manque.length?'<p class="note">Les parts ne sont pas encore calculées. '+k.manque.map(esc).join(' ')+'</p>':!pret?'<p class="note">Rien à appeler : toutes les dépenses l\'ont déjà été.</p>':'<p class="note">Relisez les montants. SIGMA les enregistre, vous envoyez l\'appel vous-même : aucun mail ne part tout seul.</p><table><thead><tr><th>Entreprise</th><th class="n">À demander</th></tr></thead><tbody>'+(l.map(function(x){ return '<tr><td><b>'+esc(x.e.nom)+'</b><small>'+esc(x.e.lot)+'</small></td><td class="n">'+(x.m<0?'À rendre '+eu(-x.m):eu(x.m))+'</td></tr>'; }).join('')||'<tr><td colspan="2">Seule la part de SIGNATURE est à constater.</td></tr>')+'</tbody></table><div class="champs">'+champ('À régler avant le','echeance','',{date:true,requis:true})+'</div>'}; },
+      corps:function(f){ return {action:'appeler',echeance:f.echeance}; }, fait:'Appel enregistré. À envoyer par vos soins.', apres:function(){ onglet='app'; } },
+    reglement:{ objet:deux, vue:function(x){ var r=x.reste; return {titre:x.e.nom+', appel n°\u00a0'+x.p.no,ok:'Enregistrer',html:'<p class="note">'+(r<0?eu(-r)+' à lui rendre.':eu(r)+' encore dus. Un règlement partiel est accepté.')+'</p><div class="champs">'+liste('Sens','sens',r<0?'-':'+',[['+','Reçu de l\'entreprise'],['-','Rendu à l\'entreprise']])+champ('Date','date',D.aujourdhui,{date:true,requis:true})+champ('Montant (€)','montant',saisie(Math.abs(r),2),{nombre:true,requis:true,max:20})+'</div>'}; },
+      corps:function(f,x){ var m=montant(f,'montant','Montant'); if(m<=0) throw new Error('Le montant doit être supérieur à zéro.'); return {action:'reglement',appel:x.p.id,entreprise:x.e.id,date:f.date,montant:f.sens==='-'?-m:m}; }, fait:'Règlement noté.' },
+    reglement_retirer:{ objet:function(id){ return trouver(C().reglements,id); }, vue:function(r){ return {titre:'Retirer ce règlement ?',ok:'Retirer',html:'<p>'+esc(ent(r.entreprise).nom)+', '+eu(Math.abs(r.montant))+' le '+jr(r.date)+'. Le retrait reste visible dans l\'historique.</p>'}; }, corps:function(){ return {action:'reglement_retirer'}; }, fait:'Règlement retiré.' },
+    appel_retirer:{ objet:function(id){ return trouver(C().appels,id); }, vue:function(p){ return {titre:'Supprimer l\'appel n°\u00a0'+p.no+' ?',ok:'Supprimer',html:'<p>Ses montants redeviendront à appeler. S\'il a déjà été envoyé aux entreprises, prévenez-les.</p>'}; }, corps:function(){ return {action:'appel_retirer'}; }, fait:'Appel supprimé.' },
+    supprimer:{ vue:function(){ return {titre:'Supprimer ce compte vide ?',ok:'Supprimer',html:'<p>Utile si le compte a été ouvert avec le mauvais rôle. Vous pourrez le rouvrir.</p>'}; }, corps:function(){ return {action:'supprimer'}; }, fait:'Compte supprimé.' },
+    cloturer:{ version:true, vue:function(){ return {titre:'Clôturer ce compte ?',ok:'Clôturer le compte',html:'<p>Plus aucune ligne ne pourra être ajoutée ni modifiée.</p>'}; }, corps:function(){ return {action:'cloturer'}; }, fait:'Compte clôturé.' },
+    rouvrir:{ vue:function(){ return {titre:'Rouvrir le compte',ok:'Rouvrir',html:'<div class="champs">'+champ('Pourquoi ?','motif','',{requis:true,max:200,large:true})+'</div>'}; }, corps:function(f){ return {action:'rouvrir',motif:f.motif.trim()}; }, fait:'Compte rouvert.' },
+    texte:{ objet:deux, vue:function(x){ var tard=x.p.echeance<D.aujourdhui, t='Bonjour,\n\n'+(tard?'Sauf erreur de notre part, nous n\'avons pas reçu le règlement complet de':'Veuillez trouver')+' l\'appel de fonds n° '+x.p.no+' du compte prorata du chantier « '+trouver(D.chantiers,vu).nom+' ».\n\nEntreprise : '+x.e.nom+'\nMontant de l\'appel : '+eu(x.p.lignes[x.e.id])+' HT\nReste à régler : '+eu(x.reste)+' HT\nDate limite : '+jr(x.p.echeance)+'\n\nCordialement,';
+        return {titre:'Texte à relire et à envoyer',html:'<p class="note">SIGMA n\'envoie rien : copiez ce texte dans votre mail et adaptez-le.</p><textarea id="texte" aria-label="Texte">'+esc(t)+'</textarea><div><button type="button" class="b p" data-copier>Copier le texte</button></div>'}; } }
+  };
+  var F=null, cles={}, enVol=0, version=0, demande=0;
+  function neufId(){ return Array.from(crypto.getRandomValues(new Uint8Array(6)),function(o){ return ('0'+o.toString(16)).slice(-2); }).join(''); }
+  function valeurs(){ return Object.fromEntries(new FormData($('f'))); }
+  function dire(t){ $('dit').textContent=t; clearTimeout(dire.m); dire.m=setTimeout(function(){ $('dit').textContent=''; },4500); }
+  function message(t,non){ var m=$('msg'); if(m){ m.textContent=t; m.className=non?'non':''; if(t) m.scrollIntoView({block:'nearest'}); } }
+
+  function ouvrir(type,id){ F={type:type,id:id||'',chantier:vu,geste:[vu,type,id||''].join(' ')}; F.cle=cles[F.geste]||neufId(); if(peindre()&&!$('fiche').open) $('fiche').showModal(); }
+  /* (re)dessine la fiche d'après les dernières données ; garde : ce que la personne avait tapé */
+  function peindre(garde){ var d=FICHES[F.type], o=d.objet?(F.id||!d.neuf?d.objet(F.id):d.neuf):{}, v;
+    if(!o){ dire('Cette ligne n\'existe plus.'); $('fiche').close(); return false; }
+    F.objet=o; F.version=C()?C().version:0; F.confirmer=false; F.retirer=false; v=d.vue(o);
+    $('fiche').innerHTML='<form id="f" novalidate><h2 id="fiche-titre">'+esc(v.titre)+'</h2>'+v.html+'<p id="msg" role="alert"></p><div class="ligne g" style="margin:0">'+(v.ok?'<button class="b p" id="envoyer">'+v.ok+'</button>':'')+'<button type="button" class="b" data-fermer>Fermer</button>'+(v.retirer?'<button type="button" class="b droite" id="retirer">'+v.retirer+'</button>':'')+'</div></form>';
+    F.initial=valeurs(); if(garde) Object.keys(garde).forEach(function(k){ if($('f').elements[k]) $('f').elements[k].value=garde[k]; });
+    selon(); return true; }
+  function selon(){ var m=valeurs().mode; [].forEach.call($('f').querySelectorAll('[data-si]'),function(x){ var oui=x.getAttribute('data-si')===m; x.hidden=!oui; [].forEach.call(x.querySelectorAll('input'),function(i){ i.disabled=!oui; }); }); }
+  function modifiees(){ var v=valeurs(), m={}; Object.keys(v).forEach(function(k){ if(v[k]!==F.initial[k]) m[k]=v[k]; }); return m; }
+
+  function envoyer(retirer){ var f=F, d=FICHES[f.type], corps; if(f.envoi) return;
+    if(!retirer&&!$('f').reportValidity()) return;
+    try{ corps=retirer?{action:d.retirer}:d.corps(valeurs(),f.objet); }catch(x){ return message(x.message,true); }
+    corps.chantier=f.chantier; if(f.id&&corps.action!=='reglement') corps.id=f.id; if(f.objet.rev) corps.rev=f.objet.rev; if(d.version) corps.version=f.version; if(f.confirmer) corps.confirmer=true;
+    corps.cle=f.cle; cles[f.geste]=f.cle; f.envoi=true; enVol++; version++; var n=version;
+    [].forEach.call($('f').querySelectorAll('#envoyer,#retirer'),function(b){ b.disabled=true; }); message('Enregistrement…');
+    function ici(){ return F===f&&$('fiche').open; }
+    function libre(){ f.envoi=false; enVol--; if(ici()) [].forEach.call($('f').querySelectorAll('#envoyer,#retirer'),function(b){ b.disabled=false; }); }
+    appel('/prorata',corps).then(function(j){ libre(); delete cles[f.geste]; if(ici()){ if(d.apres&&!retirer) d.apres(); $('fiche').close(); }
+      if(n===version&&vu===f.chantier) recevoir(j); else charger();
+      dire(j.deja?'C\'était déjà enregistré : rien n\'a été ajouté en double.':retirer?'Suppression enregistrée.':d.fait);
+    },function(x){ libre(); version++;
+      var inconnu=!x.statut||x.statut>=500, t=inconnu?'La connexion a été coupée : on ne sait pas si c\'est enregistré. Ce que vous avez tapé est gardé. Recommencez : rien ne sera créé en double.':x.message;
+      if(!inconnu){ delete cles[f.geste]; if(x.code==='deja_recu') f.cle=neufId(); }
+      if(x.code==='confirmer'&&ici()){ f.confirmer=true; $('envoyer').textContent='Confirmer'; return message(t,true); }
+      if(ici()) message(t,true); else dire(t);
+      if(!inconnu&&x.statut!==409&&x.statut!==404) return;
+      /* on relit le compte : la ligne porte déjà exactement ce qu'on a envoyé ? alors l'envoi était passé */
+      charger().then(function(ok){ if(!ok||!ici()) return;
+        if(inconnu){ var o=f.id&&!retirer&&f.objet.rev&&d.objet(f.id); if(o&&o.rev!==f.objet.rev&&Object.keys(corps).every(function(k){ return ['action','chantier','cle','rev','id','confirmer'].indexOf(k)>=0||o[k]===corps[k]; })){ $('fiche').close(); dire('L\'enregistrement était bien passé.'); } return; }
+        var m=modifiees(); if(peindre(m)) message(t,true); }); }); }
+
+  /* ---------- lecture ---------- */
+  function recevoir(j){ D=j; erreur=''; if(!trouver(D.chantiers,vu)){ var premier=D.chantiers.filter(function(c){ return c.compte&&!c.compte.clos; })[0]||D.chantiers[0]; vu=premier?premier.id:''; if(premier&&premier.compte){ dessiner(); return charger(); } }
+    dessiner(); return true; }
+  /* une lecture dépassée (autre chantier choisi, écriture partie depuis) est refaite, jamais affichée */
+  function charger(){ var n=version, ch=vu, d=++demande; charger.quand=Date.now();
+    return appel('/prorata?chantier='+encodeURIComponent(ch)).then(function(j){ if(d!==demande||ch!==vu) return false; if(n!==version) return charger(); if(!enVol) cles={}; return recevoir(j); },function(x){ if(d!==demande) return false; if(D&&(C()||!x.statut)&&x.statut!==401&&x.statut!==403){ dire(x.message); return false; }
+      erreur=x.statut===403?'Votre profil n\'a pas accès au compte prorata. La Direction peut l\'accorder à la Secrétaire de direction.':x.statut===401?'Votre connexion a expiré. Reconnectez-vous dans le tableau de bord, puis réessayez.':x.message; dessiner(); return false; }); }
+  function choisir(ch){ if(ch===vu) return; vu=ch; onglet='rep'; repere=''; if(D) D.compte=null; dessiner(); charger(); }
+
+  document.addEventListener('click',function(e){ var b=e.target.closest('button'), a; if(!b) return;
+    if((a=b.getAttribute('data-ch'))) return choisir(a);
+    if((a=b.getAttribute('data-o'))){ if(a!=='rec'){ onglet=a; dessiner(); } return; }
+    if((a=b.getAttribute('data-vu'))){ repere=repere===a?'':a; dessiner(); return; }
+    if((a=b.getAttribute('data-fiche'))) return ouvrir(a,b.getAttribute('data-id'));
+    if(b.hasAttribute('data-fermer')) return $('fiche').close();
+    if(b.hasAttribute('data-relire')){ erreur=''; D=null; dessiner(); return charger(); }
+    if(b.hasAttribute('data-imprimer')){ onglet='rep'; dessiner(); return window.print(); }
+    if(b.hasAttribute('data-copier')){ var z=$('texte'); z.select(); return navigator.clipboard.writeText(z.value).then(function(){ message('Texte copié.'); },function(){ message('Le navigateur refuse la copie : le texte est sélectionné, faites Ctrl + C.',true); }); }
+    if(b.id==='retirer'){ if(!F.retirer){ F.retirer=true; b.textContent='Confirmer la suppression'; return; } return envoyer(true); }
+    if(b.hasAttribute('data-historique')){ F=null; $('fiche').innerHTML='<h2 id="fiche-titre">Historique du compte</h2><table style="margin:12px 0"><tbody>'+C().historique.map(function(x){ var d=new Date(x.quand); return '<tr><td><b>'+esc(x.action)+'</b><small>'+esc(x.detail)+'</small></td><td class="n">'+d.toLocaleDateString('fr-FR')+' '+d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})+'<small>'+esc(qui(x.qui))+'</small></td></tr>'; }).join('')+'</tbody></table><button type="button" class="b" data-fermer>Fermer</button>'; $('fiche').showModal(); }
+  });
+  document.addEventListener('keydown',function(e){ var o=e.target.getAttribute&&e.target.getAttribute('role')==='tab'&&{ArrowRight:1,ArrowLeft:-1}[e.key]; if(!o) return; var l=[].slice.call(document.querySelectorAll('[role=tab]')); l=l[(l.indexOf(e.target)+o+l.length)%l.length]; l.focus(); l.click(); });
+  document.addEventListener('change',function(e){ if(e.target.id==='choix-tel') choisir(e.target.value); else if(e.target.name==='mode') selon(); });
+  /* une valeur retouchée annule la confirmation demandée pour l'ancienne */
+  document.addEventListener('input',function(e){ if(F&&F.confirmer&&e.target.form===$('f')){ F.confirmer=false; $('envoyer').textContent='Enregistrer'; message(''); } });
+  document.addEventListener('submit',function(e){ e.preventDefault(); if(F&&$('envoyer')) envoyer(false); });
+  window.addEventListener('focus',function(){ if(D&&!enVol&&Date.now()-charger.quand>15000) charger(); });
+
+  if(!adresse()||!session()){ erreur='Ouvrez d\'abord le tableau de bord SIGNATURE et connectez-vous : ce module utilise la même connexion.'; dessiner(); }
+  else { dessiner(); charger(); }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,165 @@
+// Compte prorata : calcul, droits, appels, règlements, clôture, envois répétés et postes simultanés. Aucun réseau, données fictives.
+// Depuis la racine : node --import ./serveur/tests/enregistrer.mjs serveur/tests/prorata.test.mjs
+import assert from "node:assert/strict";
+import { baseMemoire } from "./base-memoire.mjs";
+import { Coffre } from "../src/coffre.js";
+import { droitsDe } from "../src/comptes.js";
+import { agirProrata, calculer, lireProrata, repartir } from "../src/prorata.js";
+
+const base = baseMemoire(), vrai = new Coffre(base.ctx, {});
+const coffre = new Proxy(vrai, { get: (o, k) => (typeof o[k] === "function" ? async (...a) => o[k](...a) : o[k]) });
+const secretaire = { email: "secretaire@example.com", profil: "secretaire", droits: { prorata: true } };
+const direction = { email: "direction@example.com", profil: "direction", droits: { prorata: true } };
+const refus = (statut, motif, code) => (e) => { assert.equal(e.statut, statut, e.message); assert.match(e.message, motif); if (code) assert.equal(e.code, code); return true; };
+let n = 0;
+const cle = () => String(++n).padStart(12, "0");
+const agir = (corps, compte = secretaire) => agirProrata(coffre, compte, { cle: cle(), chantier: "ca", ...corps });
+const lire = async (ch = "ca", compte = secretaire) => (await lireProrata(coffre, compte, ch)).compte;
+const auj = new Intl.DateTimeFormat("fr-CA", { timeZone: "Europe/Paris" }).format(new Date());
+const plus = (j) => new Date(Date.parse(auj) + j * 864e5).toISOString().slice(0, 10);
+
+/* ---------- partage au centime ---------- */
+assert.deepEqual(repartir(100, [1, 1, 1]), [34, 33, 33], "l'écart d'arrondi reste au gestionnaire");
+assert.deepEqual(repartir(-100, [1, 1, 1]), [-34, -33, -33]);
+for (let i = 0; i < 3000; i++) {
+  const poids = Array.from({ length: 2 + (i % 12) }, () => 1 + Math.floor(Math.random() * 1e11)), total = Math.floor(Math.random() * 1e11) - 2e10;
+  assert.equal(repartir(total, poids).reduce((a, x) => a + x, 0), total, "la somme des parts est toujours le total");
+}
+
+/* ---------- droits ---------- */
+assert.equal(droitsDe({ profil: "secretaire" }).prorata, false, "fermé tant que la direction ne l'accorde pas");
+assert.equal(droitsDe({ profil: "conducteur", droits: { prorata: true } }).prorata, false);
+assert.equal(droitsDe({ profil: "chef", droits: { prorata: true } }).prorata, false);
+vrai.ecrirePartage("chantiers", JSON.stringify([{ id: "ca", nom: "[ESSAI] Alpha" }, { id: "cb", nom: "[ESSAI] Bêta" }, { id: "fg", nom: "Frais" }]), "test");
+for (const profil of ["conducteur", "chef"]) {
+  await assert.rejects(lireProrata(coffre, { email: "x", profil, droits: { prorata: true } }), refus(403, /non autorisé/));
+  await assert.rejects(agir({ action: "ouvrir", mode: "gestionnaire", base: "initial" }, { email: "x", profil, droits: { prorata: true } }), refus(403, /non autorisé/));
+}
+await assert.rejects(lireProrata(coffre, { ...secretaire, droits: {} }), refus(403, /non autorisé/));
+await assert.rejects(agir({ action: "ouvrir", mode: "gestionnaire", base: "initial" }, direction), refus(403, /non autorisé/), "la Direction lit seulement");
+await assert.rejects(agirProrata(coffre, secretaire, { action: "ouvrir", chantier: "ca", mode: "gestionnaire", base: "initial" }), refus(400, /version ancienne/));
+
+/* ---------- ouverture ---------- */
+await assert.rejects(agir({ action: "ouvrir", chantier: "inconnu", mode: "gestionnaire", base: "initial" }), refus(404, /inconnu/));
+await assert.rejects(agir({ action: "ouvrir", mode: "gestionnaire" }), refus(400, /règle de calcul/), "aucune règle par défaut");
+await agir({ action: "ouvrir", mode: "gestionnaire", base: "initial" });
+await assert.rejects(agir({ action: "ouvrir", mode: "participant", part: 1000 }), refus(409, /déjà un compte/));
+let c = await lire();
+assert.deepEqual(c.entreprises.map((e) => [e.nom, e.signature]), [["SIGNATURE", true]]);
+assert.equal(c.calcul.a_appeler, null, "aucune part inventée tant que les marchés manquent");
+const sig = c.entreprises[0];
+await agir({ action: "entreprise_modifier", id: sig.id, rev: sig.rev, lot: "Gros œuvre", marche: 60000000, avenants: 0, taux: 60000 });
+const ent = async (nom, marche, taux) => { await agir({ action: "entreprise_ajouter", nom, lot: "Lot", marche, avenants: 0, taux }); return (await lire()).entreprises.find((e) => e.nom === nom); };
+const a = await ent("[ESSAI] Plomberie", 25000000, 25000), b = await ent("[ESSAI] Peinture", 15000000, 15000);
+await assert.rejects(ent("[essai] PEINTURE", 1, 1), refus(409, /déjà dans le compte/));
+
+/* ---------- dépenses ---------- */
+const dep = (x) => agir({ action: "depense_ajouter", date: plus(-10), nature: "Benne", montant: 100001, qui: "toutes", fournisseur: "Fournisseur fictif", numero: "", lien: "", ...x });
+await dep({ numero: "F-1" });
+await assert.rejects(dep({ numero: "f 1" }), refus(409, /déjà dans le compte/, "confirmer"));
+await dep({ nature: "Casse", montant: 5000, qui: b.id, numero: "F-1", confirmer: true });
+await dep({ nature: "Erreur", montant: 777, qui: "hors" });
+for (const x of [{ montant: 1.5 }, { montant: "12" }, { montant: 0 }, { date: "2026-02-30" }, { nature: " " }, { lien: "https://exemple.fr/a" }]) await assert.rejects(dep(x), refus(400, /./));
+await assert.rejects(dep({ qui: "inconnue" }), refus(404, /introuvable/));
+c = await lire();
+assert.equal(c.calcul.total, 105001);
+assert.equal(c.calcul.lignes.reduce((t, x) => t + x.commun + x.seule, 0), 105001);
+assert.deepEqual(c.calcul.lignes.map((x) => x.reste), [60001, 25000, 20000]);
+
+/* ---------- appel de fonds ---------- */
+await assert.rejects(agir({ action: "appeler", version: c.version - 1, echeance: plus(20) }), refus(409, /changé/, "change"));
+await assert.rejects(agir({ action: "appeler", version: c.version, echeance: plus(-1) }), refus(400, /passée/));
+const memeCle = { action: "appeler", version: c.version, echeance: plus(20), cle: cle() };
+await agir(memeCle);
+assert.equal((await agir(memeCle)).deja, true, "le même envoi n'ajoute pas un deuxième appel");
+c = await lire();
+assert.equal(c.appels.length, 1);
+assert.deepEqual([c.calcul.appele, c.calcul.encaisse, c.calcul.a_appeler], [45000, 0, 0]);
+await assert.rejects(agir({ action: "appeler", version: c.version, echeance: plus(20) }), refus(400, /Rien à appeler/));
+await assert.rejects(agir({ action: "entreprise_retirer", id: a.id, rev: a.rev }), refus(400, /reste dans le compte/));
+
+/* ---------- règlements ---------- */
+const p1 = c.appels[0].id;
+const regler = (entreprise, montant, plusieurs = {}) => agir({ action: "reglement", appel: p1, entreprise, montant, date: auj, ...plusieurs });
+await assert.rejects(regler(sig.id, 100), refus(400, /rien à régler/));
+await assert.rejects(regler(a.id, 100, { date: plus(2) }), refus(400, /futur/));
+await regler(a.id, 10000);
+c = await lire();
+assert.equal(c.appels[0].restes[a.id], 15000, "règlement partiel");
+await assert.rejects(regler(a.id, 20000), refus(409, /trop-perçu/, "confirmer"));
+await regler(a.id, 20000, { confirmer: true });
+c = await lire();
+assert.deepEqual([c.appels[0].restes[a.id], c.calcul.rendre], [-5000, 5000]);
+await assert.rejects(regler(a.id, -6000), refus(409, /dépasse/, "confirmer"));
+await regler(a.id, -5000);
+await regler(b.id, 20000);
+c = await lire();
+assert.deepEqual([c.calcul.encaisse, c.calcul.rendre, c.calcul.retard], [45000, 0, 0]);
+await assert.rejects(agir({ action: "appel_retirer", id: p1 }), refus(400, /déjà un règlement/));
+
+/* ---------- avenant après appel : régularisation, y compris à rendre ---------- */
+const a2 = c.entreprises.find((e) => e.id === a.id);
+await agir({ action: "regle", rev: c.regle.rev, base: "avenants", frais: 0, lien: "", date: "" });
+await agir({ action: "entreprise_modifier", id: a2.id, rev: a2.rev, nom: a2.nom, lot: a2.lot, marche: a2.marche, avenants: 25000000, taux: a2.taux });
+await assert.rejects(agir({ action: "entreprise_modifier", id: a2.id, rev: a2.rev, nom: "Autre", lot: "", marche: 1, avenants: 0, taux: 0 }), refus(409, /autre poste/, "change"), "la saisie d'un collègue n'est pas écrasée");
+c = await lire();
+assert.equal(c.calcul.lignes.reduce((t, x) => t + x.reste, 0), 0, "ce qui monte chez l'une descend chez les autres");
+assert.ok(c.calcul.lignes[2].reste < 0);
+await agir({ action: "appeler", version: c.version, echeance: plus(5) });
+c = await lire();
+assert.equal(c.appels[1].lignes[b.id], c.appels[1].restes[b.id]);
+assert.ok(c.a_traiter.some((x) => /à rendre à \[ESSAI\] Peinture/.test(x.texte)));
+
+/* ---------- retard ---------- */
+const plusTard = await lireProrata(coffre, direction, "ca", Date.now() + 10 * 864e5);
+assert.equal(plusTard.compte.calcul.retard, c.appels[1].lignes[a.id]);
+assert.equal(plusTard.droits.ecrire, false);
+
+/* ---------- clôture ---------- */
+await assert.rejects(agir({ action: "cloturer", version: c.version }), refus(400, /Clôture impossible/));
+for (const x of c.depenses.filter((d) => d.qui !== "hors")) await agir({ action: "depense_modifier", ...x, lien: `https://drive.google.com/file/d/fictif-${x.id}-0000000000/view` });
+for (const e of [a.id, b.id]) await agir({ action: "reglement", appel: c.appels[1].id, entreprise: e, montant: c.appels[1].restes[e], date: auj });
+c = await lire();
+assert.deepEqual(c.verifications.map((v) => v.ok), [true, true, true, true]);
+await agir({ action: "cloturer", version: c.version });
+await assert.rejects(dep({}), refus(409, /clôturé/));
+assert.deepEqual((await lire()).a_traiter, []);
+await assert.rejects(agir({ action: "rouvrir", motif: "" }), refus(400, /Motif/));
+await agir({ action: "rouvrir", motif: "Facture oubliée" });
+assert.equal((await lire()).cloture, null);
+assert.ok((await lire()).historique.some((h) => h.action === "Compte rouvert" && h.detail === "Facture oubliée"));
+
+/* ---------- postes simultanés ---------- */
+const avant = (await lire()).depenses.length;
+await Promise.all(Array.from({ length: 5 }, (_, i) => dep({ nature: `Simultanée ${i}` })));
+assert.equal((await lire()).depenses.length, avant + 5, "cinq ajouts simultanés : aucun perdu");
+
+/* ---------- frais de gestion et taux fixes ---------- */
+const d0 = { mode: "gestionnaire", regle: { base: "fixe", frais: 5000 }, entreprises: [{ id: "s", signature: true, taux: 50000 }, { id: "x", taux: 50000 }], depenses: [{ id: "1", montant: 10000, qui: "toutes" }], appels: [], reglements: [] };
+assert.deepEqual([calculer(d0, auj).frais, calculer(d0, auj).lignes[1].commun], [500, 5250]);
+d0.entreprises[1].taux = 40000;
+assert.match(calculer(d0, auj).manque[0], /90 % au lieu de 100 %/);
+
+/* ---------- SIGNATURE participante ---------- */
+await agir({ action: "ouvrir", chantier: "cb", mode: "participant", part: 1500 });
+const recu = { chantier: "cb", libelle: "Appel 1", date: plus(-40), echeance: plus(-10), montant: 90000, conforme: false, paye: "", lien: "" };
+await agir({ action: "recu_ajouter", ...recu });
+await assert.rejects(agir({ action: "appeler", chantier: "cb", version: 1, echeance: plus(3) }), refus(400, /inconnue/));
+let pb = await lire("cb");
+assert.equal(pb.a_traiter.length, 2);
+assert.equal((await lireProrata(coffre, secretaire)).chantiers.find((x) => x.id === "cb").compte.retard, 90000);
+await assert.rejects(agir({ action: "cloturer", chantier: "cb", version: pb.version }), refus(400, /à contrôler/));
+await agir({ action: "recu_modifier", ...recu, id: pb.recus[0].id, rev: 1, conforme: true, paye: auj });
+pb = await lire("cb");
+await agir({ action: "cloturer", chantier: "cb", version: pb.version });
+
+/* ---------- chantier supprimé, compte vide supprimable ---------- */
+vrai.ecrirePartage("chantiers", JSON.stringify([{ id: "cc", nom: "[ESSAI] Gamma" }]), "test");
+const tout = await lireProrata(coffre, secretaire, "ca");
+assert.equal(tout.chantiers.find((x) => x.id === "ca").supprime, true, "le compte d'un chantier supprimé reste visible");
+assert.ok(tout.compte);
+await agir({ action: "ouvrir", chantier: "cc", mode: "participant", part: 0 });
+await agir({ action: "supprimer", chantier: "cc" });
+assert.equal(await lire("cc"), null);
+await assert.rejects(agir({ action: "supprimer" }), refus(400, /déjà des lignes/));
+console.log("compte prorata : tout est bon");
