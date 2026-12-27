@@ -201,13 +201,15 @@ export async function lireProrata(coffre, compte, choisi = "", maintenant = Date
   const l = comptes.get(String(choisi || ""));
   let detail = null;
   if (l) {
+    const noms = new Map((await coffre.listerComptes()).map((c) => [c.email, c.nom]));
     const g = l.d.mode === "gestionnaire", calc = g ? calculer(l.d, a) : null, du = restes(l.d);
     detail = {
       chantier: l.chantier, version: l.version, ...l.d, calcul: calc,
       appels: l.d.appels.map((p) => ({ ...p, restes: Object.fromEntries(l.d.entreprises.filter((e) => !e.signature).map((e) => [e.id, du[p.id][e.id] || 0])) })),
       a_traiter: l.d.cloture ? [] : aTraiter(l.d, calc, a),
       verifications: g ? verifications(l.d, calc) : verificationsRecus(l.d),
-      historique: await coffre.prorataHistorique(l.chantier),
+      // le nom de la personne, jamais son adresse
+      historique: (await coffre.prorataHistorique(l.chantier)).map((h) => ({ ...h, qui: noms.get(h.qui) || String(h.qui).split("@")[0] })),
     };
   }
   return { droits: { ecrire: gere(compte) }, aujourdhui: a, bases: BASES, chantiers: liste, compte: detail };

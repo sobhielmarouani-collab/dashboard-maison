@@ -130,6 +130,10 @@ await assert.rejects(agir({ action: "rouvrir", motif: "" }), refus(400, /Motif/)
 await agir({ action: "rouvrir", motif: "Facture oubliée" });
 assert.equal((await lire()).cloture, null);
 assert.ok((await lire()).historique.some((h) => h.action === "Compte rouvert" && h.detail === "Facture oubliée"));
+// l'historique montre le nom de la personne, sinon le début de son adresse, jamais l'adresse entière
+assert.ok((await lire()).historique.every((h) => h.qui === "secretaire"));
+vrai.ecrireCompte(secretaire.email, "[ESSAI] Camille", "secretaire", true, "{}");
+assert.ok((await lire("ca", direction)).historique.every((h) => h.qui === "[ESSAI] Camille"));
 
 /* ---------- postes simultanés ---------- */
 const avant = (await lire()).depenses.length;
