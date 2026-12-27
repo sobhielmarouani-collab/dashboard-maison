@@ -30,7 +30,7 @@ Comptes nécessaires : le propriétaire (Direction) et au moins un second compte
 |---|---|---|---|
 | C1 | D | Accueil, chantiers, comptes, consommation | Inchangés par rapport à la production |
 | C2 | C | Accueil, chantiers, planning, tâches | Inchangés ; entrée « Analytique » présente |
-| C3 | S | Nouvel écran d'accueil en 1920 × 1080, 1366 × 768 | Huit fenêtres, aucun défilement général ; Personnel et Prorata : « Données non disponibles » |
+| C3 | S | Nouvel écran d'accueil en 1920 × 1080, 1366 × 768 | Huit fenêtres, aucun défilement général ; Personnel : « Données non disponibles » ; Prorata : comptes à traiter si la Direction a accordé le droit, sinon « Accès non ouvert pour ce compte » |
 | C4 | CH | Écran du chef sur tablette | Ses chantiers seulement ; aucun montant, aucun salaire |
 | C5 | Tous | Parler à Sigma, briefing | Réponse dans les droits du profil |
 

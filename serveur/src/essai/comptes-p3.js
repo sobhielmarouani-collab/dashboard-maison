@@ -66,7 +66,9 @@ export async function inscrireComptesP3(coffre, env, session) {
       });
       if (!dejaInscrits || (lotBActif(env) && !memesChantiers(chantiers?.valeur))) return 409;
       comptes.forEach((compte, index) => {
-        if (aCompleter(compte, existants[index])) coffre.ecrireCompte(compte.email, compte.nom, compte.profil, true, compte.droits);
+        if (!aCompleter(compte, existants[index])) return;
+        coffre.ecrireCompte(compte.email, compte.nom, compte.profil, true, compte.droits);
+        coffre.noter(email, "Droit accordé", `${compte.nom} : compte prorata`);
       });
       return 200;
     }

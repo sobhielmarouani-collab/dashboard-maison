@@ -27,6 +27,7 @@ export class CoffreBanc extends Coffre {
   chantierExistant() { this.ecrirePartage("chantiers", "[]", "autre@example.invalid"); }
   avantProrata(nom = "[ESSAI] Secrétaire") { this.ecrireCompte(${JSON.stringify(liste.secretaire)}, nom, "secretaire", true, "{}"); }
   releve() { this.ecrirePartage("chantiers", JSON.stringify(JSON.parse(this.lirePartage("chantiers").valeur).map((c) => ({ ...c, avancement: 35 }))), "conducteur@example.invalid"); }
+  journal() { return this.sql.exec("SELECT action, detail FROM journal").toArray(); }
   etat() { return { comptes: this.listerComptes(), chantiers: this.lirePartage("chantiers"), changements: this.sql.exec("SELECT total_changes() AS n").one().n }; }
 }
 export default {
@@ -39,6 +40,7 @@ export default {
     if (chemin === "/_banc/avant-prorata") { await coffre.avantProrata(); return new Response(null, { status: 204 }); }
     if (chemin === "/_banc/modifiee") { await coffre.avantProrata("Autre nom"); return new Response(null, { status: 204 }); }
     if (chemin === "/_banc/releve") { await coffre.releve(); return new Response(null, { status: 204 }); }
+    if (chemin === "/_banc/journal") return Response.json(await coffre.journal());
     if (chemin === "/_banc/etat") return Response.json(await coffre.etat());
     return worker.fetch(requete, { ...env, ASSETS: { fetch: () => new Response(null, { status: 404 }) } }, ctx);
   },
@@ -105,6 +107,8 @@ await verifier(config, async ({ appeler, post, etat }) => {
     await appeler("/_banc/avant-prorata");
     assert.equal((await post()).status, 200);
     assert.deepEqual(JSON.parse(await droitsSecretaire()), { prorata: true, _revu: true }, "fiche d'avant le compte prorata : complétée");
+    assert.equal((await post()).status, 200);
+    assert.deepEqual(await (await appeler("/_banc/journal")).json(), [{ action: "Droit accordé", detail: "[ESSAI] Secrétaire : compte prorata" }], "noté une seule fois");
     await appeler("/_banc/modifiee");
     assert.equal((await post()).status, 409);
     assert.equal(await droitsSecretaire(), "{}", "fiche changée depuis : refus, rien n'est écrit");
