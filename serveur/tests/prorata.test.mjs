@@ -196,6 +196,7 @@ vrai.ecrirePartage("chantiers", JSON.stringify([{ id: "ce", nom: "[ESSAI] Epsilo
   assert.deepEqual([q.calcul.encaisse, q.calcul.attendu, q.a_traiter.length, !!q.cloture], [48000, 0, 0, true]);
   await versee("", 2);
   assert.equal((await le()).calcul.attendu, 33000, "un versement noté par erreur s'annule");
+  assert.ok(!JSON.stringify(await lireProrata(coffre, direction, "ce")).includes(secretaire.email), "aucune adresse entière envoyée à la page");
   await E({ action: "rouvrir", motif: "Essai" });
   q = await le(); assert.equal(q.retenues.length, 1);
   await E({ action: "retenue_retirer", id: r.id, rev: 3 });

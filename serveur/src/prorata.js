@@ -231,7 +231,7 @@ export async function lireProrata(coffre, compte, choisi = "", maintenant = Date
     const noms = new Map((await coffre.listerComptes()).map((c) => [c.email, c.nom]));
     const g = l.d.mode === "gestionnaire", calc = g ? calculer(l.d, a) : null, { restes: du, retenu } = suivre(l.d);
     detail = {
-      chantier: l.chantier, version: l.version, ...l.d, retenues: l.d.retenues || [], calcul: calc,
+      chantier: l.chantier, version: l.version, ...l.d, retenues: l.d.retenues || [], cloture: l.d.cloture && { date: l.d.cloture.date }, calcul: calc,
       appels: l.d.appels.map((p) => ({ ...p, retenu: retenu[p.id], restes: Object.fromEntries(l.d.entreprises.filter((e) => !e.signature).map((e) => [e.id, du[p.id][e.id] || 0])) })),
       a_traiter: aTraiter(l.d, calc, a),
       verifications: g ? verifications(l.d, calc) : verificationsRecus(l.d),
