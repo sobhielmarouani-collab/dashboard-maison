@@ -76,7 +76,7 @@ import { lireAlertes, agirAlerte, lireHistoriqueAlerte, evaluerAlertes, AlerteRe
 import { briefingDuJour, surveillerProgramme, traitementProgramme, ProactifRefuse } from "./proactif.js";
 import { exigerQuota, lireConsommation, reglerSeuil } from "./conso.js";
 import { aujourdhuiParis } from "./agenda.js";
-import { ROUTES_LOT_B, lotBActif } from "./lot-b/stockage.js";
+import { ROUTES_LOT_B, lotBActif, modulesChantier } from "./lot-b/stockage.js";
 import { estEssai, verrouEssai, remplirEssai } from "./essai.js";
 import { nomBase, BaseEssaiInconnue, routeRecette, ROUTES_RECETTE } from "./essai-recette.js";
 import { lireAnalytique, lireFactures, agirAnalytique, lireOriginal, lireHistorique, AnalytiqueRefuse } from "./analytique.js";
@@ -621,7 +621,7 @@ export default {
     // la page d'urgence elle-même : une simple lecture, sans session ni donnée ; tout ce qu'elle fait ensuite passe par les routes contrôlées
     if (chemin === "/urgence") return requete.method === "GET" ? pageUrgence() : json({ erreur: "Méthode non autorisée." }, 405, autorisee);
     // les outils de l'essai n'existent pas hors de SIGMA TEST : « Introuvable » avant tout autre contrôle
-    if (!Object.hasOwn(ROUTES, chemin) || (chemin.startsWith("/essai") && !estEssai(env)) || (Object.hasOwn(ROUTES_LOT_B, chemin) && !lotBActif(env))) return json({ erreur: "Introuvable." }, 404, autorisee);
+    if (!Object.hasOwn(ROUTES, chemin) || (chemin.startsWith("/essai") && !estEssai(env)) || (Object.hasOwn(ROUTES_LOT_B, chemin) && !modulesChantier(env))) return json({ erreur: "Introuvable." }, 404, autorisee);
     if (!autorisee) return json({ erreur: "Origine non autorisée." }, 403, null);
     if (requete.method === "OPTIONS") {
       return new Response(null, { status: 204, headers: entetesCors(autorisee) });
@@ -637,7 +637,7 @@ export default {
           // dans l'essai : ni agenda ni mails réels, quels que soient les secrets présents
           agenda: env.GOOGLE_CLIENT_SECRET && !estEssai(env) ? { perimetre: [PERIMETRE_AGENDA, ...PERIMETRES_MAIL].join(" ") } : null,
           test: estEssai(env),
-          lot_b: lotBActif(env),
+          lot_b: modulesChantier(env),
         },
         200,
         autorisee,

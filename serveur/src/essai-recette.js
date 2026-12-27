@@ -8,7 +8,7 @@
  */
 import { Coffre as CoffreDeBase } from "./coffre.js";
 import { estEssai } from "./essai.js";
-import { BASE_LOT_B, ROUTES_LOT_B, lotBActif, preparerStockageLotB, traiterLotB } from "./lot-b/stockage.js";
+import { BASE_LOT_B, ROUTES_LOT_B, modulesChantier, preparerStockageLotB, traiterLotB } from "./lot-b/stockage.js";
 
 /*
  * Les bases de recette admises, nommées une à une : `recette-a4` (recette de migration du 6 décembre, conservée telle
@@ -71,11 +71,11 @@ const lisible = (v) => (v instanceof ArrayBuffer || ArrayBuffer.isView(v) ? { bi
 export class Coffre extends CoffreDeBase {
   constructor(ctx, env) {
     super(ctx, env);
-    if (lotBActif(env)) preparerStockageLotB(this.sql);
+    if (modulesChantier(env)) preparerStockageLotB(this.sql);
   }
 
   lotB(compte, chemin, methode, corps) {
-    if (!lotBActif(this.env) || !Object.hasOwn(ROUTES_LOT_B, chemin)) {
+    if (!modulesChantier(this.env) || !Object.hasOwn(ROUTES_LOT_B, chemin)) {
       return { status: 404, data: { message: "Introuvable." } };
     }
     return traiterLotB(this, compte, chemin, methode, corps);

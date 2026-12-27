@@ -167,6 +167,13 @@ try {
   assert.deepEqual(vus.map((c) => [c.id, c.avancement]), [[alpha, 35]], "le Chef voit le relevé au tableau de bord");
   await sansEcriture("avancement, autre chantier", () => appel("conducteur", av, { chantier: beta, action: "relever", version: 0, avancement: 1, note: "x" }, 403));
   console.log("Lot C — Avancement proposé, validé et relevé ; chantier non autorisé refusé.");
+  const eq = "/equipes-lot-b", [fiche] = (await appel("conducteur", eq)).chantiers;
+  assert.deepEqual([fiche.id, fiche.equipe.length, fiche.lots.length, fiche.version], [alpha, 3, 3, 0], "équipe et lots fictifs de départ");
+  await appel("conducteur", eq, { chantier: alpha, version: 0, equipe: [...fiche.equipe, "[ESSAI] Renfort"], lots: fiche.lots });
+  await sansEcriture("équipes, chantier non autorisé et profils exclus", async () => {
+    await appel("conducteur", eq, { chantier: beta, version: 0, equipe: [], lots: [] }, 403);
+    for (const role of ["chef", "secretaire"]) await appel(role, eq, { chantier: alpha, version: 1, equipe: [], lots: [] }, 403);
+  });
   await sansEcriture("lots B et C, direction", async () => {
     for (const chemin of [rp, pt, sg, av]) await appel("direction", chemin, { action: "enregistrer" }, 403);
   });

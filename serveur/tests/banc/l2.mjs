@@ -151,7 +151,7 @@ try {
     const r = await appeler(chemin === "/agenda-commun" ? chemin + "?du=2026-12-14&au=2026-12-20" : chemin);
     const j = await r.json();
     // Ce compte est une Direction : le lot B lui est refusé ; hors de sa base, il n'existe pas.
-    if (/-lot-[bc]$/.test(chemin)) assert.equal(r.status, baseEssai === "recette-lot-b" ? 403 : 404, chemin);
+    if (/-lot-[bc]$/.test(chemin)) assert.equal(r.status, baseEssai !== "recette-lot-b" ? 404 : chemin === "/equipes-lot-b" ? 200 : 403, chemin); // la Direction tient les équipes
     else if (chemin === "/briefing" && iaCoupee) assert.equal(r.status, 503, chemin);
     else if (chemin.startsWith("/agenda/")) assert.equal(r.status, 503, chemin);
     else if (chemin.endsWith("/historique") || chemin === "/analytique/pdf") assert.ok(r.status < 500, chemin);

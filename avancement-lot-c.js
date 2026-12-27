@@ -21,7 +21,7 @@ async function activerAvancementLotC() {
   const dialogue = document.createElement("dialog");
   dialogue.id = "sigma-avancement";
   dialogue.setAttribute("aria-labelledby", "titre-avancement");
-  dialogue.innerHTML = '<header><h2 id="titre-avancement"></h2><button type="button" data-fermer>Fermer</button></header><p>Essai · données fictives</p><p role="status"></p><div data-contenu></div>';
+  dialogue.innerHTML = '<header><h2 id="titre-avancement"></h2><button type="button" data-fermer>Fermer</button></header>' + window.mentionEssaiLotB(worker) + '<p role="status"></p><div data-contenu></div>';
   dialogue.querySelector("h2").textContent = titre;
   document.body.append(dialogue);
 
@@ -68,7 +68,7 @@ async function activerAvancementLotC() {
       '<h3>' + html(chantier.nom) + (lot ? ' · ' + html(lot.nom) : '') + ' · ' + suivi.avancement + ' %</h3>' +
       '<nav aria-label="Chantier ou lot">' + onglet("", "Tout le chantier", chantier) + chantier.lots.map(l => onglet(l.id, l.nom, l)).join("") + '</nav>' +
       '<progress max="100" value="' + suivi.avancement + '" aria-label="Avancement actuel"></progress>' +
-      (chef && !lot ? '<p>Choisissez un lot pour proposer un avancement.</p>' : '') +
+      (!chantier.lots.length ? '<p>Aucun lot n’est enregistré pour ce chantier. ' + (chef ? 'Demandez au Conducteur de les ajouter.' : 'Ajoutez-les depuis la page Chantiers, bouton « Équipes et lots ».') + '</p>' : chef && !lot ? '<p>Choisissez un lot pour proposer un avancement.</p>' : '') +
       (proposition ? '<section><h4>' + (renvoi ? "Proposition renvoyée" : chef ? "Proposition envoyée, en attente du Conducteur" : "Proposition à valider") +
         ' · ' + proposition.avancement + ' %</h4><p class="avancement-note">' + html(proposition.note) + '</p>' +
         (renvoi ? '<p class="avancement-note"><strong>Motif du renvoi :</strong> ' + html(renvoi.motif) + '</p>' : '') +

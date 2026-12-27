@@ -1,16 +1,21 @@
 import { chantiersPermis, droitsDe, porteeAnalytique } from "../comptes.js";
+import { estEssai } from "../essai.js";
+import { creerRegistreEquipes, simple } from "./equipes.js";
 import { creerRegistreRapports } from "./rapports.js";
 import { creerRegistrePointages, chantiersPointageFictifs } from "./pointages.js";
 import { creerRegistreSignalements } from "./signalements.js";
-import { creerRegistreAvancement } from "./avancement.js";
+import { creerRegistreAvancement, lotsFictifs } from "./avancement.js";
 
 export const BASE_LOT_B = "recette-lot-b";
 export const lotBActif = env => env.MODE_TEST === "1" && env.BASE_ESSAI === BASE_LOT_B;
+// Hors de l'essai, les modules de chantier restent fermés tant que le réglage MODULES_CHANTIER ne vaut pas « 1 ».
+export const modulesChantier = env => estEssai(env) ? lotBActif(env) : env.MODULES_CHANTIER === "1";
 export const ROUTES_LOT_B = {
   "/rapports-lot-b": ["GET", "POST"],
   "/pointages-lot-b": ["GET", "POST"],
   "/signalements-lot-b": ["GET", "POST"],
   "/avancement-lot-c": ["GET", "POST"],
+  "/equipes-lot-b": ["GET", "POST"],
 };
 
 export function preparerStockageLotB(sql) {
@@ -60,15 +65,28 @@ function ecrire(sql, module, avant, apres) {
   }
 }
 
-function chantiersFictifs(coffre) {
-  const noms = JSON.parse(coffre.lirePartage("chantiers")?.valeur ?? "[]");
-  return chantiersPointageFictifs.flatMap(c => {
-    const site = noms.find(n => n.id === c.id && n.nom?.startsWith("[ESSAI] "));
-    return site ? [{ id: c.id, nom: site.nom, equipe: c.equipe, avancement: site.avancement ?? 0 }] : [];
+/*
+ * Les chantiers sont ceux de la liste commune ; l'équipe et les lots viennent de la fiche tenue dans SIGMA.
+ * Un chantier terminé reste lisible mais ne reçoit plus rien de neuf (« ferme »). Retiré de la liste, il reste montré
+ * tant que des documents s'y rattachent : des heures pointées ne disparaissent pas avec une ligne.
+ */
+function chantiersDe(coffre, documents) {
+  const fiches = lire(coffre.sql, "equipes");
+  const liste = JSON.parse(coffre.lirePartage("chantiers")?.valeur ?? "[]");
+  const sites = liste.map(c => {
+    const fiche = fiches.get(c.id);
+    const fictif = lotBActif(coffre.env) && c.nom?.startsWith("[ESSAI] ") ? chantiersPointageFictifs.find(f => f.id === c.id) : null;
+    return { id: c.id, nom: c.nom, avancement: c.avancement ?? 0, ferme: c.statut === "termine", configure: !!fiche,
+      equipe: fiche?.equipe ?? fictif?.equipe ?? [], lots: fiche?.lots ?? (fictif && lotsFictifs[c.id]) ?? [] };
   });
+  const retires = new Set(documents.map(d => d.chantier).filter(id => id && !liste.some(c => c.id === id)));
+  return [...sites, ...[...retires].map(id => ({ id, nom: (fiches.get(id)?.nom ?? "Chantier") + " (retiré de la liste)",
+    avancement: 0, ferme: true, configure: true, equipe: [], lots: [] }))];
 }
 
 function porteeCompte(compte, sites, module) {
+  if (module === "equipes" && compte.profil === "direction") return sites.map(c => c.id);
+  if (module === "equipes" && compte.profil !== "conducteur") return null;
   if (compte.profil === "secretaire") {
     return module === "pointages" && compte.droits.personnel_admin ? sites.map(c => c.id) : null;
   }
@@ -82,25 +100,25 @@ function porteeCompte(compte, sites, module) {
 
 export function traiterLotB(coffre, compte, chemin, methode, corps) {
   const module = chemin.split("-")[0].slice(1);
-  const sites = chantiersFictifs(coffre);
-  const autorises = porteeCompte(compte, sites, module);
-  if (!autorises) return { status: 403, data: { message: "Accès au lot B refusé." } };
-  const contexte = {
-    ...photosDans(coffre.sql),
-    chantiers: sites,
-    portee: () => autorises,
-    profil: () => compte.profil,
-    destinataires: chantier => coffre.listerComptes().filter(l => {
-      if (!l.actif || l.profil !== "conducteur") return false;
-      const exceptions = JSON.parse(l.droits || "{}");
-      const droits = droitsDe(l.profil, exceptions);
-      const portee = porteeAnalytique(l.profil, exceptions);
-      return porteeCompte({ profil: l.profil, droits, portee }, sites, "rapports")?.includes(chantier);
-    }).map(l => l.email),
-  };
-
   const executer = () => {
     const avant = lire(coffre.sql, module);
+    const sites = chantiersDe(coffre, ["avancement", "equipes"].includes(module) ? [] : [...avant.values()]);
+    const autorises = porteeCompte(compte, sites, module);
+    if (!autorises) return { status: 403, data: { message: "Accès au lot B refusé." } };
+    const contexte = {
+      ...photosDans(coffre.sql),
+      // rapports et signalements n'ont pas besoin des noms de l'équipe : ils ne partent pas
+      chantiers: ["rapports", "signalements"].includes(module) ? sites.map(({ id, nom, ferme }) => ({ id, nom, ferme })) : sites,
+      portee: () => autorises,
+      profil: () => compte.profil,
+      destinataires: chantier => coffre.listerComptes().filter(l => {
+        if (!l.actif || l.profil !== "conducteur") return false;
+        const exceptions = JSON.parse(l.droits || "{}");
+        const droits = droitsDe(l.profil, exceptions);
+        const portee = porteeAnalytique(l.profil, exceptions);
+        return porteeCompte({ profil: l.profil, droits, portee }, sites, "rapports")?.includes(chantier);
+      }).map(l => l.email),
+    };
     const copie = methode === "POST" ? structuredClone([...avant]) : [...avant];
     let registre;
     if (module === "rapports") {
@@ -113,10 +131,22 @@ export function traiterLotB(coffre, compte, chemin, methode, corps) {
     } else if (module === "avancement") {
       registre = creerRegistreAvancement(copie, { ...contexte, fixerAvancement: (id, avancement) => coffre.ecrirePartage("chantiers",
         JSON.stringify(JSON.parse(coffre.lirePartage("chantiers").valeur).map(c => c.id === id ? { ...c, avancement } : c)), compte.email) });
+    } else if (module === "equipes") {
+      const planning = JSON.parse(coffre.lirePartage("planning")?.valeur ?? "[]");
+      registre = creerRegistreEquipes(copie, { ...contexte,
+        lotsDuPlanning: nom => [...new Map(planning.filter(p => simple(p.chantier) === simple(nom)).map(p => [simple(p.lot), p.lot])).values()],
+        propositionOuverte: (chantier, lot) => !!lire(coffre.sql, "avancement").get(chantier + "/" + lot)?.proposition,
+        tracer: detail => coffre.noter(compte.email, "Équipe et lots modifiés", detail) });
     } else {
       registre = module === "pointages" ? creerRegistrePointages(copie, contexte) : creerRegistreSignalements(copie, contexte);
     }
     const resultat = registre.traiter(compte.email, methode, corps);
+    if (methode === "GET" && resultat.status === 200) {
+      const noms = new Map(coffre.listerComptes().map(l => [l.email, l.nom]));
+      for (const cle of ["feuilles", "rapports", "signalements"]) {
+        if (resultat.data[cle]) resultat.data[cle] = resultat.data[cle].map(d => ({ ...d, nomAuteur: noms.get(d.auteur) || "Compte supprimé" }));
+      }
+    }
     if (methode === "POST" && resultat.status < 300) {
       const etat = registre.exporter();
       const documents = module === "rapports" ? [...etat.rapports, ...etat.avis].map(doc => [doc.id, doc]) : etat;

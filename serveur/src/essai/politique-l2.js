@@ -9,7 +9,7 @@ const LECTURES = {
     "/idees", "/suivi", "/alertes", "/alertes/historique", "/suivi/historique", "/prorata",
     "/briefing", "/analytique", "/analytique/pdf", "/analytique/historique",
     "/comptes", "/journal", "/conso", "/essai/etat", "/essai/export",
-    "/agenda-commun", "/rapports-lot-b", "/pointages-lot-b", "/signalements-lot-b", "/avancement-lot-c",
+    "/agenda-commun", "/rapports-lot-b", "/pointages-lot-b", "/signalements-lot-b", "/avancement-lot-c", "/equipes-lot-b",
   ],
 };
 
@@ -21,7 +21,7 @@ const REFUS = {
     "/urgence/desactiver", "/voix", "/actualites/sources", "/preferences", "/taches", "/partage", "/photos",
     "/idees", "/suivi", "/prorata", "/alertes", "/briefing", "/analytique", "/comptes",
     "/conso", "/essai", "/essai/jeu-ancien",
-    "/agenda-commun", "/rapports-lot-b", "/pointages-lot-b", "/signalements-lot-b", "/avancement-lot-c",
+    "/agenda-commun", "/rapports-lot-b", "/pointages-lot-b", "/signalements-lot-b", "/avancement-lot-c", "/equipes-lot-b",
   ],
 };
 
@@ -45,6 +45,7 @@ export const ECRITURES_AB = Object.freeze({
   "POST /pointages-lot-b": [],
   "POST /signalements-lot-b": [],
   "POST /avancement-lot-c": [],
+  "POST /equipes-lot-b": [],
   "POST /prorata": ["prorataEcrire", "prorataSupprimer", "prorataNoter", "noter"],
 });
 export const ecritureOuverte = (env, geste) => lotBActif(env) && Object.hasOwn(ECRITURES_AB, geste);

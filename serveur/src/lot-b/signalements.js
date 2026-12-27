@@ -39,6 +39,7 @@ export function creerRegistreSignalements(etat = [], contexte = {}) {
       const deja = envoi && [...signalements.values()].find(x => x.auteur === qui && x.envoi === envoi && x.titre === titre
         && x.description === description && ["chantier", "type", "priorite"].every(c => x[c] === corps[c]));
       if (deja) return reponse(200, deja);
+      if (chantiers.find(c => c.id === corps.chantier)?.ferme) return erreur(409, "Ce chantier est terminé : aucun nouveau signalement n'est possible.");
       const s = { id: crypto.randomUUID(), envoi, chantier: corps.chantier, auteur: qui, titre, description,
         type: corps.type, priorite: corps.priorite, etat: "transmis", version: 1,
         historique: [{ etat: "transmis", date }] };

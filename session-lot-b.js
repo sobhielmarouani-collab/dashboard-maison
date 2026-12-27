@@ -6,20 +6,34 @@ document.addEventListener("sigma-lot-b-connexion", e => {
   location.reload();
 });
 
-window.sigmaLotBWorker = async () => {
-  if (!document.documentElement.hasAttribute("data-essai") &&
-      !document.querySelector('meta[name="sigma-lot-b-worker"]')) return null;
-  try {
-    const session = JSON.parse(localStorage.getItem("dashboard-maison-session") || "null");
-    if (!session?.jeton || session.expire <= Date.now()) return null;
-    const cfg = await fetch("/config", { cache: "no-store" }).then(r => r.ok ? r.json() : null);
-    if (!cfg?.lot_b) return null;
-    const profil = await fetch("/session", { headers: { Authorization: "Bearer " + session.jeton } })
-      .then(r => r.ok ? r.json() : null);
-    if (profil) panneauxOuverts = true;
-    return profil ? { jeton: session.jeton, profil: profil.profil, email: profil.email } : null;
-  } catch { return null; }
+// SIGMA TEST sert lui-même ses pages ; en production, le serveur est à une autre adresse, enregistrée à la connexion.
+const pageEssai = () => document.documentElement.hasAttribute("data-essai") || !!document.querySelector('meta[name="sigma-lot-b-worker"]');
+const serveurLotB = () => {
+  if (pageEssai()) return "";
+  try { return (localStorage.getItem("dashboard-maison-assistant") || "").replace(/\/+$/, "").replace(/\/assistant$/, ""); } catch { return ""; }
 };
+let profilDemande;
+// Les modules posent tous la même question à l'ouverture de la page : une seule réponse leur sert.
+window.sigmaLotBWorker = async () => {
+  let session;
+  try { session = JSON.parse(localStorage.getItem("dashboard-maison-session") || "null"); } catch { return null; }
+  if (!session?.jeton || session.expire <= Date.now() || (!pageEssai() && !serveurLotB())) return null;
+  if (profilDemande?.jeton !== session.jeton) profilDemande = { jeton: session.jeton, reponse: demanderProfil(session.jeton) };
+  const profil = await profilDemande.reponse;
+  if (profil) panneauxOuverts = true;
+  else profilDemande = undefined;
+  return profil;
+};
+async function demanderProfil(jeton) {
+  try {
+    const cfg = await fetch(serveurLotB() + "/config", { cache: "no-store" }).then(r => r.ok ? r.json() : null);
+    if (!cfg?.lot_b) return null;
+    const profil = await fetch(serveurLotB() + "/session", { headers: { Authorization: "Bearer " + jeton } })
+      .then(r => r.ok ? r.json() : null);
+    return profil ? { jeton, profil: profil.profil, email: profil.email, essai: cfg.test === true } : null;
+  } catch { return null; }
+}
+window.mentionEssaiLotB = worker => !worker || worker.essai ? "<p>Essai · données fictives</p>" : "";
 
 // Saisies pas encore envoyées, gardées sur l'appareil (photos comprises, d'où IndexedDB) et rangées par compte.
 // Effacées dès que le serveur a confirmé, sinon au bout de 30 jours. Un navigateur qui refuse ce stockage n'empêche pas de travailler.
@@ -101,7 +115,7 @@ window.champsLotB = form => ({
 window.envoyerLotB = async (url, options) => {
   const suite = options.method === "POST" ? " Rien n'est perdu : votre saisie reste ici, réessayez." : " Réessayez.";
   let reponse, data;
-  try { reponse = await fetch(url, options); } catch { throw Error("Pas de réseau." + suite); }
+  try { reponse = await fetch(url.startsWith("/") ? serveurLotB() + url : url, options); } catch { throw Error("Pas de réseau." + suite); }
   try { data = await reponse.json(); } catch { throw Error("Le serveur n'a pas répondu correctement." + suite); }
   if (!reponse.ok) throw Error(data.message || data.erreur || "Demande refusée.");
   return data;

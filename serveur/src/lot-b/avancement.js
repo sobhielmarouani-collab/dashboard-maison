@@ -28,10 +28,10 @@ export function creerRegistreAvancement(etat, { chantiers, portee, profil, fixer
     const autorises = portee(qui);
     if (!autorises) return erreur(403, "Accès au suivi de l'avancement refusé.");
     const chef = profil(qui) === "chef";
-    const visibles = chantiers.filter(c => autorises.includes(c.id));
+    const visibles = chantiers.filter(c => autorises.includes(c.id) && !c.ferme);
     if (methode === "GET") return { status: 200, data: { chantiers: visibles.map(c => ({
       id: c.id, nom: c.nom, ...sansAdresses(lire(c).suivi),
-      lots: (lotsFictifs[c.id] ?? []).map(l => ({ ...l, ...sansAdresses(lire(c, l).suivi) })),
+      lots: c.lots.map(l => ({ ...l, ...sansAdresses(lire(c, l).suivi) })),
     })) } };
     if (methode !== "POST") return erreur(405, "Méthode refusée.");
     if (!corps || typeof corps !== "object") return erreur(400, "Demande invalide.");
@@ -39,7 +39,7 @@ export function creerRegistreAvancement(etat, { chantiers, portee, profil, fixer
     const { action, version, avancement } = corps;
     const chantier = visibles.find(c => c.id === corps.chantier);
     if (!chantier) return erreur(403, "Chantier non autorisé.");
-    const lot = lotsFictifs[chantier.id]?.find(l => l.id === corps.lot);
+    const lot = chantier.lots.find(l => l.id === corps.lot);
     if (corps.lot !== undefined && !lot) return erreur(404, "Lot introuvable pour ce chantier.");
     if (!["relever", "proposer", "valider", "renvoyer"].includes(action)) return erreur(400, "Action inconnue.");
     if (chef !== (action === "proposer")) return erreur(403, chef ? "Le Chef peut seulement proposer un avancement par lot." : "La proposition est réservée au Chef.");

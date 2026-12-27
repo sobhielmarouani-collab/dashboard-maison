@@ -97,7 +97,7 @@ window.editerPhotosRapport = (panneau, anciennes, afficherPhotos, lirePhoto) => 
   });
   fichier.addEventListener("change", () => { if (fichier.files.length) charger(() => fichier.files[0]); });
   sansVisage.addEventListener("change", rafraichir);
-  panneau.querySelector("[data-photo-exemple]").addEventListener("click", () => charger(async () => {
+  panneau.querySelector("[data-photo-exemple]")?.addEventListener("click", () => charger(async () => {
     const rep = await fetch("photo-chantier-fictive.png");
     if (!rep.ok) throw Error("Image fictive indisponible.");
     return rep.blob();

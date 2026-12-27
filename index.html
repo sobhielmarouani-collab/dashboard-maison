@@ -4669,7 +4669,7 @@ html[data-tel] #chef .c-apercu button,html[data-tel] #adm .a-apercu button{heigh
       var h='';
       Object.keys(DEFS).forEach(function(cle){ var d=DEFS[cle];
         h+='<section class="vue page pf-page" id="v-l'+cle+'" data-pour="'+(cle==='chantiers'?'conducteur direction':cle==='dossiers'?'direction':'conducteur')+'"><div class="entete"><h1><svg class="i"><use href="#n-'+d.icone+'"/></svg>'+d.titre+'</h1><span class="h" data-heure></span></div>'
-          +'<div class="corps"><div class="carte"><div id="pl-'+cle+'"></div></div>'
+          +'<div class="corps"><div class="carte">'+(cle==='chantiers'?'<div data-lot-b="equipes"></div>':'')+'<div id="pl-'+cle+'"></div></div>'
           +'<form class="carte form" data-liste="'+cle+'"><h2 id="pt-'+cle+'">Ajouter '+d.un+'</h2>'
           +d.champs.map(function(c){ var id='pc-'+cle+'-'+c[0], ch;
             if(c[2]==='choix') ch='<select id="'+id+'">'+Object.keys(c[3]).map(function(k){ return '<option value="'+k+'">'+esc(c[3][k])+'</option>'; }).join('')+'</select>';
@@ -5130,7 +5130,7 @@ html[data-tel] #chef .c-apercu button,html[data-tel] #adm .a-apercu button{heigh
       h+='<section class="c-carte" style="grid-area:tr"><h2>'+ci(CI.planning)+'Travaux et planning</h2>'+(plan.length?plan.slice().sort(function(x,y){ return String(x.debut).localeCompare(String(y.debut)); }).filter(function(x){ return x.fin>=auj(); }).slice(0,8).map(function(x){ var a=auj(), e=x.debut>a?['À venir','d']:['En cours','n']; return cl(x.lot,'Du '+dateCourte(x.debut)+' au '+dateCourte(x.fin),ce(e[0],e[1])); }).join('')||cvide('Rien de prévu dans les prochains jours.'):cvide('Planning non renseigné pour ce chantier.'))+'<h2 style="margin-top:14px">'+ci(CI.planning)+'Agenda de mes chantiers</h2><div class="sx">'+sxAgendaHtml('chef')+'</div></section>';
       bloc('travaux');
       // personnel
-      h+='<section class="c-carte" style="grid-area:pe"><h2>'+ci(CI.equipe)+'Personnel<small>'+(equipes.length?effectif+' affecté'+(effectif>1?'s':''):'')+'</small></h2>'+(equipes.length?equipes.map(function(x){ return cl(x.equipe,(+x.effectif||0)+' personne'+((+x.effectif||0)>1?'s':''),''); }).join(''):cvide('Aucune équipe affectée à ce chantier.'))+'<div class="c-vide" style="font-size:13.5px">Le pointage arrive à l\'étape suivante.</div></section>';
+      h+='<section class="c-carte" style="grid-area:pe"><h2>'+ci(CI.equipe)+'Personnel<small>'+(equipes.length?effectif+' affecté'+(effectif>1?'s':''):'')+'</small></h2>'+(equipes.length?equipes.map(function(x){ return cl(x.equipe,(+x.effectif||0)+' personne'+((+x.effectif||0)>1?'s':''),''); }).join(''):cvide('Aucune équipe affectée à ce chantier.'))+'</section>';
       bloc('personnel');
       // livraisons
       h+='<section class="c-carte" style="grid-area:li" id="chef-li"><h2>'+ci(CI.livraison)+'Livraisons<small>'+(livs.length||'')+'</small></h2>'+(livs.length?livs.slice(0,8).map(function(x){ var e=LIVS[x.statut]||LIVS.prevue; return cl(x.materiaux,(x.date?chefJour(x.date):'Date non fixée')+(x.fournisseur?' · '+x.fournisseur:''),ce(e[0],e[1])); }).join(''):cvide('Aucune livraison prévue.'))+'</section>';
@@ -5820,5 +5820,6 @@ html[data-tel] #chef .c-apercu button,html[data-tel] #adm .a-apercu button{heigh
 <script src="pointages-lot-b.js" defer></script>
 <script src="signalements-lot-b.js" defer></script>
 <script src="avancement-lot-c.js" defer></script>
+<script src="equipes-lot-b.js" defer></script>
 </body>
 </html>

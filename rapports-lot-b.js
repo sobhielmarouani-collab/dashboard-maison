@@ -39,7 +39,7 @@ async function activerLotBrapports() {
   const dialogue = document.createElement("dialog");
   dialogue.id = "sigma-rapports";
   dialogue.setAttribute("aria-labelledby", "sigma-rapports-titre");
-  dialogue.innerHTML = '<header><h2 id="sigma-rapports-titre">Rapports journaliers</h2><button type="button" data-fermer>Fermer</button></header><p>Essai local · données fictives</p><p data-message role="status"></p><div data-contenu></div>';
+  dialogue.innerHTML = '<header><h2 id="sigma-rapports-titre">Rapports journaliers</h2><button type="button" data-fermer>Fermer</button></header>' + window.mentionEssaiLotB(worker) + '<p data-message role="status"></p><div data-contenu></div>';
   document.body.append(dialogue);
   const contenu = dialogue.querySelector("[data-contenu]");
   const message = dialogue.querySelector("[data-message]");
@@ -93,16 +93,16 @@ async function activerLotBrapports() {
       ${h.action === "transmettre" ? `<details><summary>Voir cette version</summary><p>${html(h.travaux)}</p><p>${html(h.difficultes)}</p>${afficherPhotos(h.photos)}</details>` : ""}</li>`).join("");
     contenu.innerHTML = '<button type="button" data-liste>Retour aux rapports</button>'
       + (r ? `<h3>${html(nom(r.chantier))} · ${html(r.date)} · ${labels[r.etat]}</h3>` : "<h3>Nouveau rapport</h3>")
-      + '<p data-effectif></p><p>Météo : non renseignée dans le simulateur</p>'
+      + '<p data-effectif></p>' + (!chef ? '<p>Rédigé par ' + html(r.nomAuteur ?? r.auteur) + '</p>' : '')
       + (modifiable ? `<form data-redaction data-id="${html(r?.id)}">
-        ${r ? "" : `<input type="hidden" name="envoi" value="${crypto.randomUUID()}"><label>Chantier <select name="chantier">${donnees.chantiers.map(c =>
+        ${r ? "" : `<input type="hidden" name="envoi" value="${crypto.randomUUID()}"><label>Chantier <select name="chantier">${donnees.chantiers.filter(c => !c.ferme).map(c =>
           `<option value="${html(c.id)}">${html(c.nom)}</option>`).join("")}</select></label>
           <label>Date <input name="date" type="date" value="${dateParis()}" required></label>`}
         <label>Travaux réalisés<textarea name="travaux" maxlength="5000">${html(r?.travaux)}</textarea></label>
         <label>Difficultés<textarea name="difficultes" maxlength="5000">${html(r?.difficultes)}</textarea></label>
         <fieldset data-photos><legend>Photos du rapport</legend>
         <label>Choisir une photo <input type="file" accept="image/png,image/jpeg,image/webp"></label>
-        <button type="button" data-photo-exemple>Charger la photo fictive avec GPS</button>
+        ${!worker || worker.essai ? '<button type="button" data-photo-exemple>Charger la photo fictive avec GPS</button>' : ""}
         <p data-photo-etat role="status"></p><canvas hidden aria-label="Zone de pixelisation"></canvas>
         <div data-photo-options hidden>
           <label><input type="checkbox" data-sans-visage> La photo ne contient aucun visage</label>

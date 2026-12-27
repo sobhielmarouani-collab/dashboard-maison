@@ -27,7 +27,7 @@ async function activerLotBsignalements() {
   const dialogue = document.createElement("dialog");
   dialogue.id = "sigma-signalements";
   dialogue.setAttribute("aria-labelledby", "titre-signalements");
-  dialogue.innerHTML = '<header><h2 id="titre-signalements"></h2><button type="button" data-fermer>Fermer</button></header><p>Essai local · données fictives</p><p role="status"></p><div data-contenu></div>';
+  dialogue.innerHTML = '<header><h2 id="titre-signalements"></h2><button type="button" data-fermer>Fermer</button></header>' + window.mentionEssaiLotB(worker) + '<p role="status"></p><div data-contenu></div>';
   dialogue.querySelector("h2").textContent = titre;
   document.body.append(dialogue);
 
@@ -57,7 +57,7 @@ async function activerLotBsignalements() {
 
   function formulaire(type = "anomalie") {
     contenu.innerHTML = '<button type="button" data-liste>Retour aux signalements</button><form data-action="signaler">' +
-      '<label>Chantier<select name="chantier" required>' + donnees.chantiers.map(c =>
+      '<label>Chantier<select name="chantier" required>' + donnees.chantiers.filter(c => !c.ferme).map(c =>
         '<option value="' + html(c.id) + '">' + html(c.nom) + '</option>').join("") + '</select></label>' +
       '<label>Type<select name="type">' + Object.entries(types).map(([v, libelle]) =>
         '<option value="' + v + '">' + libelle + '</option>').join("") + '</select></label>' +
@@ -75,7 +75,7 @@ async function activerLotBsignalements() {
     contenu.innerHTML = '<button type="button" data-liste>Retour aux signalements</button>' +
       '<h3>' + html(s.titre) + ' · ' + etats[s.etat] + '</h3><p>' + html(chantier.nom) + ' · ' +
       types[s.type] + ' · ' + (s.priorite === "urgente" ? "Priorité urgente" : "Priorité normale") + '</p>' +
-      (!chef ? '<p>Signalé par [ESSAI] ' + (worker ? "de chantier" : s.auteur === "chef1" ? "Chef 1" : "Chef 2") + '</p>' : '') +
+      (!chef ? '<p>Signalé par ' + html(s.nomAuteur ?? s.auteur) + '</p>' : '') +
       '<p class="signalement-detail">' + html(s.description) + '</p><h4>Historique</h4><ol>' +
       s.historique.map(h => '<li>' + date.format(new Date(h.date)) + ' · ' + etats[h.etat] +
         (h.note ? ' — ' + html(h.note) : '') + '</li>').join("") + '</ol>';

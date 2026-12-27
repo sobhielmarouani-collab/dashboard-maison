@@ -25,7 +25,7 @@ async function activerLotBpointages() {
   const dialogue = document.createElement("dialog");
   dialogue.id = "sigma-pointages";
   dialogue.setAttribute("aria-labelledby", "titre-pointage");
-  dialogue.innerHTML = '<header><h2 id="titre-pointage"></h2><button type="button" data-fermer>Fermer</button></header><p>Essai local · données fictives</p><p role="status"></p><div data-contenu></div>';
+  dialogue.innerHTML = '<header><h2 id="titre-pointage"></h2><button type="button" data-fermer>Fermer</button></header>' + window.mentionEssaiLotB(worker) + '<p role="status"></p><div data-contenu></div>';
   dialogue.querySelector("h2").textContent = titre;
   document.body.append(dialogue);
   const contenu = dialogue.querySelector("[data-contenu]");
@@ -46,14 +46,16 @@ async function activerLotBpointages() {
   function afficher() {
     contenu.innerHTML = chef ? '<label>Jour du pointage <input type="date" data-date required></label>' : "";
     if (chef) contenu.querySelector("[data-date]").value = date;
-    const site = donnees.chantiers.find(c => c.id === chantierChoisi) ?? donnees.chantiers[0];
+    // un chantier terminé ne se choisit plus, sauf pour finir une feuille déjà commencée
+    const choix = donnees.chantiers.filter(c => !c.ferme || donnees.feuilles.some(f => f.chantier === c.id && ["brouillon", "renvoye"].includes(f.etat)));
+    const site = choix.find(c => c.id === chantierChoisi) ?? choix[0];
     if (chef && !site) { contenu.textContent = "Aucun chantier affecté pour le pointage."; return; }
-    if (chef && donnees.chantiers.length > 1) {
+    if (chef && choix.length > 1) {
       const label = document.createElement("label");
       label.textContent = "Chantier ";
       const select = document.createElement("select");
       select.dataset.chantier = "";
-      for (const c of donnees.chantiers) select.add(new Option(c.nom, c.id, false, c.id === site.id));
+      for (const c of choix) select.add(new Option(c.nom, c.id, false, c.id === site.id));
       label.append(select);
       contenu.prepend(label);
     }
@@ -63,12 +65,19 @@ async function activerLotBpointages() {
     if (!feuilles.length) contenu.textContent = "Aucun pointage transmis.";
     for (const feuille of feuilles) {
       const chantier = donnees.chantiers.find(c => c.id === feuille.chantier);
+      const personnes = feuille.equipe ?? chantier.equipe;
+      if (chef && !personnes.length) {
+        const vide = document.createElement("p");
+        vide.textContent = chantier.nom + " : aucune équipe n'est enregistrée. Demandez au Conducteur de la compléter.";
+        contenu.append(vide);
+        continue;
+      }
       const modifiable = chef && (!feuille.etat || ["brouillon", "renvoye"].includes(feuille.etat));
       const form = document.createElement("form");
       form.innerHTML = '<h3></h3><div data-equipe></div><output></output><div data-actions></div>';
-      form.querySelector("h3").textContent = chantier.nom + " · " + feuille.date + " · " + (feuille.controleTerrain && feuille.etat === "transmis" ? "À contrôler" : labels[feuille.etat] || "À saisir");
+      form.querySelector("h3").textContent = chantier.nom + " · " + feuille.date + " · " + (feuille.controleTerrain && feuille.etat === "transmis" ? "À contrôler" : labels[feuille.etat] || "À saisir") + (!chef && feuille.nomAuteur ? " · " + feuille.nomAuteur : "");
       const equipe = form.querySelector("[data-equipe]");
-      for (const [i, personne] of chantier.equipe.entries()) {
+      for (const [i, personne] of personnes.entries()) {
         const ligne = document.createElement("div");
         const minutes = feuille.lignes?.[i];
         if (modifiable) {
@@ -122,9 +131,16 @@ async function activerLotBpointages() {
       contenu.append(form);
       if (modifiable || form.elements.motif) {
         oublier = window.garderSaisieLotB(form, `${worker ? worker.email : jeton}|pointage|${feuille.chantier}|${feuille.date}|${feuille.version}`, {
-          lire: () => [...form.querySelectorAll("input, textarea")].map(i => i.value),
-          poser: v => { form.querySelectorAll("input, textarea").forEach((i, k) => { i.value = v[k] ?? ""; }); total(); },
+          // rangé par nom : une équipe modifiée entre-temps ne donne jamais les heures d'une personne à une autre
+          lire: () => ({ heures: [...equipe.querySelectorAll("input")].map((i, k) => [personnes[k], i.value]), motif: form.elements.motif?.value }),
+          poser: v => {
+            const heures = new Map(v.heures ?? (v.length === personnes.length ? personnes.map((nom, k) => [nom, v[k]]) : []));
+            equipe.querySelectorAll("input").forEach((i, k) => { i.value = heures.get(personnes[k]) ?? ""; });
+            if (form.elements.motif) form.elements.motif.value = v.motif ?? v[0] ?? "";
+            total();
+          },
           recommencer: afficher,
+          depart: modifiable && chantier.configure ? JSON.stringify(personnes) : "",
         });
       }
       form.addEventListener("submit", e => {
@@ -133,7 +149,7 @@ async function activerLotBpointages() {
         if (!action) return;
         agir(async () => {
           await requete({ chantier: feuille.chantier, date: feuille.date, version: feuille.version,
-            action, motif: form.elements.motif?.value, lignes: modifiable ? saisir() : undefined });
+            action, motif: form.elements.motif?.value, equipe: modifiable ? personnes : undefined, lignes: modifiable ? saisir() : undefined });
           await oublier();
           donnees = await requete();
           afficher();

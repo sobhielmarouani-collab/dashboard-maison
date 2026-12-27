@@ -28,8 +28,8 @@ self.addEventListener("fetch", (e) => {
   if (r.method !== "GET") return;
   const url = new URL(r.url);
   if (url.origin !== self.location.origin) return; // serveur, Google, radios, météo : jamais interceptés
-  // la page et le manifeste (nom, icônes de l'application) doivent toujours être à jour
-  const page = r.mode === "navigate" || url.pathname.endsWith("/") || url.pathname.endsWith(".html") || url.pathname.endsWith(".webmanifest");
+  // la page, ses scripts et ses styles, le manifeste (nom, icônes de l'application) doivent toujours être à jour, et du même jour
+  const page = r.mode === "navigate" || url.pathname.endsWith("/") || url.pathname.endsWith(".html") || /\.(?:webmanifest|js|css)$/.test(url.pathname);
   if (page) {
     // la page : réseau d'abord (toujours la dernière version), cache en secours hors connexion
     e.respondWith(
@@ -42,7 +42,7 @@ self.addEventListener("fetch", (e) => {
           }
           return rep;
         })
-        .catch(() => caches.match(r, { ignoreSearch: true }).then((m) => m || caches.match("index.html"))),
+        .catch(() => caches.match(r, { ignoreSearch: true }).then((m) => m || (r.mode === "navigate" ? caches.match("index.html") : Response.error()))),
     );
     return;
   }
