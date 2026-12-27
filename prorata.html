@@ -305,7 +305,7 @@ legend{font-weight:700;margin-bottom:6px;padding:0}
     corps.cle=f.cle; if(f.incertain&&f.corps&&f.corps.action===corps.action&&JSON.stringify(f.valeurs)===JSON.stringify(valeurs())) corps=f.corps; f.corps=corps; f.valeurs=valeurs(); f.envoi=true; f.demande=0; $('f').querySelector('[data-fermer]').textContent='Fermer'; enVol++; version++; var n=version;
     [].forEach.call($('f').querySelectorAll('#envoyer,#retirer'),function(b){ b.disabled=true; }); message('Enregistrement…');
     function ici(){ return F===f&&$('fiche').open; }
-    function libre(){ f.envoi=false; enVol--; if(ici()) [].forEach.call($('f').querySelectorAll('#envoyer,#retirer'),function(b){ b.disabled=false; }); }
+    function libre(){ f.envoi=false; enVol--; if(F===f) [].forEach.call($('f').querySelectorAll('#envoyer,#retirer'),function(b){ b.disabled=false; }); }
     appel('/prorata',corps).then(function(j){ libre(); f.incertain=false; if(ici()){ if(d.apres&&!retirer) d.apres(); $('fiche').close(); }
       if(n===version&&vu===f.chantier) recevoir(j); else charger();
       dire(j.deja?'C\'était déjà enregistré : rien n\'a été ajouté en double.':retirer?'Suppression enregistrée.':d.fait);
@@ -313,7 +313,7 @@ legend{font-weight:700;margin-bottom:6px;padding:0}
       var inconnu=!x.statut||x.statut>=500, t=inconnu?'La connexion a été coupée : on ne sait pas si c\'est enregistré. Ce que vous avez tapé est gardé. Recommencez : rien ne sera créé en double.':x.message;
       /* une session expirée ne dit rien de l'envoi d'avant : son sort reste inconnu */
       f.incertain=inconnu||!!f.incertain&&(x.statut===401||x.statut===403||x.statut===429); if(x.code==='deja_recu') f.cle=neufId();
-      if(ici()&&!retirer&&(f.incertain||$('envoyer').textContent==='Renvoyer')) $('envoyer').textContent=f.incertain?'Renvoyer':'Enregistrer';
+      if(F===f&&!retirer&&(f.incertain||$('envoyer').textContent==='Renvoyer')) $('envoyer').textContent=f.incertain?'Renvoyer':'Enregistrer';
       if(x.code==='confirmer'&&ici()){ f.confirmer=true; $('envoyer').textContent='Confirmer'; return message(t,true); }
       if(ici()) message(t,true); else dire(t);
       if(!inconnu&&x.statut!==409&&x.statut!==404) return;
