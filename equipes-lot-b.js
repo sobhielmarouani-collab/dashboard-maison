@@ -25,7 +25,7 @@ async function activerEquipesLotB() {
   const contenu = dialogue.querySelector("[data-contenu]");
   const message = dialogue.querySelector("[role=status]"); // le premier : celui de la fenêtre
   let chantiers = [];
-  const { agir, enCours } = window.verrouLotB(contenu, message);
+  const { agir, apresEnvoi, enCours } = window.verrouLotB(contenu, message);
 
   const requete = corps => window.envoyerLotB("/equipes-lot-b", {
     method: corps ? "POST" : "GET",
@@ -116,7 +116,7 @@ async function activerEquipesLotB() {
       agir(async () => {
         await requete({ chantier: id, version: chantier.version, ...lire() });
         await oublier();
-        await relire();
+        await apresEnvoi(relire);
         fiche(id);
         message.textContent = "Équipe et lots enregistrés.";
       }, "Envoi en cours…");

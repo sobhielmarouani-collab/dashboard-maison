@@ -34,8 +34,9 @@ async function activerLotBsignalements() {
   const contenu = dialogue.querySelector("[data-contenu]");
   const message = dialogue.querySelector("[role=status]");
   let donnees;
-  const { agir, enCours } = window.verrouLotB(contenu, message);
+  const { agir, apresEnvoi, enCours } = window.verrouLotB(contenu, message);
   let oublierSaisie = () => {};
+  let incertain = false; // dernier envoi sans réponse : il est peut-être arrivé
   function garder(form, cle, recommencer) {
     oublierSaisie = window.garderSaisieLotB(form, (worker ? worker.email : jeton) + "|signalement|" + cle, { ...window.champsLotB(form), recommencer });
   }
@@ -107,10 +108,22 @@ async function activerLotBsignalements() {
     const form = e.target;
     agir(async () => {
       const oublier = oublierSaisie;
-      const s = await requete({ ...Object.fromEntries(new FormData(form)), action: form.dataset.action,
-        id: form.dataset.id, version: Number(form.dataset.version) });
+      const corps = { ...Object.fromEntries(new FormData(form)), action: form.dataset.action,
+        id: form.dataset.id, version: Number(form.dataset.version) };
+      if (corps.envoi) {
+        if (incertain) donnees = await requete();
+        const arrives = donnees.signalements.filter(x => x.envoi === corps.envoi);
+        const pareil = x => ["titre", "description", "chantier", "type", "priorite"].every(c => x[c] === corps[c].trim());
+        if (arrives.length && !arrives.some(pareil) &&
+            !confirm("Votre premier envoi est bien arrivé : « " + arrives[0].titre + " ». Envoyer aussi ce texte modifié ? Il y aura deux signalements.")) {
+          throw Error("Seul le premier envoi est enregistré. Votre texte modifié reste ici, il n'est pas envoyé.");
+        }
+      }
+      incertain = true;
+      const s = await requete(corps);
+      incertain = false;
       if (form.dataset.action !== "prendre") await oublier();
-      donnees = await requete();
+      donnees = await apresEnvoi(requete);
       ouvrirFiche(donnees.signalements.find(item => item.id === s.id));
       message.textContent = { transmis: "Signalement transmis au Conducteur.",
         en_cours: "Signalement pris en charge.", resolu: "Signalement clôturé." }[s.etat];

@@ -95,15 +95,23 @@ const saisies = (() => {
       faire(t.objectStore("saisies"), () => { fait = true; });
     }).catch(() => ok(false));
   });
+  // envoyées, mais que l'appareil trop lent n'a peut-être pas effacées : on ne les montre plus, et on retente à chaque lecture
+  const envoyees = new Set();
+  const encoreUtile = (cle, s) => {
+    if (!s || !envoyees.has(cle + "|" + s.le)) return true;
+    void window.oublierSaisieLotB(cle, s.le);
+    return false;
+  };
   return {
     echanger,
-    lire: cle => geste("readonly", m => m.get(cle)),
+    envoyee: (cle, le) => { envoyees.add(cle + "|" + le); },
+    lire: cle => geste("readonly", m => m.get(cle)).then(s => encoreUtile(cle, s) ? s : undefined),
     garder: (cle, valeur, depart, le) => geste("readwrite", m => m.put({ valeur, depart, le }, cle)),
     oublier: cle => geste("readwrite", m => m.delete(cle)),
     toutes: debut => {
       const plage = IDBKeyRange.bound(debut, debut + "\uffff");
       let cles;
-      return geste("readonly", m => { cles = m.getAllKeys(plage); return m.getAll(plage); }).then(l => l?.map((s, i) => [cles.result[i], s])); // rien si le stockage ne répond pas
+      return geste("readonly", m => { cles = m.getAllKeys(plage); return m.getAll(plage); }).then(l => l?.map((s, i) => [cles.result[i], s]).filter(([cle, s]) => encoreUtile(cle, s))); // rien si le stockage ne répond pas
     },
     purger: () => geste("readwrite", m => {
       const r = m.openCursor();
@@ -179,7 +187,11 @@ window.garderSaisieLotB = (form, cle, { lire, poser, recommencer, depart = "" })
     avis.append(effacer);
     form.before(avis);
   });
-  return () => window.oublierSaisieLotB(cle, le); // une autre saisie rangée là entre-temps reste
+  // une autre saisie rangée là entre-temps reste
+  return () => {
+    saisies.envoyee(cle, le);
+    return window.oublierSaisieLotB(cle, le);
+  };
 };
 window.champsLotB = form => ({
   lire: () => Object.fromEntries(new FormData(form)),
@@ -208,13 +220,21 @@ window.verrouLotB = (contenu, message, siErreur) => {
       if (contenu.contains(actif)) actif.focus();
     }
   };
-  return { agir, enCours: () => occupe };
+  // l'envoi est passé, seule la mise à jour de la page échoue : la fiche affichée est périmée, on ne la laisse pas renvoyer
+  const apresEnvoi = async lecture => {
+    try { return await lecture(); }
+    catch {
+      contenu.replaceChildren();
+      throw Error("C'est enregistré, mais la page n'a pas pu se mettre à jour. Fermez puis rouvrez cette fenêtre.");
+    }
+  };
+  return { agir, apresEnvoi, enCours: () => occupe };
 };
 
 // Une coupure ou un relais défaillant se disent en clair ; un refus du serveur garde son message.
-window.envoyerLotB = async (url, options) => {
+window.envoyerLotB = async (url, { delai = 45000, ...options }) => {
   const suite = options.method === "POST" ? " Rien n'est perdu : votre saisie reste ici, réessayez." : " Réessayez.";
-  const signal = AbortSignal.timeout(45000 + (options.body?.length ?? 0) / 10); // les photos ont le temps de partir sur un réseau de chantier
+  const signal = AbortSignal.timeout(delai + (options.body?.length ?? 0) / 10); // les photos ont le temps de partir sur un réseau de chantier
   const panne = texte => Error((signal.aborted ? "Le serveur ne répond pas." : texte) + suite);
   let reponse, data;
   try { reponse = await fetch(url.startsWith("/") ? serveurLotB() + url : url, { ...options, signal }); } catch { throw panne("Pas de réseau."); }

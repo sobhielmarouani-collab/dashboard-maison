@@ -28,7 +28,7 @@ async function activerAvancementLotC() {
   const contenu = dialogue.querySelector("[data-contenu]");
   const message = dialogue.querySelector("[role=status]");
   let chantiers = [];
-  const { agir, enCours } = window.verrouLotB(contenu, message);
+  const { agir, apresEnvoi, enCours } = window.verrouLotB(contenu, message);
   let oublierSaisie = () => {};
 
   const requete = corps => window.envoyerLotB("/avancement-lot-c", {
@@ -81,7 +81,7 @@ async function activerAvancementLotC() {
       await requete({ chantier: chantier.id, lot: lot?.id, version: suivi.version, avant: suivi.avancement, action, ...champs });
       await oublier();
       if (!lot) document.dispatchEvent(new Event("sigma-chantiers-modifies"));
-      await relire();
+      await apresEnvoi(relire);
       fiche(idChantier, idLot);
       message.textContent = confirmation;
     };

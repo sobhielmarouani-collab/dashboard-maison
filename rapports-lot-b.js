@@ -48,16 +48,17 @@ async function activerLotBrapports() {
   let oublierSaisie;
   const compteSaisie = worker ? worker.email : session.jeton;
   const cleSaisie = r => `${compteSaisie}|rapport|${r ? r.id + "|" + r.version : "nouveau"}`;
-  const { agir } = window.verrouLotB(contenu, message, texte => {
+  const { agir, apresEnvoi } = window.verrouLotB(contenu, message, texte => {
     const retour = contenu.querySelector("[data-retour-envoi]");
     if (retour) retour.textContent = texte;
   });
 
-  async function requete(corps) {
+  async function requete(corps, delai) {
     return window.envoyerLotB(worker ? "/rapports-lot-b" : api + "/rapports-lot-b", {
       method: corps ? "POST" : "GET",
       headers: { Authorization: "Bearer " + session.jeton, "Content-Type": "application/json" },
       body: corps ? JSON.stringify(corps) : undefined,
+      delai,
     });
   }
   const nom = id => donnees.chantiers.find(c => c.id === id)?.nom || id;
@@ -83,7 +84,7 @@ async function activerLotBrapports() {
   // les photos déjà enregistrées arrivent en référence : chacune est demandée au moment de l'afficher
   function lirePhoto(photo) {
     if (!photo.startsWith("photo:")) return Promise.resolve(photo);
-    if (!copies.has(photo)) copies.set(photo, requete({ action: "photo", id: rapportOuvert, photo }).then(d => d.photo));
+    if (!copies.has(photo)) copies.set(photo, requete({ action: "photo", id: rapportOuvert, photo }, 180000).then(d => d.photo));
     copies.get(photo).catch(() => copies.delete(photo));
     return copies.get(photo);
   }
@@ -193,7 +194,7 @@ async function activerLotBrapports() {
       const oublier = oublierSaisie;
       const resultat = await requete(corps);
       await oublier();
-      donnees = await requete();
+      donnees = await apresEnvoi(requete);
       liste();
       fiche(donnees.rapports.find(r => r.id === resultat.id));
       message.textContent = "Rapport enregistré.";

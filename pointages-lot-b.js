@@ -36,7 +36,7 @@ async function activerLotBpointages() {
   let veilleGardee; // feuille d'un autre jour que le Chef a confirmée aujourd'hui
   let donnees;
   let chantierChoisi;
-  const { agir, enCours } = window.verrouLotB(contenu, message);
+  const { agir, apresEnvoi, enCours } = window.verrouLotB(contenu, message);
   const mois = decalage => {
     const [a, m] = aujourdhui().split("-").map(Number), iso = (y, n, d) => new Date(Date.UTC(y, n, d)).toISOString().slice(0, 10);
     return { du: iso(a, m - 1 + decalage, 1), au: iso(a, m + decalage, 0) };
@@ -408,7 +408,7 @@ async function activerLotBpointages() {
           await requete({ chantier: feuille.chantier, date: feuille.date, version: feuille.version,
             action, motif: form.elements.motif?.value, equipe: modifiable ? personnes : undefined, lignes: modifiable ? saisir() : undefined });
           await oublier();
-          donnees = await requete();
+          donnees = await apresEnvoi(requete);
           afficher();
           message.textContent = { brouillon: feuille.etat === "renvoye" ? "Correction enregistrée." : "Brouillon enregistré.", renvoyer: "Pointage renvoyé au Chef.", transmettre: donnees.controleTerrain ? "Pointage transmis au Conducteur." : "Pointage transmis à la Secrétaire.", controler: "Contrôle terrain confirmé.",
             verifier: "Pointage marqué comme vérifié." }[action];
