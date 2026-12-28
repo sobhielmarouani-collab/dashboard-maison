@@ -56,7 +56,8 @@ try {
   const r = await appel("rapports", "chef1", { chantier, date, action: "transmettre", travaux: "[RECETTE PERSISTANCE] Coffrages", photos: [photo] });
   await appel("rapports", "conducteur", { id: r.id, action: "valider", version: 1 });
   await appel("pointages", "chef1", { chantier, date, action: "transmettre", version: 0, lignes: [480, 450, 0] });
-  await appel("pointages", "secretaire", { chantier, date, action: "verifier", version: 1 });
+  await appel("pointages", "conducteur", { chantier, date, action: "controler", version: 1 });
+  await appel("pointages", "secretaire", { chantier, date, action: "verifier", version: 2 });
   const s = await appel("signalements", "chef1", { chantier, action: "signaler", type: "panne", priorite: "urgente",
     titre: "[RECETTE PERSISTANCE] Pompe", description: "Arrêt fictif." });
   await appel("signalements", "conducteur", { id: s.id, action: "prendre", version: 1 });

@@ -103,7 +103,8 @@ assert.deepEqual(recues.map(x => [x.date, x.equipe, x.lignes, x.nomAuteur]), [
   ["2026-12-11", ["Alix Fictif", "Bao Fictif"], [480, 420], "Personne chef"],
   ["2026-12-14", ["Alix Fictif", "Bao Fictif", "Chloé Fictif"], [0, 420, 450], "Personne chef"],
 ]);
-await appel("sec", pt, { ...jour, date: "2026-12-11", action: "verifier", version: 1 });
+await appel("conducteur", pt, { ...jour, date: "2026-12-11", action: "controler", version: 1 });
+await appel("sec", pt, { ...jour, date: "2026-12-11", action: "verifier", version: 2 });
 
 // --- le Chef ajoute une personne présente ce jour-là ; un nom dont l'écriture est corrigée reste la même personne
 const renfort = { ...jour, date: "2026-12-10", action: "brouillon", version: 0, equipe: ["Chloé Fictif", "Bao Fictif", "Intérim <b>Fictif</b>"], lignes: [60, 120, 180] };
@@ -113,7 +114,8 @@ const reprise = await feuille("chef", renfort.date);
 assert.deepEqual([reprise.equipe, reprise.lignes], [["CHLOE Fictif", "Bao Fictif", "Intérim b Fictif /b"], [60, 120, 180]]);
 await appel("chef", pt, { ...renfort, version: 1, equipe: ["Bao Fictif", "CHLOE Fictif", "Dana Fictif"], lignes: [120, 60, 30], action: "transmettre" });
 assert.deepEqual((await feuille("sec", renfort.date)).horsEquipe, ["Dana Fictif"]);
-await appel("sec", pt, { ...jour, date: renfort.date, action: "verifier", version: 2 });
+await appel("conducteur", pt, { ...jour, date: renfort.date, action: "controler", version: 2 });
+await appel("sec", pt, { ...jour, date: renfort.date, action: "verifier", version: 3 });
 
 // --- période de la Secrétaire : seules les feuilles vérifiées sont filtrées, une feuille en attente reste visible
 {
@@ -199,7 +201,8 @@ for (const [chemin, corps] of [[rp, { action: "transmettre", travaux: "x", date:
 chantiers(liste.map(c => c.id === nord ? { ...c, statut: "termine" } : c));
 assert.equal((await appel("sec", pt)).feuilles.length, 3);
 assert.equal((await appel("conducteur", av)).chantiers.length, 0);
-await appel("sec", pt, { ...jour, action: "verifier", version: 2 });
+await appel("conducteur", pt, { ...jour, action: "controler", version: 2 });
+await appel("sec", pt, { ...jour, action: "verifier", version: 3 });
 chantiers(liste.filter(c => c.id !== nord));
 const apres = await appel("sec", pt);
 assert.deepEqual([apres.feuilles.length, apres.chantiers.find(c => c.id === nord).nom], [3, "Immeuble Nord (retiré de la liste)"]);

@@ -99,8 +99,31 @@ await appel("conducteur",rp,{id,action:"valider",version:2});
 await appel("chef",pt,{...base,action:"brouillon",version:0,lignes:[480,450,0]});
 assert.equal((await appel("sec",pt)).feuilles.length,0);
 await appel("chef",pt,{...base,action:"transmettre",version:1,lignes:[480,450,0]});
-await appel("conducteur",pt,undefined,403);
-await appel("sec",pt,{...base,action:"verifier",version:2});
+// pointage : le Conducteur du chantier contrôle ou renvoie, la Secrétaire ne vérifie qu'ensuite
+const etatPointage=async role=>(await appel(role,pt)).feuilles.map(f=>[f.etat,f.lignes.reduce((a,n)=>a+n,0)]);
+const troptot=async version=>assert.match((await appel("sec",pt,{...base,action:"verifier",version},409)).message,/contrôle du Conducteur est requis/);
+await troptot(2);
+for(const role of ["sansChantier","aConfirmer"]){
+  assert.deepEqual(await etatPointage(role),[]);
+  await appel(role,pt,{...base,action:"controler",version:2},403);
+}
+for(const role of ["sansDroit","direction"]) await appel(role,pt,undefined,403);
+for(const role of ["sec","chef"]) for(const action of ["controler","renvoyer"]) await appel(role,pt,{...base,action,motif:"Essai",version:2},403);
+await appel("conducteur",pt,{...base,action:"verifier",version:2},403);
+await appel("conducteur",pt,{...base,action:"transmettre",version:2,lignes:[0,0,0]},403);
+await appel("conducteur",pt,{...base,action:"renvoyer",motif:" ",version:2},400);
+await appel("conducteur",pt,{...base,action:"renvoyer",motif:"Corriger les heures de Hugo",version:1},409);
+await appel("conducteur",pt,{...base,action:"renvoyer",motif:"Corriger les heures de Hugo",version:2});
+assert.match((await appel("chef","/taches")).avis[0].texte,/^Pointage du 09\/12\/2026 à corriger, \[ESSAI\] Alpha : Corriger les heures de Hugo$/);
+await troptot(3);
+await appel("conducteur",pt,{...base,action:"controler",version:3},409);
+await appel("chef",pt,{...base,action:"transmettre",version:3,lignes:[480,420,0]});
+await troptot(4);
+await appel("conducteur",pt,{...base,action:"controler",version:4});
+await appel("conducteur",pt,{...base,action:"renvoyer",motif:"Trop tard",version:5},409);
+assert.deepEqual(await etatPointage("conducteur"),[["controle",900]]);
+await appel("sec",pt,{...base,action:"verifier",version:5});
+assert.deepEqual(await etatPointage("chef"),[["verifie",900]]);
 const {id:signal}=await appel("chef",sg,{chantier:alpha,action:"signaler",type:"panne",priorite:"urgente",titre:"Pompe fictive",description:"Arrêt constaté"},201);
 assert.equal((await appel("autre",sg)).signalements.length,0);
 const renvoi={chantier:alpha,action:"signaler",type:"anomalie",priorite:"normale",titre:"Envoi répété",description:"Réponse perdue",envoi:crypto.randomUUID()};

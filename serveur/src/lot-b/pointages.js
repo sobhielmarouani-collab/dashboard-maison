@@ -56,10 +56,10 @@ export function creerRegistrePointages(etat = [], { controleTerrain = false, cha
       return { ...f, equipe: personnes.map(p => p.nom), lignes: personnes.map(p => p.minutes) };
     };
     if (methode === "GET") {
-      // période demandée par la Secrétaire : elle ne porte que sur les feuilles vérifiées, une feuille en attente reste toujours visible
+      // période demandée par la Secrétaire ou le Conducteur : elle ne porte que sur les feuilles vérifiées, une feuille en attente reste toujours visible
       const { du, au } = corps ?? {};
       if ([du, au].some(d => d !== undefined && !jourValide(d)) || (du && au && du > au)) return erreur(400, "Période invalide.");
-      const dansPeriode = f => !secretaire || f.etat !== "verifie" || ((!du || f.date >= du) && (!au || f.date <= au));
+      const dansPeriode = f => !(secretaire || conducteur) || f.etat !== "verifie" || ((!du || f.date >= du) && (!au || f.date <= au));
       return reponse(200, {
         controleTerrain,
         chantiers: chantiers.filter(c => autorise(c.id)),
@@ -123,7 +123,8 @@ export function creerRegistrePointages(etat = [], { controleTerrain = false, cha
     }
     const retransmission = ancienne?.etat === "renvoye" && action === "transmettre";
     const etat = action === "transmettre" ? "transmis" : ancienne?.etat === "renvoye" ? "renvoye" : "brouillon";
-    const feuille = { ...ancienne, chantier, date, equipe, lignes, horsEquipe: equipe.filter(nom => !site.equipe.includes(nom)), ...(portee ? { auteur: qui } : {}), controleTerrain: ancienne?.controleTerrain ?? controleTerrain,
+    const feuille = { ...ancienne, chantier, date, equipe, lignes, horsEquipe: equipe.filter(nom => !site.equipe.includes(nom)), ...(portee ? { auteur: qui } : {}), // un brouillon commencé avant la mise en place du contrôle ne le contourne pas
+      controleTerrain: ancienne?.controleTerrain || controleTerrain,
       version: version + 1, etat };
     if (retransmission) feuille.historique = [...ancienne.historique,
       { action: "retransmission", date: new Date().toISOString(), equipe, lignes }];

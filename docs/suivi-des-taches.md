@@ -59,6 +59,7 @@ Tableau permanent, mis à jour à chaque avancée. Dernière mise à jour : 3 d�
 | N° | Tâche | Statut | Dépendances | Travaux restants | Critères de validation |
 |---|---|---|---|---|---|
 | A.1 | Direction : compteurs « Factures à traiter » et « Tâches à valider » côte à côte ; Conducteur : points bloquants au-dessus des tâches ; Secrétaire : statuts harmonisés et pointages visibles ; Chef : nom entier du chantier et trois gestes essentiels sur téléphone ; IA coupée annoncée sans être mise en avant | En attente de validation | Accord du propriétaire pour tout envoi en ligne | Contrôle indépendant, puis essai dans SIGMA TEST | Présentation et navigation seulement : aucun droit, aucune règle métier ni route du serveur modifiés |
+| A.2 | Pointage : contrôle du Conducteur branché sur le serveur (confirmer ou renvoyer avec un motif), avis au Chef, compteur du Conducteur, feuilles en attente séparées chez la Secrétaire | En attente de validation | Accord du propriétaire pour tout envoi en ligne | Contrôle indépendant, puis essai dans SIGMA TEST | La Secrétaire ne peut pas vérifier avant le contrôle, ni après un renvoi ; Conducteur limité à ses chantiers |
 
 ## Priorité 4 — Secrétaire de direction
 

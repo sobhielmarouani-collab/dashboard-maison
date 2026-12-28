@@ -88,7 +88,7 @@ if (process.argv[1] && process.argv[1].endsWith("simulateur-lot-a.mjs")) {
   )));
   const routes = ["/rapports-lot-b", "/pointages-lot-b", "/signalements-lot-b"];
   const stockage = ouvrirStockageLotB(chemin, etat => {
-    const pointages = creerRegistrePointages(etat.pointages, { controleTerrain: process.env.SIGMA_CONTROLE_TERRAIN === "1" });
+    const pointages = creerRegistrePointages(etat.pointages, { controleTerrain: true });
     const rapports = creerRegistreRapports(pointages.effectifsPour, etat.rapports);
     const signalements = creerRegistreSignalements(etat.signalements);
     return {

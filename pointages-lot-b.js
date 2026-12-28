@@ -4,10 +4,10 @@ async function activerLotBpointages() {
   if (!worker && (location.hostname !== "127.0.0.1" || !port)) return;
   if (document.getElementById("sigma-pointages")) return;
   const { jeton } = worker || JSON.parse(localStorage.getItem("dashboard-maison-session") || "{}");
-  const conducteur = location.port === "60765" && /^sim-conducteur0+$/.test(jeton || "");
-  if (worker ? !["chef", "secretaire"].includes(worker.profil) : !conducteur && !/^sim-(chef[12]|secretaire)0+$/.test(jeton || "")) return;
+  const conducteur = worker ? worker.profil === "conducteur" : /^sim-conducteur0+$/.test(jeton || "");
+  if (worker ? !["chef", "conducteur", "secretaire"].includes(worker.profil) : !conducteur && !/^sim-(chef[12]|secretaire)0+$/.test(jeton || "")) return;
   const chef = worker ? worker.profil === "chef" : jeton.startsWith("sim-chef");
-  const titre = chef ? "Pointage journalier" : conducteur ? "Contrôle des pointages" : "Pointages reçus";
+  const titre = chef ? "Pointage journalier" : conducteur ? "Pointages à contrôler" : "Pointages reçus";
   const labels = { brouillon: "Brouillon", transmis: "À vérifier", renvoye: "Renvoyé", controle: "Contrôlé · À vérifier", verifie: "Vérifié" };
   const formatDate = new Intl.DateTimeFormat("fr-FR", { dateStyle: "short", timeStyle: "short", timeZone: "Europe/Paris" });
   const heures = minutes => Math.floor(minutes / 60) + " h " + String(minutes % 60).padStart(2, "0");
@@ -43,12 +43,18 @@ async function activerLotBpointages() {
   };
   let periode = worker && !chef ? mois(0) : null;
 
+  const aControler = f => f.controleTerrain && f.etat === "transmis";
   async function requete(corps) {
-    return window.envoyerLotB(worker ? "/pointages-lot-b" + (periode && !corps ? "?" + new URLSearchParams(periode) : "") : "http://127.0.0.1:" + port + "/pointages-lot-b", {
+    const lu = await window.envoyerLotB(worker ? "/pointages-lot-b" + (periode && !corps ? "?" + new URLSearchParams(periode) : "") : "http://127.0.0.1:" + port + "/pointages-lot-b", {
       method: corps ? "POST" : "GET",
       headers: { Authorization: "Bearer " + jeton, "Content-Type": "application/json" },
       body: corps ? JSON.stringify(corps) : undefined,
     });
+    if (conducteur && !corps) {
+      const n = lu.feuilles.filter(aControler).length;
+      entree.textContent = titre + (n ? " · " + n : "");
+    }
+    return lu;
   }
 
   function allerAu(jour) {
@@ -164,7 +170,8 @@ async function activerLotBpointages() {
       label.append(select);
       contenu.prepend(label);
     }
-    const enAttente = f => f.etat !== "verifie";
+    // 0 : à faire par la personne connectée ; 1 : chez quelqu'un d'autre ; 2 : vérifié
+    const groupe = f => f.etat === "verifie" ? 2 : (conducteur ? aControler(f) : f.etat === (f.controleTerrain ? "controle" : "transmis")) ? 0 : 1;
     if (periode) {
       contenu.innerHTML = '<form data-periode><label>Vérifiés du <input type="date" name="du" required></label><label>au <input type="date" name="au" required></label>' +
         '<button type="submit" value="afficher">Afficher</button><button type="button" data-mois="0">Ce mois</button><button type="button" data-mois="-1">Mois dernier</button></form>';
@@ -187,26 +194,46 @@ async function activerLotBpointages() {
     }
     const feuilles = chef
       ? [donnees.feuilles.find(f => f.date === date && f.chantier === site.id) || { chantier: site.id, date, version: 0 }]
-      // à vérifier d'abord, la plus ancienne en tête ; puis les vérifiés, la plus récente en tête
-      : [...donnees.feuilles].sort((a, b) => enAttente(b) - enAttente(a) || (enAttente(a) ? a.date.localeCompare(b.date) : b.date.localeCompare(a.date)));
+      // à traiter d'abord, la plus ancienne en tête ; en dernier les vérifiés, la plus récente en tête
+      : [...donnees.feuilles].sort((a, b) => groupe(a) - groupe(b) || (groupe(a) < 2 ? a.date.localeCompare(b.date) : b.date.localeCompare(a.date)));
     if (!feuilles.length && !periode) contenu.textContent = "Aucun pointage transmis.";
-    const titreGroupe = attendus => {
-      const n = feuilles.filter(f => enAttente(f) === attendus).length, h = document.createElement("h3");
+    const titreGroupe = rang => {
+      const n = feuilles.filter(f => groupe(f) === rang).length, h = document.createElement("h3");
+      if (!n && rang === 1) return;
+      const geste = conducteur ? "contrôler" : "vérifier";
       h.dataset.groupe = "";
-      h.textContent = attendus ? (n ? "À vérifier (" + n + ")" : "Aucun pointage à vérifier") : n ? "Vérifiés sur la période (" + n + ")" : "Aucun pointage vérifié sur cette période";
+      h.textContent = [n ? "À " + geste + " (" + n + ")" : "Aucun pointage à " + geste, "En attente d'une autre personne (" + n + ")",
+        n ? "Vérifiés sur la période (" + n + ")" : "Aucun pointage vérifié sur cette période"][rang];
       contenu.append(h);
     };
+    // renvoyée un autre jour ou sur un autre chantier, la feuille ne serait pas à l'écran
+    const renvoyees = chef ? donnees.feuilles.filter(f => f.etat === "renvoye" && !(f.date === date && f.chantier === site.id)).sort((a, b) => a.date.localeCompare(b.date)) : [];
+    if (renvoyees.length) {
+      const avis = document.createElement("p");
+      avis.dataset.renvoyees = "";
+      avis.textContent = "À corriger, à la demande du Conducteur : ";
+      for (const f of renvoyees) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.textContent = enClair(f.date) + (donnees.chantiers.length > 1 ? " · " + (donnees.chantiers.find(c => c.id === f.chantier)?.nom ?? "") : "");
+        b.addEventListener("click", () => { chantierChoisi = f.chantier; allerAu(f.date); message.textContent = ""; afficher(); });
+        avis.append(b);
+      }
+      contenu.append(avis);
+    }
     if (chef) rappeler();
-    if (periode) { titreGroupe(true); if (!feuilles.some(enAttente)) titreGroupe(false); }
-    for (const [rang, feuille] of feuilles.entries()) {
-      if (periode && rang && enAttente(feuilles[rang - 1]) && !enAttente(feuille)) titreGroupe(false);
+    let titres = 0; // titres de groupe déjà posés
+    const titrerJusque = rang => { while (periode && titres <= rang) titreGroupe(titres++); };
+    titrerJusque(0);
+    for (const feuille of feuilles) {
+      titrerJusque(groupe(feuille));
       const chantier = donnees.chantiers.find(c => c.id === feuille.chantier);
       const depart = feuille.equipe ?? chantier.equipe;
       const personnes = [...depart];
       const modifiable = chef && (!feuille.etat || ["brouillon", "renvoye"].includes(feuille.etat));
       const form = document.createElement("form");
       form.innerHTML = '<h3></h3><div data-equipe></div><output></output><div data-actions></div>';
-      form.querySelector("h3").textContent = chantier.nom + " · " + feuille.date + " · " + (feuille.controleTerrain && feuille.etat === "transmis" ? "À contrôler" : labels[feuille.etat] || "À saisir") + (!chef && feuille.nomAuteur ? " · " + feuille.nomAuteur : "");
+      form.querySelector("h3").textContent = chantier.nom + " · " + feuille.date + " · " + (aControler(feuille) ? "À contrôler" : labels[feuille.etat] || "À saisir") + (!chef && feuille.nomAuteur ? " · " + feuille.nomAuteur : "");
       const equipe = form.querySelector("[data-equipe]");
       const chercher = nom => personnes.findIndex(p => p.localeCompare(nom, "fr", { sensitivity: "base" }) === 0);
       const ajoutees = new Set(); // ajoutées par le Chef : gardées à la reprise même sans heures
@@ -418,7 +445,7 @@ async function activerLotBpointages() {
         }, "Envoi en cours…");
       });
     }
-    if (periode && feuilles.length && feuilles.every(enAttente)) titreGroupe(false);
+    titrerJusque(2);
   }
 
   function ouvrir() {
@@ -439,6 +466,7 @@ async function activerLotBpointages() {
     message.textContent = "";
     afficher();
   });
+  if (conducteur) requete().catch(() => {});
   if (chef) {
     document.addEventListener("click", e => { if (e.target.closest("[data-pointage]")) ouvrir(); });
     const activer = () => document.querySelectorAll("[data-pointage][disabled]").forEach(b => { b.disabled = false; });

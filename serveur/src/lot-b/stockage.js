@@ -95,8 +95,7 @@ function porteeCompte(compte, sites, module) {
   if (compte.profil === "secretaire") {
     return module === "pointages" && compte.droits.personnel_admin ? sites.map(c => c.id) : null;
   }
-  if (module === "pointages" && compte.profil !== "chef") return null;
-  if (!["chef", "conducteur"].includes(compte.profil) || !compte.droits.chantiers) return null;
+    if (!["chef", "conducteur"].includes(compte.profil) || !compte.droits.chantiers) return null;
   const permis = chantiersPermis(compte);
   // Pour ce nouveau module, un accès historique implicite ne vaut pas affectation.
   if (compte.profil === "conducteur" && (!compte.portee || compte.portee.a_confirmer)) return [];
@@ -124,6 +123,7 @@ export function traiterLotB(coffre, compte, chemin, methode, corps) {
       chantiers: sites.map(s => Object.fromEntries(["id", "nom", "ferme", ...CHAMPS[module]].map(c => [c, s[c]]))),
       portee: () => autorises,
       profil: () => compte.profil,
+      controleTerrain: true,
       destinataires: chantier => coffre.listerComptes().filter(l => {
         if (!l.actif || l.profil !== "conducteur") return false;
         const exceptions = JSON.parse(l.droits || "{}");
@@ -160,6 +160,10 @@ export function traiterLotB(coffre, compte, chemin, methode, corps) {
       const documents = module === "rapports" ? [...etat.rapports, ...etat.avis].map(doc => [doc.id, doc]) : etat;
       ecrire(coffre.sql, module, avant, documents);
       ecrire(coffre.sql, "noms", nomsConnus, liste.map(c => [c.id, { nom: c.nom }]));
+      if (module === "pointages" && corps.action === "renvoyer") {
+        const { auteur, chantier, date, historique } = resultat.data;
+        coffre.creerAvis(auteur, `Pointage du ${date.split("-").reverse().join("/")} à corriger, ${sites.find(s => s.id === chantier).nom} : ${historique.at(-1).motif}`);
+      }
     }
     if (resultat.status < 300) {
       const noms = new Map(coffre.listerComptes().map(l => [l.email, l.nom]));

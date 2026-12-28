@@ -29,6 +29,17 @@ const date = "2026-12-13";
 }
 
 {
+  // avant la mise en place du contrôle : un brouillon passe par le Conducteur, une feuille déjà transmise reste vérifiable
+  const avant = creerRegistrePointages(), saisie = { chantier, action: "brouillon", version: 0, lignes: [480, 450, 0] };
+  avant.traiter("chef1", "POST", { ...saisie, date });
+  avant.traiter("chef1", "POST", { ...saisie, date: "2026-12-12", action: "transmettre" });
+  const { traiter } = creerRegistrePointages(avant.exporter(), { controleTerrain: true });
+  assert.equal(traiter("chef1", "POST", { ...saisie, date, action: "transmettre", version: 1 }).status, 200);
+  assert.equal(traiter("secretaire", "POST", { chantier, date, action: "verifier", version: 2 }).status, 409);
+  assert.equal(traiter("secretaire", "POST", { chantier, date: "2026-12-12", action: "verifier", version: 1 }).status, 200);
+}
+
+{
   const { traiter } = creerRegistreSignalements();
   const post = (qui, corps) => traiter(qui, "POST", corps);
   const liste = qui => traiter(qui, "GET").data.signalements;

@@ -154,7 +154,12 @@ try {
   assert.equal((await appel("conducteur", rp, { action: "photo", id: rapport, photo: lu.photos[0] })).photo, photo);
   await appel("chef", pt, { ...jour, action: "transmettre", version: 0, lignes: [480, 450, 0] });
   await sansEcriture("pointage, conducteur", () => appel("conducteur", pt, { ...jour, action: "verifier", version: 1 }, 403));
-  await appel("secretaire", pt, { ...jour, action: "verifier", version: 1 });
+  await sansEcriture("pointage, vérification avant contrôle", () => appel("secretaire", pt, { ...jour, action: "verifier", version: 1 }, 409));
+  await appel("conducteur", pt, { ...jour, action: "renvoyer", version: 1, motif: "[ESSAI] Heures à revoir" });
+  await sansEcriture("pointage, vérification après renvoi", () => appel("secretaire", pt, { ...jour, action: "verifier", version: 2 }, 409));
+  await appel("chef", pt, { ...jour, action: "transmettre", version: 2, lignes: [480, 420, 0] });
+  await appel("conducteur", pt, { ...jour, action: "controler", version: 3 });
+  await appel("secretaire", pt, { ...jour, action: "verifier", version: 4 });
   assert.equal((await appel("secretaire", pt)).feuilles[0].etat, "verifie");
   const signal = (await appel("chef", sg, { chantier: alpha, action: "signaler", type: "panne", priorite: "urgente", titre: "[ESSAI] Pompe", description: "Arrêt fictif" }, 201)).id;
   await appel("conducteur", sg, { id: signal, action: "prendre", version: 1 });

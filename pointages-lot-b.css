@@ -29,7 +29,10 @@
 #sigma-pointages [data-periode] label { flex-direction: column; align-items: start; gap: .15rem; }
 #sigma-pointages [data-groupe] { margin-block: .9rem .5rem; }
 #sigma-pointages [data-groupe] + form { border-top: 0; }
-#sigma-pointages [data-veille], #sigma-pointages p[data-proches], #sigma-pointages [data-proches] p { margin: .4rem 0; padding: .5rem .7rem; border-radius: 4px; background: color-mix(in srgb, var(--signal) 22%, var(--feuille)); }
+#sigma-pointages [data-veille], #sigma-pointages [data-renvoyees], #sigma-pointages p[data-proches], #sigma-pointages [data-proches] p { margin: .4rem 0; padding: .5rem .7rem; border-radius: 4px; background: color-mix(in srgb, var(--signal) 22%, var(--feuille)); }
 #sigma-pointages div[data-proches][role=status] { padding: 0; background: none; }
 #sigma-pointages button:disabled { opacity: .5; cursor: default; }
 #sigma-pointages [data-en-attente] p { margin: .3rem 0; }
+#sigma-pointages label:has(textarea) { flex-direction: column; align-items: stretch; gap: .25rem; margin-bottom: .5rem; }
+#sigma-pointages textarea { min-height: 4rem; padding: .55rem .75rem; font: inherit; color: var(--texte); background: var(--feuille); border: 1px solid var(--discret); border-radius: 6px; resize: vertical; }
+#sigma-pointages form button[value=renvoyer] { background: var(--feuille); border-color: var(--discret); color: var(--texte); }
