@@ -141,11 +141,11 @@ textarea{min-height:84px;padding:10px;line-height:1.45}textarea.haut{min-height:
 
   var D=null, vue='toutes', choisi=0, cherche='', erreur='', demande=0, enVol=0, F=null;
   var VUES={toutes:['Toutes','Factures à encaisser',function(){ return true; }],relancer:['À relancer','Factures à relancer',function(f){ return f.suite.code==='a_relancer'; }],
-    retard:['En retard','Factures en retard',function(f){ return f.suite.retard>0; }],litige:['En litige','Factures en litige',function(f){ return f.suite.code==='litige'; }],
+    retard:['En retard','Factures en retard',function(f){ return f.suite.retard>0&&!f.douteux; }],litige:['En litige','Factures en litige',function(f){ return f.suite.code==='litige'; }],
     direction:['À décider','Factures qui attendent la direction',function(f){ return f.suite.code==='direction'; }]};
   var ETATS={a_relancer:['À relancer','non'],litige:['En litige',''],direction:['À la direction','non'],sans_echeance:['Sans échéance','non'],avoir:['Avoir','hors'],verifier:['Montant à vérifier','non']};
   var MOIS={facture:['Facturé',''],brouillon:['Brouillon à valider dans ProGBat','non'],preparer:['À préparer','non'],verifier:['À vérifier','non'],solde:['Solde déjà facturé','hors'],rien:['Rien à facturer','hors']};
-  function etat(f){ var s=f.suite, p=f.echanges.filter(function(x){ return x.type==='promesse'&&!x.annule; }).pop(); return ETATS[s.code]||(s.code==='promis'?['Promis le '+jr(p.pour).slice(0,5),'']:s.relances?[pl(s.relances,'relance'),'']:null); }
+  function etat(f){ var s=f.suite, p=f.echanges.filter(function(x){ return x.type==='promesse'&&!x.annule; }).pop(); return ETATS[s.code]||(s.code==='promis'?['Promis le '+jr(p.pour).slice(0,5),'']:s.manquee&&s.code==='attente'?['Promesse non tenue','non']:s.relances?[pl(s.relances,'relance'),'']:null); }
   function etiquette(e){ return e?'<span class="etat '+e[1]+'">'+esc(e[0])+'</span>':''; }
   function lignes(){ return D.factures.filter(VUES[vue][2]); }
   function agir(m){ return m.lignes.filter(function(l){ return ['preparer','brouillon','verifier'].indexOf(l.etat)>=0; }).length; }
@@ -183,7 +183,7 @@ textarea{min-height:84px;padding:10px;line-height:1.45}textarea.haut{min-height:
     +(f.a_verifier&&!f.douteux?'<p class="note"><span class="du">À vérifier</span> ProGBat indique un règlement partiel sans donner sa somme : le vrai reste dû est plus bas.</p>':'')
     +(f.avoir?'':(s.relancable?b('Préparer la relance','relance',true):s.code==='direction'&&D.droits.direction?b('Autoriser une nouvelle relance','reprise',true):'')
       +'<div class="paire">'+b('Noter un appel','appel')+b('Noter une promesse','promesse')+'</div>'+(s.code==='litige'?b('Terminer le litige','litige_fin'):b('Ouvrir un litige','litige')))
-    +(f.avoir?'':'<h3>Échanges</h3><ul>'+(f.echanges.slice().reverse().map(function(x){ var t=esc(dire1(x)); return '<li>'+(x.annule?'<s>'+t+'</s>':t)+'<span style="display:block">'+jr(x.date)+', '+esc(x.qui.split('@')[0])+(x.annule?'. Retiré par '+esc(x.annule.qui.split('@')[0]):'')+'</span>'+(x.annule?'':x.type==='relance'&&!D.droits.direction?'<span>Une erreur ? La direction peut retirer cette relance.</span>':'<button type="button" class="lien" data-fiche="retirer" data-id="'+esc(x.id)+'">Retirer</button>')+'</li>'; }).join('')||'<li><span>Aucun échange noté pour cette facture.</span></li>')+'</ul>')+'</aside>'; }
+    +(f.avoir?'':'<h3>Échanges</h3><ul>'+(f.echanges.slice().reverse().map(function(x){ var t=esc(dire1(x)); return '<li>'+(x.annule?'<s>'+t+'</s>':t)+'<span style="display:block">'+jr(x.date)+', '+esc(x.qui.split('@')[0])+(x.annule?'. Retiré par '+esc(x.annule.qui.split('@')[0]):'')+'</span>'+(x.annule?'':!x.retirable?'<span>Une erreur ? La direction peut retirer cette ligne.</span>':'<button type="button" class="lien" data-fiche="retirer" data-id="'+esc(x.id)+'">Retirer</button>')+'</li>'; }).join('')||'<li><span>Aucun échange noté pour cette facture.</span></li>')+'</ul>')+'</aside>'; }
 
   function facturer(m){ var n=agir(m), t=nomMois(m.cle), de=/^[aeiouhéô]/i.test(t)?'d\'':'de ';
     $('titre').textContent='Chantiers à facturer, mois '+de+t;
@@ -204,7 +204,7 @@ textarea{min-height:84px;padding:10px;line-height:1.45}textarea.haut{min-height:
   function unYard(){ return trouver(D.relies,+F.id)||trouver(D.inconnus,+F.id); }
   var FICHES={
     appel:{de:uneFacture,titre:'Noter un appel',form:function(){ return champ('Date de l\'appel','date','date',D.aujourdhui,'required max="'+D.aujourdhui+'"')+phrase('Ce qui a été dit',true); },ok:'Noter l\'appel',fait:'Appel noté.'},
-    promesse:{de:uneFacture,titre:'Noter une promesse de règlement',note:'SIGMA ne propose pas de relance avant cette date. Le lendemain, si rien n\'est réglé, la facture revient dans « À relancer ».',form:function(){ return champ('Règlement promis pour le','pour','date','','required min="'+D.aujourdhui+'"')+phrase('Précision, si besoin'); },ok:'Noter la promesse',fait:'Promesse notée.'},
+    promesse:{de:uneFacture,titre:'Noter une promesse de règlement',note:'SIGMA ne propose pas de relance avant cette date. Le lendemain, si rien n\'est réglé, la facture porte « Promesse non tenue ». Le délai entre deux relances ne change pas.',form:function(){ return champ('Règlement promis pour le','pour','date','','required min="'+D.aujourdhui+'"')+phrase('Précision, si besoin'); },ok:'Noter la promesse',fait:'Promesse notée.'},
     litige:{de:uneFacture,titre:'Ouvrir un litige',note:'Aucune relance n\'est proposée tant que le litige est ouvert.',form:function(){ return phrase('Ce que le client conteste',true); },ok:'Ouvrir le litige',fait:'Litige ouvert.'},
     litige_fin:{de:uneFacture,titre:'Terminer le litige',note:'Les relances reprennent selon l\'échéance et la dernière relance.',form:function(){ return phrase('Ce qui a été convenu, si besoin'); },ok:'Terminer le litige',fait:'Litige terminé.'},
     reprise:{de:uneFacture,titre:'Autoriser une nouvelle relance',note:'Trois relances sont parties. La facture revient dans « À relancer », pour trois relances au plus.',form:function(){ return phrase('Consigne pour la relance, si besoin'); },ok:'Autoriser',fait:'Nouvelle relance autorisée.'},

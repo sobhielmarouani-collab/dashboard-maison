@@ -25,7 +25,12 @@ assert.deepEqual(etat(60, r(40), r(30), { ...r(20), annule: {} }), ["a_relancer"
 assert.equal(etat(30, { type: "litige", date: A })[0], "litige");
 assert.equal(etat(30, { type: "litige", date: A }, { type: "litige_fin", date: A })[0], "a_relancer");
 assert.equal(etat(30, r(3), { type: "promesse", date: jour(-2, A), pour: A })[0], "promis", "le jour promis compte encore");
-assert.deepEqual(etat(30, r(3), { type: "promesse", date: jour(-2, A), pour: jour(-1, A) }), ["a_relancer", true, 1], "promesse non tenue : dès le lendemain");
+const manquee = { type: "promesse", date: jour(-2, A), pour: jour(-1, A) };
+assert.deepEqual(etat(30, r(3), manquee), ["attente", false, 1], "promesse non tenue : toujours dix jours entre deux relances");
+assert.deepEqual(etat(30, r(10), manquee), ["a_relancer", true, 1]);
+assert.deepEqual(etat(3, manquee), ["attente", false, 0], "et cinq jours avant la première");
+assert.equal(etatDe([r(3), manquee], jour(-30, A), A).manquee, true, "mais elle est signalée dès le lendemain");
+assert.equal(etatDe([manquee, r(0)], jour(-30, A), A).manquee, false, "plus signalée une fois relancée");
 assert.equal(etat(30, { type: "promesse", date: jour(-9, A), pour: jour(-4, A) }, r(2))[0], "attente", "déjà relancée depuis la promesse");
 assert.equal(etatDe([], "", A).code, "sans_echeance");
 
@@ -99,6 +104,11 @@ for (const id of [11, 12, 13]) {
   await assert.rejects(agir({ action: "relance", id, moyen: "copie" }), refus(409, /montant .* à vérifier/));
 }
 
+await agir({ action: "litige", id: 12, note: "x" });
+assert.deepEqual([(await une(12)).suite.code, (await une(12)).suite.relancable], ["litige", false], "un litige reste visible et peut se terminer");
+await agir({ action: "litige_fin", id: 12 });
+assert.equal((await une(12)).suite.code, "verifier");
+
 /* ---------- relance : un seul brouillon, une seule ligne ---------- */
 const mail = { action: "relance", id: 1, moyen: "gmail", adresse: "client@example.com", objet: "Facture T-1", texte: "Bonjour" };
 await assert.rejects(agir(mail), refus(409, /n'est pas reliée/, "brouillon"));
@@ -140,8 +150,13 @@ assert.equal((await une(9)).suite.code, "promis");
 await assert.rejects(agir({ action: "relance", id: 9, moyen: "copie" }), refus(409, /Vérifier le règlement/));
 await agir({ action: "retirer", id: 9, echange: (await une(9)).echanges[0].id });
 assert.equal((await une(9)).suite.code, "a_relancer", "l'état d'avant revient");
+await agir({ action: "promesse", id: 9, pour: jour(60) }, direction);
+const promise = (await une(9)).echanges[1];
+assert.equal(promise.retirable, false);
+await assert.rejects(agir({ action: "retirer", id: 9, echange: promise.id }), refus(403, /la personne qui l'a noté/), "promesse notée par la direction");
+await agir({ action: "retirer", id: 9, echange: promise.id }, direction);
 await agir({ action: "litige", id: 9, note: "quantités" }, direction);
-await assert.rejects(agir({ action: "retirer", id: 9, echange: (await une(9)).echanges[1].id }), refus(403, /direction/));
+await assert.rejects(agir({ action: "retirer", id: 9, echange: (await une(9)).echanges[2].id }), refus(403, /direction/));
 await agir({ action: "litige_fin", id: 9 });
 await assert.rejects(agir({ action: "reprise", id: 9 }), refus(403, /direction/));
 

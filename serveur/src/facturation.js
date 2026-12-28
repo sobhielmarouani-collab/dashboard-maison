@@ -8,6 +8,7 @@
  *     profil. Sans le droit « montants », aucune somme ne sort d'ici et aucune relance ne se prépare ;
  *   - première relance à partir de 5 jours de retard, puis une tous les 10 jours ; après trois relances le dossier revient à la
  *     direction, seule à pouvoir en autoriser d'autres. Pas de relance pendant un litige ou avant la date d'une promesse ;
+ *     une promesse non tenue est signalée dès le lendemain, mais ne raccourcit pas ces délais ;
  *   - aucune relance n'est envoyée : au plus, un brouillon est déposé dans le Gmail de la personne qui la prépare ;
  *   - l'état d'une facture se déduit toujours de ses échanges : retirer une ligne notée par erreur remet l'état d'avant.
  */
@@ -60,17 +61,20 @@ export function etatDe(echanges, echeance, a) {
   const relances = l.slice(depuis + 1).filter((x) => x.type === "relance"), derniere = l.findLast((x) => x.type === "relance");
   const retard = echeance ? Math.max(0, ecart(a, echeance)) : 0;
   const promesse = dernier("promesse"), n = relances.length;
-  const etat = (code, texte, detail = "", relancable = false) => ({ code, texte, detail, relancable, retard, relances: n });
+  const manquee = !!promesse && promesse.pour < a && (!derniere || derniere.date <= promesse.pour);
+  const etat = (code, texte, detail = "", relancable = false) => ({ code, texte, detail, relancable, retard, relances: n, manquee });
   if (dernier("litige", "litige_fin")?.type === "litige") return etat("litige", "Pas de relance tant que le litige est ouvert", "Suivi par la direction");
   if (promesse && promesse.pour >= a) return etat("promis", `Vérifier le règlement le ${jourFr(promesse.pour)}`, `Promesse notée le ${jourFr(promesse.date)}`);
   if (!echeance) return etat("sans_echeance", "Échéance à compléter dans ProGBat");
   if (!retard) return etat("a_venir", `Rien à faire avant le ${jourFr(echeance)}`);
   if (n >= RELANCES_MAX) return etat("direction", "Décision de la direction", `${n} relances sans règlement`);
-  const manquee = promesse && (!derniere || derniere.date <= promesse.pour);
-  const des = manquee ? plus(promesse.pour, 1) : !derniere ? plus(echeance, DELAI_PREMIERE) : depuis >= 0 && !n ? a : plus(derniere.date, DELAI_SUIVANTE);
+  const des = !derniere ? plus(echeance, DELAI_PREMIERE) : depuis >= 0 && !n ? a : plus(derniere.date, DELAI_SUIVANTE);
   const detail = manquee ? `Promesse du ${jourFr(promesse.pour)} non tenue` : derniere ? `Dernière relance le ${jourFr(derniere.date)}` : "Aucune relance pour l'instant";
   return des <= a ? etat("a_relancer", `Relance ${n + 1} à envoyer`, detail, true) : etat("attente", `Relance ${n + 1} à partir du ${jourFr(des)}`, detail);
 }
+
+/* Une relance ne se retire que par la direction ; une promesse, un litige ou une reprise, par la direction ou la personne qui l'a noté. */
+const peutRetirer = (compte, x) => compte.profil === "direction" || (x.type !== "relance" && (x.type === "appel" || x.qui === compte.email));
 
 /* Texte proposé, à relire. Le ton se durcit un peu, jamais de menace ni de pénalité calculée. */
 function modele(f, n) {
@@ -122,7 +126,8 @@ function facture(f, s, a) {
   const total = douteux ? cents(f.toBePaid) || cents(f.atiTotal) : signe * Math.abs(cents(f.toBePaid) || cents(f.atiTotal));
   const echeance = jourDe(f.dueDate), echanges = s.suivi?.echanges || [];
   const suite = estAvoir(f) ? { code: "avoir", texte: "Avoir à imputer dans ProGBat", detail: "", relancable: false, retard: 0, relances: 0 } : etatDe(echanges, echeance, a);
-  if (douteux) Object.assign(suite, { code: "verifier", texte: "Montant à vérifier dans ProGBat", detail: "Pas de relance tant que le montant n'est pas clair", relancable: false });
+  // un litige, une promesse ou une décision attendue restent visibles, même si le montant est à vérifier
+  if (douteux) Object.assign(suite, ["litige", "promis", "direction"].includes(suite.code) ? {} : { code: "verifier", texte: "Montant à vérifier dans ProGBat", detail: "Pas de relance tant que le montant n'est pas clair" }, { relancable: false });
   const situation = Number(f.situationNumber) > 0 ? `Situation n° ${Number(f.situationNumber)}` : "";
   return {
     id: f.id, numero: propre(f.code, 40), avoir: estAvoir(f), client: propre(f.clientBusinessName || f.clientName, 80) || "Client non renseigné",
@@ -203,7 +208,7 @@ export async function lireFacturation(env, coffre, compte, { forcer = false } = 
     droits: { montants: voir, direction, demander: peutDemander(compte) },
     factures: l.map((f) => {
       const { total, regle, reste, objet, objet_libre, ...sans } = f, relancable = f.suite.relancable && voir;
-      return { ...sans, objet: objet_libre && !voir ? "" : objet, suite: { ...f.suite, relancable }, ...(voir ? { total, regle, reste } : {}), ...(relancable ? { modele: modele(f, f.suite.relances + 1) } : {}) };
+      return { ...sans, echanges: f.echanges.map((x) => ({ ...x, retirable: !x.annule && peutRetirer(compte, x) })), objet: objet_libre && !voir ? "" : objet, suite: { ...f.suite, relancable }, ...(voir ? { total, regle, reste } : {}), ...(relancable ? { modele: modele(f, f.suite.relances + 1) } : {}) };
     }),
     mois: [mois, moisAvant(mois)].map((m) => ({ cle: m, lignes: duMois(src, m, conducteurs, inconnus.size > 0) })),
     chantiers: src.chantiers.map(({ id, nom }) => ({ id, nom })),
@@ -303,8 +308,7 @@ async function appliquer({ env, coffre, ecrire, compte, corps, src, memoire }) {
     case "retirer": {
       const x = echanges.find((e) => e.id === corps.echange && !e.annule);
       if (!x) throw new FacturationRefuse("Cet échange est déjà retiré.", 404);
-      if (x.type === "relance" && !direction) throw new FacturationRefuse("Seule la direction peut retirer une relance. Demandez-lui de le faire.", 403);
-      if (["reprise", "litige", "litige_fin"].includes(x.type) && !direction && x.qui !== compte.email) throw new FacturationRefuse("Seules la direction ou la personne qui l'a noté peuvent retirer cette ligne.", 403);
+      if (!peutRetirer(compte, x)) throw new FacturationRefuse(x.type === "relance" ? "Seule la direction peut retirer une relance. Demandez-lui de le faire." : "Seules la direction ou la personne qui l'a noté peuvent retirer cette ligne.", 403);
       await garder(cle, { ...d, echanges: echanges.map((e) => (e === x ? { ...e, annule: { qui: compte.email, quand: Date.now() } } : e)) });
       if (x.type === "relance") await ecrire.noter(compte.email, "Facturation : relance retirée", `${f.numero}, relance du ${jourFr(x.date)} notée par ${x.qui}`);
       return {};
