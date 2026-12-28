@@ -80,10 +80,10 @@ async function activerLotBpointages() {
   };
 
   // des heures saisies et jamais envoyées ne doivent pas être oubliées sur l'appareil, même si elles ne peuvent plus partir
-  async function rappelerSaisies(rappel, affichee) {
+  async function rappelerSaisies(rappel, affichee, montrerBrouillons) {
     const debut = `${worker ? worker.email : jeton}|pointage|`;
     const lues = await window.saisiesLotBGardees(debut);
-    if (!lues) return;
+    if (!lues) { montrerBrouillons([]); return; }
     const gardees = lues.filter(([, s]) => aRappeler(s.valeur));
     const reprises = [], bloquees = [];
     for (const [cle, { valeur, le }] of gardees) {
@@ -109,6 +109,8 @@ async function activerLotBpointages() {
     }
     if (!rappel.isConnected) return;
     rappel.replaceChildren();
+    // un même jour n'est proposé qu'une fois : le rappel rouvre la feuille avec les heures en cours, la liste sans elles
+    montrerBrouillons(reprises.map(s => s.chantier + "|" + s.d));
     const recentes = (a, b) => b.d.localeCompare(a.d) || b.le - a.le;
     const ligne = texte => {
       const p = document.createElement("p");
@@ -125,7 +127,7 @@ async function activerLotBpointages() {
     };
     const rouvrir = s => agir(async () => {
       if (s.cle !== s.actuelle && !await window.deplacerSaisieLotB(s.cle, s.le, s.actuelle, aRappeler, s.autre?.le)) {
-        await rappelerSaisies(rappel, affichee);
+        await rappelerSaisies(rappel, affichee, montrerBrouillons);
         throw Error("Cette saisie n'a pas été rouverte. Rien n'est effacé.");
       }
       chantierChoisi = s.chantier;
@@ -145,7 +147,7 @@ async function activerLotBpointages() {
       bouton(p, "Effacer cette saisie", async () => {
         if (!confirm("Effacer cette saisie non envoyée ?")) return;
         await window.oublierSaisieLotB(s.cle, s.le);
-        await rappelerSaisies(rappel, affichee); // modifiée entre-temps, elle est montrée de nouveau
+        await rappelerSaisies(rappel, affichee, montrerBrouillons); // modifiée entre-temps, elle est montrée de nouveau
       });
     }
   }
@@ -156,12 +158,45 @@ async function activerLotBpointages() {
     // un chantier terminé ne se choisit plus, sauf pour finir une feuille déjà commencée
     const choix = donnees.chantiers.filter(c => !c.ferme || donnees.feuilles.some(f => f.chantier === c.id && ["brouillon", "renvoye"].includes(f.etat)));
     const site = choix.find(c => c.id === chantierChoisi) ?? choix[0];
+    // renvoyée un autre jour ou sur un autre chantier, la feuille ne serait pas à l'écran
+    const signaler = (ou, texte, choisir) => {
+      const ailleurs = chef ? donnees.feuilles.filter(f => choisir(f) && !(f.date === date && f.chantier === site.id)).sort((a, b) => a.date.localeCompare(b.date)) : [];
+      if (!ailleurs.length) return;
+      const avis = document.createElement("p");
+      avis.dataset.renvoyees = "";
+      avis.textContent = texte;
+      const montrer = f => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.textContent = enClair(f.date) + (f.autreChef ? " · saisi par " + f.nomAuteur : "") + (donnees.chantiers.length > 1 ? " · " + (donnees.chantiers.find(c => c.id === f.chantier)?.nom ?? "") : "");
+        b.addEventListener("click", () => { chantierChoisi = f.chantier; allerAu(f.date); message.textContent = ""; afficher(); });
+        avis.append(b);
+        return b;
+      };
+      // une longue liste repousserait la feuille du jour hors de l'écran
+      const suite = ailleurs.slice(ailleurs.length > 4 ? 3 : 4);
+      ailleurs.slice(0, ailleurs.length - suite.length).forEach(montrer);
+      if (suite.length) {
+        const voir = document.createElement("button");
+        voir.type = "button";
+        voir.textContent = "Voir les " + suite.length + " autres";
+        voir.addEventListener("click", () => { voir.remove(); suite.map(montrer)[0].focus(); });
+        avis.append(voir);
+      }
+      ou.append(avis);
+    };
     const rappeler = () => {
       const rappel = document.createElement("div");
       rappel.dataset.enAttente = "";
       rappel.setAttribute("role", "status");
-      contenu.append(rappel);
-      void rappelerSaisies(rappel, site && site.id + "|" + date);
+      const brouillons = document.createElement("div");
+      contenu.append(rappel, brouillons);
+      void rappelerSaisies(rappel, site && site.id + "|" + date, rappelees => {
+        const aTerminer = f => f.etat === "brouillon" && !f.bloquee && !rappelees.includes(f.chantier + "|" + f.date);
+        brouillons.replaceChildren();
+        signaler(brouillons, "Commencé par un Chef qui n'est plus affecté, à terminer : ", f => f.autreChef && aTerminer(f));
+        signaler(brouillons, "Vos brouillons à transmettre : ", f => !f.autreChef && aTerminer(f));
+      });
     };
     if (chef && !site) { contenu.textContent = "Aucun chantier affecté pour le pointage."; rappeler(); return; }
     if (chef && choix.length > 1) {
@@ -209,24 +244,7 @@ async function activerLotBpointages() {
         n ? "Vérifiés sur la période (" + n + ")" : "Aucun pointage vérifié sur cette période"][rang];
       contenu.append(h);
     };
-    // renvoyée un autre jour ou sur un autre chantier, la feuille ne serait pas à l'écran
-    const signaler = (texte, choisir) => {
-      const ailleurs = chef ? donnees.feuilles.filter(f => choisir(f) && !(f.date === date && f.chantier === site.id)).sort((a, b) => a.date.localeCompare(b.date)) : [];
-      if (!ailleurs.length) return;
-      const avis = document.createElement("p");
-      avis.dataset.renvoyees = "";
-      avis.textContent = texte;
-      for (const f of ailleurs) {
-        const b = document.createElement("button");
-        b.type = "button";
-        b.textContent = enClair(f.date) + (f.autreChef ? " · saisi par " + f.nomAuteur : "") + (donnees.chantiers.length > 1 ? " · " + (donnees.chantiers.find(c => c.id === f.chantier)?.nom ?? "") : "");
-        b.addEventListener("click", () => { chantierChoisi = f.chantier; allerAu(f.date); message.textContent = ""; afficher(); });
-        avis.append(b);
-      }
-      contenu.append(avis);
-    };
-    signaler("À corriger, à la demande du Conducteur : ", f => f.etat === "renvoye");
-    signaler("Commencé par un Chef qui n'est plus affecté, à terminer : ", f => f.etat === "brouillon" && f.autreChef && !f.bloquee);
+    signaler(contenu, "À corriger, à la demande du Conducteur : ", f => f.etat === "renvoye");
     if (chef) rappeler();
     let titres = 0; // titres de groupe déjà posés
     const titrerJusque = rang => { while (periode && titres <= rang) titreGroupe(titres++); };

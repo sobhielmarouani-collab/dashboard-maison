@@ -158,18 +158,24 @@ function orphelins(coffre) {
   return groupes;
 }
 
-const avisManques = coffre => lire(coffre.sql, AVIS_MANQUES).get("departs");
+// Avant la première lecture, les brouillons déjà sans Chef n'ont jamais été annoncés : ils sont dus, une fois (« brouillons »).
+function avisManques(coffre) {
+  const notes = lire(coffre.sql, AVIS_MANQUES);
+  return notes.get("departs") ?? (notes.has("brouillons") ? undefined : [...orphelins(coffre).keys()].filter(cle => !cle.startsWith("brouillon/")));
+}
 function signalerOrphelins(coffre, connus) {
   try {
     coffre.ctx.storage.transactionSync(() => {
       for (const [cle, { profil, geste, nom, nombre }] of orphelins(coffre)) if (!connus.includes(cle)) {
         avertirDirection(coffre, `${nom} : ${nombre} ${nombre > 1 ? "pointages" : "pointage"} ${geste}, mais plus aucun ${profil === "chef" ? "Chef" : "Conducteur"} n'est affecté à ce chantier.`);
       }
-      coffre.sql.exec("DELETE FROM lot_b_documents WHERE module = ?", AVIS_MANQUES);
+      coffre.sql.exec("DELETE FROM lot_b_documents WHERE module = ? AND identifiant = 'departs'", AVIS_MANQUES);
+      ecrire(coffre.sql, AVIS_MANQUES, lire(coffre.sql, AVIS_MANQUES), [["brouillons", true]]);
     });
   } catch (e) {
     console.log("Avis de départ à reprendre :", e.message);
-    ecrire(coffre.sql, AVIS_MANQUES, new Map(), [["departs", connus]]);
+    // une note déjà en attente n'est remplacée que si la nouvelle est bien écrite
+    coffre.ctx.storage.transactionSync(() => ecrire(coffre.sql, AVIS_MANQUES, new Map(), [["departs", connus]]));
   }
 }
 

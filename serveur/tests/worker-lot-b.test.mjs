@@ -233,6 +233,21 @@ assert.deepEqual(await etatPointage("chef"),[["verifie",900]]);
   await appel("chef",pt,{chantier:alpha,date:"2026-12-14",action:"brouillon",version:0,lignes:[480,450,0]});
   coffre.desactiverCompte("chef@example.com",1,true);
   assert.ok(recus("adjoint@example.com").includes("[ESSAI] Alpha : 1 pointage à terminer, mais plus aucun Chef n'est affecté à ce chantier."));
+  // brouillon déjà sans Chef avant que ces avis existent : annoncé à la première lecture, une fois
+  const terminer=()=>recus("adjoint@example.com").filter(t=>/à terminer/.test(t)).length, annonces=terminer(), autres=recus("adjoint@example.com").length;
+  coffre.sql.exec("DELETE FROM lot_b_documents WHERE module='avis-pointages'");
+  await appel("sec",pt); await appel("sec",pt);
+  assert.deepEqual([terminer(),recus("adjoint@example.com").length],[annonces+1,autres+1]);
+  // la note d'un avis dû survit à une panne de sa réécriture
+  poser("chef",1,roles.chef[1]);
+  coffre.creerAvis=()=>{ throw Error("avis en panne"); };
+  coffre.desactiverCompte("chef@example.com",1,true);
+  coffre.sql.exec("CREATE TRIGGER note BEFORE INSERT ON lot_b_documents WHEN NEW.module='avis-pointages' BEGIN SELECT RAISE(ABORT,'note en panne'); END");
+  await appel("sec",pt);
+  coffre.sql.exec("DROP TRIGGER note");
+  coffre.creerAvis=creer;
+  await appel("sec",pt);
+  assert.equal(terminer(),annonces+2);
   // une fiche de compte abîmée ne prive que son titulaire
   coffre.sql.exec("UPDATE comptes SET droits='{abîmé' WHERE email='sansdroit@example.com'");
   for(const role of ["sec","conducteur","autre"]) await appel(role,pt);
