@@ -157,6 +157,28 @@ assert.deepEqual(await etatPointage("chef"),[["verifie",900]]);
   for(const role of ["chef","autre","conducteur"]) fiche(role,1,roles[role][1]);
   await appel("chef",pt,{...jour,action:"transmettre",version:5,lignes:[450]});
 }
+// brouillon : à son auteur tant qu'il est affecté au chantier, repris ensuite avec sa trace ; compte désactivé compris
+{
+  const saisie=(role,jour,action,version,minutes,statut)=>appel(role,pt,{chantier:beta,date:jour,action,version,lignes:[minutes]},statut);
+  const fiche=(actif,droits)=>coffre.ecrireCompte("chef@example.com","chef@example.com","chef",actif,JSON.stringify(droits));
+  await saisie("chef","2026-12-10","brouillon",0,480);
+  await saisie("chef","2026-12-11","brouillon",0,480);
+  await saisie("chef","2026-12-12","transmettre",0,480);
+  await saisie("autre","2026-12-10","brouillon",1,420,409);
+  fiche(1,{_chantiers:[alpha]});
+  await saisie("autre","2026-12-10","brouillon",0,420,409);
+  await saisie("autre","2026-12-10","brouillon",1,420);
+  await saisie("autre","2026-12-12","transmettre",1,420,409);
+  fiche(0,{_chantiers:[alpha,beta]});
+  await saisie("autre","2026-12-11","transmettre",1,450);
+  fiche(1,{_chantiers:[alpha,beta]});
+  // la désactivation a fermé sa session
+  coffre.creerSession(Buffer.from(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(jetons.chef))).toString("hex"),"chef@example.com",Date.now()+60_000);
+  await saisie("chef","2026-12-10","brouillon",2,480,409);
+  const feuilles=(await appel("autre",pt)).feuilles.filter(f=>["2026-12-10","2026-12-11"].includes(f.date));
+  assert.deepEqual(feuilles.map(f=>[f.etat,f.lignes[0],f.nomAuteur,f.historique.map(h=>[h.action,h.nomPar,h.nomDe])]),[
+    ["brouillon",420,"autre@example.com",[["reprise","autre@example.com","chef@example.com"]]],["transmis",450,"autre@example.com",[["reprise","autre@example.com","chef@example.com"]]]]);
+}
 // le Conducteur aussi choisit sa période : seules les feuilles vérifiées sont filtrées
 assert.equal((await appel("conducteur",pt+"?du=2020-01-01&au=2020-01-31")).feuilles.length,0);
 assert.equal((await appel("conducteur",pt+"?du=2026-12-09&au=2026-12-09")).feuilles.length,1);

@@ -39,7 +39,7 @@ const modifiable = f => ["brouillon", "renvoye"].includes(f.etat);
 const reponse = (status, data) => ({ status, data });
 const erreur = (status, message) => reponse(status, { message });
 
-export function creerRegistrePointages(etat = [], { controleTerrain = false, chantiers = chantiersPointageFictifs, portee, profil = qui => qui } = {}) {
+export function creerRegistrePointages(etat = [], { controleTerrain = false, chantiers = chantiersPointageFictifs, portee, profil = qui => qui, destinataires = () => [] } = {}) {
   const feuilles = new Map(etat);
 
   function traiter(qui, methode, corps = {}) {
@@ -101,9 +101,10 @@ export function creerRegistrePointages(etat = [], { controleTerrain = false, cha
       feuilles.set(id, feuille);
       return reponse(200, feuille);
     }
-    // renvoyée, la feuille peut être reprise par un autre Chef du chantier : son auteur n'est peut-être plus là
+    // Un autre Chef du chantier reprend une feuille renvoyée, ou le brouillon d'un Chef qui n'y est plus affecté ;
+    // le brouillon d'un collègue toujours présent reste à lui.
     const reprise = Boolean(portee && ancienne && ancienne.auteur !== qui);
-    if (reprise && ancienne.etat !== "renvoye") return erreur(409, "Un pointage existe déjà pour ce chantier et cette date.");
+    if (reprise && ancienne.etat !== "renvoye" && !(ancienne.etat === "brouillon" && !destinataires(chantier, "chef").includes(ancienne.auteur))) return erreur(409, "Un pointage existe déjà pour ce chantier et cette date.");
     if (!["brouillon", "transmettre"].includes(action)) return erreur(403, "Action réservée à la Secrétaire.");
     if (version !== (ancienne?.version ?? 0) || (ancienne && !modifiable(ancienne))) {
       return erreur(409, "Le pointage a changé ou a déjà été transmis.");
@@ -131,7 +132,7 @@ export function creerRegistrePointages(etat = [], { controleTerrain = false, cha
       controleTerrain: ancienne?.controleTerrain || controleTerrain,
       version: version + 1, etat };
     const trace = { date: new Date().toISOString(), par: qui, equipe, lignes };
-    if (reprise) feuille.historique = [...ancienne.historique, { action: "reprise", ...trace, de: ancienne.auteur }];
+    if (reprise) feuille.historique = [...ancienne.historique ?? [], { action: "reprise", ...trace, de: ancienne.auteur }];
     if (retransmission) feuille.historique = [...feuille.historique, { action: "retransmission", ...trace }];
     feuilles.set(id, feuille);
     return reponse(200, feuille);
