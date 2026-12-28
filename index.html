@@ -3115,7 +3115,7 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
   setInterval(function(){ if(iaAbsente&&session()) appelServeur('/session',{methode:'GET'}).then(iaSelonSession,function(){}); },300000);
   /* une fenêtre fermée rend la place au bouton qui l'a ouverte, même si l'écran a été redessiné entre-temps */
   function retourFocus(){
-    var b=document.activeElement, a=['data-alerte','data-adm-etat','data-al-vue','data-al','data-adm','data-adm-va'].filter(function(n){ return b&&b.hasAttribute&&b.hasAttribute(n); })[0], v=a&&b.getAttribute(a), z=b&&b.closest&&b.closest('[id]:not(button)');
+    var b=document.activeElement, a=['data-alerte','data-adm-etat','data-al-vue','data-al','data-adm','data-adm-va','data-chef'].filter(function(n){ return b&&b.hasAttribute&&b.hasAttribute(n); })[0], v=a&&b.getAttribute(a), z=b&&b.closest&&b.closest('[id]:not(button)');
     function memes(){ return [].filter.call(document.querySelectorAll((z?'#'+z.id+' ':'')+'['+a+']'),function(x){ return x.getAttribute(a)===v; }); }
     var rang=a?memes().indexOf(b):0;
     return function(){ var c=b; if(!c||!c.isConnected) { var l=a?memes():[]; c=l[rang]||l[0]; } if(c&&c!==document.body) c.focus({preventScroll:true}); };
@@ -5300,9 +5300,9 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
       h+='</section>'; bloc('meteo');
       h=tete+Z.ess+'<div class="c-main">'+Z.actions+Z.taches+Z.chantier+Z.travaux+'</div><div class="c-cote">'+Z.alertes+Z.livraisons+Z.personnel+Z.meteo+'</div></main></div><div class="c-voile" id="chef-voile"><div class="c-fen" role="dialog" aria-modal="true" id="chef-fen"></div></div>';
       // on garde une fenêtre ouverte (briefing, notifications) et la position de lecture pendant le rafraîchissement
-      var ouvert=$('chef-voile')&&$('chef-voile').classList.contains('ouvert')?$('chef-fen').innerHTML:'', defilants='.c-grille,.c-main,.c-cote', hauts=[].map.call(racine.querySelectorAll(defilants),function(x){ return x.scrollTop; });
+      var voile=$('chef-voile'), ouvert=!!voile&&voile.classList.contains('ouvert'), dansFen=ouvert&&voile.contains(document.activeElement)?document.activeElement:null, hautFen=ouvert?$('chef-fen').scrollTop:0, defilants='.c-grille,.c-main,.c-cote', hauts=[].map.call(racine.querySelectorAll(defilants),function(x){ return x.scrollTop; });
       racine.innerHTML=h; chefPret=true;
-      if(ouvert){ $('chef-fen').innerHTML=ouvert; $('chef-voile').classList.add('ouvert'); }
+      if(ouvert){ $('chef-voile').replaceWith(voile); $('chef-fen').scrollTop=hautFen; if(dansFen) dansFen.focus({preventScroll:true}); }
       [].forEach.call(racine.querySelectorAll(defilants),function(x,i){ if(hauts[i]) x.scrollTop=hauts[i]; });
       chefMiroir();
     }
@@ -5310,7 +5310,10 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
     function chefMiroir(){ if(!chefPret) return; var ia=$('ia'); if($('chef-dit')) $('chef-dit').textContent=$('ia-texte').textContent; $('chef').classList.toggle('dit',ia.classList.contains('dit'));
       var e=ia.classList.contains('ecoute'); $('chef').classList.toggle('ecoute',e); if($('chef-etat')) $('chef-etat').textContent = e?'Je vous écoute…':ia.classList.contains('parle')?'Sigma parle…':iaCoupee()?'IA indisponible':'Parler à Sigma'; }
     try{ var chefObs=new MutationObserver(chefMiroir); chefObs.observe($('ia-texte'),{childList:true,characterData:true,subtree:true}); chefObs.observe($('ia'),{attributes:true,attributeFilter:['class']}); }catch(e){}
-    function chefFenetre(html){ $('chef-fen').innerHTML=html+'<div class="pied"><button class="c-b" type="button" data-chef="fermer">Fermer</button></div>'; $('chef-voile').classList.add('ouvert'); }
+    var chefRetour=null;
+    function chefFermer(){ var v=$('chef-voile'); if(!v||!v.classList.contains('ouvert')) return; v.classList.remove('ouvert'); if(chefRetour) chefRetour(); chefRetour=null; }
+    echapLecture(function(){ var v=$('chef-voile'); return v&&v.classList.contains('ouvert')&&$('chef-fen'); },chefFermer);
+    function chefFenetre(html){ if(!$('chef-voile').classList.contains('ouvert')) chefRetour=retourFocus(); $('chef-fen').innerHTML=html+'<div class="pied"><button class="c-b" type="button" data-chef="fermer">Fermer</button></div>'; $('chef-voile').classList.add('ouvert'); $('chef-fen').querySelector('[data-chef="fermer"]').focus({preventScroll:true}); }
     function chefBriefing(){
       function montrer(){ var b=chefBrief; chefFenetre('<h2>'+ci(CI.rapport)+'Briefing du matin</h2>'+String(b.texte||'').split(/\n{2,}/).map(function(x){ return '<p>'+esc(x)+'</p>'; }).join('')+((b.indisponibles||[]).length?'<p style="font-size:14px;color:var(--c-d)">Données non disponibles ce matin : '+esc(b.indisponibles.join(' ; '))+'.</p>':'')+'<div class="pied" style="justify-content:flex-start"><button class="c-b ok" type="button" data-chef="ecouter">▶ Écouter</button></div>'); }
       if(chefBrief&&chefBrief.jour===auj()) return montrer();
@@ -5323,7 +5326,7 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
       if(window.avisEquipeLus) window.avisEquipeLus(); }
     document.addEventListener('click',function(e){
       var b=e.target.closest('#chef [data-chef],#chef [data-chef-va],#chef [data-chef-prendre],#chef [data-chef-fait],#chef-retour'); 
-      if(!b){ if(e.target.id==='chef-voile') e.target.classList.remove('ouvert'); return; }
+      if(!b){ if(e.target.id==='chef-voile') chefFermer(); return; }
       if(b.id==='chef-retour'){ document.documentElement.removeAttribute('data-chef-fond'); chefDessiner(); return; }
       var a=b.getAttribute('data-chef'), id, c=chefChantier();
       if((id=b.getAttribute('data-chef-va'))){ var s=$('chef-'+id); if(s) s.scrollIntoView({behavior:'smooth',block:'start'}); return; }
@@ -5335,7 +5338,7 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
       else if(a==='briefing') chefBriefing();
       else if(a==='ecouter'){ if(chefBrief){ $('chef-voile').classList.remove('ouvert'); dire(NOM,String(chefBrief.texte).replace(/\n+/g,' '),true); } }
       else if(a==='cloche') chefCloche();
-      else if(a==='fermer') $('chef-voile').classList.remove('ouvert');
+      else if(a==='fermer') chefFermer();
       else if(a==='reglages'){ document.documentElement.setAttribute('data-chef-fond',''); aller('reglages'); }
       else if(a==='revenir'){ ecrire(CLE_VOIR,''); appliquer(); aller('accueil'); }
     });
@@ -5456,9 +5459,9 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
         +'</div><div class="a-pied"><button class="a-b" type="button" data-adm-va="suivi">'+ai('ouvrir')+'Ouvrir le suivi des chantiers</button></div></section>';
       bloc('echeances');
       h=tete+'<div class="a-main">'+Z.pointages+Z.taches+(admDroitAn()?Z.analytique:'')+Z.mails+Z.acces+'</div><div class="a-cote">'+Z.agenda+(admDroitSu()?Z.echeances:'')+(admDroitPr()?Z.prorata:'')+Z.dossiers+'</div></main><div class="a-voile" id="adm-voile"><div class="a-fen" role="dialog" aria-modal="true" id="adm-fen"></div></div>';
-      var voile=$('adm-voile'), ouvert=!!voile&&voile.classList.contains('ouvert'), dansFen=ouvert&&voile.contains(document.activeElement)?document.activeElement:null, d1=[].map.call(racine.querySelectorAll('.a-defile,.a-main,.a-cote'),function(x){ return x.scrollTop; }), m1=racine.querySelector('.a-nav'), g1=m1?m1.scrollLeft:0, v1=m1?m1.scrollTop:0;
+      var voile=$('adm-voile'), ouvert=!!voile&&voile.classList.contains('ouvert'), dansFen=ouvert&&voile.contains(document.activeElement)?document.activeElement:null, hautFen=ouvert?$('adm-fen').scrollTop:0, d1=[].map.call(racine.querySelectorAll('.a-defile,.a-main,.a-cote'),function(x){ return x.scrollTop; }), m1=racine.querySelector('.a-nav'), g1=m1?m1.scrollLeft:0, v1=m1?m1.scrollTop:0;
       racine.innerHTML=h; admPret=true; if((m1=racine.querySelector('.a-nav'))){ m1.scrollLeft=g1; m1.scrollTop=v1; }
-      if(ouvert){ $('adm-voile').replaceWith(voile); if(dansFen) dansFen.focus({preventScroll:true}); }   // la même fenêtre est remise en place : rien de saisi ne se perd
+      if(ouvert){ $('adm-voile').replaceWith(voile); $('adm-fen').scrollTop=hautFen; if(dansFen) dansFen.focus({preventScroll:true}); }   // la même fenêtre est remise en place : rien de saisi ne se perd
       [].forEach.call(racine.querySelectorAll('.a-defile,.a-main,.a-cote'),function(x,i){ if(d1[i]) x.scrollTop=d1[i]; });
       admMiroir();
     }

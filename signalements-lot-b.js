@@ -74,7 +74,7 @@ async function activerLotBsignalements() {
     form.append(b);
   }
 
-  function formulaire(type = "anomalie") {
+  function formulaire(type = "anomalie", recommencer = () => formulaire(type)) {
     contenu.innerHTML = '<button type="button" data-liste>Retour aux signalements</button><form data-action="signaler">' +
       '<label>Chantier<select name="chantier" required>' + donnees.chantiers.filter(c => !c.ferme).map(c =>
         '<option value="' + html(c.id) + '">' + html(c.nom) + '</option>').join("") + '</select></label>' +
@@ -86,7 +86,7 @@ async function activerLotBsignalements() {
       '<input type="hidden" name="envoi"><button>Transmettre au Conducteur</button></form>';
     contenu.querySelector('[name="type"]').value = types[type] ? type : "";
     contenu.querySelector('[name="envoi"]').value = crypto.randomUUID();
-    garder(contenu.querySelector("form"), "nouveau|" + type, () => formulaire(type));
+    garder(contenu.querySelector("form"), "nouveau|" + type, recommencer);
   }
 
   function ouvrirFiche(s) {
@@ -107,16 +107,30 @@ async function activerLotBsignalements() {
     if (!prendre) garder(contenu.querySelector("form"), s.id + "|" + s.version, () => ouvrirFiche(s));
   }
 
-  // le bouton du téléphone ne fixe pas le type : il reprend d'abord ce qui a été commencé par un autre bouton
-  async function commence() {
-    for (const t of ["choix", ...Object.keys(types)]) if (await window.saisieLotBCommencee(cleSaisie("nouveau|" + t))) return t;
+  // le bouton du téléphone ne fixe pas le type : il reprend d'abord la saisie la plus récente, et propose les autres
+  async function choisir(type) {
+    const debut = cleSaisie("nouveau|");
+    const gardees = (await window.saisiesLotBGardees(debut) ?? []).map(([cle, s]) => ({ cle, ...s })).sort((a, b) => b.le - a.le);
+    type ??= gardees[0]?.cle.slice(debut.length) ?? "choix";
+    formulaire(type, () => void choisir("choix"));
+    const autres = gardees.filter(s => s.cle !== debut + type);
+    if (!autres.length) return;
+    const avis = document.createElement("p");
+    avis.append("Autre saisie non envoyée : ");
+    for (const s of autres) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = [types[s.valeur.type], s.valeur.titre || "sans titre"].filter(Boolean).join(", ");
+      b.addEventListener("click", () => void choisir(s.cle.slice(debut.length)));
+      avis.append(b, " ");
+    }
+    contenu.querySelector("form").before(avis);
   }
 
   function ouvrir(type) {
     if (!dialogue.open) dialogue.showModal();
     agir(async () => { donnees = await requete();
-      if (type === "choix") type = await commence() || type;
-      if (type) formulaire(type); else liste();
+      if (type === "choix") await choisir(); else if (type) formulaire(type); else liste();
     });
   }
 
