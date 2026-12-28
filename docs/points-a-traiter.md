@@ -15,7 +15,7 @@ Constats relevés pendant la réception des phases 0 à 2 (2 décembre 2026), en
 
 | N° | Constat | Où | État |
 |---|---|---|---|
-| S1 | Les droits `facturation`, `administratif`, `documents`, `personnel_admin` sont déclarés mais aucune route ne les contrôle, car aucune ne sert encore ces données. À brancher avant le dashboard Secrétaire | `comptes.js` | lu |
+| S1 | Les droits `administratif`, `documents`, `personnel_admin` sont déclarés mais aucune route ne les contrôle, car aucune ne sert encore ces données. À brancher avant le dashboard Secrétaire | `comptes.js` | lu |
 | S2 | La gestion analytique n'a qu'un droit (`finances`) pour lire, modifier et supprimer. La décision 18 demande des droits réglables et une validation distincte | `analytique.js` | **traité sur la branche `administratif-analytique`**, pas encore en production |
 | S3 | Deux chantiers de nom presque identique : le chef affecté à l'un reçoit aussi les alertes et livraisons de l'autre (rattachement par le nom, pas par l'identifiant) | `partage.js` | essai en mémoire |
 | S4 | Un chef qui demande à l'assistant une tâche pour un nom inconnu reçoit la liste des comptes avec leur profil | `taches.js` | **corrigé sur la branche `administratif-analytique`**, test à l'appui ; pas encore en production |

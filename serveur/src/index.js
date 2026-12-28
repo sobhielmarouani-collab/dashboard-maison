@@ -927,7 +927,14 @@ export default {
           }
           fait = await agirFacturation(env, c, compte, corps);
         }
-        return json({ ...fait, ...(await lireFacturation(env, c, compte, { forcer: requete.method === "GET" && new URL(requete.url).searchParams.get("forcer") === "1" })) }, 200, autorisee);
+        let lu;
+        try {
+          lu = await lireFacturation(env, c, compte, { forcer: requete.method === "GET" && new URL(requete.url).searchParams.get("forcer") === "1" });
+        } catch (e) {
+          if (requete.method !== "POST") throw e;
+          lu = { relecture: false }; // le geste est enregistré : une relecture manquée ne doit pas le faire passer pour un échec
+        }
+        return json({ ...fait, ...lu }, 200, autorisee);
       } catch (e) {
         if (e instanceof FacturationRefuse) return json({ erreur: e.message, code: e.code }, e.statut, autorisee);
         console.error("Facturation :", e?.message || e);

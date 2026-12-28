@@ -21,8 +21,9 @@ export function facturesFictives(a) {
       facture(905, "ESSAI-0121", "[ESSAI] Bailleur Exemple", 92, beta, 0, 30, 36420, { situationNumber: 7 }),
       facture(906, "ESSAI-0116", "[ESSAI] SCI Exemple", 91, alpha, -30, -10, -1200, { type: "bill-credit" }),
       facture(907, "$ESSAI-12", "[ESSAI] Particulier Exemple", 93, "[ESSAI] Extension Delta", 0, 30, 2400, { validated: false }),
+      facture(909, "ESSAI-0119", "[ESSAI] Association Exemple", 92, beta, -40, -9, 5400, { toBePaid: 0, situationNumber: 6 }),
       facture(908, "ESSAI-0090", "[ESSAI] SCI Exemple", 91, alpha, -110, -80, 13800, { status: 1, situationNumber: 2 }),
     ],
-    regles: new Map([[901, 10000]]), reglements_lus: true, lu_le: new Date().toISOString(),
+    regles: new Map([[901, 10000]]), reglements_lus: true, factures_completes: true, lu_le: new Date().toISOString(),
   };
 }

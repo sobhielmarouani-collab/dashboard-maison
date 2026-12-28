@@ -41,14 +41,17 @@ async function page(env, chemin, params) {
 
 async function liste(env, chemin, params) {
   const tout = [];
-  let total = null;
+  let total = null, complet = false;
   for (let i = 0; i < PAGES_MAX; i++) {
     const p = await page(env, chemin, { ...params, limit: PAR_PAGE, offset: i * PAR_PAGE });
     tout.push(...p.lignes);
     if (p.total != null) total = p.total;
-    if (p.lignes.length < PAR_PAGE || (total != null && tout.length >= total)) break;
+    if (p.lignes.length < PAR_PAGE || (total != null && tout.length >= total)) {
+      complet = total == null || tout.length >= total;
+      break;
+    }
   }
-  return { lignes: tout, total: total ?? tout.length };
+  return { lignes: tout, total: total ?? tout.length, complet };
 }
 
 const nombre = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
@@ -57,10 +60,10 @@ const arrondi = (v) => Math.round(v * 100) / 100;
 /* Toutes les factures, de la plus récente à la plus ancienne : l'encours peut venir d'une année précédente. */
 async function toutesLesFactures(env) {
   try {
-    return (await liste(env, "/company/bills", { sort: { documentDate: -1 } })).lignes;
+    return await liste(env, "/company/bills", { sort: { documentDate: -1 } });
   } catch (e) {
     if (e.statut === 401 || e.statut === 403) throw e;
-    return (await liste(env, "/company/bills", {})).lignes;
+    return await liste(env, "/company/bills", {});
   }
 }
 
@@ -79,30 +82,31 @@ async function reglements(env) {
       parFacture.set(Number(c.docId), (parFacture.get(Number(c.docId)) || 0) + Math.abs(nombre(c.amount)));
     }
   }
-  return { parFacture, complet: r.lignes.length >= r.total, liens, transactions: r.lignes.length, types: [...types.entries()].map(([type, n]) => ({ type, nombre: n })) };
+  return { parFacture, complet: r.complet, liens, transactions: r.lignes.length, types: [...types.entries()].map(([type, n]) => ({ type, nombre: n })) };
 }
 
 /*
  * Factures et règlements, gardés cinq minutes en mémoire : les chiffres de gestion et la fenêtre Facturation lisent la même
- * copie. Une lecture incomplète (règlements refusés) n'est pas gardée.
+ * copie. Si les règlements ont été refusés, la copie ne sert que vingt secondes : le temps d'un geste et de sa relecture.
  */
-let commun = null; // { quand, toutes, regl }
+const DUREE_BREVE = 20_000;
+let commun = null; // { quand, toutes, completes, regl }
 async function facturesEtReglements(env, forcer) {
   if (!env.PROGBAT_JETON) throw new ProgbatNonConfigure("Le secret PROGBAT_JETON n'est pas réglé sur le serveur.");
-  if (commun && Date.now() - commun.quand < (forcer ? 20_000 : DUREE_CACHE)) return commun;
-  const [toutes, regl] = await Promise.all([
+  if (commun && Date.now() - commun.quand < (forcer || commun.regl.erreur ? DUREE_BREVE : DUREE_CACHE)) return commun;
+  const quand = Date.now();
+  const [factures, regl] = await Promise.all([
     toutesLesFactures(env),
     reglements(env).catch((e) => ({ parFacture: new Map(), liens: 0, transactions: 0, types: [], erreur: String(e.message || e) })),
   ]);
-  const lu = { quand: Date.now(), toutes, regl };
-  commun = regl.erreur ? null : lu;
-  return lu;
+  commun = { quand, toutes: factures.lignes, completes: factures.complet, regl };
+  return commun;
 }
 
 /* Pour la fenêtre Facturation : toutes les factures telles que ProGBat les donne, et la somme déjà réglée de chacune. */
 export async function lireFactures(env, { forcer = false } = {}) {
-  const { quand, toutes, regl } = await facturesEtReglements(env, forcer);
-  return { factures: toutes, regles: regl.parFacture, reglements_lus: !regl.erreur && regl.complet, lu_le: new Date(quand).toISOString() };
+  const { quand, toutes, completes, regl } = await facturesEtReglements(env, forcer);
+  return { factures: toutes, factures_completes: completes, regles: regl.parFacture, reglements_lus: !regl.erreur && regl.complet, lu_le: new Date(quand).toISOString() };
 }
 
 const cache = new Map(); // année → { quand, resume }
@@ -113,7 +117,8 @@ export async function resumeProgbat(env, { annee, forcer = false } = {}) {
   const enCache = cache.get(an);
   if (!forcer && enCache && Date.now() - enCache.quand < DUREE_CACHE) return enCache.resume;
 
-  const [{ toutes, regl }, devis, chantiers] = await Promise.all([
+  // l'âge du résultat est celui de la lecture des factures : les deux mémoires ne s'ajoutent pas
+  const [{ quand, toutes, regl }, devis, chantiers] = await Promise.all([
     facturesEtReglements(env, forcer),
     liste(env, "/company/quotes", { sort: { documentDate: -1 } }).catch((e) => ({ lignes: null, erreur: String(e.message || e) })),
     liste(env, "/company/yards", {}).catch((e) => ({ lignes: [], total: 0, erreur: String(e.message || e) })),
@@ -189,7 +194,7 @@ export async function resumeProgbat(env, { annee, forcer = false } = {}) {
 
   const resume = {
     annee: an,
-    lu_le: new Date().toISOString(),
+    lu_le: new Date(quand).toISOString(),
     factures_lues: factures.length,
     factures_total: toutes.length,
     factures_retenues: retenues,
@@ -207,6 +212,6 @@ export async function resumeProgbat(env, { annee, forcer = false } = {}) {
     chantiers_erreur: chantiers.erreur || null,
     controle: [...groupes.values()].map((g) => ({ ...g, total_ht: arrondi(g.total_ht), reste_a_payer: arrondi(g.reste_a_payer), regle: arrondi(g.regle), reste_calcule: arrondi(g.reste_calcule), reste_echu: arrondi(g.reste_echu) })).sort((a, b) => b.nombre - a.nombre),
   };
-  cache.set(an, { quand: Date.now(), resume });
+  cache.set(an, { quand, resume });
   return resume;
 }

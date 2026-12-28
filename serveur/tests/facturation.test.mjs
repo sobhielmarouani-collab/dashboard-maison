@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { baseMemoire } from "./base-memoire.mjs";
 import { Coffre } from "../src/coffre.js";
 import { droitsDe } from "../src/comptes.js";
+import { lireFactures, resumeProgbat } from "../src/progbat.js";
 import { agirFacturation, dejaFacture, etatDe, lireFacturation } from "../src/facturation.js";
 
 const auj = new Intl.DateTimeFormat("fr-CA", { timeZone: "Europe/Paris" }).format(new Date());
@@ -43,8 +44,9 @@ const facture = (id, plus = {}) => ({ id, code: `T-${id}`, type: "bill", validat
 let factures = [
   facture(1, { status: 2 }), facture(2, { status: 1 }), facture(3, { type: "model" }), facture(4, { test: true }), facture(5, { validated: false, code: "$5", yardId: 2, yardLabel: "[ESSAI] Bêta" }),
   facture(6, { type: "bill-credit", toBePaid: -100, atiTotal: -100 }), facture(7, { dueDate: jour(10) }), facture(8, { yardId: 9, yardLabel: "[ESSAI] Autre nom" }), facture(9), facture(10, { status: 2 }),
+  facture(11, { toBePaid: null, atiTotal: "1 234,50" }), facture(12, { toBePaid: -300, atiTotal: -300 }), facture(13, { toBePaid: 0 }), facture(14, { object: "Travaux pour 45 000 EUR" }),
 ];
-let panne = "", brouillons = 0, dernier = null;
+let panne = "", gmail = "", brouillons = 0, dernier = null;
 globalThis.fetch = async (url, options = {}) => {
   const u = new URL(url), corps = (x, statut = 200) => new Response(JSON.stringify(x), { status: statut });
   if (u.hostname === "api.progbat.com") {
@@ -54,7 +56,10 @@ globalThis.fetch = async (url, options = {}) => {
   }
   if (u.hostname === "oauth2.googleapis.com") return corps({ access_token: "factice", expires_in: 3600 });
   assert.ok(u.pathname.endsWith("/drafts"), `seul un brouillon est permis : ${u.pathname}`);
-  brouillons++; dernier = atob(JSON.parse(options.body).message.raw.replace(/-/g, "+").replace(/_/g, "/"));
+  brouillons++;
+  if (gmail === "perdue") throw new TypeError("réponse perdue");
+  if (gmail === "refus") return corps({}, 400);
+  dernier = atob(JSON.parse(options.body).message.raw.replace(/-/g, "+").replace(/_/g, "/"));
   return corps({ id: "brouillon1", message: { id: "m1" } });
 };
 
@@ -77,15 +82,22 @@ assert.deepEqual(await lireFacturation({ ...env, PROGBAT_JETON: "" }, coffre, se
 
 /* ---------- liste et montants ---------- */
 let v = await lire();
-assert.deepEqual(v.factures.map((f) => f.id).sort((a, b) => a - b), [1, 6, 7, 8, 9, 10], "ni soldée, ni modèle, ni test, ni brouillon");
+assert.deepEqual(v.factures.map((f) => f.id).sort((a, b) => a - b), [1, 6, 7, 8, 9, 10, 11, 12, 13, 14], "ni soldée, ni modèle, ni test, ni brouillon");
 const f1 = await une(1);
 assert.deepEqual([f1.total, f1.regle, f1.reste, f1.chantier], [120010, 20010, 100000, "[ESSAI] Alpha"], "au centime, chantier reconnu malgré les majuscules");
 assert.match(f1.modele.texte, /reste due pour 1\s000,00 € TTC/);
 assert.deepEqual([(await une(10)).a_verifier, f1.a_verifier], [true, false], "règlement partiel sans somme pointée : signalé");
 assert.deepEqual([(await une(6)).reste, (await une(6)).suite.code], [-10000, "avoir"]);
 const cache = JSON.stringify(await lire(sans));
-for (const mot of ['"reste"', '"total"', '"regle"', "modele", "100000", "1200"]) assert.ok(!cache.includes(mot), `sans le droit, rien ne sort : ${mot}`);
+assert.equal((await une(14)).objet, "Travaux pour 45 000 EUR");
+for (const mot of ["45 000", '"reste"', '"total"', '"regle"', "modele", "100000", "1200"]) assert.ok(!cache.includes(mot), `sans le droit, rien ne sort : ${mot}`);
 await assert.rejects(agir({ action: "relance", id: 1, moyen: "copie" }, sans), refus(403, /Montants/));
+
+/* ---------- montant illisible, négatif ou nul : visible, jamais réclamé ---------- */
+for (const id of [11, 12, 13]) {
+  assert.deepEqual([(await une(id)).suite.code, "modele" in (await une(id))], ["verifier", false], `facture ${id}`);
+  await assert.rejects(agir({ action: "relance", id, moyen: "copie" }), refus(409, /montant .* à vérifier/));
+}
 
 /* ---------- relance : un seul brouillon, une seule ligne ---------- */
 const mail = { action: "relance", id: 1, moyen: "gmail", adresse: "client@example.com", objet: "Facture T-1", texte: "Bonjour" };
@@ -113,6 +125,12 @@ const conflit = new Proxy(coffre, { get: (o, k) => (k === "ecrireLot" ? async ()
 await assert.rejects(agirFacturation(env, conflit, secretaire, { ...mail, id: 8, rev: 0, cle: cle() }), refus(409, /brouillon est dans votre Gmail/, "perimee"));
 assert.deepEqual([brouillons, (await une(8)).suite.relances], [2, 0]);
 
+gmail = "perdue";
+await assert.rejects(agir({ ...mail, id: 8 }), refus(409, /existe peut-être/, "brouillon"), "réponse perdue : on ne sait pas");
+gmail = "refus";
+await assert.rejects(agir({ ...mail, id: 8 }), refus(409, /n'a pas été déposé/, "brouillon"));
+gmail = "";
+
 /* ---------- appel, promesse, litige, retrait ---------- */
 await assert.rejects(agir({ action: "appel", id: 9 }), refus(400, /phrase/));
 await assert.rejects(agir({ action: "appel", id: 9, note: "x", date: jour(1) }), refus(400, /futur/));
@@ -126,6 +144,13 @@ await agir({ action: "litige", id: 9, note: "quantités" }, direction);
 await assert.rejects(agir({ action: "retirer", id: 9, echange: (await une(9)).echanges[1].id }), refus(403, /direction/));
 await agir({ action: "litige_fin", id: 9 });
 await assert.rejects(agir({ action: "reprise", id: 9 }), refus(403, /direction/));
+
+// une relance ne se retire que par la direction : sinon le délai et la limite de trois se contourneraient
+const notee = (await une(1)).echanges[0].id;
+await assert.rejects(agir({ action: "retirer", id: 1, echange: notee }), refus(403, /Seule la direction/), "même la sienne");
+await agir({ action: "retirer", id: 1, echange: notee }, direction);
+assert.deepEqual([(await une(1)).suite.relances, (await une(1)).echanges[0].annule.qui], [0, direction.email]);
+assert.equal(vrai.sql.exec("SELECT COUNT(*) AS n FROM journal WHERE action = 'Facturation : relance retirée'").one().n, 1);
 
 /* ---------- trois relances : avis à la direction, qui seule autorise la suite ---------- */
 const ligne = vrai.facturationLire("f:1");
@@ -163,8 +188,22 @@ Date.now = () => heure() + 6 * 60e3;
 panne = "transactions";
 v = await lire();
 assert.equal(v.reglements_lus, false, "règlements non lus : dit à l'écran");
+const garde = { action: "appel", id: 9, note: "avant la panne", cle: cle(), rev: (await une(9)).rev };
+await agirFacturation(env, coffre, secretaire, garde);
 panne = "bills";
+Date.now = () => heure() + 7 * 60e3;
+assert.deepEqual(await agirFacturation(env, coffre, secretaire, garde), { deja: true }, "déjà enregistré : reconnu même si ProGBat est en panne");
 await assert.rejects(lire(), refus(502, /ne répond pas/, "progbat"));
 await assert.rejects(agirFacturation(env, coffre, secretaire, { action: "appel", id: 9, note: "x", cle: cle(), rev: 4 }), refus(502, /Rien n'a été enregistré/));
+
+/* ---------- chiffres de gestion : jamais plus vieux que cinq minutes ---------- */
+panne = "";
+const t0 = heure() + 20 * 60e3;
+Date.now = () => t0;
+await lireFactures(env);
+Date.now = () => t0 + 4 * 60e3;
+const avant = (await resumeProgbat(env)).lu_le;
+Date.now = () => t0 + 5.1 * 60e3;
+assert.notEqual((await resumeProgbat(env)).lu_le, avant, "les deux mémoires ne s'ajoutent pas");
 Date.now = heure;
 console.log("Facturation : relances, montants, droits, chantiers et envois répétés vérifiés.");

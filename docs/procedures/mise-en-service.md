@@ -40,4 +40,6 @@ Complète `publication.md` (règles et commandes) et `retour-arriere.md`. « Vou
 
 ## Ce qui reste fermé
 
-Pas encore ouverts ce jour-là : pointages, rapports, signalements et avancement de chantier ; Facturation, Personnel et Appels d'offres de la secrétaire ; photo, commande et briefing du soir du chef.
+Pas encore ouverts ce jour-là : pointages, rapports, signalements et avancement de chantier ; Personnel et Appels d'offres de la secrétaire ; photo, commande et briefing du soir du chef.
+
+La fenêtre Facturation s'ouvre à la secrétaire dès la mise en ligne, sans aucun montant. Pour qu'elle voie les sommes et prépare les relances, la direction coche « Montants » sur sa fiche, dans « Gérer les comptes et les profils ».

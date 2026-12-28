@@ -44,7 +44,7 @@ const estBrouillon = (f) => !f.validated || String(f.code || "").startsWith("$")
 const lireJson = (t) => { try { return JSON.parse(t) || {}; } catch { return {}; } };
 
 function exiger(compte) {
-  if (!["direction", "secretaire"].includes(compte?.profil) || compte.droits?.facturation !== true) throw new FacturationRefuse("Accès non autorisé pour ce profil.", 403);
+  if (!["direction", "secretaire"].includes(compte?.profil) || compte.droits?.facturation !== true) throw new FacturationRefuse("Accès non autorisé : la facturation est réservée à la direction et à la secrétaire de direction.", 403);
 }
 
 // une tâche donnée à quelqu'un d'autre suit la règle des tâches (voir taches.js)
@@ -108,16 +108,28 @@ function relieur({ suivi, chantiers }) {
   };
 }
 
+/*
+ * Un montant qui servirait à réclamer une somme fausse à un client : absent, illisible, négatif sur une facture ordinaire, ou
+ * net à payer nul alors que la facture n'est pas soldée. La facture reste dans la liste, sans relance.
+ */
+function montantDouteux(f) {
+  const lu = (v) => (v === null || v === undefined || v === "" ? null : Number(v)), net = lu(f.toBePaid), ttc = lu(f.atiTotal);
+  return !(estAvoir(f) ? Math.abs(net ?? ttc) > 0 : (net ?? ttc) > 0) || Number.isNaN(ttc);
+}
+
 function facture(f, s, a) {
-  const signe = estAvoir(f) ? -1 : 1, total = signe * Math.abs(cents(f.toBePaid) || cents(f.atiTotal)), regle = signe * cents(s.regle);
+  const signe = estAvoir(f) ? -1 : 1, douteux = montantDouteux(f), regle = signe * cents(s.regle);
+  const total = douteux ? cents(f.toBePaid) || cents(f.atiTotal) : signe * Math.abs(cents(f.toBePaid) || cents(f.atiTotal));
   const echeance = jourDe(f.dueDate), echanges = s.suivi?.echanges || [];
   const suite = estAvoir(f) ? { code: "avoir", texte: "Avoir à imputer dans ProGBat", detail: "", relancable: false, retard: 0, relances: 0 } : etatDe(echanges, echeance, a);
+  if (douteux) Object.assign(suite, { code: "verifier", texte: "Montant à vérifier dans ProGBat", detail: "Pas de relance tant que le montant n'est pas clair", relancable: false });
   const situation = Number(f.situationNumber) > 0 ? `Situation n° ${Number(f.situationNumber)}` : "";
   return {
     id: f.id, numero: propre(f.code, 40), avoir: estAvoir(f), client: propre(f.clientBusinessName || f.clientName, 80) || "Client non renseigné",
     chantier: s.chantier?.nom || propre(f.yardLabel || f.businessLabel, 80), objet: estAvoir(f) ? "Avoir" : f.dgd ? "Décompte final" : /^advance/.test(f.type || "") ? "Acompte" : situation || propre(f.object, 80),
+    objet_libre: !estAvoir(f) && !f.dgd && !/^advance/.test(f.type || "") && !situation, // texte tapé dans ProGBat : il peut contenir une somme
     emise: jourDe(f.documentDate), echeance, total, regle, reste: total - regle, suite,
-    a_verifier: f.status === 2 && !regle, // réglée en partie selon ProGBat, mais aucun règlement pointé : le reste dû est trop élevé
+    douteux, a_verifier: f.status === 2 && !regle, // réglée en partie selon ProGBat, mais aucun règlement pointé : le reste dû est trop élevé
     echanges: echanges.map((x) => ({ ...x })), adresse: s.suivi?.adresse || "", rev: s.suivi?.rev || 0,
   };
 }
@@ -127,7 +139,7 @@ function ouvertes(src, a) {
   const chantierDe = relieur(src);
   return src.factures.filter((f) => !f.test && f.type !== "model" && !estBrouillon(f) && f.status !== 1)
     .map((f) => facture(f, { regle: src.regles.get(Number(f.id)) || 0, chantier: chantierDe(f), suivi: src.suivi.get(`f:${f.id}`) }, a))
-    .filter((f) => (f.avoir ? f.reste < 0 : f.reste > 0));
+    .filter((f) => f.douteux || (f.avoir ? f.reste < 0 : f.reste > 0));
 }
 
 /*
@@ -187,11 +199,11 @@ export async function lireFacturation(env, coffre, compte, { forcer = false } = 
   const inconnus = new Map();
   for (const f of src.factures) if (f.yardId && !f.test && f.type !== "model" && !src.suivi.has(`y:${f.yardId}`) && !chantierDe(f) && (f.status !== 1 || jourDe(f.documentDate) >= plus(a, -400))) inconnus.set(f.yardId, propre(f.yardLabel, 80) || `Chantier ProGBat ${f.yardId}`);
   return {
-    configure: true, aujourdhui: a, lu_le: src.lu_le, reglements_lus: src.reglements_lus, essai: estEssai(env),
+    configure: true, aujourdhui: a, lu_le: src.lu_le, reglements_lus: src.reglements_lus, factures_completes: src.factures_completes, essai: estEssai(env),
     droits: { montants: voir, direction, demander: peutDemander(compte) },
     factures: l.map((f) => {
-      const { total, regle, reste, ...sans } = f, relancable = f.suite.relancable && voir;
-      return { ...sans, suite: { ...f.suite, relancable }, ...(voir ? { total, regle, reste } : {}), ...(relancable ? { modele: modele(f, f.suite.relances + 1) } : {}) };
+      const { total, regle, reste, objet, objet_libre, ...sans } = f, relancable = f.suite.relancable && voir;
+      return { ...sans, objet: objet_libre && !voir ? "" : objet, suite: { ...f.suite, relancable }, ...(voir ? { total, regle, reste } : {}), ...(relancable ? { modele: modele(f, f.suite.relances + 1) } : {}) };
     }),
     mois: [mois, moisAvant(mois)].map((m) => ({ cle: m, lignes: duMois(src, m, conducteurs, inconnus.size > 0) })),
     chantiers: src.chantiers.map(({ id, nom }) => ({ id, nom })),
@@ -202,15 +214,18 @@ export async function lireFacturation(env, coffre, compte, { forcer = false } = 
 
 /* ---------- gestes ---------- */
 
+// les seuls échecs qui prouvent qu'aucun brouillon n'a été créé ; pour tous les autres, on ne sait pas
+const REFUS_SUR = /^(Gmail a répondu 4|L'accès aux mails|Google (ne répond pas|n'a pas répondu)|Objet du message|Le texte du message)/;
+
 export async function agirFacturation(env, coffre, compte, corps) {
   exiger(compte);
   if (!/^[a-z0-9]{12}$/.test(String(corps?.cle ?? ""))) throw new FacturationRefuse("Cette page est d'une version ancienne. Rechargez-la, puis recommencez.");
-  let src;
-  try { src = await sources(env, coffre, false); } catch (e) {
-    throw new FacturationRefuse(e instanceof ProgbatNonConfigure ? "ProGBat n'est pas relié à SIGMA." : "ProGBat ne répond pas pour le moment. Rien n'a été enregistré : réessayez dans quelques minutes.", e instanceof ProgbatNonConfigure ? 409 : 502, "progbat");
-  }
   const memoire = {}; // brouillon déjà déposé par ce geste, à dire si la ligne a changé pendant ce temps
-  return uneFois(coffre, compte.email, corps, FacturationRefuse, (ecrire) => appliquer({ env, coffre, ecrire, compte, corps, src, memoire }));
+  // ProGBat est lu dans le geste : un envoi déjà enregistré est reconnu avant, même si ProGBat est en panne
+  const lire = () => sources(env, coffre, false).catch((e) => {
+    throw new FacturationRefuse(e instanceof ProgbatNonConfigure ? "ProGBat n'est pas relié à SIGMA." : "ProGBat ne répond pas pour le moment. Rien n'a été enregistré : réessayez dans quelques minutes.", e instanceof ProgbatNonConfigure ? 409 : 502, "progbat");
+  });
+  return uneFois(coffre, compte.email, corps, FacturationRefuse, async (ecrire) => appliquer({ env, coffre, ecrire, compte, corps, src: await lire(), memoire }));
 }
 
 const perimee = (brouillon) => new FacturationRefuse(`${brouillon ? "Le brouillon est dans votre Gmail, mais la relance n'est pas notée : cette" : "Cette"} ligne a changé entre-temps. Elle vient d'être relue : vérifiez, puis recommencez.`, 409, "perimee");
@@ -288,12 +303,15 @@ async function appliquer({ env, coffre, ecrire, compte, corps, src, memoire }) {
     case "retirer": {
       const x = echanges.find((e) => e.id === corps.echange && !e.annule);
       if (!x) throw new FacturationRefuse("Cet échange est déjà retiré.", 404);
+      if (x.type === "relance" && !direction) throw new FacturationRefuse("Seule la direction peut retirer une relance. Demandez-lui de le faire.", 403);
       if (["reprise", "litige", "litige_fin"].includes(x.type) && !direction && x.qui !== compte.email) throw new FacturationRefuse("Seules la direction ou la personne qui l'a noté peuvent retirer cette ligne.", 403);
       await garder(cle, { ...d, echanges: echanges.map((e) => (e === x ? { ...e, annule: { qui: compte.email, quand: Date.now() } } : e)) });
+      if (x.type === "relance") await ecrire.noter(compte.email, "Facturation : relance retirée", `${f.numero}, relance du ${jourFr(x.date)} notée par ${x.qui}`);
       return {};
     }
     case "relance": {
       if (compte.droits.montants !== true) throw new FacturationRefuse("Pour relancer, il faut le droit « Montants des factures ». La direction peut l'accorder.", 403);
+      if (f.douteux) throw new FacturationRefuse("Le montant de cette facture est à vérifier dans ProGBat avant toute relance.", 409);
       if (!etat.relancable) throw new FacturationRefuse(etat.code === "direction" ? "Trois relances sont déjà parties : la direction décide de la suite." : `${etat.texte}.`, 409);
       if (echanges.some((x) => x.type === "relance" && !x.annule && x.date === a)) throw new FacturationRefuse("Une relance est déjà notée aujourd'hui pour cette facture.", 409);
       const gmail = corps.moyen === "gmail", n = etat.relances + 1;
@@ -304,7 +322,9 @@ async function appliquer({ env, coffre, ecrire, compte, corps, src, memoire }) {
           memoire.brouillon = await creerBrouillon(env, coffre, compte.email, { destinataire: corps.adresse, objet: corps.objet, texte: corps.texte });
         } catch (e) {
           throw new FacturationRefuse(e instanceof AgendaNonRelie ? "Votre boîte Gmail n'est pas reliée à SIGMA : reliez-la dans « Réglages », ou copiez le texte. Rien n'a été noté."
-            : /destinataire/.test(e?.message) ? "Adresse du client manquante ou incorrecte. Rien n'a été noté." : `Le brouillon n'a pas été déposé : ${propre(e?.message, 160)} Rien n'a été noté.`, 409, "brouillon");
+            : /destinataire/.test(e?.message) ? "Adresse du client manquante ou incorrecte. Rien n'a été noté."
+            : REFUS_SUR.test(e?.message) ? `Le brouillon n'a pas été déposé : ${propre(e.message, 160)} Rien n'a été noté.`
+            : "Gmail n'a pas confirmé : le brouillon existe peut-être. Regardez vos brouillons Gmail avant de recommencer. La relance n'est pas notée.", 409, "brouillon");
         }
       }
       if (gmail) adresse = memoire.brouillon.destinataire;
