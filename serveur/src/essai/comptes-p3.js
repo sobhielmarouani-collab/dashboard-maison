@@ -17,11 +17,14 @@ const chantiersAB = JSON.stringify(chantiersPointageFictifs.map(({ id, nom }) =>
 // l'avancement change avec les relevés du lot C : il ne compte pas pour reconnaître ces deux chantiers
 const memesChantiers = (valeur) => JSON.stringify(JSON.parse(valeur ?? "[]").map((c) => ({ ...c, avancement: 0 }))) === chantiersAB;
 const droitsAB = {
-  // le compte prorata se tient par la Secrétaire : c'est le seul droit ajouté à son profil d'origine
-  secretaire: JSON.stringify({ prorata: true, _revu: true }),
+  // la Secrétaire tient le compte prorata et relance les clients : les seuls droits ajoutés à son profil d'origine
+  secretaire: JSON.stringify({ prorata: true, montants: true, _revu: true }),
   conducteur: JSON.stringify({ _tous_chantiers: false, _chantiers_an: [chantiersPointageFictifs[0].id] }),
   chef: JSON.stringify({ _chantiers: [chantiersPointageFictifs[0].id] }),
 };
+
+// fiches de la Secrétaire écrites par les versions d'avant, à compléter
+const secretaireAvant = ["{}", JSON.stringify({ prorata: true, _revu: true })];
 
 export function configurationP3(env) {
   return env.MODE_TEST === "1" && (env.BASE_ESSAI === "recette-validation" || lotBActif(env)) &&
@@ -57,8 +60,8 @@ export async function inscrireComptesP3(coffre, env, session) {
     const existants = comptes.map((compte) => coffre.lireCompte(compte.email));
     const chantiers = lotBActif(env) ? coffre.lirePartage("chantiers") : null;
     if (existants.some(Boolean) || chantiers) {
-      // Secrétaire inscrite avant l'ouverture du compte prorata : sa fiche, restée intacte, reçoit le droit manquant
-      const aCompleter = (compte, existant) => lotBActif(env) && compte.profil === "secretaire" && existant?.droits === "{}";
+      // Secrétaire inscrite avant le compte prorata ou la facturation : sa fiche, restée intacte, reçoit les droits manquants
+      const aCompleter = (compte, existant) => lotBActif(env) && compte.profil === "secretaire" && secretaireAvant.includes(existant?.droits);
       const dejaInscrits = comptes.every(({ profil, nom, droits }, index) => {
         const existant = existants[index];
         return existant?.profil === profil && existant.nom === nom && existant.actif === 1 &&
@@ -68,7 +71,7 @@ export async function inscrireComptesP3(coffre, env, session) {
       comptes.forEach((compte, index) => {
         if (!aCompleter(compte, existants[index])) return;
         coffre.ecrireCompte(compte.email, compte.nom, compte.profil, true, compte.droits);
-        coffre.noter(email, "Droit accordé", `${compte.nom} : compte prorata`);
+        coffre.noter(email, "Droit accordé", `${compte.nom} : compte prorata et montants des factures`);
       });
       return 200;
     }

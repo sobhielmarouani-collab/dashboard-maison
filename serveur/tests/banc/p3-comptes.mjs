@@ -87,7 +87,7 @@ await verifier(config, async ({ appeler, post, etat }) => {
   assert.equal(apres.changements - avant.changements, lotsAB ? 4 : 3);
   const droits = Object.fromEntries(apres.comptes.filter(({ email }) => email !== nonProprietaire).map((c) => [c.profil, JSON.parse(c.droits)]));
   if (lotsAB) {
-    assert.deepEqual(droits, { conducteur: { _tous_chantiers: false, _chantiers_an: ["essaiaaa0001"] }, chef: { _chantiers: ["essaiaaa0001"] }, secretaire: { prorata: true, _revu: true } });
+    assert.deepEqual(droits, { conducteur: { _tous_chantiers: false, _chantiers_an: ["essaiaaa0001"] }, chef: { _chantiers: ["essaiaaa0001"] }, secretaire: { prorata: true, montants: true, _revu: true } });
     const chantiers = JSON.parse(apres.chantiers.valeur);
     assert.deepEqual(chantiers.map(({ id }) => id), ["essaiaaa0001", "essaiaaa0002"]);
     assert.ok(chantiers.every(({ nom, lieu }) => nom.startsWith("[ESSAI] ") && lieu.startsWith("[ESSAI] ")));
@@ -106,9 +106,9 @@ await verifier(config, async ({ appeler, post, etat }) => {
     const droitsSecretaire = async () => (await etat()).comptes.find((c) => c.profil === "secretaire").droits;
     await appeler("/_banc/avant-prorata");
     assert.equal((await post()).status, 200);
-    assert.deepEqual(JSON.parse(await droitsSecretaire()), { prorata: true, _revu: true }, "fiche d'avant le compte prorata : complétée");
+    assert.deepEqual(JSON.parse(await droitsSecretaire()), { prorata: true, montants: true, _revu: true }, "fiche d'avant le compte prorata : complétée");
     assert.equal((await post()).status, 200);
-    assert.deepEqual(await (await appeler("/_banc/journal")).json(), [{ action: "Droit accordé", detail: "[ESSAI] Secrétaire : compte prorata" }], "noté une seule fois");
+    assert.deepEqual(await (await appeler("/_banc/journal")).json(), [{ action: "Droit accordé", detail: "[ESSAI] Secrétaire : compte prorata et montants des factures" }], "noté une seule fois");
     await appeler("/_banc/modifiee");
     assert.equal((await post()).status, 409);
     assert.equal(await droitsSecretaire(), "{}", "fiche changée depuis : refus, rien n'est écrit");

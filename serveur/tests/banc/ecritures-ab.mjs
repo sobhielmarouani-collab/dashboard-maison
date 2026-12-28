@@ -20,7 +20,7 @@ const profils = {
   chef: ["chef", { _chantiers: [alpha] }],
   autreChef: ["chef", { _chantiers: [beta] }],
   secretaire: ["secretaire", {}],
-  gestionnaire: ["secretaire", { prorata: true, _revu: true }],
+  gestionnaire: ["secretaire", { prorata: true, montants: true, _revu: true }],
 };
 const emailDe = (role) => `${role.toLowerCase()}@example.invalid`;
 const jetonDe = (role) => `session-fictive-${role}`.padEnd(32, "0");
@@ -205,6 +205,21 @@ try {
   assert.equal(suivi.compte.depenses.length, 1);
   console.log("Compte prorata — Ouvert, dépense partagée, appel et règlement ; Direction en lecture, autres profils refusés.");
 
+  // Facturation : factures inventées, suivi enregistré ; montants réservés à qui en a le droit, conducteur et chef refusés.
+  const fa = "/facturation", facture = async (role) => (await appel(role, fa)).factures.find((f) => f.id === 902);
+  await sansEcriture("facturation, autres profils", async () => {
+    for (const role of ["conducteur", "chef"]) { await appel(role, fa, undefined, 403); await appel(role, fa, { action: "appel", cle: numero(++envois), id: 902, note: "x" }, 403); }
+    assert.equal(Object.hasOwn(await facture("secretaire"), "reste"), false, "sans le droit « montants », aucune somme");
+    await appel("secretaire", fa, { action: "relance", cle: numero(++envois), id: 902, rev: 0, moyen: "copie" }, 403);
+    await appel("gestionnaire", fa, { action: "relance", cle: numero(++envois), id: 902, rev: 0, moyen: "gmail", adresse: "x@example.invalid", objet: "x", texte: "x" }, 409);
+  });
+  assert.equal((await facture("gestionnaire")).reste, 2816040);
+  const relance = { action: "relance", cle: numero(++envois), id: 902, rev: 0, moyen: "copie" };
+  await appel("gestionnaire", fa, relance);
+  assert.equal((await appel("gestionnaire", fa, relance)).deja, true, "envoi répété : une seule relance");
+  assert.equal((await facture("direction")).suite.relances, 1);
+  console.log("Facturation — Relance notée une fois ; montants cachés sans le droit, Gmail fermé, conducteur et chef refusés.");
+
   // Tout le reste demeure fermé, même pour la Direction ; seules les tables prévues ont changé.
   await sansEcriture("gestes fermés", async () => {
     for (const [geste, regle] of Object.entries(INVENTAIRE_L2)) {
@@ -226,7 +241,7 @@ try {
   });
   const fin = await mesurer();
   assert.deepEqual(Object.keys(fin.contenu).filter((t) => fin.contenu[t] !== depart.contenu[t]).sort(),
-    ["avis", "envois", "journal", "lot_b_documents", "partage", "prorata", "prorata_historique", "taches"]);
+    ["avis", "envois", "facturation", "journal", "lot_b_documents", "partage", "prorata", "prorata_historique", "taches"]);
   const chantiers = (mesure) => JSON.parse(JSON.parse(mesure.contenu.partage)[0].valeur);
   assert.deepEqual(chantiers(fin), chantiers(depart).map((c) => c.id === alpha ? { ...c, avancement: 35 } : c));
   assert.equal(sorties, 0);

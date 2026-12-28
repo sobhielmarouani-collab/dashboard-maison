@@ -63,7 +63,7 @@ const SCRIPT = `(function(){
   $('compte').onchange=maj; $('mot').oninput=maj;
   $('go').onclick=function(){ var email=$('compte').value; if(!email||$('mot').value.trim()!==mot) return; $('go').disabled=true; dire('msg2','Désactivation…');
     appel('/urgence/desactiver',{email:email,confirmation:mot+' '+email}).then(function(j){ return lister().catch(function(){}).then(function(){ dire('msg2',(j.etat==='deja_inactif'?'Ce compte était déjà inactif : ses sessions sont fermées. ':'Compte désactivé, sessions fermées : ')+email+'. Aucune permission n\\'a été modifiée.'+(j.google==='retire'?' Accès Google retiré.':j.google==='non_confirme'?' Accès Google effacé de SIGMA ; retrait chez Google non confirmé.':''),'ok'); }); },
-      function(e){ dire('msg2','Non fait : '+e.message,'ko'); maj(); }); };
+      function(e){ dire('msg2',e instanceof TypeError?'Non confirmé : la réponse du serveur ne nous est pas parvenue. Regardez la liste, puis recommencez si besoin.':'Non fait : '+e.message,'ko'); maj(); }); };
   $('autres').onclick=function(){ $('autres').disabled=true; dire('msg3','Fermeture…');
     appel('/sessions/fermer',{}).then(function(j){ dire('msg3',j.fermees?j.fermees+(j.fermees>1?' connexions fermées.':' connexion fermée.'):'Aucune autre connexion n\\'était ouverte.','ok'); },
       function(e){ dire('msg3',e instanceof TypeError?'Non confirmé : la réponse du serveur ne nous est pas parvenue. Recommencez.':'Non fait : '+e.message,'ko'); }).then(function(){ $('autres').disabled=false; }); };

@@ -1,4 +1,5 @@
 import { lotBActif } from "../lot-b/stockage.js";
+import { facturesFictives } from "./factures-fictives.js";
 import { CLE_SIMULEE } from "./simulateur-ia.js";
 
 // Inventaire fermé des couples méthode/chemin du routeur commun.
@@ -6,7 +7,7 @@ const LECTURES = {
   GET: [
     "/config", "/session", "/agenda/etat", "/agenda/evenements", "/actualites",
     "/progbat", "/actualites/sources", "/preferences", "/taches", "/partage", "/photos",
-    "/idees", "/suivi", "/alertes", "/alertes/historique", "/suivi/historique", "/prorata",
+    "/idees", "/suivi", "/alertes", "/alertes/historique", "/suivi/historique", "/prorata", "/facturation",
     "/briefing", "/analytique", "/analytique/pdf", "/analytique/historique",
     "/comptes", "/journal", "/conso", "/essai/etat", "/essai/export",
     "/agenda-commun", "/rapports-lot-b", "/pointages-lot-b", "/signalements-lot-b", "/avancement-lot-c", "/equipes-lot-b",
@@ -19,7 +20,7 @@ const REFUS = {
     "/agenda/relier", "/agenda/delier", "/agenda/creer",
     "/agenda/supprimer", "/agenda/modifier", "/agenda/confirmer", "/agenda/annuler",
     "/urgence/desactiver", "/voix", "/actualites/sources", "/preferences", "/taches", "/partage", "/photos",
-    "/idees", "/suivi", "/prorata", "/alertes", "/briefing", "/analytique", "/comptes",
+    "/idees", "/suivi", "/prorata", "/facturation", "/alertes", "/briefing", "/analytique", "/comptes",
     "/conso", "/essai", "/essai/jeu-ancien",
     "/agenda-commun", "/rapports-lot-b", "/pointages-lot-b", "/signalements-lot-b", "/avancement-lot-c", "/equipes-lot-b",
   ],
@@ -34,7 +35,7 @@ export const INVENTAIRE_L2 = Object.freeze(Object.fromEntries([
   ["POST /essai/p3/comptes", "inscription-p3"],
 ]));
 
-// Écritures des lots A et B et du compte prorata : refusées par l'inventaire, ouvertes dans la seule base « recette-lot-b »,
+// Écritures des lots A et B, du compte prorata et de la facturation : refusées par l'inventaire, ouvertes dans la seule base « recette-lot-b »,
 // chacune limitée aux méthodes du Coffre dont elle a besoin.
 const AVERTIR = ["creerAvis", "noter"];
 export const ECRITURES_AB = Object.freeze({
@@ -47,6 +48,7 @@ export const ECRITURES_AB = Object.freeze({
   "POST /avancement-lot-c": [],
   "POST /equipes-lot-b": [],
   "POST /prorata": ["prorataEcrire", "prorataSupprimer", "prorataNoter", "noter"],
+  "POST /facturation": ["facturationEcrire", "creerTache", ...AVERTIR],
 });
 export const ecritureOuverte = (env, geste) => lotBActif(env) && Object.hasOwn(ECRITURES_AB, geste);
 
@@ -54,7 +56,7 @@ const methodesLecture = new Set([
   "lireSession", "lireCompte", "listerComptes", "lirePreferences", "lirePartage",
   "anLireFiches", "anListerFactures", "anTotaux", "anLireFacture", "anFactureParHash", "anDoublon",
   "alertesLister", "alerteLire", "alertesHistorique", "suiviLister", "suiviLire", "suiviHistorique",
-  "prorataLister", "prorataLire", "prorataHistorique",
+  "prorataLister", "prorataLire", "prorataHistorique", "facturationLister", "facturationLire",
   "anLireFichier", "anListerRegles", "anLireRegle", "anLireHistorique", "lireBriefing",
   "dernierBriefing", "lireConso", "totalConso", "dernierJourConso", "tailleBase", "listerIdees", "lireIdee", "lirePhotos",
   "listerTaches", "lireTache", "lireAvis", "lireAvisRecents", "lireJournal", "lireReglage",
@@ -103,7 +105,7 @@ export function environnementLecture(env, regle) {
       });
     },
   };
-  const vue = { COFFRE: { value: coffre } };
+  const vue = { COFFRE: { value: coffre }, FACTURES_ESSAI: { value: facturesFictives } };
   // Le client d'IA ne se construit qu'avec une clé : l'assistant reçoit la valeur simulée publique,
   // que la garde exige pour servir la simulation. La vraie configuration reste sans clé (L3, L1b).
   if (regle === "assistant") vue.ANTHROPIC_API_KEY = { value: CLE_SIMULEE, enumerable: true };

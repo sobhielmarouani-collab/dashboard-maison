@@ -98,7 +98,7 @@ Source : `serveur/src/comptes.js`. Tout est vérifié par le serveur, et l'assis
 | `administration` — comptes et droits | oui | jamais | jamais | jamais |
 | `finances` — chiffre d'affaires, trésorerie, marges, devis | oui | sur exception | sur exception | jamais |
 | `actualites` | oui | sur exception | sur exception | jamais |
-| `facturation` — factures et règlements, nombres et statuts | oui | sur exception | oui | jamais |
+| `facturation` — fenêtre Facturation : factures à encaisser, relances, chantiers à facturer, sans les montants | oui | jamais la fenêtre | oui | jamais |
 | `montants` — montants des factures et règlements | oui | sur exception | sur exception | jamais |
 | `administratif` — dossiers et échéances | oui | sur exception | oui | jamais |
 | `documents` — documents de l'entreprise | oui | sur exception | oui | jamais |

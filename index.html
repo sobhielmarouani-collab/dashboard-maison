@@ -1959,6 +1959,7 @@ html[data-tel] #chef .c-apercu button,html[data-tel] #adm .a-apercu button{heigh
   <symbol id="n-livraisons" viewBox="0 0 24 24"><path d="M2.500 6h11v10h-11zM13.500 9.500h4l3 3.500v3h-7"/><circle cx="7" cy="17.500" r="2"/><circle cx="17" cy="17.500" r="2"/></symbol>
   <symbol id="n-mails" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.500 7l8.500 6.500L20.500 7"/></symbol>
   <symbol id="n-planning" viewBox="0 0 24 24"><path d="M4 6h9M4 12h13M9 18h11"/><path d="M4 3v18"/></symbol>
+  <symbol id="n-facturation" viewBox="0 0 24 24"><path d="M18 7.500a6.500 6.500 0 1 0 0 9M4 10.500h10M4 13.500h10"/></symbol>
   <symbol id="n-prorata" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9h-9zM16 3.500A9 9 0 0 1 20.500 8H16z"/></symbol>
   <symbol id="n-dossiers" viewBox="0 0 24 24"><path d="M12 3.500l9 4.500-9 4.500L3 8zM3 12l9 4.500 9-4.500M3 16l9 4.500 9-4.500"/></symbol>
   <symbol id="do-dossier" viewBox="0 0 24 24"><path d="M3 6.500A1.500 1.500 0 0 1 4.500 5H9l2 2.500h8.500A1.500 1.500 0 0 1 21 9v9a1.500 1.500 0 0 1-1.500 1.500h-15A1.500 1.500 0 0 1 3 18z"/></symbol>
@@ -3937,10 +3938,12 @@ html[data-tel] #chef .c-apercu button,html[data-tel] #adm .a-apercu button{heigh
 
     /* compte prorata : une seule fenêtre, elle revient devant si elle est déjà ouverte */
     window.ouvrirProrata=function(){ var f=window.open('prorata.html','signature-prorata','popup=yes,width=1480,height=940,left=70,top=50'); if(f){ try{ f.focus(); }catch(z){} } else dire(NOM,'La fenêtre du compte prorata a été bloquée par le navigateur. Autorisez les fenêtres pour cette application.',false); };
+    window.ouvrirFacturation=function(){ var f=window.open('facturation.html','signature-facturation','popup=yes,width=1480,height=940,left=70,top=50'); if(f){ try{ f.focus(); }catch(z){} } else dire(NOM,'La fenêtre de facturation a été bloquée par le navigateur. Autorisez les fenêtres pour cette application.',false); };
     /* ---- raccourci SIGMA : retour à l'accueil et écoute ---- */
     $('nav').addEventListener('click',function(e){
       var b=e.target.closest('[data-special]'); if(!b) return;
       if(b.getAttribute('data-special')==='prorata') return window.ouvrirProrata();
+      if(b.getAttribute('data-special')==='facturation') return window.ouvrirFacturation();
       if(b.getAttribute('data-special')==='analytique'){
         /* une seule fenêtre : si elle est déjà ouverte, elle revient devant */
         var f=window.open('analytique.html#','signature-analytique','popup=yes,width=1480,height=940,left=80,top=60');
@@ -4426,7 +4429,7 @@ html[data-tel] #chef .c-apercu button,html[data-tel] #adm .a-apercu button{heigh
       if(l&&reel.profil===p&&['an_consultation','an_import','an_saisie','an_avis','an_validation','an_comptable','an_paiement','an_suppression'].some(function(k){ return dr[k]===true; })){ l=l.slice(); var id=l.map(function(o){ return o[0]; }).indexOf('dossiers'); l.splice(id>=0?id+1:l.length-3,0,['analytique','Analytique','']); }
       if(!l){ l=RACCOURCIS.map(function(o){ return o[2]==='chantiers'?[o[0],o[1],'lchantiers']:o; }); l.splice(Math.max(1,l.length-3),0,['dossiers','Dossiers','dossiers']);
         /* module de gestion analytique : même application, ouvert dans sa propre fenêtre (réservé à la direction) */
-        if(reel.profil==='direction'){ var ig=l.map(function(o){ return o[0]; }).indexOf('gestion'); l.splice(ig>=0?ig+1:2,0,['analytique','Analytique',''],['prorata','Prorata','']); } }
+        if(reel.profil==='direction'){ var ig=l.map(function(o){ return o[0]; }).indexOf('gestion'); l.splice(ig>=0?ig+1:2,0,['facturation','Facturation',''],['analytique','Analytique',''],['prorata','Prorata','']); } }
       $('nav').innerHTML=l.map(function(o){ return '<button class="carte nav" type="button" '+(o[2]?'data-aller="'+o[2]+'"':'data-special="'+o[0]+'"')+'><svg class="i"><use href="#n-'+o[0]+'"/></svg>'+o[1]+'</button>'; }).join('');
       [].forEach.call($('nav').children,function(b){ b.classList.toggle('actif',b.getAttribute('data-aller')===vueActive); });
       if(typeof window.dispositionMenu==='function') window.dispositionMenu();
@@ -5245,8 +5248,8 @@ html[data-tel] #chef .c-apercu button,html[data-tel] #adm .a-apercu button{heigh
         +'<span class="droite">'+(etatDonnees?'<span class="a-pastille" style="--k:var(--a-r)">'+esc(etatDonnees)+'</span>':'<span class="a-pastille" style="--k:var(--a-v)">'+ai('ok')+'Connecté</span>')
         +'<button class="a-rond" type="button" data-adm="cloche" aria-label="Alertes et notifications'+((avis+alN)?', '+(avis+alN)+' nouvelles':'')+'">'+ai('cloche')+((avis+alN)?'<i>'+(avis+alN)+'</i>':'')+'</button></span></header>';
       /* menu : les entrées sans module restent visibles, comme sur la maquette, mais inactives */
-      function nv(k,t,cible,bientot){ return '<button type="button"'+(cible==='accueil'?' class="actif"':'')+(bientot?' disabled title="Module en cours de développement"':' data-adm-va="'+cible+'"')+'>'+ai(k)+'<span>'+t+'</span>'+(bientot?'<em>Bientôt</em>':'')+'</button>'; }
-      h+='<nav class="a-nav" aria-label="Menu">'+nv('accueil','Accueil','accueil')+nv('mails','Mails','mails')+nv('agenda','Agenda','agenda')+nv('taches','Tâches','tachesp')+nv('euro','Facturation','',true)+(admDroitAn()?nv('analytique','Analytique','analytique'):nv('analytique','Analytique','',true))+nv('personnel','Personnel','',true)+(admDroitPr()?nv('prorata','Prorata','prorata'):nv('prorata','Prorata','',true))+(admDroitSu()?nv('chantiers','Chantiers','suivi'):nv('chantiers','Chantiers','',true))+nv('offres','Appels <br>d\'offres','',true)+nv('dossiers','Dossiers','dossiers')+nv('reglages','Réglages','reglages')+'</nav>';
+      function nv(k,t,cible,bientot){ return '<button type="button"'+(cible==='accueil'?' class="actif"':'')+(bientot===2?' disabled title="La direction peut ouvrir cet accès dans « Gérer les comptes et les profils »"':bientot?' disabled title="Module en cours de développement"':' data-adm-va="'+cible+'"')+'>'+ai(k)+'<span>'+t+'</span>'+(bientot?'<em>'+(bientot===2?'Fermé':'Bientôt')+'</em>':'')+'</button>'; }
+      h+='<nav class="a-nav" aria-label="Menu">'+nv('accueil','Accueil','accueil')+nv('mails','Mails','mails')+nv('agenda','Agenda','agenda')+nv('taches','Tâches','tachesp')+((reel.droits||{}).facturation===true?nv('euro','Facturation','facturation'):nv('euro','Facturation','',2))+(admDroitAn()?nv('analytique','Analytique','analytique'):nv('analytique','Analytique','',2))+nv('personnel','Personnel','',true)+(admDroitPr()?nv('prorata','Prorata','prorata'):nv('prorata','Prorata','',2))+(admDroitSu()?nv('chantiers','Chantiers','suivi'):nv('chantiers','Chantiers','',2))+nv('offres','Appels <br>d\'offres','',true)+nv('dossiers','Dossiers','dossiers')+nv('reglages','Réglages','reglages')+'</nav>';
       h+='<section class="a-carte a-sigma"><div class="img" role="img" aria-label="Avatar SIGMA Secrétaire de direction" style="background-image:url(sigma-administratif.png)"></div><div class="txt"><div class="nom">SIGMA</div><small>Assistant IA · Secrétaire de direction</small><p id="adm-dit">'+esc($('ia-texte').textContent)+'</p><button class="dit-x" type="button" data-dit-fermer aria-label="Fermer la réponse de SIGMA">×</button>'
         +'<button class="a-b ok a-parler" type="button" data-adm="parler">'+ai('micro')+'<span id="adm-etat">Parler à Sigma</span></button>'
         +'<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px"><button class="a-b" type="button" data-adm="briefing">'+ai('soleil')+'Briefing matin</button><button class="a-b" type="button" disabled title="Arrive avec les alertes et rappels">'+ai('lune')+'Briefing soir</button></div></div></section>';
@@ -5354,7 +5357,7 @@ html[data-tel] #chef .c-apercu button,html[data-tel] #adm .a-apercu button{heigh
       if(b.hasAttribute('data-al-vue')) return admCloche(b.getAttribute('data-al-vue'));
       if(b.hasAttribute('data-al')) return admAlerte(b);
       var x=b.getAttribute('data-adm'), id;
-      if((id=b.getAttribute('data-adm-va'))){ if(id==='accueil') return; if(id==='analytique') return admOuvrirAn(); if(id==='suivi') return admOuvrirSu(); if(id==='prorata') return window.ouvrirProrata(); document.documentElement.setAttribute('data-adm-fond',''); aller(id); return; }
+      if((id=b.getAttribute('data-adm-va'))){ if(id==='accueil') return; if(id==='analytique') return admOuvrirAn(); if(id==='suivi') return admOuvrirSu(); if(id==='prorata') return window.ouvrirProrata(); if(id==='facturation') return window.ouvrirFacturation(); document.documentElement.setAttribute('data-adm-fond',''); aller(id); return; }
       if((id=b.getAttribute('data-adm-prendre'))){ b.disabled=true; tache({action:'accepter',id:+id}).then(null,function(z){ dire(NOM,'Non enregistré : '+phraseErreur(z),false); }); return; }
       if((id=b.getAttribute('data-adm-fait'))){ b.disabled=true; tache({action:'cocher',id:+id,fait:true}).then(null,function(z){ dire(NOM,'Non enregistré : '+phraseErreur(z),false); }); return; }
       if(x==='parler') $('ia').click();

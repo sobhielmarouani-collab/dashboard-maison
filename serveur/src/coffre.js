@@ -241,6 +241,13 @@ export class Coffre extends DurableObject {
         detail   TEXT NOT NULL DEFAULT ''
       );
       CREATE INDEX IF NOT EXISTS prorata_historique_chantier ON prorata_historique (chantier);
+      CREATE TABLE IF NOT EXISTS facturation (
+        cle     TEXT PRIMARY KEY,
+        donnees TEXT NOT NULL,
+        version INTEGER NOT NULL,
+        modifie INTEGER NOT NULL,
+        par     TEXT NOT NULL
+      );
       CREATE TABLE IF NOT EXISTS alertes (
         cle       TEXT NOT NULL,
         pour      TEXT NOT NULL,
@@ -737,6 +744,23 @@ export class Coffre extends DurableObject {
 
   prorataHistorique(chantier) {
     return this.sql.exec("SELECT quand, qui, action, detail FROM prorata_historique WHERE chantier = ? ORDER BY id DESC LIMIT 200", chantier).toArray();
+  }
+
+  /* ---------- facturation : suivi seulement, les factures restent dans ProGBat (règles dans facturation.js) ---------- */
+
+  /* cle : « f:<facture> », « y:<chantier ProGBat> » ou « m:<chantier>:<mois> ». */
+  facturationLister() {
+    return this.sql.exec("SELECT * FROM facturation").toArray();
+  }
+
+  facturationLire(cle) {
+    return this.sql.exec("SELECT * FROM facturation WHERE cle = ?", cle).toArray()[0] || null;
+  }
+
+  /* version : celle qui a été lue (0 : pas encore de suivi). Si le suivi a changé depuis, rien n'est écrit (renvoie false). */
+  facturationEcrire(cle, donnees, version, par) {
+    if ((this.facturationLire(cle)?.version || 0) !== version) return false;
+    this.sql.exec("INSERT INTO facturation (cle, donnees, version, modifie, par) VALUES (?, ?, ?, ?, ?) ON CONFLICT(cle) DO UPDATE SET donnees = excluded.donnees, version = excluded.version, modifie = excluded.modifie, par = excluded.par", cle, donnees, version + 1, Date.now(), par);
   }
 
   /* ---------- gestes envoyés deux fois (voir envois.js) ---------- */

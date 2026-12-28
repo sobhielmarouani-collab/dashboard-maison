@@ -13,7 +13,7 @@ assert.equal(spawnSync(process.execPath, [join(S, "essai/preparer.mjs")], { enco
 const dossier = join(S, conf.assets.directory);
 const parcourir = (d, p = "") => readdirSync(d).flatMap((f) => (statSync(join(d, f)).isDirectory() ? parcourir(join(d, f), `${p}/${f}`) : [`${p}/${f}`]));
 const fichiers = parcourir(dossier);
-assert.ok(fichiers.includes("/index.html") && fichiers.includes("/suivi.html") && fichiers.includes("/analytique.html") && fichiers.includes("/prorata.html") && fichiers.includes("/sauvegarde.html"), "les cinq pages sont servies");
+assert.ok(fichiers.includes("/index.html") && fichiers.includes("/suivi.html") && fichiers.includes("/analytique.html") && fichiers.includes("/prorata.html") && fichiers.includes("/facturation.html") && fichiers.includes("/sauvegarde.html"), "les six pages sont servies");
 // 2. les adresses que Cloudflare donne à chaque fichier, selon html_handling (documentation Cloudflare, constatée en local)
 const mode = conf.assets.html_handling ?? "auto-trailing-slash";
 const adresses = (f) => {

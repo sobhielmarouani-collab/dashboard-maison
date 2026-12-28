@@ -45,6 +45,8 @@
  *   POST /suivi              (session, droit suivi_admin) { action: initialiser|creer|modifier|supprimer|modele, … } → même réponse
  *   GET  /suivi/historique   (session, droit suivi_admin) ?id= → historique d'une pièce
  *   GET  /prorata            (session, droit prorata) ?chantier= → comptes prorata, et le détail du chantier demandé
+ *   GET  /facturation        (session, droit facturation, direction ou secrétaire) ?forcer=1 → factures à encaisser et chantiers à facturer
+ *   POST /facturation        (mêmes droits) { action, cle, rev, … } → même réponse
  *   POST /prorata            (session, droit prorata, secrétaire seulement) { action, chantier, cle, … } → même réponse
  *   GET  /idees              (session) → { idees, gestion, nouvelles }   boîte à idées : les siennes, ou toutes pour la direction
  *   POST /idees              (session) { action: creer|etat|supprimer, … } → même réponse
@@ -70,6 +72,7 @@ import { MINUTES_SESSION_URGENCE, MOT_URGENCE, pageUrgence } from "./urgence-pag
 import { lireTaches, agirTache, TacheRefusee } from "./taches.js";
 import { lireAgendaCommun, agirAgendaCommun, verifierPeriode, AgendaRefuse } from "./agenda-commun.js";
 import { listerIdees, agirIdee, IdeeRefusee } from "./idees.js";
+import { lireFacturation, agirFacturation, FacturationRefuse } from "./facturation.js";
 import { lireProrata, agirProrata, ProrataRefuse } from "./prorata.js";
 import { lireSuivi, agirSuivi, lireHistoriqueSuivi, SuiviRefuse } from "./suivi.js";
 import { lireAlertes, agirAlerte, lireHistoriqueAlerte, evaluerAlertes, AlerteRefusee } from "./alertes.js";
@@ -173,6 +176,7 @@ const DROIT_EXIGE = {
   "/suivi": "suivi_admin",
   "/suivi/historique": "suivi_admin",
   "/prorata": "prorata",
+  "/facturation": "facturation",
 };
 
 /* Renvoie { email, empreinte, compte } si la session est valide et le compte toujours actif, sinon null. */
@@ -596,6 +600,7 @@ const ROUTES = {
   "/alertes/historique": ["GET"],
   "/suivi/historique": ["GET"],
   "/prorata": ["GET", "POST"],
+  "/facturation": ["GET", "POST"],
   "/briefing": ["GET", "POST"],
   "/analytique": ["GET", "POST"],
   "/analytique/pdf": ["GET"],
@@ -907,6 +912,26 @@ export default {
         if (e instanceof SuiviRefuse) return json({ erreur: e.message, code: e.code }, e.statut, autorisee);
         console.error("Suivi administratif :", e?.message || e);
         return json({ erreur: "Suivi administratif indisponible." }, 500, autorisee);
+      }
+    }
+    if (chemin === "/facturation") {
+      const c = coffre(env);
+      try {
+        let fait = {};
+        if (requete.method === "POST") {
+          let corps;
+          try {
+            corps = await lireCorps(requete);
+          } catch {
+            return json({ erreur: "Corps JSON invalide." }, 400, autorisee);
+          }
+          fait = await agirFacturation(env, c, compte, corps);
+        }
+        return json({ ...fait, ...(await lireFacturation(env, c, compte, { forcer: requete.method === "GET" && new URL(requete.url).searchParams.get("forcer") === "1" })) }, 200, autorisee);
+      } catch (e) {
+        if (e instanceof FacturationRefuse) return json({ erreur: e.message, code: e.code }, e.statut, autorisee);
+        console.error("Facturation :", e?.message || e);
+        return json({ erreur: "Facturation indisponible." }, 500, autorisee);
       }
     }
     if (chemin === "/prorata") {
