@@ -31,3 +31,5 @@
 #sigma-pointages [data-groupe] + form { border-top: 0; }
 #sigma-pointages [data-veille], #sigma-pointages p[data-proches], #sigma-pointages [data-proches] p { margin: .4rem 0; padding: .5rem .7rem; border-radius: 4px; background: color-mix(in srgb, var(--signal) 22%, var(--feuille)); }
 #sigma-pointages div[data-proches][role=status] { padding: 0; background: none; }
+#sigma-pointages button:disabled { opacity: .5; cursor: default; }
+#sigma-pointages [data-en-attente] p { margin: .3rem 0; }

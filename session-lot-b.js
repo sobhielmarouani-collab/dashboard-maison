@@ -83,7 +83,11 @@ const saisies = (() => {
     lire: cle => geste("readonly", m => m.get(cle)),
     garder: (cle, valeur, depart) => geste("readwrite", m => m.put({ valeur, depart, le: Date.now() }, cle)),
     oublier: cle => geste("readwrite", m => m.delete(cle)),
-    cles: () => geste("readonly", m => m.getAllKeys()),
+    toutes: debut => {
+      const plage = IDBKeyRange.bound(debut, debut + "\uffff");
+      let cles;
+      return geste("readonly", m => { cles = m.getAllKeys(plage); return m.getAll(plage); }).then(l => (l ?? []).map((s, i) => [cles.result[i], s]));
+    },
     purger: () => geste("readwrite", m => {
       const r = m.openCursor();
       r.addEventListener("success", () => { const c = r.result; if (!c) return; if (c.value.le < Date.now() - 30 * 86400000) c.delete(); c.continue(); });
@@ -92,7 +96,14 @@ const saisies = (() => {
   };
 })();
 void saisies.purger();
-window.saisiesLotBGardees = async debut => ((await saisies.cles()) ?? []).filter(cle => cle.startsWith(debut));
+window.saisiesLotBGardees = debut => saisies.toutes(debut);
+window.oublierSaisieLotB = cle => saisies.oublier(cle);
+// Range une saisie sous la fiche telle qu'elle est aujourd'hui : à l'ouverture, la personne choisit entre les deux.
+window.deplacerSaisieLotB = async (de, vers, valeur) => {
+  if (await saisies.garder(vers, valeur, "fiche changée depuis") === undefined) return false;
+  await saisies.oublier(de);
+  return true;
+};
 window.saisieLotBCommencee = async cle => !!(await saisies.lire(cle));
 
 // Garde un formulaire à chaque frappe et le remplit de nouveau à sa réouverture. Renvoie la fonction à appeler après un envoi réussi.

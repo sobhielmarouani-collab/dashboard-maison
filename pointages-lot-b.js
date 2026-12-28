@@ -56,22 +56,73 @@ async function activerLotBpointages() {
     dateMiseLe = aujourdhui();
   }
 
-  // des heures saisies un autre jour et jamais envoyées ne doivent pas être oubliées sur l'appareil
-  async function rappelerSaisies(rappel, choix, site) {
+  const saisieEnClair = v => (v.heures ?? v.map(h => ["", h])).filter(([nom, h]) => nom || h)
+    .map(([nom, h]) => (nom + " " + (h === "" ? "sans heures" : h.replace(".", ",") + " h")).trim()).join(", ");
+  // des cases vidées ne sont plus une saisie
+  const aRappeler = v => v.heures ? v.heures.some(([, h, ajoutee]) => h !== "" || ajoutee) : v.some(Boolean);
+  // envoi reçu par le serveur sans que la réponse revienne : la feuille porte déjà ces heures
+  const dejaRecue = (v, f) => !!f?.equipe && !!f.lignes && v.heures?.length === f.equipe.length && v.heures.every(([nom, h]) => {
+    const k = f.equipe.findIndex(p => p.localeCompare(nom, "fr", { sensitivity: "base" }) === 0);
+    return k >= 0 && h !== "" && Math.round(Number(h) * 60) === f.lignes[k];
+  });
+
+  // des heures saisies et jamais envoyées ne doivent pas être oubliées sur l'appareil, même si elles ne peuvent plus partir
+  async function rappelerSaisies(rappel, affichee) {
     const debut = `${worker ? worker.email : jeton}|pointage|`;
-    const affichee = site.id + "|" + date;
-    const oubliees = (await window.saisiesLotBGardees(debut)).map(cle => cle.slice(debut.length).split("|")).filter(([chantier, d, version]) => {
+    const gardees = (await window.saisiesLotBGardees(debut)).filter(([, s]) => aRappeler(s.valeur));
+    const reprises = [], bloquees = [];
+    for (const [cle, { valeur }] of gardees) {
+      const [chantier, d, version] = cle.slice(debut.length).split("|");
+      const site = donnees.chantiers.find(c => c.id === chantier);
       const f = donnees.feuilles.find(x => x.chantier === chantier && x.date === d);
-      return chantier + "|" + d !== affichee && choix.some(c => c.id === chantier) && String(f?.version ?? 0) === version && (!f || ["brouillon", "renvoye"].includes(f.etat));
-    }).sort((a, b) => b[1].localeCompare(a[1]));
-    if (!oubliees.length || !rappel.isConnected) return;
-    rappel.textContent = oubliees.length > 1 ? "Des saisies ne sont pas encore envoyées : " : "Une saisie n'est pas encore envoyée : ";
-    for (const [chantier, d] of oubliees) {
+      const actuelle = debut + chantier + "|" + d + "|" + (f?.version ?? 0);
+      if (dejaRecue(valeur, f)) {
+        if (cle !== actuelle) void window.oublierSaisieLotB(cle);
+        continue;
+      }
+      const saisie = { cle, valeur, chantier, d, actuelle, nom: site?.nom ?? "chantier qui ne vous est plus confié" };
+      if (!site) saisie.motif = "Elle ne peut plus être envoyée.";
+      else if (!f && site.ferme) saisie.motif = "Ce chantier est terminé : elle ne peut plus être envoyée.";
+      else if (f && !["brouillon", "renvoye"].includes(f.etat)) saisie.motif = "La feuille de ce jour a déjà été transmise avec d'autres heures.";
+      else if (cle !== actuelle && gardees.some(([autre]) => autre === actuelle)) saisie.motif = "Une saisie plus récente existe pour ce jour.";
+      if (saisie.motif) bloquees.push(saisie);
+      else if (cle !== actuelle || chantier + "|" + d !== affichee) reprises.push(saisie);
+    }
+    if (!rappel.isConnected) return;
+    const recentes = (a, b) => b.d.localeCompare(a.d);
+    const ligne = texte => {
+      const p = document.createElement("p");
+      p.textContent = texte;
+      rappel.append(p);
+      return p;
+    };
+    const bouton = (p, texte, geste) => {
       const b = document.createElement("button");
       b.type = "button";
-      b.textContent = enClair(d) + (choix.length > 1 ? " · " + choix.find(c => c.id === chantier).nom : "");
-      b.addEventListener("click", () => { chantierChoisi = chantier; allerAu(d); message.textContent = ""; afficher(); });
-      rappel.append(b);
+      b.textContent = texte;
+      b.addEventListener("click", geste);
+      p.append(b);
+    };
+    if (reprises.length) {
+      const p = ligne(reprises.length > 1 ? "Des saisies ne sont pas encore envoyées : " : "Une saisie n'est pas encore envoyée : ");
+      for (const s of reprises.sort(recentes)) bouton(p, enClair(s.d) + (donnees.chantiers.length > 1 ? " · " + s.nom : ""), async () => {
+        if (s.cle !== s.actuelle && !await window.deplacerSaisieLotB(s.cle, s.actuelle, s.valeur)) {
+          message.textContent = "Cette saisie n'a pas pu être rouverte. Elle reste sur l'appareil : " + saisieEnClair(s.valeur) + ".";
+          return;
+        }
+        chantierChoisi = s.chantier;
+        allerAu(s.d);
+        message.textContent = "";
+        afficher();
+      });
+    }
+    for (const s of bloquees.sort(recentes)) {
+      const p = ligne("Saisie du " + enClair(s.d) + " · " + s.nom + ", envoi non confirmé : " + saisieEnClair(s.valeur) + ". " + s.motif + " Signalez ces heures si elles manquent. ");
+      bouton(p, "Effacer cette saisie", async () => {
+        if (!confirm("Effacer cette saisie non envoyée ?")) return;
+        await window.oublierSaisieLotB(s.cle);
+        p.remove();
+      });
     }
   }
 
@@ -81,7 +132,14 @@ async function activerLotBpointages() {
     // un chantier terminé ne se choisit plus, sauf pour finir une feuille déjà commencée
     const choix = donnees.chantiers.filter(c => !c.ferme || donnees.feuilles.some(f => f.chantier === c.id && ["brouillon", "renvoye"].includes(f.etat)));
     const site = choix.find(c => c.id === chantierChoisi) ?? choix[0];
-    if (chef && !site) { contenu.textContent = "Aucun chantier affecté pour le pointage."; return; }
+    const rappeler = () => {
+      const rappel = document.createElement("div");
+      rappel.dataset.enAttente = "";
+      rappel.setAttribute("role", "status");
+      contenu.append(rappel);
+      void rappelerSaisies(rappel, site && site.id + "|" + date);
+    };
+    if (chef && !site) { contenu.textContent = "Aucun chantier affecté pour le pointage."; rappeler(); return; }
     if (chef && choix.length > 1) {
       const label = document.createElement("label");
       label.textContent = "Chantier ";
@@ -123,13 +181,7 @@ async function activerLotBpointages() {
       h.textContent = attendus ? (n ? "À vérifier (" + n + ")" : "Aucun pointage à vérifier") : n ? "Vérifiés sur la période (" + n + ")" : "Aucun pointage vérifié sur cette période";
       contenu.append(h);
     };
-    if (chef) {
-      const rappel = document.createElement("p");
-      rappel.dataset.enAttente = "";
-      rappel.setAttribute("role", "status");
-      contenu.append(rappel);
-      void rappelerSaisies(rappel, choix, site);
-    }
+    if (chef) rappeler();
     if (periode) { titreGroupe(true); if (!feuilles.some(enAttente)) titreGroupe(false); }
     for (const [rang, feuille] of feuilles.entries()) {
       if (periode && rang && enAttente(feuilles[rang - 1]) && !enAttente(feuille)) titreGroupe(false);
@@ -314,7 +366,12 @@ async function activerLotBpointages() {
           question.remove();
           form.requestSubmit(bouton);
         });
-        changer.addEventListener("click", () => { allerAu(aujourdhui()); message.textContent = ""; afficher(); });
+        changer.addEventListener("click", () => {
+          if (aujourdhui() !== maintenant) { demanderJour(bouton); return; } // minuit est passé : le bouton nommait un autre jour
+          allerAu(maintenant);
+          message.textContent = "";
+          afficher();
+        });
         actions.after(question);
         question.scrollIntoView({ block: "nearest" });
         // un double clic sur l'envoi ne doit pas répondre à la question
