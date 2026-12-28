@@ -105,7 +105,7 @@ await verifier(config, async ({ appeler, post, etat }) => {
     assert.ok(JSON.parse((await etat()).chantiers.valeur).every((c) => c.avancement === 35));
     const droitsSecretaire = async () => (await etat()).comptes.find((c) => c.profil === "secretaire").droits;
     await appeler("/_banc/avant-prorata");
-    assert.equal((await post()).status, 200);
+    assert.deepEqual(await (await post()).json(), { inscrits: 3, ajoutes: 0, completes: 1 }, "la page peut dire que des droits ont été ajoutés");
     assert.deepEqual(JSON.parse(await droitsSecretaire()), { prorata: true, montants: true, _revu: true }, "fiche d'avant le compte prorata : complétée");
     assert.equal((await post()).status, 200);
     assert.deepEqual(await (await appeler("/_banc/journal")).json(), [{ action: "Droit accordé", detail: "[ESSAI] Secrétaire : compte prorata et montants des factures" }], "noté une seule fois");

@@ -20,6 +20,8 @@ assert.deepEqual(etat(30, r(9)), ["attente", false, 1]);
 assert.deepEqual(etat(30, r(10)), ["a_relancer", true, 1], "puis tous les dix jours");
 assert.deepEqual(etat(60, r(40), r(30), r(20)), ["direction", false, 3], "après trois relances : la direction");
 assert.deepEqual(etat(60, r(40), r(30), r(20), { type: "reprise", date: A }), ["a_relancer", true, 0]);
+assert.deepEqual(etat(60, r(20), r(10), r(0), { type: "reprise", date: A }), ["attente", false, 0], "autorisée le jour de la dernière relance : proposée le lendemain");
+assert.deepEqual(etatDe([r(40), r(30), r(20), { type: "promesse", date: jour(-9, A), pour: jour(-4, A) }], jour(-60, A), A).promise, jour(-4, A), "la direction voit la promesse manquée avant de décider");
 assert.deepEqual(etat(60, r(40), r(30), r(20), { type: "reprise", date: jour(-5, A) }, r(5)), ["attente", false, 1]);
 assert.deepEqual(etat(60, r(40), r(30), { ...r(20), annule: {} }), ["a_relancer", true, 2], "une ligne retirée ne compte plus");
 assert.equal(etat(30, { type: "litige", date: A })[0], "litige");
@@ -175,7 +177,7 @@ assert.equal((await une(1)).suite.code, "direction");
 assert.equal(vrai.sql.exec("SELECT COUNT(*) AS n FROM avis WHERE pour = 'direction@example.com'").one().n, 1);
 await assert.rejects(agir({ action: "relance", id: 1, moyen: "copie" }), refus(409, /la direction décide/));
 await agir({ action: "reprise", id: 1 }, direction);
-await assert.rejects(agir({ action: "relance", id: 1, moyen: "copie" }), refus(409, /déjà notée aujourd'hui/));
+await assert.rejects(agir({ action: "relance", id: 1, moyen: "copie" }), refus(409, /Relance 1 à partir du/));
 
 /* ---------- chantiers à facturer ---------- */
 const mois = async (id, c) => { const l = (await lire(c)).mois[0].lignes.find((x) => x.id === id); return l && [l.etat, l.facture]; }, ce = auj.slice(0, 7);

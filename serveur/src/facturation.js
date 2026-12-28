@@ -62,13 +62,13 @@ export function etatDe(echanges, echeance, a) {
   const retard = echeance ? Math.max(0, ecart(a, echeance)) : 0;
   const promesse = dernier("promesse"), n = relances.length;
   const manquee = !!promesse && promesse.pour < a && (!derniere || derniere.date <= promesse.pour);
-  const etat = (code, texte, detail = "", relancable = false) => ({ code, texte, detail, relancable, retard, relances: n, manquee });
+  const etat = (code, texte, detail = "", relancable = false) => ({ code, texte, detail, relancable, retard, relances: n, manquee, promise: manquee ? promesse.pour : "" });
   if (dernier("litige", "litige_fin")?.type === "litige") return etat("litige", "Pas de relance tant que le litige est ouvert", "Suivi par la direction");
   if (promesse && promesse.pour >= a) return etat("promis", `Vérifier le règlement le ${jourFr(promesse.pour)}`, `Promesse notée le ${jourFr(promesse.date)}`);
   if (!echeance) return etat("sans_echeance", "Échéance à compléter dans ProGBat");
   if (!retard) return etat("a_venir", `Rien à faire avant le ${jourFr(echeance)}`);
   if (n >= RELANCES_MAX) return etat("direction", "Décision de la direction", `${n} relances sans règlement`);
-  const des = !derniere ? plus(echeance, DELAI_PREMIERE) : depuis >= 0 && !n ? a : plus(derniere.date, DELAI_SUIVANTE);
+  const des = !derniere ? plus(echeance, DELAI_PREMIERE) : depuis >= 0 && !n ? (derniere.date === a ? plus(a, 1) : a) : plus(derniere.date, DELAI_SUIVANTE);
   const detail = manquee ? `Promesse du ${jourFr(promesse.pour)} non tenue` : derniere ? `Dernière relance le ${jourFr(derniere.date)}` : "Aucune relance pour l'instant";
   return des <= a ? etat("a_relancer", `Relance ${n + 1} à envoyer`, detail, true) : etat("attente", `Relance ${n + 1} à partir du ${jourFr(des)}`, detail);
 }

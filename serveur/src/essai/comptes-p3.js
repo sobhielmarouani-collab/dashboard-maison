@@ -68,12 +68,12 @@ export async function inscrireComptesP3(coffre, env, session) {
           (existant.droits === droits || aCompleter(comptes[index], existant));
       });
       if (!dejaInscrits || (lotBActif(env) && !memesChantiers(chantiers?.valeur))) return 409;
-      comptes.forEach((compte, index) => {
-        if (!aCompleter(compte, existants[index])) return;
+      const incomplets = comptes.filter((compte, index) => aCompleter(compte, existants[index]));
+      incomplets.forEach((compte) => {
         coffre.ecrireCompte(compte.email, compte.nom, compte.profil, true, compte.droits);
         coffre.noter(email, "Droit accordé", `${compte.nom} : compte prorata et montants des factures`);
       });
-      return 200;
+      return incomplets.length ? COMPLETE : 200;
     }
     for (const { email: cible, nom, profil, droits } of comptes) {
       coffre.ecrireCompte(cible, nom, profil, true, droits);
@@ -82,6 +82,8 @@ export async function inscrireComptesP3(coffre, env, session) {
     return 201;
   });
 }
+
+const COMPLETE = "complete"; // déjà inscrits, mais une fiche vient de recevoir les droits qui lui manquaient
 
 const messages = {
   400: "La demande ne doit contenir ni paramètres ni corps.",
@@ -92,7 +94,9 @@ const messages = {
   409: "Liste approuvée invalide ou comptes existants incompatibles.",
 };
 
-function reponse(statut) {
+function reponse(resultat) {
+  if (resultat === COMPLETE) return Response.json({ inscrits: 3, ajoutes: 0, completes: 1 }, { headers: { "Cache-Control": "no-store" } });
+  const statut = resultat;
   const contenu = statut < 300 ? { inscrits: 3, ajoutes: statut === 201 ? 3 : 0 } : { erreur: messages[statut] };
   const headers = { "Cache-Control": "no-store" };
   if (statut === 405) headers.Allow = "POST";
