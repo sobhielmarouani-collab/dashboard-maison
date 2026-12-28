@@ -913,7 +913,12 @@ export class Coffre extends DurableObject {
 
   /* ---------- agenda Google (jeton déjà chiffré par l'appelant) ---------- */
 
-  enregistrerAgenda(email, chiffre, portee) {
+  /*
+   * Garde le jeton, sauf si le compte vient d'être désactivé : vérification et écriture d'un seul geste, renvoie alors
+   * false. « proprietaire » : son accès ne dépend pas de la fiche qui porterait son adresse.
+   */
+  enregistrerAgenda(email, chiffre, portee, proprietaire = false) {
+    if (!proprietaire && this.sql.exec("SELECT actif FROM comptes WHERE email = ?", email).toArray()[0]?.actif === 0) return false;
     this.sql.exec(
       "INSERT INTO agenda_google (email, chiffre, relie, portee) VALUES (?, ?, ?, ?) ON CONFLICT(email) DO UPDATE SET chiffre = excluded.chiffre, relie = excluded.relie, portee = excluded.portee",
       email,
@@ -947,6 +952,11 @@ export class Coffre extends DurableObject {
   lireAgenda(email) {
     const ligne = this.sql.exec("SELECT chiffre FROM agenda_google WHERE email = ?", email).toArray()[0];
     return ligne ? ligne.chiffre : null;
+  }
+
+  /* Adresses dont un accès Google est gardé (aucun jeton renvoyé). */
+  adressesReliees() {
+    return this.sql.exec("SELECT email FROM agenda_google").toArray().map((l) => l.email);
   }
 
   supprimerAgenda(email) {

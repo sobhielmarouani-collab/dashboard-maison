@@ -249,7 +249,7 @@ const OK = (email) => ({ email, confirmation: `${MOT_URGENCE} ${email}` });
       assert.deepEqual([r.statut, r.json.google, lie(e), brut(e).actif], [200, attendu, 0, 0], n);
       assert.deepEqual(revoques, ["durable-" + e], "le jeton durable de cette personne, et lui seul");
       assert.ok(journal().slice(-2)[0].startsWith("Désactivation d'urgence · " + e), "désactivation écrite au journal avant la réponse de Google");
-      assert.equal(journal().at(-1), `Accès Google retiré · ${e} · effacé de SIGMA${attendu === "retire" ? "" : " ; retrait chez Google non confirmé"}`);
+      assert.equal(journal().at(-1), attendu === "retire" ? `Accès Google retiré · ${e} · effacé de SIGMA et retiré chez Google` : `Accès Google effacé de SIGMA · ${e} · retrait chez Google non confirmé`);
     }
     google = () => new Response("{}", { status: 200 });
     // par la gestion des comptes : même chose ; une fiche enregistrée active garde son accès
@@ -265,9 +265,21 @@ const OK = (email) => ({ email, confirmation: `${MOT_URGENCE} ${email}` });
     assert.deepEqual([r.statut, r.json.enregistre.google, lie("g5@example.com")], [200, "retire", 0]);
     assert.deepEqual(revoques, ["durable-g5@example.com"]);
     // compte désactivé avant cette version, accès encore gardé : réenregistrer la fiche inactive suffit à le retirer
-    vrai.enregistrerAgenda("g5@example.com", "illisible", "");
+    assert.equal(vrai.enregistrerAgenda("g5@example.com", "illisible", ""), false, "le coffre ne garde rien pour un compte inactif");
+    db.exec("INSERT INTO agenda_google (email, chiffre, relie, portee) VALUES ('g5@example.com', 'illisible', 1, '')");
     r = await appel("/comptes", "patron@example.com", fiche(false), { e: envG });
     assert.deepEqual([r.statut, r.json.enregistre.google, lie("g5@example.com")], [200, "non_confirme", 0]);
+    // le même compte par la page d'urgence : proposé parce qu'un accès reste gardé, effacé sans toucher à la fiche (toujours « à configurer »)
+    await relier("g7@example.com"); db.exec("UPDATE comptes SET actif = 0, droits = '{\"finances\":true}' WHERE email = 'g7@example.com'");
+    const proposes = async (qui) => (await appel("/urgence/comptes", qui)).json.comptes.filter((c) => c.inactif).map((c) => c.email);
+    assert.deepEqual(await proposes("patron@example.com"), ["g7@example.com"], "les comptes inactifs sans accès gardé ne sont pas proposés");
+    const ficheG7 = JSON.stringify(brut("g7@example.com"));
+    r = await appel("/urgence/desactiver", "patron@example.com", OK("g7@example.com"), { e: envG });
+    assert.deepEqual([r.statut, r.json.etat, r.json.google, lie("g7@example.com"), JSON.stringify(brut("g7@example.com"))], [200, "deja_inactif", "retire", 0, ficheG7]);
+    assert.deepEqual(await proposes("patron@example.com"), []);
+    // une direction inactive encore reliée n'est montrée qu'au propriétaire
+    await relier("dirh@example.com"); vrai.ecrireCompte("dirh@example.com", "DIRECTION H", "direction", true, "{}"); db.exec("UPDATE comptes SET actif = 0 WHERE email = 'dirh@example.com'");
+    assert.deepEqual([await proposes("dir2@example.com"), await proposes("patron@example.com")], [[], ["dirh@example.com"]]);
     // refus : une direction non propriétaire ne retire rien à une direction
     await relier("dirg@example.com"); vrai.ecrireCompte("dirg@example.com", "DIRECTION G", "direction", true, "{}"); revoques.length = 0;
     r = await appel("/urgence/desactiver", "dir2@example.com", OK("dirg@example.com"), { e: envG });
@@ -277,6 +289,12 @@ const OK = (email) => ({ email, confirmation: `${MOT_URGENCE} ${email}` });
     auMilieu = () => vrai.desactiverCompte("g6@example.com", 1, true);
     r = await appel("/agenda/relier", "g6@example.com", { code: "g6@example.com" }, { e: envG });
     assert.deepEqual([r.statut, lie("g6@example.com"), revoques], [401, 0, ["durable-g6@example.com"]]);
+    assert.ok(!appels.includes("supprimerAgenda"), "le jeton n'a jamais été gardé, même un instant");
+    // le propriétaire relie toujours son compte, même si une vieille fiche inactive porte son adresse
+    auMilieu = () => {}; vrai.ecrireCompte("patron@example.com", "PATRON", "secretaire", false, "{}");
+    r = await appel("/agenda/relier", "patron@example.com", { code: "patron@example.com" }, { e: envG });
+    assert.deepEqual([r.statut, lie("patron@example.com"), (await proposes("patron@example.com")).includes("patron@example.com")], [200, 1, false]);
+    db.exec("DELETE FROM comptes WHERE email = 'patron@example.com'");
     assert.equal(lie("reste@example.com"), 1, "l'accès des autres personnes est intact");
   } finally { globalThis.fetch = fetchReel; }
 }

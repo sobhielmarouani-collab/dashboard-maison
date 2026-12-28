@@ -109,7 +109,7 @@ function emailDuJetonIdentite(jeton) {
 const jetonsAcces = new Map(); // email → { jeton, expire } (mémoire de l'instance seulement)
 
 /* Échange le code d'autorisation, vérifie le compte et le périmètre, garde le jeton chiffré. */
-export async function relierAgenda(env, coffre, emailSession, code) {
+export async function relierAgenda(env, coffre, emailSession, code, proprietaire = false) {
   const { ok, j } = await appelJeton({
     code,
     client_id: env.GOOGLE_CLIENT_ID,
@@ -132,8 +132,14 @@ export async function relierAgenda(env, coffre, emailSession, code) {
   if (!j.refresh_token) {
     throw new Error("Google n'a pas fourni d'accès durable. Réessayez.");
   }
-  await coffre.enregistrerAgenda(email, await chiffrer(env, j.refresh_token, email), accordes.filter((p) => PERIMETRES_LECTURE.includes(p) || PERIMETRES_MAIL.includes(p)).join(" "));
+  const chiffre = await chiffrer(env, j.refresh_token, email);
+  const garde = await coffre.enregistrerAgenda(email, chiffre, accordes.filter((p) => PERIMETRES_LECTURE.includes(p) || PERIMETRES_MAIL.includes(p)).join(" "), proprietaire);
+  if (garde === false) { // compte désactivé pendant l'échange : rien n'a été gardé, l'accès tout juste donné est rendu à Google
+    await revoquerAccesGoogle(env, chiffre, email);
+    return false;
+  }
   jetonsAcces.set(email, { jeton: j.access_token, expire: Date.now() + (j.expires_in - 60) * 1000 });
+  return true;
 }
 
 export async function agendaRelie(coffre, email) {

@@ -81,7 +81,7 @@ Page servie par le serveur lui-même : `https://<adresse du serveur>/urgence` (l
 
 La même page, comme « Réglages » dans SIGMA, ferme les **autres connexions de la personne connectée** : c'est le geste du propriétaire dont un appareil est perdu ou volé. L'appareil peut se reconnecter tant qu'il garde la session Google : il faut aussi changer le mot de passe du compte Google et y déconnecter l'appareil.
 
-Si Google ne confirme pas le retrait, l'accès est tout de même effacé de SIGMA ; la personne peut le retirer depuis son compte Google. Une personne réactivée doit relier de nouveau son compte Google.
+Si Google ne confirme pas le retrait, l'accès est tout de même effacé de SIGMA ; la personne peut le retirer depuis son compte Google. Un compte désactivé par une version antérieure, dont l'accès Google est resté gardé, est proposé sur cette page : le confirmer efface cet accès sans toucher à sa fiche. Une personne réactivée doit relier de nouveau son compte Google.
 
 Limites :
 

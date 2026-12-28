@@ -366,12 +366,7 @@ async function agenda(chemin, requete, env, origine, session) {
       if (typeof corps?.code !== "string" || !corps.code || corps.code.length > 2000) {
         return json({ erreur: "Code d'autorisation manquant." }, 400, origine);
       }
-      await relierAgenda(env, c, session.email, corps.code);
-      // compte désactivé pendant l'échange avec Google : l'accès qui vient d'être gardé est retiré aussitôt
-      if (!(await compteDe(env, c, session.email))) {
-        await delierAgenda(env, c, session.email);
-        return json({ erreur: "Connexion requise." }, 401, origine);
-      }
+      if (!(await relierAgenda(env, c, session.email, corps.code, estProprietaire(env, session.email)))) return json({ erreur: "Connexion requise." }, 401, origine);
       return json({ relie: true }, 200, origine);
     }
     if (chemin === "/agenda/delier") {
@@ -442,7 +437,7 @@ const PERIMEE = "Cette fiche a changé depuis son affichage (ou ce compte existe
  */
 async function retirerGoogle(env, c, auteur, chiffre, email) {
   const google = await revoquerAccesGoogle(env, chiffre, email);
-  if (google !== "aucun") await c.noter(auteur, "Accès Google retiré", `${email} · effacé de SIGMA${google === "retire" ? "" : " ; retrait chez Google non confirmé"}`);
+  if (google !== "aucun") await c.noter(auteur, google === "retire" ? "Accès Google retiré" : "Accès Google effacé de SIGMA", `${email} · ${google === "retire" ? "effacé de SIGMA et retiré chez Google" : "retrait chez Google non confirmé"}`);
   return google;
 }
 
@@ -533,7 +528,10 @@ async function urgence(chemin, requete, env, origine, session) {
   if (chemin === "/urgence/comptes") {
     // le strict nécessaire pour choisir : adresse, nom, profil des comptes encore actifs ; aucun droit
     // une direction non propriétaire ne voit ici que les comptes opérationnels : elle ne peut désactiver aucune direction
-    return json({ comptes: (await c.listerComptes()).filter((l) => l.actif && (session.compte.proprietaire || l.profil !== "direction")).map((l) => ({ email: l.email, nom: l.nom || "", profil: PROFILS[l.profil] || l.profil })), mot: MOT_URGENCE }, 200, origine);
+    // s'y ajoutent les comptes déjà désactivés dont un accès Google est resté gardé (désactivés par une version antérieure) :
+    // la même action l'efface, sans rouvrir la fiche ni rien décider de ses permissions
+    const relies = new Set(await c.adressesReliees());
+    return json({ comptes: (await c.listerComptes()).filter((l) => (l.actif || (relies.has(l.email) && !estProprietaire(env, l.email))) && (session.compte.proprietaire || l.profil !== "direction")).map((l) => ({ email: l.email, nom: l.nom || "", profil: PROFILS[l.profil] || l.profil, ...(l.actif ? {} : { inactif: true }) })), mot: MOT_URGENCE }, 200, origine);
   }
   let corps;
   try { corps = await lireCorps(requete); } catch { return json({ erreur: "Corps JSON invalide." }, 400, origine); }

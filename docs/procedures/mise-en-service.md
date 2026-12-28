@@ -21,10 +21,9 @@ Complète `publication.md` (règles et commandes) et `retour-arriere.md`. « Vou
 
 - [ ] **Vous** : Fermez puis rouvrez SIGMA (ou touche F5). Vos chantiers, vos factures, votre agenda et vos mails sont là ; comparez trois montants que vous connaissez.
 - [ ] **Vous** : « Gérer les comptes » : ouvrez chaque conducteur et chaque secrétaire marqué « à configurer », choisissez ses droits et ses chantiers, enregistrez.
-- [ ] **Vous** : Ouvrez aussi chaque compte déjà désactivé et enregistrez-le sans le réactiver : son ancien accès Google est alors effacé.
 - [ ] **Vous** : Une secrétaire puis un conducteur se connectent : chacun voit seulement ce qui le concerne, ouvre ses mails, et voit un brouillon arriver dans Gmail.
-- [ ] **Vous** : Connectez-vous sur un deuxième appareil, puis « Réglages », « Fermer mes autres connexions » : le deuxième doit redemander la connexion.
-- [ ] **Vous** : Ouvrez la page d'urgence (adresse du serveur suivie de /urgence), connectez-vous, ne désactivez personne, déconnectez-vous.
+- [ ] **Vous** : Connectez-vous sur un deuxième appareil, puis « Réglages », « Fermer mes autres connexions » : rechargez le deuxième, il doit redemander la connexion.
+- [ ] **Vous** : Ouvrez la page d'urgence (adresse du serveur suivie de /urgence), connectez-vous. Si la liste propose un compte « déjà désactivé, accès Google gardé », confirmez-le : son accès est effacé, sa fiche ne change pas. Ne choisissez aucun autre compte, puis déconnectez-vous.
 
 ## La première semaine
 

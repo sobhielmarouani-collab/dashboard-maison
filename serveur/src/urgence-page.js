@@ -27,13 +27,13 @@ const CORPS = `<main>
 <section id="etape1"><h2>1. Connexion de la direction</h2><div id="google"></div><p id="msg1" role="status"></p></section>
 <section id="etape2" hidden><h2>2. Compte à désactiver</h2>
 <p id="qui"></p>
-<label for="compte">Compte actif</label><select id="compte"></select>
+<label for="compte">Compte</label><select id="compte"></select>
 <p id="choisi" role="status"></p>
 <label for="mot">Pour confirmer, tapez le mot <b id="motattendu"></b></label><input id="mot" autocomplete="off" autocapitalize="characters" spellcheck="false">
 <button id="go" type="button" disabled>Désactiver ce compte</button>
 <p id="msg2" role="alert"></p>
 <h2>Appareil perdu ou volé</h2>
-<p>Ferme SIGMA sur tous les autres appareils où vous êtes connecté avec ce compte. Changez aussi le mot de passe du compte Google et déconnectez l'appareil depuis ce compte, sinon il pourrait se reconnecter.</p>
+<p>Coupe l'accès à SIGMA sur tous les autres appareils où vous êtes connecté avec ce compte. Ce qui y était déjà affiché peut rester visible. Changez aussi le mot de passe du compte Google et déconnectez l'appareil depuis ce compte, sinon il pourrait se reconnecter.</p>
 <button id="autres" type="button">Fermer mes autres connexions</button>
 <p id="msg3" role="status"></p>
 <button id="sortir" type="button" class="discret">Se déconnecter</button>
@@ -53,11 +53,11 @@ const SCRIPT = `(function(){
     return fetch(chemin,{method:methode||(corps?'POST':'GET'),cache:'no-store',headers:h,body:corps?JSON.stringify(corps):undefined}).then(function(r){ return r.json().catch(function(){ return {}; }).then(function(j){ if(!r.ok) throw new Error(j.erreur||('refus '+r.status)); return j; }); }); }
   function maj(){ var e=$('compte').value, c=comptes.filter(function(x){ return x.email===e; })[0];
     /* l'adresse choisie est répétée en entier sous la liste : sur un petit écran, la liste peut la couper */
-    $('choisi').textContent=c?'Compte choisi : '+c.email+(c.nom?' — '+c.nom:'')+' ('+c.profil+')':'';
+    $('choisi').textContent=c?'Compte choisi : '+c.email+(c.nom?' — '+c.nom:'')+' ('+c.profil+')'+(c.inactif?'. Déjà désactivé : seul son accès Google sera retiré.':''):'';
     $('go').disabled=!(e&&$('mot').value.trim()===mot); }
   function lister(){ return appel('/urgence/comptes').then(function(j){ mot=j.mot; comptes=j.comptes||[]; $('motattendu').textContent=mot; var s=$('compte'); s.textContent='';
-      var o=document.createElement('option'); o.value=''; o.textContent=comptes.length?'Choisir un compte…':'Aucun compte actif'; s.appendChild(o);
-      comptes.forEach(function(c){ var x=document.createElement('option'); x.value=c.email; x.textContent=(c.nom?c.nom+' — ':'')+c.email+' ('+c.profil+')'; s.appendChild(x); }); $('mot').value=''; maj(); }); }
+      var o=document.createElement('option'); o.value=''; o.textContent=comptes.length?'Choisir un compte…':'Aucun compte à désactiver'; s.appendChild(o);
+      comptes.forEach(function(c){ var x=document.createElement('option'); x.value=c.email; x.textContent=(c.nom?c.nom+' — ':'')+c.email+' ('+c.profil+(c.inactif?', déjà désactivé, accès Google gardé':'')+')'; s.appendChild(x); }); $('mot').value=''; maj(); }); }
   function entrer(j){ session=j.session; $('etape1').hidden=true; $('etape2').hidden=false; $('qui').textContent='Connecté : '+j.email;
     lister().catch(function(e){ dire('msg2','Impossible : '+e.message,'ko'); }); }
   $('compte').onchange=maj; $('mot').oninput=maj;
@@ -66,7 +66,7 @@ const SCRIPT = `(function(){
       function(e){ dire('msg2','Non fait : '+e.message,'ko'); maj(); }); };
   $('autres').onclick=function(){ $('autres').disabled=true; dire('msg3','Fermeture…');
     appel('/sessions/fermer',{}).then(function(j){ dire('msg3',j.fermees?j.fermees+(j.fermees>1?' connexions fermées.':' connexion fermée.'):'Aucune autre connexion n\\'était ouverte.','ok'); },
-      function(e){ dire('msg3','Non fait : '+e.message,'ko'); }).then(function(){ $('autres').disabled=false; }); };
+      function(e){ dire('msg3',e instanceof TypeError?'Non confirmé : la réponse du serveur ne nous est pas parvenue. Recommencez.':'Non fait : '+e.message,'ko'); }).then(function(){ $('autres').disabled=false; }); };
   $('sortir').onclick=function(){ appel('/deconnexion',{}).catch(function(){}).then(function(){ session=null; location.reload(); }); };
   appel('/config').then(function(c){ if(!c.client_id) throw new Error('connexion non configurée sur le serveur');
     var sc=document.createElement('script'); sc.src='https://accounts.google.com/gsi/client'; sc.async=true;

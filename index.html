@@ -3316,7 +3316,7 @@ html[data-tel] #chef .c-apercu button,html[data-tel] #adm .a-apercu button{heigh
     var m=$('a-msg'), b=this; b.disabled=true; m.textContent='Fermeture…';
     appelServeur('/sessions/fermer').then(function(j){
       m.textContent=(j.fermees?j.fermees+(j.fermees>1?' autres connexions fermées.':' autre connexion fermée.'):'Aucune autre connexion n\'était ouverte.')+' Si un appareil a été volé, changez aussi le mot de passe de votre compte Google et déconnectez-y cet appareil : sinon il pourrait se reconnecter.';
-    },function(x){ m.textContent='Rien n\'a été fermé : '+x.message; }).then(function(){ b.disabled=false; });
+    },function(x){ m.textContent=x.statut&&x.statut<500?'Rien n\'a été fermé : '+x.message:'Non confirmé : la réponse du serveur ne nous est pas parvenue. Recommencez.'; }).then(function(){ b.disabled=false; });
   });
   $('a-sortir').addEventListener('click',function(){
     var fin=function(){ oublierSession(); try{ window.google&&window.google.accounts.id.disableAutoSelect(); }catch(e){} location.reload(); };
