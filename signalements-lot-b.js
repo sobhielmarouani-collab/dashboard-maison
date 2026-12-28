@@ -36,8 +36,9 @@ async function activerLotBsignalements() {
   let donnees;
   const { agir, apresEnvoi, enCours } = window.verrouLotB(contenu, message);
   let oublierSaisie = () => {};
-  let incertain = false; // dernier envoi sans réponse : il est peut-être arrivé
+  let recommencerSaisie = () => {};
   function garder(form, cle, recommencer) {
+    recommencerSaisie = recommencer;
     oublierSaisie = window.garderSaisieLotB(form, (worker ? worker.email : jeton) + "|signalement|" + cle, { ...window.champsLotB(form), recommencer });
   }
 
@@ -54,6 +55,22 @@ async function activerLotBsignalements() {
       html(s.titre) + ' · ' + (s.priorite === "urgente" ? "Urgent · " : "") + etats[s.etat] + '</button></li>').join("");
     contenu.innerHTML = (chef ? '<button type="button" data-nouveau>Nouveau signalement</button>' : "") +
       (items ? '<ul>' + items + '</ul>' : '<p>Aucun signalement.</p>');
+  }
+
+  function proposerAbandon(form) {
+    if (form.querySelector("[data-abandon]")) return;
+    const b = document.createElement("button");
+    b.type = "button";
+    b.dataset.abandon = "";
+    b.textContent = "Effacer ce texte";
+    const [oublier, recommencer] = [oublierSaisie, recommencerSaisie];
+    b.addEventListener("click", async () => {
+      if (!confirm("Effacer ce texte non envoyé ?")) return;
+      await oublier();
+      message.textContent = "";
+      recommencer();
+    });
+    form.append(b);
   }
 
   function formulaire(type = "anomalie") {
@@ -111,17 +128,17 @@ async function activerLotBsignalements() {
       const corps = { ...Object.fromEntries(new FormData(form)), action: form.dataset.action,
         id: form.dataset.id, version: Number(form.dataset.version) };
       if (corps.envoi) {
-        if (incertain) donnees = await requete();
+        // une réponse perdue ou un autre onglet : ce signalement est peut-être déjà arrivé
+        donnees = await requete();
         const arrives = donnees.signalements.filter(x => x.envoi === corps.envoi);
         const pareil = x => ["titre", "description", "chantier", "type", "priorite"].every(c => x[c] === corps[c].trim());
         if (arrives.length && !arrives.some(pareil) &&
             !confirm("Votre premier envoi est bien arrivé : « " + arrives[0].titre + " ». Envoyer aussi ce texte modifié ? Il y aura deux signalements.")) {
-          throw Error("Seul le premier envoi est enregistré. Votre texte modifié reste ici, il n'est pas envoyé.");
+          proposerAbandon(form);
+          throw Error("Seul le premier envoi est enregistré. Votre texte modifié reste ici, il n'est pas envoyé. Pour l'abandonner, cliquez sur « Effacer ce texte ».");
         }
       }
-      incertain = true;
       const s = await requete(corps);
-      incertain = false;
       if (form.dataset.action !== "prendre") await oublier();
       donnees = await apresEnvoi(requete);
       ouvrirFiche(donnees.signalements.find(item => item.id === s.id));

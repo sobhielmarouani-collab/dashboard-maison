@@ -225,6 +225,7 @@ window.verrouLotB = (contenu, message, siErreur) => {
     try { return await lecture(); }
     catch {
       contenu.replaceChildren();
+      contenu.closest("dialog").querySelector("[data-fermer]").focus();
       throw Error("C'est enregistré, mais la page n'a pas pu se mettre à jour. Fermez puis rouvrez cette fenêtre.");
     }
   };
