@@ -56,3 +56,5 @@ Une ligne par décision : la date, le choix, la raison. On ajoute en bas ; on ne
 | 115 | 2026-12-14 | Démarrer L1 en local sur `securisation-l1` avec Miniflare | Garde réseau et banc de preuve du lot L1 |
 | 116 | 2026-12-14 | Valider L1 localement au commit `4c2a733` | Trois corrections du contrôle indépendant à vérifier avant P1 |
 | 117 | 2026-12-14 | Démarrer L1b en local sur `securisation-l1b` à partir de `4c2a733` | Corrections du contrôle indépendant et protections L1b, sans publication, fusion ni déploiement |
+| 124 | 2026-12-28 | Vocabulaire unique des accueils : « Bientôt » = module à développer, « Fermé » = droit non accordé au compte, « Indisponible » = coupure temporaire. Une entrée fermée reste consultable : elle explique la marche à suivre et n'ouvre aucun droit | Demande du propriétaire ; remplace l'entrée inactive de la décision 30 |
+| 125 | 2026-12-28 | L'impact affiché sous un point bloquant vient seulement des lignes du planning de ce chantier ; sans ligne, rien n'est affiché | Rien d'inventé |

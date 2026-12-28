@@ -1582,7 +1582,7 @@ html:not([data-tel]) .cc-tete .logo{display:none}
 
 /* accueil : une feuille, les décisions à gauche, l'agenda et les chiffres à droite */
 .cc-bloc,.cc-fondu,.cc-actus{animation:none!important}
-html:not([data-tel]) .vue.active#v-accueil{grid-template-columns:minmax(0,1fr) var(--cote,410px);grid-template-rows:56px auto minmax(0,1fr);gap:0}
+html:not([data-tel]) .vue.active#v-accueil{grid-template-columns:minmax(0,1fr) var(--cote,410px);grid-template-rows:56px auto auto minmax(0,1fr);gap:0}
 html:not([data-tel]) .cc-tete{grid-column:1/-1;margin-bottom:12px}
 html:not([data-tel]) .cc-centre,html:not([data-tel]) .cc-droite{display:contents}
 html:not([data-tel]) .cc-kpis{grid-column:1/-1;grid-row:2;gap:0;background:var(--feuille);border:1px solid var(--trait);border-bottom:0;border-radius:8px 8px 0 0;overflow:hidden}
@@ -1595,8 +1595,8 @@ html:not([data-tel]) .cc-kpis .cc-kpi:first-child,html[data-profil="conducteur"]
 .cc-kpi .v small{font-size:16px;font-weight:400;margin-left:4px;color:var(--discret)}
 .cc-kpi .v.nd{font-size:16px;color:var(--discret);line-height:1.6}
 .cc-kpi .s{font-size:14.5px;color:var(--discret);line-height:1.3}
-html:not([data-tel]) .cc-deux{grid-column:1;grid-row:3;display:grid;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:var(--haut,minmax(0,1.25fr));grid-auto-rows:minmax(0,1fr);gap:0;background:var(--feuille);border:1px solid var(--trait);border-radius:0 0 0 8px;overflow:hidden}
-html:not([data-tel]) .cc-bas{grid-column:2;grid-row:3;display:flex;flex-direction:column;gap:0;background:var(--marge);border:1px solid var(--trait);border-left:0;border-radius:0 0 8px 0;overflow:hidden auto;scrollbar-width:thin}
+html:not([data-tel]) .cc-deux{grid-column:1;grid-row:4;display:grid;grid-template-columns:minmax(0,1fr)!important;grid-template-rows:var(--haut,minmax(0,1.25fr));grid-auto-rows:minmax(0,1fr);gap:0;background:var(--feuille);border:1px solid var(--trait);border-radius:0 0 0 8px;overflow:hidden}
+html:not([data-tel]) .cc-bas{grid-column:2;grid-row:4;display:flex;flex-direction:column;gap:0;background:var(--marge);border:1px solid var(--trait);border-left:0;border-radius:0 0 8px 0;overflow:hidden auto;scrollbar-width:thin}
 .cc-deux .cc-bloc,.cc-bas .cc-bloc{background:none}
 html:not([data-tel]) .cc-deux .cc-bloc,html:not([data-tel]) .cc-bas .cc-bloc{border:0;border-radius:0;padding:14px 22px 12px}
 html:not([data-tel]) .cc-deux .cc-bloc+.cc-bloc,html:not([data-tel]) .cc-bas .cc-bloc+.cc-bloc{border-top:1px solid var(--trait)}
@@ -1935,6 +1935,97 @@ dialog[open]{margin:auto}
 @media (min-width:761px) and (max-width:1099px){#chef .c-act{grid-template-columns:repeat(auto-fill,minmax(118px,1fr))}}
 @media (max-width:1250px){html:not([data-tel]) #adm .sx-barre select{grid-column:span 6}}
 html[data-tel] #chef .c-apercu button,html[data-tel] #adm .a-apercu button{height:auto;min-height:44px;padding:6px 12px;flex:none}
+
+/* ============ quatre accueils : l'action du métier d'abord ============ */
+[data-alerte]{font:inherit;text-align:left;cursor:pointer}
+/* IA coupée : le bouton reste, sans se mettre en avant */
+html[data-ia-coupee] .cc-tete .ia.veille{background:none;border-color:transparent;color:var(--discret)}html[data-ia-coupee] .cc-tete .ia.veille:hover{border-color:var(--trait)}
+html[data-ia-coupee] .cc-tete .ia.veille .cc-pilule b{font-weight:400}
+html[data-ia-coupee]:not([data-tel]) .bas .nav[data-special="sigma"]::after{content:"Indisponible";margin-left:auto;font-size:13px;color:#a9c0b9}
+html[data-tel][data-ia-coupee] .cc-tete .ia.veille{height:44px;border-color:var(--sapin2);color:#c6d6d0}
+html[data-ia-coupee] #adm:not(.ecoute) .a-parler{background:none;border-color:transparent;color:var(--discret);font-weight:400}
+html[data-tel][data-ia-coupee] #adm .a-sigma{order:3}
+html[data-tel][data-ia-coupee] #adm:not(.dit) .a-sigma p,html[data-tel][data-ia-coupee] #adm .a-sigma small{display:none}
+html[data-ia-coupee] #chef:not(.ecoute) .c-nav .c-mic,html[data-ia-coupee] #chef[data-ext]:not(.ecoute) .c-nav .c-mic{background:none;border:0;color:var(--c-d)}
+html:not([data-tel])[data-ia-coupee] #chef:not(.ecoute) .c-nav .c-mic{color:#a9c0b9}
+#chef .c-act button.c-sourdine{color:var(--c-d);border-style:dashed}#chef .c-act button.c-sourdine svg.ci{color:var(--c-d)}
+#chef .c-act button[data-etat]::after,#chef .c-act button[disabled][data-etat]::after{content:attr(data-etat);position:static;order:9;font-size:13px;font-weight:600;color:inherit}
+
+/* une liste courte ne réserve pas de vide : les chantiers remontent */
+html:not([data-tel]) .cc-deux:has(>:nth-child(2)){grid-template-rows:var(--haut,fit-content(56%))}
+
+/* direction : deux compteurs qui sont aussi les deux listes */
+.dec{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));grid-auto-flow:column;gap:8px;position:sticky;top:0;z-index:2;padding:2px 0 8px;background:var(--feuille)}
+.dec button{display:flex;align-items:center;gap:12px;min-height:56px;padding:6px 14px;text-align:left;font:inherit;font-size:16px;font-weight:700;line-height:1.25;color:var(--texte);background:var(--feuille);border:1px solid color-mix(in srgb,var(--discret) 40%,var(--feuille));border-radius:6px;cursor:pointer}
+.dec button:hover{border-color:var(--texte)}
+.dec button[aria-pressed="true"]{border-color:var(--action);background:color-mix(in srgb,var(--action) 9%,var(--feuille));box-shadow:inset 0 -3px 0 var(--action)}
+.dec b{flex:none;min-width:34px;padding:2px 7px;border-radius:4px;font-size:21px;line-height:1.3;text-align:center;background:var(--creux)}.dec b.oui{background:var(--signal);color:#17211e}
+.dec small{display:block;font-size:14.5px;font-weight:400;color:var(--discret)}
+.dec+.fv{border-top:0}
+html[data-tel] .dec{position:static}html[data-tel] .dec button{padding:8px 10px;gap:9px;font-size:15px}html[data-tel] .dec b{font-size:19px;min-width:30px}html[data-tel] .dec small{font-size:13.5px}
+
+/* conducteur : points bloquants, au-dessus des tâches */
+html:not([data-tel]) .cd-bloq{grid-column:1/-1;grid-row:3;border:1px solid var(--trait);border-bottom:0}
+.cd-bloq{background:color-mix(in srgb,var(--rouge) 8%,var(--feuille))}.cd-bloq[hidden]{display:none}
+.cd-bloq>[data-alerte]{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 16px;align-items:center;width:100%;padding:10px 22px;border:0;background:none;color:var(--texte)}
+.cd-bloq>*+*{border-top:1px solid color-mix(in srgb,var(--rouge) 22%,var(--feuille))!important}
+.cd-bloq em{padding:3px 9px;border-radius:4px;font-size:14px;font-style:normal;font-weight:700;color:var(--feuille);background:var(--rouge)}
+.cd-bloq b{margin-right:10px;font-size:17px}.cd-bloq span>span{font-size:16px}.cd-bloq small{display:block;margin-top:2px;font-size:14.5px;color:var(--discret)}
+.cd-bloq i{padding:8px 14px;border:1px solid color-mix(in srgb,var(--discret) 45%,var(--feuille));border-radius:6px;background:var(--feuille);font-size:15px;font-style:normal;font-weight:700}.cd-bloq [data-alerte]:hover i{border-color:var(--texte)}
+.cd-bloq>.cc-lien{display:block;width:100%;padding:8px 22px;text-align:left;background:none}
+html[data-tel] .cd-bloq{order:-1;border:1px solid color-mix(in srgb,var(--rouge) 35%,var(--feuille));border-radius:8px;overflow:hidden}
+html[data-tel] .cd-bloq>[data-alerte]{grid-template-columns:auto 1fr;padding:12px 14px}html[data-tel] .cd-bloq>[data-alerte]>span{grid-column:1/-1;grid-row:2}html[data-tel] .cd-bloq em{justify-self:start}html[data-tel] .cd-bloq i{justify-self:end;padding:11px 14px}
+html[data-tel] .cd-bloq b{display:block}html[data-tel] .cd-bloq>.cc-lien{min-height:44px;padding:8px 14px}
+.pf-al button{display:block;width:100%;margin-top:8px;padding:9px 12px;border:0;border-radius:4px;color:var(--texte);background:color-mix(in srgb,var(--k) 10%,var(--feuille))}.pf-al button:hover b{text-decoration:underline}
+.pf-al button>span{display:block;font-size:14.5px;line-height:1.3}
+.tc-outils{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;flex:none}.tc-outils>.sx{flex:none}.tc-outils .sx-barre{margin:0;padding:0}.tc-outils .sx-barre button{min-height:40px}.tc-outils [data-lot-b]{margin:0}
+html:not([data-tel]) .cc-deux #tc{grid-auto-rows:minmax(56px,auto);overflow:auto;scrollbar-width:thin;align-content:start}
+#sx-fen .al-fiche{font-size:16px;line-height:1.45}#sx-fen .al-fiche p{margin:0 0 10px}#sx-fen .al-fiche .t{font-size:18px}#sx-fen .al-fiche h4{margin:14px 0 4px;font-size:16px}#sx-fen .al-fiche ul{margin:0 0 10px;padding-left:20px}
+
+/* secrétaire : un seul vocabulaire, et rien de vide */
+#adm .a-kpi.mot b{font-size:17px;line-height:1.75;color:var(--a-d)}
+html:not([data-tel]) #adm .a-nav button.ferme{color:#a9c0b9}
+#adm .a-b em{font-style:normal;font-weight:400;font-size:12.5px}#adm .a-b:disabled{opacity:1;color:var(--discret);border-color:var(--trait)}
+#adm .a-pointages:has([data-lot-b]:empty){display:none!important}
+html:not([data-tel]) #adm .a-pointages,html[data-tel] #adm .a-pointages{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:12px;padding-top:12px;padding-bottom:12px}#adm .a-pointages h2,#adm .a-pointages [data-lot-b]{margin:0}
+#scene [data-lot-b]>button,#adm .a-pointages [data-lot-b]>button{min-height:44px}
+#adm .a-acces>button{display:flex;align-items:center;gap:12px;width:100%;padding:9px 0;border:0;border-top:1px solid var(--trait);background:none;text-align:left}#adm .a-acces>button:hover b{text-decoration:underline}
+#adm .a-acces span{flex:1;min-width:0}#adm .a-acces b{display:block;font-size:15.5px}#adm .a-acces i{display:block;font-style:normal;font-size:14px;color:var(--discret)}#adm .a-acces em{font-style:normal;font-size:13.5px;color:var(--discret)}
+html[data-tel] #adm .a-acces>button{min-height:52px}html[data-tel] #adm .a-sigma .txt .a-b{flex-wrap:wrap;gap:0 8px;height:auto;padding:6px 8px;overflow:visible;white-space:normal}html[data-tel] #adm .a-l b{white-space:normal}
+html[data-tel] #adm .a-nav button{flex:0 0 88px}html[data-tel] #adm .a-nav button em{top:2px;right:0;left:0;font-size:11px;font-weight:400;color:var(--discret);text-align:center}
+html[data-tel] #adm .a-nav button:has(em){padding-top:16px}
+
+/* chef : nom entier du chantier, puis les trois gestes */
+.c-ess{display:none}
+#chef .c-choix{position:relative;display:flex;align-items:center;min-width:0;color:var(--c-tx);font-size:14.5px;line-height:1.2}
+#chef .c-choix.liste::after{content:"";flex:none;width:8px;height:8px;margin:-4px 4px 0 12px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}
+#chef .c-choix select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px;color:#17211e;background:#fff}
+#chef .c-choix:has(select:focus-visible){outline:3px solid var(--signal);outline-offset:2px}
+html:not([data-tel]) #chef .c-choix{flex:0 1 auto;max-width:300px;min-height:42px;padding:0 13px;box-sizing:border-box;border:1px solid color-mix(in srgb,var(--c-d) 45%,var(--c-carte));border-radius:6px;background:var(--c-carte)}
+html:not([data-tel]) #chef .c-choix:not(.liste){border:0;background:none}
+#chef .c-tete .c-b:disabled{opacity:.6;cursor:default}
+html[data-tel] #chef .c-droite{display:contents}html[data-tel] #chef .c-tete .c-masque-tel{display:none!important}html[data-tel] #chef .c-tete .c-sync{margin-left:auto}
+html[data-tel] #chef .c-choix{order:9;flex:1 0 100%;min-height:44px;box-sizing:border-box;padding:6px 12px;border-radius:6px;font-size:17px;color:#fff;background:var(--sapin2)}
+html[data-tel] #chef .c-choix b{flex:1}html[data-tel] #chef .c-choix:not(.liste){background:none;padding:2px 0}
+html:not([data-tel])[data-ia-coupee] #chef:not(.ecoute) .c-tete [data-chef="parler"]{background:none;border-color:transparent;color:var(--c-d);font-weight:400}
+@media (max-width:1099px){
+  html[data-ia-coupee] #chef:not(.dit) .c-s{display:none}
+  html[data-ia-coupee] #chef:not(.ecoute) .c-nav .c-mic{width:auto;height:auto;min-height:58px;margin:0;justify-self:stretch}html[data-ia-coupee] #chef .c-nav .c-mic{padding:4px 0}html[data-ia-coupee] #chef .c-nav .c-mic span{display:inline;white-space:nowrap}html[data-ia-coupee] #chef .c-nav .c-mic svg.ci{width:24px;height:24px}
+}
+@media (min-width:761px) and (max-width:1099px){html[data-ia-coupee] #chef:not(.dit) .c-grille{grid-template-areas:"k k" "al ac" "ta li" "ch tr" "pe me"}#chef .c-al{align-self:start}}
+@media (max-width:760px){
+  #chef .c-tete{gap:8px 6px;padding-bottom:10px;margin-bottom:10px}#chef .c-logo{height:28px}#chef .c-heure{font-size:21px}#chef .c-droite{display:contents}
+  #chef .c-tete .c-sync{margin-left:auto;padding:5px 8px}#chef .c-tete .c-b{width:44px;padding:0}
+  #chef .c-choix,html:not([data-tel]) #chef .c-choix{order:9;flex:1 0 100%;max-width:none;min-height:44px;box-sizing:border-box;padding:6px 12px;border:0;border-radius:6px;font-size:17px;color:#fff;background:var(--sapin2)}
+  #chef .c-choix b{flex:1}#chef .c-choix:not(.liste){background:none;padding:2px 0}
+  #chef .c-grille{grid-template-areas:"es" "al" "s" "ta" "ac" "li" "k" "ch" "tr" "pe" "me"}html[data-ia-coupee] #chef:not(.dit) .c-grille{grid-template-areas:"es" "al" "ta" "ac" "li" "k" "ch" "tr" "pe" "me"}
+  .c-ess{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  #chef .c-ess button{position:relative;display:flex;align-items:center;justify-content:center;gap:10px;min-height:64px;padding:8px 10px;border:1px solid color-mix(in srgb,var(--c-d) 45%,var(--c-carte));border-radius:8px;background:var(--c-carte);color:var(--c-tx);font:inherit;font-size:16.5px;font-weight:700;line-height:1.2;text-align:left;cursor:pointer}
+  #chef .c-ess button.ok{background:var(--c-ok);border:var(--c-ok-bord);color:var(--c-ok-tx)}#chef .c-ess .large{grid-column:1/-1}
+  #chef .c-ess button[disabled]{flex-wrap:wrap;gap:2px 10px;background:var(--c-carte);border:1px dashed var(--c-d);color:var(--c-d);cursor:default}#chef .c-ess button[disabled]::after{content:"Bientôt";flex:1 0 100%;font-size:13px;font-weight:600;text-align:center}
+  #chef[data-ext] .c-ess button{border:2px solid #000}
+  #chef .c-act [data-pointage],#chef .c-act [data-rapport-journalier],#chef .c-act [data-signalement]{display:none}
+}
 </style>
 </head>
 <body>
@@ -2031,6 +2122,7 @@ html[data-tel] #chef .c-apercu button,html[data-tel] #adm .a-apercu button{heigh
           <button class="carte cc-kpi cc-bloc coul" data-pour="secretaire" type="button" data-aller="mails" style="--c:var(--vert)"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M3 5h18v14H3zM3.500 7l8.500 6 8.500-6"/></svg></span><span><span class="t">Mails non lus</span><span class="v" id="ks-ma">–</span><span class="s" id="ks-ma-s"></span></span></button>
           <button class="carte cc-kpi cc-bloc coul" data-pour="secretaire" type="button" data-aller="agenda" style="--c:var(--orange)"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M3 5h18v16H3zM3 10h18M8 3v4M16 3v4"/></svg></span><span><span class="t">Rendez-vous du jour</span><span class="v" id="ks-rd">–</span><span class="s" id="ks-rd-s"></span></span></button>
         </div>
+        <section class="cd-bloq" id="cd-bloq" data-pour="conducteur" aria-label="Points bloquants" hidden></section>
         <div class="cc-deux">
           <article class="carte cc-bloc" data-pour="conducteur direction">
             <h2><span><svg class="i"><use href="#n-chantiers"/></svg>Chantiers en cours <em id="c3-nb"></em></span><button class="cc-lien" type="button" data-aller="lchantiers">Voir tout</button></h2>
@@ -2067,8 +2159,7 @@ html[data-tel] #chef .c-apercu button,html[data-tel] #adm .a-apercu button{heigh
       </article>
       <article class="carte cc-bloc" data-pour="conducteur secretaire">
         <h2><span><svg class="i" viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 2.500h6v3H9zM9 11h6M9 15h6"/></svg>Tâches à traiter <em id="tc-nb"></em></span><button class="cc-lien" type="button" data-aller="tachesp">Voir tout</button></h2>
-        <div class="sx" id="sx-val-c"></div>
-        <div data-lot-b="conducteur"></div>
+        <div class="tc-outils"><div class="sx" id="sx-val-c"></div><div data-lot-b="conducteur"></div></div>
         <ul class="pf-l pf-t" id="tc"></ul>
       </article>
       <article class="carte cc-bloc" data-pour="conducteur">
@@ -3008,6 +3099,17 @@ html[data-tel] #chef .c-apercu button,html[data-tel] #adm .a-apercu button{heigh
     this.disabled=true; $('su-msg').textContent='Suppression…';
     commun.then(function(){ if(suppression===c) fermerSuppression(); },function(z){ if(suppression!==c) return; $('su-oui').disabled=false; $('su-msg').textContent='Non supprimé : '+phraseErreur(z); });
   });
+  /* IA coupée : annoncée par le réglage de la recette, ou apprise quand le serveur répond qu'il n'a pas d'IA.
+     Seul l'affichage change : le résumé du jour et les ordres simples restent, et une réponse de l'IA rétablit tout. */
+  var iaAbsente=false, configServeur=null;
+  function recetteSansIA(){ return !!(configServeur&&configServeur.test&&configServeur.lot_b); }
+  function iaCoupee(){ return iaAbsente||recetteSansIA(); }
+  function majIA(){
+    var R=document.documentElement, c=iaCoupee(); if(R.hasAttribute('data-ia-coupee')===c) return;
+    R.toggleAttribute('data-ia-coupee',c); var b=$('ia'); b.title=c?'L\'IA est coupée. Restent le résumé du jour et les ordres simples.':'';
+    b.setAttribute('aria-label',c?'IA indisponible : écouter le résumé du jour ou donner un ordre simple':'Demander à SIGMA : parler à l\'assistant ou écouter le résumé du jour');
+    if(window.repeindreProfil) window.repeindreProfil();
+  }
   function phraseErreur(z,max){ var t=String((z&&z.message)||'').slice(0,max||400).replace(/[.\s]+$/,'')||'erreur'; return /[?!…]$/.test(t)?t:t+'.'; }
   /* actions renvoyées par le serveur (déjà vérifiées par lui) ; chacune est revérifiée ici avant d'agir */
   function trouverPar(liste,cle,val){ for(var i=0;i<liste.length;i++){ if(liste[i][cle]===val) return i; } return -1; }
@@ -3048,9 +3150,10 @@ html[data-tel] #chef .c-apercu button,html[data-tel] #adm .a-apercu button{heigh
     if(Date.now()-dernierEchange>10*60*1000) historique=[];
     return appelServeur('/assistant',{corps:{phrase:phrase,historique:historique,etat:etatPourAssistant()}}).then(function(j){
       if(typeof j.reponse!=='string') throw Object.assign(new Error('réponse invalide'),{statut:0});
+      iaAbsente=false; majIA();
       historique.push({role:'user',content:phrase},{role:'assistant',content:j.reponse}); historique=historique.slice(-20); dernierEchange=Date.now();
       return {reponse:j.reponse,actions:Array.isArray(j.actions)?j.actions:[],confirmation:j.confirmation&&typeof j.confirmation.id==='string'?j.confirmation:null};
-    });
+    },function(x){ if((x.corps&&x.corps.configure===false)||/^Clé d'API/.test(x.message)){ iaAbsente=true; majIA(); } throw x; });
   }
   /* l'IA d'abord quand on est connecté (formulations libres) ;
      serveur absent, sans connexion, en panne ou à la limite : ordres fixes comme avant */
@@ -3070,15 +3173,16 @@ html[data-tel] #chef .c-apercu button,html[data-tel] #adm .a-apercu button{heigh
     demanderServeur(phrase).then(function(r){ appliquerActions(r.actions); dire(NOM,r.reponse,true); if(r.confirmation) montrerProposition(r.confirmation); },function(x){
       if(x.statut===401) repli('Votre connexion a expiré. Reconnectez-vous avec Google dans l\'onglet Réglages.');
       else if(x.statut===429) repli(x.message);
+      else if(iaCoupee()) repli('L\'IA est coupée pour le moment. Je réponds seulement aux ordres simples : l\'heure, la météo, ouvrir une page.');
       else repli('Je n\'ai pas compris « '+phrase+' ». Le serveur de l\'assistant ne répond pas.');
     });
   }
   /* connexion Google : le script de Google n'est chargé que si un serveur est réglé (jamais sur l'Echo Show sans réglage) */
-  var googlePret=null, configServeur=null;
+  var googlePret=null;
   function chargerGoogle(){
     if(googlePret) return googlePret;
     googlePret=appelServeur('/config',{methode:'GET'}).then(function(j){
-      configServeur=j;
+      configServeur=j; majIA();
       if(!j.client_id) throw new Error('connexion Google non configurée sur le serveur');
       return new Promise(function(ok,ko){
         function init(){ window.google.accounts.id.initialize({client_id:j.client_id,callback:surJetonGoogle,auto_select:false,cancel_on_tap_outside:true}); ok(); }
@@ -3960,7 +4064,7 @@ html[data-tel] #chef .c-apercu button,html[data-tel] #adm .a-apercu button{heigh
     document.addEventListener('keydown',function(e){ if(e.key==='Escape') fermerDit(); });
     dire=function(titre,texte,parler){ $('ia').classList.toggle('pense',/réfléchis/i.test(String(titre))); ditOuvert=true; $('ia').classList.add('dit'); return direAvant(titre,texte,parler); };
     $('ia-fermer').addEventListener('click',fermerDit);
-    setInterval(function(){ var c=$('ia').classList, e=c.contains('ecoute'), p=c.contains('parle'), r=c.contains('pense'), t=e?'SIGMA écoute':r?'SIGMA réfléchit':p?'SIGMA parle':'Demander à SIGMA';
+    setInterval(function(){ var c=$('ia').classList, e=c.contains('ecoute'), p=c.contains('parle'), r=c.contains('pense'), t=e?'SIGMA écoute':r?'SIGMA réfléchit':p?'SIGMA parle':iaCoupee()?'IA indisponible':'Demander à SIGMA';
       c.toggle('veille',!e&&!p&&!r);
       if(e) ditOuvert=true; c.toggle('dit',ditOuvert); if($('ia-bouton').textContent!==t) $('ia-bouton').textContent=t; },400);
 
@@ -4670,9 +4774,28 @@ html[data-tel] #chef .c-apercu button,html[data-tel] #adm .a-apercu button{heigh
 
       $('al-nb').textContent=al.length?'('+al.length+')':'';
       $('al').innerHTML = nd ? vide(nd) : al.length ? al.slice(0,3).map(function(x){ var n=NIVEAUX[x.niveau]||NIVEAUX.attention;
-        return '<div style="--k:'+n[1]+'"><svg class="i" viewBox="0 0 24 24"><path d="M12 4L2.500 20h19zM12 10v4.500M12 17.200v.3"/></svg><span><b>'+esc(x.chantier)+'</b><span>'+esc(x.texte)+'</span></span></div>'; }).join('')
+        return '<button type="button" data-alerte="'+esc(x.id)+'" style="--k:'+n[1]+'"><b>'+esc(x.chantier)+'</b><span>'+esc(x.texte)+'</span></button>'; }).join('')
         : vide('Aucune alerte en cours.');
+
+      /* un point bloquant passe avant les tâches ; sans blocage, la bande n'existe pas */
+      var bq=nd?[]:al.filter(function(x){ return x.niveau==='bloquant'; }), zb=$('cd-bloq');
+      zb.hidden=!bq.length;
+      zb.innerHTML=bq.slice(0,2).map(function(x){ var pl=alertePlanning(x)[0];
+        return '<button type="button" data-alerte="'+esc(x.id)+'"><em>Bloquant</em><span><b>'+esc(x.chantier)+'</b><span>'+esc(x.texte)+'</span>'+(pl?'<small>Au planning de ce chantier : '+esc(alerteDates(pl))+'</small>':'')+'</span><i>Consulter</i></button>'; }).join('')
+        +(bq.length>2?'<button class="cc-lien" type="button" data-aller="lalertes">'+(bq.length===3?'Voir l\'autre point bloquant':'Voir les '+(bq.length-2)+' autres points bloquants')+'</button>':'');
     }
+    /* ce que le planning prévoit sur le chantier de l'alerte : des faits, jamais un retard calculé */
+    function alertePlanning(x){ var n=cnorm(x.chantier), a=auj(); return lignes('planning').filter(function(p){ return cnorm(p.chantier)===n&&p.fin>=a; }).sort(function(y,z){ return String(y.debut).localeCompare(String(z.debut)); }); }
+    function alerteDates(p){ return p.lot+(p.debut===p.fin?', le '+dateCourte(p.debut):', du '+dateCourte(p.debut)+' au '+dateCourte(p.fin)); }
+    document.addEventListener('click',function(e){
+      var b=e.target.closest('[data-alerte]'); if(!b) return;
+      var x=ligneDe('alertes',b.getAttribute('data-alerte')); if(!x) return; var n=NIVEAUX[x.niveau]||NIVEAUX.attention, pl=alertePlanning(x);
+      sxFenetre('<h3>'+esc(x.chantier)+'</h3><div class="al-fiche"><p>'+etq(n[0],n[1])+'</p><p class="t">'+esc(x.texte)+'</p><h4>Au planning de ce chantier</h4>'
+        +(pl.length?'<ul>'+pl.slice(0,5).map(function(p){ return '<li>'+esc(alerteDates(p))+'</li>'; }).join('')+'</ul>':'<p>Aucune intervention à venir n\'est saisie : l\'impact sur le planning n\'est pas connu.</p>')+'</div>'
+        +'<div class="bt"><button type="button" data-aller="lplanning">Voir le planning</button><button type="button" data-aller="lalertes">Toutes les alertes</button><button type="button" class="ok" data-sx="fermer">Fermer</button></div>');
+      var f=document.querySelector('#sx-fen .ok'); if(f) f.focus();
+    });
+    document.addEventListener('click',function(e){ var b=e.target.closest('#sx-fen [data-aller]'); if(b){ sxFermer(); aller(b.getAttribute('data-aller')); } });
 
     /* ---- pages de saisie ---- */
     function creerPages(){
@@ -5072,7 +5195,7 @@ html[data-tel] #chef .c-apercu button,html[data-tel] #adm .a-apercu button{heigh
       var v=chefVent(c)[0]; if(v) l.push(['Rafales à '+v[1]+' km/h · '+chefJour(v[0]).toLowerCase(),'Levage à surveiller, selon les consignes de sécurité',['Attention','o']]);
       duChantier('livraisons',c).filter(function(x){ return x.statut==='retard'; }).forEach(function(x){ l.push(['Livraison en retard : '+x.materiaux,x.fournisseur||'',['Attention','o']]); });
       mesTaches().filter(function(t){ return t.limite&&t.limite<auj(); }).forEach(function(t){ l.push(['Tâche en retard : '+t.texte,'Prévue le '+dateCourte(t.limite),['Attention','o']]); });
-      return l;
+      return l.filter(function(a){ return a[2][1]==='r'; }).concat(l.filter(function(a){ return a[2][1]!=='r'; }));
     }
     function mesTaches(){ return (T.taches||[]).filter(function(t){ return t.pour===T.moi&&!t.fait; }); }
     function chefLivraisons(c){ var a=auj(); return duChantier('livraisons',c).filter(function(x){ return x.statut!=='livree'&&(!x.date||x.date>=a||x.statut==='retard'); }).sort(function(x,y){ return String(x.date).localeCompare(String(y.date)); }); }
@@ -5092,23 +5215,23 @@ html[data-tel] #chef .c-apercu button,html[data-tel] #adm .a-apercu button{heigh
       // bandeau d'aperçu (la direction regarde l'écran du chef : elle voit tous les chantiers)
       if(reel.profil==='direction') h+='<div class="c-apercu"><span>Aperçu de l\'écran Chef de chantier — vous voyez tous les chantiers, un chef ne voit que les siens.</span><button type="button" data-chef="revenir">Revenir à Direction</button></div>';
       h+='<header class="c-tete"><img class="c-logo" src="logo-signature.png" alt="SIGNATURE, entreprise générale du bâtiment"><b class="c-heure" id="chef-heure">'+p2(n.getHours())+':'+p2(n.getMinutes())+'</b><span class="c-date">'+esc(n.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}))+'</span>'
-        +'<span class="c-droite">'+chefSyncHtml()+'<button class="c-b c-demander" type="button" data-chef="parler">'+ci(CI.micro)+'Demander à SIGMA</button>'
-        +(tous.length>1?'<select class="c-b" id="chef-choix" aria-label="Chantier affiché">'+tous.map(function(x){ return '<option value="'+esc(x.id)+'"'+(c&&x.id===c.id?' selected':'')+'>'+esc(x.nom)+'</option>'; }).join('')+'</select>':'')
+        +'<span class="c-droite">'+chefSyncHtml()+'<button class="c-b c-demander" type="button" data-chef="parler">'+ci(CI.micro)+(iaCoupee()?'IA indisponible':'Demander à SIGMA')+'</button>'
+        +(c?'<span class="c-choix'+(tous.length>1?' liste':'')+'"><b'+(tous.length>1?' aria-hidden="true"':'')+'>'+esc(c.nom)+'</b>'+(tous.length>1?'<select id="chef-choix" aria-label="Chantier affiché">'+tous.map(function(x){ return '<option value="'+esc(x.id)+'"'+(x.id===c.id?' selected':'')+'>'+esc(x.nom)+'</option>'; }).join('')+'</select>':'')+'</span>':'')
         +'<button class="c-b" type="button" data-chef="ext" aria-pressed="'+ext+'" aria-label="Mode extérieur" title="Mode extérieur : affichage pour le plein soleil">'+ci(CI.soleil)+'<span class="c-masque-tel">'+(ext?'Extérieur : activé':'Mode extérieur')+'</span></button>'
-        +'<button class="c-b" type="button" data-chef="briefing" aria-label="Briefing du matin" title="Briefing du matin">'+ci(CI.rapport)+'<span class="c-masque-tel">Briefing du matin</span></button>'
+        +'<button class="c-b" type="button" data-chef="briefing" aria-label="Briefing du matin" title="'+(recetteSansIA()?'Briefing indisponible : l\'IA est coupée en recette"  disabled':'Briefing du matin"')+'>'+ci(CI.rapport)+'<span class="c-masque-tel">Briefing du matin</span></button>'
         +'<button class="c-b c-masque-tel c-masque-nav" type="button" disabled title="Arrive avec le moteur proactif (briefing du soir)">'+ci(CI.lune)+'Briefing du soir</button>'
         +'<button class="c-b c-rond" type="button" data-chef="cloche" aria-label="Notifications'+(avis?', '+avis+' nouvelles':'')+'">'+ci(CI.cloche)+(avis?'<span class="c-nb">'+avis+'</span>':'')+'</button></span></header>';
       h+='<div class="c-corps"><nav class="c-nav" aria-label="Menu">'
         +'<button type="button" class="actif" data-chef-va="s">'+ci(CI.home)+'<span>Accueil</span></button>'
         +'<button type="button" data-chef-va="ta">'+ci(CI.taches)+'<span>Tâches</span>'+(taches.length?'<span class="c-nb">'+taches.length+'</span>':'')+'</button>'
         +'<button type="button" data-chef-va="li">'+ci(CI.livraison)+'<span>Livraisons</span></button>'
-        +'<button type="button" class="c-mic" data-chef="parler" aria-label="Parler à Sigma">'+ci(CI.micro)+'<span>SIGMA</span></button>'
-        +'<button type="button" data-chef="plans">'+ci(CI.plans)+'<span>Plans</span></button>'
+        +'<button type="button" class="c-mic" data-chef="parler" aria-label="'+(iaCoupee()?'IA indisponible, résumé du jour':'Parler à Sigma')+'">'+ci(CI.micro)+'<span>'+(iaCoupee()?'IA coupée':'SIGMA')+'</span></button>'
+        +'<button type="button" data-chef="plans"'+(c&&c.dossier?'':' class="c-sourdine" title="Dossier du chantier non relié"')+'>'+ci(CI.plans)+'<span>Plans</span></button>'
         +'<button type="button" class="c-masque-tel" data-chef-va="me">'+ci(CI.pluie)+'<span>Météo</span></button>'
         +'<button type="button" data-chef="reglages">'+ci(CI.reglages)+'<span>Réglages</span></button></nav><main class="c-grille">';
       // Sigma
       h+='<section class="c-carte c-s" style="grid-area:s" id="chef-s"><img src="sigma-chef-chantier.png" alt="Avatar SIGMA Chef de chantier"><div class="txt"><div class="nom">SIGMA</div><small>Assistant IA · Chef de chantier</small><p id="chef-dit">'+esc($('ia-texte').textContent)+'</p><button class="dit-x" type="button" data-dit-fermer aria-label="Fermer la réponse de SIGMA">×</button>'
-        +'<button class="c-b ok c-parler" type="button" data-chef="parler">'+ci(CI.micro)+'<span id="chef-etat">Parler à Sigma</span></button></div></section>';
+        +'<button class="c-b ok c-parler" type="button" data-chef="parler">'+ci(CI.micro)+'<span id="chef-etat">'+(iaCoupee()?'IA indisponible':'Parler à Sigma')+'</span></button></div></section>';
       // indicateurs
       function k(ic,nb,lib,coul){ return '<div><span class="ic" style="--k:var(--c-'+coul+')">'+ci(CI[ic])+'</span><span><b>'+nb+'</b><span>'+lib+'</span></span></div>'; }
       h+='<section class="c-carte c-k" style="grid-area:k" aria-label="Indicateurs">'+k('equipe',equipes.length?effectif:'–','Personnel affecté','v')+k('taches',taches.length,'Tâches en attente','n')+k('livraison',livs.length,'Livraisons prévues','n')+k('anomalie',alertes.length,'Alertes',alertes.length?'o':'d')+'</section>';
@@ -5124,10 +5247,13 @@ html[data-tel] #chef .c-apercu button,html[data-tel] #adm .a-apercu button{heigh
       h+='</section>';
       bloc('chantier');
       // actions rapides
+      /* téléphone : les trois gestes du chef, juste sous le nom du chantier ; les mêmes que les grands boutons, qui restent sur ordinateur */
+      h+='<section class="c-ess" style="grid-area:es" aria-label="Actions essentielles"><button type="button" class="ok" disabled data-pointage>'+ci(CI.pointage)+'<span>Pointage</span></button><button type="button" class="ok" disabled data-rapport-journalier>'+ci(CI.rapport)+'<span>Rapport journalier</span></button><button type="button" class="large" disabled data-signalement="panne">'+ci(CI.anomalie)+'<span>Signaler une panne ou une anomalie</span></button></section>';
+      bloc('ess');
       h+='<section class="c-carte" style="grid-area:ac"><h2>'+ci(CI.plus)+'Actions rapides</h2><div class="c-act">'
         +'<button type="button" disabled data-pointage>'+ci(CI.pointage)+'<span>Pointage</span></button><button type="button" disabled data-rapport-journalier>'+ci(CI.rapport)+'<span>Rapport journalier</span></button><button type="button" disabled data-avancement-lot>'+ci(CI.avancement)+'<span>Avancement par lot</span></button><button type="button" disabled>'+ci(CI.photo)+'<span>Prendre une photo</span></button><button type="button" disabled>'+ci(CI.commande)+'<span>Demande de commande</span></button>'
         +'<button type="button" disabled data-signalement="panne">'+ci(CI.panne)+'<span>Signaler une panne</span></button><button type="button" disabled data-signalement="anomalie">'+ci(CI.anomalie)+'<span>Signaler une anomalie</span></button>'
-        +'<button type="button" data-chef="plans"'+(c&&c.dossier?'':' disabled')+'>'+ci(CI.plans)+'<span>Consulter les plans</span></button><button type="button" data-chef="parler">'+ci(CI.micro)+'<span>Dicter à Sigma</span></button></div></section>';
+        +'<button type="button" data-chef="plans"'+(c&&c.dossier?'':' disabled data-etat="Dossier non relié"')+'>'+ci(CI.plans)+'<span>Consulter les plans</span></button><button type="button" data-chef="parler"'+(iaCoupee()?' class="c-sourdine" data-etat="IA indisponible"':'')+'>'+ci(CI.micro)+'<span>Dicter à Sigma</span></button></div></section>';
       bloc('actions');
       // alertes
       h+='<section class="c-carte" style="grid-area:al" id="chef-al"><h2>'+ci(CI.anomalie)+'Alertes<small>'+(alertes.length||'')+'</small></h2>'+(alertes.length?alertes.slice(0,8).map(function(a){ return cl(a[0],a[1],ce(a[2][0],a[2][1])); }).join(''):cvide('Aucune alerte.'))+'</section>';
@@ -5158,7 +5284,7 @@ html[data-tel] #chef .c-apercu button,html[data-tel] #adm .a-apercu button{heigh
         for(i=0;i<d.time.length;i++){ var raf=Math.round(d.wind_gusts_10m_max[i]), al=raf>=VENT_ALERTE; h+='<div'+(al?' class="al"':'')+'><b>'+JOURS[new Date(d.time[i]+'T12:00:00').getDay()]+'</b><br>'+Math.round(d.temperature_2m_max[i])+'°<br><span>'+(al?raf+' km/h':(Math.round(d.precipitation_sum[i]*10)/10)+' mm')+'</span></div>'; }
         h+='</div>'+(v.length?'<p class="c-note">'+esc(chefJour(v[0][0]))+' : rafales annoncées à '+v[0][1]+' km/h. Levage à surveiller, selon les limites de la grue et les consignes de sécurité.</p>':''); }
       h+='</section>'; bloc('meteo');
-      h=tete+'<div class="c-main">'+Z.actions+Z.taches+Z.chantier+Z.travaux+'</div><div class="c-cote">'+Z.alertes+Z.livraisons+Z.personnel+Z.meteo+'</div></main></div><div class="c-voile" id="chef-voile"><div class="c-fen" role="dialog" aria-modal="true" id="chef-fen"></div></div>';
+      h=tete+Z.ess+'<div class="c-main">'+Z.actions+Z.taches+Z.chantier+Z.travaux+'</div><div class="c-cote">'+Z.alertes+Z.livraisons+Z.personnel+Z.meteo+'</div></main></div><div class="c-voile" id="chef-voile"><div class="c-fen" role="dialog" aria-modal="true" id="chef-fen"></div></div>';
       // on garde une fenêtre ouverte (briefing, notifications) et la position de lecture pendant le rafraîchissement
       var ouvert=$('chef-voile')&&$('chef-voile').classList.contains('ouvert')?$('chef-fen').innerHTML:'', defilants='.c-grille,.c-main,.c-cote', hauts=[].map.call(racine.querySelectorAll(defilants),function(x){ return x.scrollTop; });
       racine.innerHTML=h; chefPret=true;
@@ -5168,7 +5294,7 @@ html[data-tel] #chef .c-apercu button,html[data-tel] #adm .a-apercu button{heigh
     }
     /* ce que dit Sigma (dans la scène) est recopié sur l'écran du chef */
     function chefMiroir(){ if(!chefPret) return; var ia=$('ia'); if($('chef-dit')) $('chef-dit').textContent=$('ia-texte').textContent; $('chef').classList.toggle('dit',ia.classList.contains('dit'));
-      var e=ia.classList.contains('ecoute'); $('chef').classList.toggle('ecoute',e); if($('chef-etat')) $('chef-etat').textContent = e?'Je vous écoute…':ia.classList.contains('parle')?'Sigma parle…':'Parler à Sigma'; }
+      var e=ia.classList.contains('ecoute'); $('chef').classList.toggle('ecoute',e); if($('chef-etat')) $('chef-etat').textContent = e?'Je vous écoute…':ia.classList.contains('parle')?'Sigma parle…':iaCoupee()?'IA indisponible':'Parler à Sigma'; }
     try{ var chefObs=new MutationObserver(chefMiroir); chefObs.observe($('ia-texte'),{childList:true,characterData:true,subtree:true}); chefObs.observe($('ia'),{attributes:true,attributeFilter:['class']}); }catch(e){}
     function chefFenetre(html){ $('chef-fen').innerHTML=html+'<div class="pied"><button class="c-b" type="button" data-chef="fermer">Fermer</button></div>'; $('chef-voile').classList.add('ouvert'); }
     function chefBriefing(){
@@ -5217,7 +5343,14 @@ html[data-tel] #chef .c-apercu button,html[data-tel] #adm .a-apercu button{heigh
     function ae(t,c){ return '<em class="a-e" style="--k:var(--a-'+c+')">'+esc(t)+'</em>'; }
     function al(a,b,d){ return '<div class="a-l"><span><b>'+esc(a)+'</b>'+(b?'<i>'+esc(b)+'</i>':'')+'</span>'+(d||'')+'</div>'; }
     function avide(t){ return '<div class="a-vide">'+esc(t)+'</div>'; }
-    var ADM_ND='Données non disponibles. Ce module est en cours de développement.';
+    /* [nom, à quoi il sert, droit requis (vide : module à développer)] */
+    var ADM_MODULES={euro:['Facturation','Factures à encaisser et relances',function(){ return (reel.droits||{}).facturation===true; }],analytique:['Analytique','Factures fournisseurs à contrôler',function(){ return admDroitAn(); }],chantiers:['Chantiers','Échéances et pièces administratives',function(){ return admDroitSu(); }],prorata:['Prorata','Comptes prorata des chantiers',function(){ return admDroitPr(); }],personnel:['Personnel','Salariés, congés et absences',null],offres:['Appels d\'offres','Dossiers de réponse',null]};
+    function admAcces(k){ var x=ADM_MODULES[k]; return !!(x&&x[2]&&x[2]()); }
+    function admMailPanne(court){ var recette=!!(configServeur&&configServeur.test); return court?(recette?'Coupés pendant la recette':'Réessayez dans un moment'):recette?'Les mails sont coupés pendant la recette. Rien à faire de votre côté : lisez-les dans Gmail.':phraseErreur({message:M.erreur},80)+' Réessayez dans un moment, ou lisez vos mails dans Gmail.'; }
+    /* explique un statut ; n'ouvre aucun droit */
+    function admEtat(k){ var x=ADM_MODULES[k]; if(!x) return; admAlVue=''; var ecrire=x[2]&&(reel.droits||{}).communication===true;
+      admFenetre('<h2>'+ai(k)+esc(x[0])+'</h2>'+(x[2]?'<p><b>Fermé pour votre compte.</b> '+esc(x[1])+'.</p><p>La Direction peut ouvrir cet accès dans Réglages, « Gérer les comptes et les profils ».</p>'+(ecrire?'<div class="a-pied" style="justify-content:flex-start"><button class="a-b ok" type="button" data-adm-va="tachesp">Écrire à la Direction</button></div>':'<p>Demandez-le-lui directement.</p>')
+        :'<p><b>Bientôt.</b> Ce module reste à développer : '+esc(x[1].replace(/^./,function(c){ return c.toLowerCase(); }))+'.</p><p>Rien à faire de votre côté pour le moment.</p>')); }
     /* gestion analytique : les mêmes données que la fenêtre indépendante, relues au plus toutes les deux minutes */
     function admChargerAn(force){ if(!admDroitAn()||(!force&&Date.now()-admAnQuand<120000)) return; admAnQuand=Date.now();
       appelServeur('/analytique',{methode:'GET'}).then(function(j){ admAn=j; admDessiner(); },function(x){ admAn={erreur:x.message||'erreur'}; admDessiner(); }); }
@@ -5247,24 +5380,27 @@ html[data-tel] #chef .c-apercu button,html[data-tel] #adm .a-apercu button{heigh
       h+='<header class="a-tete"><img src="logo-signature.png" alt="SIGNATURE, entreprise générale du bâtiment"><span class="date">'+esc(n.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).replace(/^./,function(c){ return c.toUpperCase(); }))+'</span><b class="heure" id="adm-heure">'+p2(n.getHours())+':'+p2(n.getMinutes())+'</b>'
         +'<span class="droite">'+(etatDonnees?'<span class="a-pastille" style="--k:var(--a-r)">'+esc(etatDonnees)+'</span>':'<span class="a-pastille" style="--k:var(--a-v)">'+ai('ok')+'Connecté</span>')
         +'<button class="a-rond" type="button" data-adm="cloche" aria-label="Alertes et notifications'+((avis+alN)?', '+(avis+alN)+' nouvelles':'')+'">'+ai('cloche')+((avis+alN)?'<i>'+(avis+alN)+'</i>':'')+'</button></span></header>';
-      /* menu : les entrées sans module restent visibles, comme sur la maquette, mais inactives */
-      function nv(k,t,cible,bientot){ return '<button type="button"'+(cible==='accueil'?' class="actif"':'')+(bientot===2?' disabled title="La direction peut ouvrir cet accès dans « Gérer les comptes et les profils »"':bientot?' disabled title="Module en cours de développement"':' data-adm-va="'+cible+'"')+'>'+ai(k)+'<span>'+t+'</span>'+(bientot?'<em>'+(bientot===2?'Fermé':'Bientôt')+'</em>':'')+'</button>'; }
-      h+='<nav class="a-nav" aria-label="Menu">'+nv('accueil','Accueil','accueil')+nv('mails','Mails','mails')+nv('agenda','Agenda','agenda')+nv('taches','Tâches','tachesp')+((reel.droits||{}).facturation===true?nv('euro','Facturation','facturation'):nv('euro','Facturation','',2))+(admDroitAn()?nv('analytique','Analytique','analytique'):nv('analytique','Analytique','',2))+nv('personnel','Personnel','',true)+(admDroitPr()?nv('prorata','Prorata','prorata'):nv('prorata','Prorata','',2))+(admDroitSu()?nv('chantiers','Chantiers','suivi'):nv('chantiers','Chantiers','',2))+nv('offres','Appels <br>d\'offres','',true)+nv('dossiers','Dossiers','dossiers')+nv('reglages','Réglages','reglages')+'</nav>';
+      /* menu : « Bientôt » = module à développer, « Fermé » = le compte n'a pas le droit, « Indisponible » = coupure passagère.
+         Une entrée fermée ne s'ouvre pas : elle explique quoi faire. */
+      var mailPanne=!!(M&&M.erreur);
+      function nv(k,t,cible,etat){ var ferme=etat==='Fermé'||etat==='Bientôt'; return '<button type="button"'+(cible==='accueil'?' class="actif"':'')+(ferme?' data-adm-etat="'+k+'"':' data-adm-va="'+cible+'"')+(etat?' class="'+(ferme?'ferme':'panne')+'"':'')+'>'+ai(k)+'<span>'+t+'</span>'+(etat?'<em>'+etat+'</em>':'')+'</button>'; }
+      function acces(k){ return admAcces(k)?'':'Fermé'; }
+      h+='<nav class="a-nav" aria-label="Menu">'+nv('accueil','Accueil','accueil')+nv('mails','Mails','mails',mailPanne?'Indisponible':'')+nv('agenda','Agenda','agenda')+nv('taches','Tâches','tachesp')+nv('euro','Facturation','facturation',acces('euro'))+nv('analytique','Analytique','analytique',acces('analytique'))+nv('personnel','Personnel','','Bientôt')+nv('prorata','Prorata','prorata',acces('prorata'))+nv('chantiers','Chantiers','suivi',acces('chantiers'))+nv('offres','Appels <br>d\'offres','','Bientôt')+nv('dossiers','Dossiers','dossiers')+nv('reglages','Réglages','reglages')+'</nav>';
       h+='<section class="a-carte a-sigma"><div class="img" role="img" aria-label="Avatar SIGMA Secrétaire de direction" style="background-image:url(sigma-administratif.png)"></div><div class="txt"><div class="nom">SIGMA</div><small>Assistant IA · Secrétaire de direction</small><p id="adm-dit">'+esc($('ia-texte').textContent)+'</p><button class="dit-x" type="button" data-dit-fermer aria-label="Fermer la réponse de SIGMA">×</button>'
-        +'<button class="a-b ok a-parler" type="button" data-adm="parler">'+ai('micro')+'<span id="adm-etat">Parler à Sigma</span></button>'
-        +'<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px"><button class="a-b" type="button" data-adm="briefing">'+ai('soleil')+'Briefing matin</button><button class="a-b" type="button" disabled title="Arrive avec les alertes et rappels">'+ai('lune')+'Briefing soir</button></div></div></section>';
+        +'<button class="a-b ok a-parler" type="button" data-adm="parler">'+ai('micro')+'<span id="adm-etat">'+(iaCoupee()?'IA indisponible':'Parler à Sigma')+'</span></button>'
+        +'<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px"><button class="a-b" type="button" data-adm="briefing"'+(recetteSansIA()?' disabled title="Indisponible : l\'IA est coupée en recette"':'')+'>'+ai('soleil')+'Briefing matin'+(recetteSansIA()?' <em>Indisponible</em>':'')+'</button><button class="a-b a-soir" type="button" disabled title="Module à développer">'+ai('lune')+'Briefing soir <em>Bientôt</em></button></div></div></section>';
       h+='<main class="a-zone"><div class="a-kpis">';
-      function kpi(ic,lib,nb,det,coul,cible){ return '<button class="a-carte a-kpi" type="button"'+(cible?' data-adm-va="'+cible+'"':' disabled')+' style="--k:var(--a-'+coul+')"><span class="ic">'+ai(ic)+'</span><span style="min-width:0"><span class="l">'+lib+'</span><b>'+nb+'</b><span class="s">'+esc(det)+'</span></span></button>'; }
+      function kpi(ic,lib,nb,det,coul,cible){ var mot=/^\D{3,}$/.test(nb); return '<button class="a-carte a-kpi'+(mot?' mot':'')+'" type="button"'+(cible?' data-adm-va="'+cible+'"':' data-adm-etat="'+(ic==='echeance'?'chantiers':ic)+'"')+' style="--k:var(--a-'+coul+')"><span class="ic">'+ai(ic)+'</span><span style="min-width:0"><span class="l">'+lib+'</span><b>'+nb+'</b><span class="s">'+esc(det)+'</span></span></button>'; }
       var mOk=M&&M.autorise&&M.non_lus!=null;
-      h+=kpi('mails','Mails non lus',mOk?M.non_lus:'–',mOk?'Hors publicité':(M?'Messagerie non reliée':'Chargement…'),'n','mails')
-        +kpi('analytique','Factures à traiter',F?fCtl.length+fRet.length:'–',F?(fRet.length?fRet.length+' retournée'+(fRet.length>1?'s':'')+' · ':'')+fSou.length+' en validation':(admDroitAn()?(admAn&&admAn.erreur?'Lecture impossible':'Chargement…'):'Accès non ouvert'),'o',admDroitAn()?'analytique':'')
-        +kpi('echeance','Échéances et pièces',E?E.filter(function(x){ return x.niveau!=='information'; }).length:'–',E?(eCrit?eCrit+' critique'+(eCrit>1?'s':''):'Aucune pièce critique'):(admDroitSu()?(admSu&&admSu.erreur?'Lecture impossible':'Chargement…'):'Données non disponibles'),eCrit?'r':'m',admDroitSu()?'suivi':'')
+      h+=kpi('mails','Mails non lus',mOk?M.non_lus:mailPanne?'Indisponible':M?'Non reliée':'–',mOk?'Hors publicité':mailPanne?admMailPanne(true):M?'Ouvrez « Mails » pour la relier':'Chargement…','n','mails')
+        +kpi('analytique','Factures fournisseurs',F?fCtl.length+fRet.length:admDroitAn()?'–':'Fermé',F?(fRet.length?fRet.length+' retournée'+(fRet.length>1?'s':'')+' · ':'')+fSou.length+' en validation':(admDroitAn()?(admAn&&admAn.erreur?'Lecture impossible':'Chargement…'):'Demandez l\'accès à la Direction'),'o',admDroitAn()?'analytique':'')
+        +kpi('echeance','Échéances et pièces',E?E.filter(function(x){ return x.niveau!=='information'; }).length:admDroitSu()?'–':'Fermé',E?(eCrit?eCrit+' critique'+(eCrit>1?'s':''):'Aucune pièce critique'):(admDroitSu()?(admSu&&admSu.erreur?'Lecture impossible':'Chargement…'):'Demandez l\'accès à la Direction'),eCrit?'r':'m',admDroitSu()?'suivi':'')
         +kpi('alerte','À traiter en priorité',tard+(F?fRet.length:0),(tard?tard+' tâche'+(tard>1?'s':'')+' en retard':'Aucune tâche en retard')+(F&&fRet.length?' · '+fRet.length+' facture'+(fRet.length>1?'s':'')+' retournée'+(fRet.length>1?'s':''):''),tard||(F&&fRet.length)?'r':'v','tachesp');
       /* chaque bloc est mis de côté, puis rangé : le travail à faire à gauche, le reste à droite */
       var tete=h+'</div>', Z={}; h=''; function bloc(k){ Z[k]=h; h=''; }
       /* mails */
-      h+='<section class="a-carte a-fenetre"><h2>'+ai('mails')+'Mails professionnels<small>'+(mOk?M.non_lus+' non lu'+(M.non_lus>1?'s':''):'')+'</small></h2><div class="a-defile">'
-        +(!M?avide('Chargement…'):M.erreur?avide('Mails non disponibles : '+phraseErreur({message:M.erreur},80)):!M.autorise?avide('Messagerie non reliée. Ouvrez « Mails » pour autoriser la lecture de votre boîte.'):(M.messages||[]).length?M.messages.slice(0,6).map(function(m){ return al(String(m.de||'').replace(/<.*$/,'').trim()+' — '+(m.objet||''),m.extrait||'',m.non_lu?ae('Non lu','n'):''); }).join(''):avide('Boîte de réception vide.'))
+      h+='<section class="a-carte a-fenetre'+(mailPanne?' a-court':'')+'"><h2>'+ai('mails')+'Mails professionnels<small>'+(mOk?M.non_lus+' non lu'+(M.non_lus>1?'s':''):'')+'</small></h2><div class="a-defile">'
+        +(!M?avide('Chargement…'):M.erreur?avide('Indisponible. '+admMailPanne()):!M.autorise?avide('Messagerie non reliée. Ouvrez « Mails » pour autoriser la lecture de votre boîte.'):(M.messages||[]).length?M.messages.slice(0,6).map(function(m){ return al(String(m.de||'').replace(/<.*$/,'').trim()+' — '+(m.objet||''),m.extrait||'',m.non_lu?ae('Non lu','n'):''); }).join(''):avide('Boîte de réception vide.'))
         +'</div><div class="a-pied"><button class="a-b" type="button" data-adm-va="mails">Ouvrir</button></div></section>';
       bloc('mails');
       /* agenda */
@@ -5280,29 +5416,32 @@ html[data-tel] #chef .c-apercu button,html[data-tel] #adm .a-apercu button{heigh
       bloc('taches');
       /* gestion analytique */
       h+='<section class="a-carte a-fenetre"><h2>'+ai('analytique')+'Gestion analytique</h2>';
-      if(!admDroitAn()) h+='<div class="a-defile">'+avide('Accès non ouvert pour ce compte. La Direction peut l\'accorder dans « Gérer les comptes et les profils ».')+'</div>';
-      else if(!F) h+='<div class="a-defile">'+avide(admAn&&admAn.erreur?'Lecture impossible : '+phraseErreur({message:admAn.erreur},80):'Chargement…')+'</div>';
+      if(!F) h+='<div class="a-defile">'+avide(admAn&&admAn.erreur?'Lecture impossible : '+phraseErreur({message:admAn.erreur},80):'Chargement…')+'</div>';
       else { function st(nb,lib,c){ return '<div style="--k:var(--a-'+c+')"><b>'+nb+'</b><span>'+lib+'</span></div>'; }
         h+='<div class="a-stats">'+st(fCtl.length,'À contrôler','n')+st(fSans.length,'À affecter','o')+st(fSou.length,'Validation','n')+st(fRet.length,'Retournées','r')+'</div><div class="a-defile">'
           +(fRet.concat(fCtl).length?fRet.concat(fCtl).slice(0,5).map(function(f){ var r=!!sf(f).retour&&!sf(f).soumise; return al((f.fournisseur||'Fournisseur non lu')+(f.numero?' · '+f.numero:''),r?'Retournée : '+(sf(f).retour.motif||''):((f.motifs||[])[0]||'À contrôler'),ae(r?'À corriger':(f.lignes||[]).some(function(l){ return !l.chantier; })?'À affecter':'À contrôler',r?'r':'o')); }).join(''):avide(fDou.length?fDou.length+' doublon(s) possible(s) à vérifier.':'Aucune facture à traiter.'))+'</div>'; }
-      h+='<div class="a-pied"><button class="a-b ok" type="button" data-adm-va="analytique"'+(admDroitAn()?'':' disabled')+'>'+ai('ouvrir')+'Ouvrir la gestion analytique</button></div></section>';
+      h+='<div class="a-pied"><button class="a-b ok" type="button" data-adm-va="analytique">'+ai('ouvrir')+'Ouvrir la gestion analytique</button></div></section>';
       bloc('analytique');
-      /* modules à venir : rien d'inventé */
-      h+='<section class="a-carte a-fenetre"><h2>'+ai('personnel')+'Personnel</h2><div class="a-defile"><div data-lot-b="secretaire"></div>'+avide(ADM_ND)+'</div></section>';
-      h+='<section class="a-carte a-fenetre"><h2>'+ai('prorata')+'Compte prorata</h2><div class="a-defile">'+(function(){ if(!admDroitPr()) return avide('Accès non ouvert pour ce compte.'); if(!admPr||admPr.erreur) return avide(admPr?'Lecture impossible : '+phraseErreur({message:admPr.erreur},80):'Chargement…');
+      /* pointages reçus : le module pose lui-même son bouton, seulement pour un compte autorisé ; sans bouton, la ligne n'existe pas */
+      h+='<section class="a-carte a-fenetre a-pointages"><h2>'+ai('personnel')+'Pointages des chantiers</h2><div data-lot-b="secretaire"></div></section>';
+      bloc('pointages');
+      h+='<section class="a-carte a-fenetre"><h2>'+ai('prorata')+'Compte prorata</h2><div class="a-defile">'+(function(){ if(!admPr||admPr.erreur) return avide(admPr?'Lecture impossible : '+phraseErreur({message:admPr.erreur},80):'Chargement…');
           var l=admPr.chantiers.filter(function(c){ return c.compte&&c.compte.a_traiter; }); return l.length?l.slice(0,8).map(function(c){ return al(c.nom,c.compte.a_traiter+' point'+(c.compte.a_traiter>1?'s':'')+' à traiter',c.compte.retard?ae('En retard','r'):''); }).join(''):avide(admPr.chantiers.some(function(c){ return c.compte; })?'Tous les comptes sont à jour.':'Aucun compte ouvert pour le moment.'); })()
-        +'</div><div class="a-pied"><button class="a-b" type="button" data-adm-va="prorata"'+(admDroitPr()?'':' disabled')+'>'+ai('ouvrir')+'Ouvrir le compte prorata</button></div></section>';
-      bloc('modules');
+        +'</div><div class="a-pied"><button class="a-b" type="button" data-adm-va="prorata">'+ai('ouvrir')+'Ouvrir le compte prorata</button></div></section>';
+      bloc('prorata');
+      /* ce qui n'est pas ouvert tient en une ligne chacun, avec la marche à suivre au clic */
+      h+='<section class="a-carte a-fenetre a-acces"><h2>'+ai('reglages')+'Accès et modules</h2>'+['euro','analytique','chantiers','prorata','personnel','offres'].filter(function(k){ return !admAcces(k); }).map(function(k){ var x=ADM_MODULES[k]; return '<button type="button" data-adm-etat="'+k+'"><span><b>'+esc(x[0])+'</b><i>'+esc(x[1])+'</i></span><em>'+(x[2]?'Fermé':'Bientôt')+'</em></button>'; }).join('')+'</section>';
+      bloc('acces');
       /* dossiers communs : les liens enregistrés par la direction */
       var ds=dossiersVus();
       h+='<section class="a-carte a-fenetre"><h2>'+ai('dossiers')+'Dossiers communs<small>'+ds.length+'</small></h2><div class="a-defile"><div class="a-tuiles">'+ds.slice(0,12).map(function(d){ var lien=/^https:\/\//.test(d.lien||'')?d.lien:''; return lien?'<a href="'+esc(lien)+'" target="_blank" rel="noopener">'+ai('dossiers')+esc(d.nom)+'</a>':'<span title="Lien non enregistré">'+ai('dossiers')+esc(d.nom)+'</span>'; }).join('')+'</div></div><div class="a-pied"><button class="a-b" type="button" data-adm-va="dossiers">Ouvrir</button></div></section>';
       bloc('dossiers');
       /* échéances administratives : ce que le suivi des chantiers signale, du plus pressé au moins pressé */
       h+='<section class="a-carte a-fenetre"><h2>'+ai('alerte')+'Échéances administratives<small>'+(E&&E.length?E.length:'')+'</small></h2><div class="a-defile">'
-        +(!admDroitSu()?avide('Accès non ouvert pour ce compte.'):!E?avide(admSu&&admSu.erreur?'Lecture impossible : '+phraseErreur({message:admSu.erreur},80):'Chargement…'):E.length?E.slice(0,8).map(function(x){ return al(x.texte,(x.chantier_nom?x.chantier_nom+' · ':'')+(x.detail||''),ae(x.niveau==='critique'?'Critique':x.niveau==='important'?'Important':'À suivre',x.niveau==='critique'?'r':x.niveau==='important'?'o':'n')); }).join(''):avide('Aucune échéance à signaler. Les pièces se suivent dans « Chantiers ».'))
-        +'</div><div class="a-pied"><button class="a-b" type="button" data-adm-va="suivi"'+(admDroitSu()?'':' disabled')+'>'+ai('ouvrir')+'Ouvrir le suivi des chantiers</button></div></section>';
+        +(!E?avide(admSu&&admSu.erreur?'Lecture impossible : '+phraseErreur({message:admSu.erreur},80):'Chargement…'):E.length?E.slice(0,8).map(function(x){ return al(x.texte,(x.chantier_nom?x.chantier_nom+' · ':'')+(x.detail||''),ae(x.niveau==='critique'?'Critique':x.niveau==='important'?'Important':'À suivre',x.niveau==='critique'?'r':x.niveau==='important'?'o':'n')); }).join(''):avide('Aucune échéance à signaler. Les pièces se suivent dans « Chantiers ».'))
+        +'</div><div class="a-pied"><button class="a-b" type="button" data-adm-va="suivi">'+ai('ouvrir')+'Ouvrir le suivi des chantiers</button></div></section>';
       bloc('echeances');
-      h=tete+'<div class="a-main">'+Z.taches+Z.mails+Z.analytique+'</div><div class="a-cote">'+Z.agenda+Z.echeances+Z.dossiers+Z.modules+'</div></main><div class="a-voile" id="adm-voile"><div class="a-fen" role="dialog" aria-modal="true" id="adm-fen"></div></div>';
+      h=tete+'<div class="a-main">'+Z.pointages+Z.taches+(admDroitAn()?Z.analytique:'')+Z.mails+Z.acces+'</div><div class="a-cote">'+Z.agenda+(admDroitSu()?Z.echeances:'')+(admDroitPr()?Z.prorata:'')+Z.dossiers+'</div></main><div class="a-voile" id="adm-voile"><div class="a-fen" role="dialog" aria-modal="true" id="adm-fen"></div></div>';
       var voile=$('adm-voile'), ouvert=voile&&voile.classList.contains('ouvert')?$('adm-fen').innerHTML:null, d1=[].map.call(racine.querySelectorAll('.a-defile,.a-main,.a-cote'),function(x){ return x.scrollTop; }), m1=racine.querySelector('.a-nav'), g1=m1?m1.scrollLeft:0, v1=m1?m1.scrollTop:0;
       racine.innerHTML=h; admPret=true; if((m1=racine.querySelector('.a-nav'))){ m1.scrollLeft=g1; m1.scrollTop=v1; }
       if(ouvert!=null){ $('adm-fen').innerHTML=ouvert; $('adm-voile').classList.add('ouvert'); }
@@ -5310,7 +5449,7 @@ html[data-tel] #chef .c-apercu button,html[data-tel] #adm .a-apercu button{heigh
       admMiroir();
     }
     function admMiroir(){ if(!admPret) return; var ia=$('ia'); if($('adm-dit')) $('adm-dit').textContent=$('ia-texte').textContent; $('adm').classList.toggle('dit',ia.classList.contains('dit'));
-      var e=ia.classList.contains('ecoute'); $('adm').classList.toggle('ecoute',e); if($('adm-etat')) $('adm-etat').textContent=e?'Je vous écoute…':ia.classList.contains('parle')?'Sigma parle…':'Parler à Sigma'; }
+      var e=ia.classList.contains('ecoute'); $('adm').classList.toggle('ecoute',e); if($('adm-etat')) $('adm-etat').textContent=e?'Je vous écoute…':ia.classList.contains('parle')?'Sigma parle…':iaCoupee()?'IA indisponible':'Parler à Sigma'; }
     try{ var admObs=new MutationObserver(admMiroir); admObs.observe($('ia-texte'),{childList:true,characterData:true,subtree:true}); admObs.observe($('ia'),{attributes:true,attributeFilter:['class']}); }catch(e){}
     function admFenetre(html){ $('adm-fen').innerHTML=html+'<div class="a-pied" style="justify-content:flex-end"><button class="a-b" type="button" data-adm="fermer">Fermer</button></div>'; $('adm-voile').classList.add('ouvert'); }
     function admBriefing(){
@@ -5351,9 +5490,10 @@ html[data-tel] #chef .c-apercu button,html[data-tel] #adm .a-apercu button{heigh
       envoyer({action:x,cle:cle}); }
     function admOuvrirAn(id){ var f=window.open('analytique.html#'+(id?'facture='+encodeURIComponent(id):''),'signature-analytique','popup=yes,width=1480,height=940,left=80,top=60'); if(f){ try{ f.focus(); }catch(z){} } else dire(NOM,'La fenêtre de gestion analytique a été bloquée par le navigateur. Autorisez les fenêtres pour cette application.',false); }
     document.addEventListener('click',function(e){
-      var b=e.target.closest('#adm [data-al],#adm [data-al-vue],#adm [data-adm],#adm [data-adm-va],#adm [data-adm-prendre],#adm [data-adm-fait],#adm-retour');
+      var b=e.target.closest('#adm [data-adm-etat],#adm [data-al],#adm [data-al-vue],#adm [data-adm],#adm [data-adm-va],#adm [data-adm-prendre],#adm [data-adm-fait],#adm-retour');
       if(!b){ if(e.target.id==='adm-voile'){ admAlVue=''; e.target.classList.remove('ouvert'); } return; }
       if(b.id==='adm-retour'){ document.documentElement.removeAttribute('data-adm-fond'); admAnQuand=0; admDessiner(); return; }
+      if(b.hasAttribute('data-adm-etat')) return admEtat(b.getAttribute('data-adm-etat'));
       if(b.hasAttribute('data-al-vue')) return admCloche(b.getAttribute('data-al-vue'));
       if(b.hasAttribute('data-al')) return admAlerte(b);
       var x=b.getAttribute('data-adm'), id;
@@ -5466,19 +5606,26 @@ html[data-tel] #chef .c-apercu button,html[data-tel] #adm .a-apercu button{heigh
       if(reel.profil!=='direction'||!admDroitAn()) return '';
       if(!VI) return '<div class="fv-titre">Lecture des factures…</div>';
       if(VI.erreur) return '<div class="fv-titre">Factures non lues : '+esc(phraseErreur({message:VI.erreur}))+'</div>';
-      var l=visaListe(), noms={}, total=l.reduce(function(t,f){ return t+(f.total_ht||0); },0); VI.chantiers.forEach(function(c){ noms[c.id]=c.nom; });
-      if(!l.length) return '<div class="fv-titre">'+(VI.retard?'Liste non mise à jour : '+esc(VI.retard)+'.':'Aucune facture ne vous attend.')+'</div>';
+      var l=visaListe(), noms={}; VI.chantiers.forEach(function(c){ noms[c.id]=c.nom; });
+      if(!l.length) return '<div class="sx-vide">'+(VI.retard?'Liste non mise à jour : '+esc(VI.retard)+'.':'Aucune facture ne vous attend.')+'</div>';
       l.sort(function(a,b){ return visaEtape(b)-visaEtape(a)||String(a.date||'9').localeCompare(String(b.date||'9')); });
-      return '<div class="fv-titre">'+(VI.retard?'Liste non mise à jour ('+esc(VI.retard)+'). ':'')+l.length+' facture'+(l.length>1?'s attendent':' attend')+' votre visa, '+viEur.format(total)+' HT</div>'+l.slice(0,20).map(function(f){
+      return (VI.retard?'<div class="fv-titre">Liste non mise à jour ('+esc(VI.retard)+').</div>':'')+l.slice(0,20).map(function(f){
         var ch=[]; (f.lignes||[]).forEach(function(x){ var n=x.chantier==='fg'?'Frais généraux':noms[x.chantier]||'Sans chantier'; if(ch.indexOf(n)<0) ch.push(n); });
         return '<div class="fv"><span><b>'+esc(f.fournisseur||f.fichier||'Facture')+'</b><small>'+esc([f.numero,ch.length>2?ch.length+' chantiers':ch.join(', ')].filter(Boolean).join(', '))+'</small>'+visaAvis(f)+'</span><span class="m">'+viEur.format(f.total_ht||0)+'</span>'+visaBoite(f)+'<button class="bouton" type="button" data-visa="'+esc(f.id)+'">'+['Vérifier','Contrôler','Viser'][visaEtape(f)]+'</button></div>'; }).join('')
         +(l.length>20?'<div class="fv-titre">Et '+(l.length-20)+' autres dans la gestion analytique.</div>':''); }
     document.addEventListener('click',function(e){ var b=e.target.closest('[data-visa]'); if(b){ viQuand=0; admOuvrirAn(b.getAttribute('data-visa')); } });
     /* centre de validation de la Direction : à valider, tâches reçues, dernières notifications */
+    var sxDec='';   // liste choisie par la personne ; sans choix, les factures d'abord, ou les tâches s'il n'y a pas de facture
+    function sxFactures(){ return reel.profil==='direction'&&admDroitAn(); }
+    function sxDecVue(){ return !sxFactures()?'taches':sxDec||(VI&&VI.factures&&!visaListe().length&&sxAValider().length?'taches':'factures'); }
     function sxCentreHtml(){
-      var h=visaHtml()+sxAcces()+'<div class="sx-sec">Tâches à valider</div>'+sxValHtml('acc',3);
-      var recues=(T.taches||[]).filter(function(t){ return t.pour===T.moi&&t.auteur!==T.moi&&!t.fait; });
-      h+='<div class="sx-sec">Tâches reçues</div>'+(recues.length?recues.slice(0,2).map(function(t){ return '<div class="sx-r"><span>'+esc(t.texte)+(t.renvoi&&!t.a_valider?'<em class="sx-tg renvoi">Renvoyée</em>':'')+'<small>De '+esc(t.auteur_nom)+' · '+esc(sxEtat(t))+'</small></span>'+(t.a_valider?'':'<span class="sx-act"><button class="bouton" type="button" data-sxt="'+t.id+'">Terminer</button></span>')+'</div>'; }).join(''):'<div class="sx-vide">Aucune tâche reçue en cours.</div>');
+      var vue=sxDecVue(), lf=visaListe(), nt=sxAValider().length, recues=(T.taches||[]).filter(function(t){ return t.pour===T.moi&&t.auteur!==T.moi&&!t.fait; });
+      function choix(v,nb,titre,detail){ return '<button type="button" data-sx="decider" data-v="'+v+'" aria-pressed="'+(vue===v)+'"><b'+(nb>0?' class="oui"':'')+'>'+nb+'</b><span>'+titre+'<small>'+esc(detail)+'</small></span></button>'; }
+      var h='<div class="dec">'+(sxFactures()?choix('factures',VI&&VI.factures?lf.length:'–','Factures à traiter',!VI?'Lecture…':VI.erreur?'Lecture impossible':lf.length?viEur.format(lf.reduce(function(t,f){ return t+(f.total_ht||0); },0))+' HT':'Rien en attente'):'')
+        +choix('taches',T.taches?nt:'–','Tâches à valider',!T.taches?'Lecture…':recues.length?recues.length+' tâche'+(recues.length>1?'s':'')+' reçue'+(recues.length>1?'s':''):nt?'En attente de votre accord':'Rien en attente')+'</div>';
+      if(vue==='factures') return h+visaHtml();
+      h+=sxValHtml('acc',20);
+      h+='<div class="sx-sec">Tâches reçues</div>'+(recues.length?recues.slice(0,8).map(function(t){ return '<div class="sx-r"><span>'+esc(t.texte)+(t.renvoi&&!t.a_valider?'<em class="sx-tg renvoi">Renvoyée</em>':'')+'<small>De '+esc(t.auteur_nom)+' · '+esc(sxEtat(t))+'</small></span>'+(t.a_valider?'':'<span class="sx-act"><button class="bouton" type="button" data-sxt="'+t.id+'">Terminer</button></span>')+'</div>'; }).join(''):'<div class="sx-vide">Aucune tâche reçue en cours.</div>');
       var av=(T.avis_recents||[]).slice(0,2);
       h+='<div class="sx-sec">Notifications</div>'+(av.length?av.map(function(a){ return '<div class="sx-r"'+(a.lu?' style="opacity:.65"':'')+'><span>'+esc(a.texte)+'</span></div>'; }).join(''):'<div class="sx-vide">Aucune notification.</div>');
       return h;
@@ -5492,7 +5639,9 @@ html[data-tel] #chef .c-apercu button,html[data-tel] #adm .a-apercu button{heigh
       var p=vu(), e;
       if((e=$('sx-ag'))&&(p==='direction'||p==='conducteur')) e.innerHTML=sxAgendaHtml('acc');
       if((e=$('sx-ag-nb'))) e.textContent=SX.ag?sxVisibles().filter(function(r){ return !r.occupe; }).length||'':'';
-      if((e=$('sx-val-d'))&&p==='direction') { var hc=sxCentreHtml(); if(e.contenu!==hc){ var fo=document.activeElement, vf=fo&&e.contains(fo)&&fo.getAttribute('data-visa'); e.innerHTML=e.contenu=hc; if(vf&&(fo=[].filter.call(e.querySelectorAll('[data-visa]'),function(b){ return b.getAttribute('data-visa')===vf; })[0])) fo.focus({preventScroll:true}); } }
+      if((e=$('sx-val-d'))&&p==='direction') { var hc=sxCentreHtml(); if(e.contenu!==hc){ var fo=document.activeElement, vf=fo&&e.contains(fo)&&fo.getAttribute('data-visa'), vd=fo&&e.contains(fo)&&fo.getAttribute('data-sx')==='decider'&&fo.getAttribute('data-v'); e.innerHTML=e.contenu=hc; if(vd&&(fo=e.querySelector('[data-sx="decider"][data-v="'+vd+'"]'))) fo.focus({preventScroll:true}); if(vf&&(fo=[].filter.call(e.querySelectorAll('[data-visa]'),function(b){ return b.getAttribute('data-visa')===vf; })[0])) fo.focus({preventScroll:true}); } }
+      /* « Voir tout » suit la liste affichée : la gestion analytique pour les factures, la page Tâches pour les tâches */
+      if(p==='direction'&&(e=document.querySelector('#sx-val-art h2 .cc-lien'))){ var surF=sxDecVue()==='factures'; if(surF){ e.removeAttribute('data-aller'); e.setAttribute('data-visa',''); } else { e.removeAttribute('data-visa'); e.setAttribute('data-aller','tachesp'); } e.setAttribute('aria-label',surF?'Voir toutes les factures':'Voir toutes les tâches'); }
       if((e=$('sx-val-nb'))){ var aDecider=sxAValider().length+(p==='direction'?visaListe().length:0); e.textContent=aDecider?'('+aDecider+')':''; } if(p==='direction') visaCharger(false);
       if((e=$('sx-val-c'))) e.innerHTML=p==='conducteur'?sxAcces():'';
     }
@@ -5552,6 +5701,7 @@ html[data-tel] #chef .c-apercu button,html[data-tel] #adm .a-apercu button{heigh
       if(a==='modifier'){ var r=((SX.ag&&SX.ag.rdv)||[]).filter(function(x){ return x.id===+b.getAttribute('data-id'); })[0]; if(r) sxFenRdv(r); return; }
       if(a==='supprimer'){ sxEnvoyerRdv({action:'supprimer',id:+b.getAttribute('data-id')}); return; }
       if(a==='conserver'){ if(sxEnAttente){ var c=Object.assign({},sxEnAttente,{confirmer_conflit:true}); sxEnvoyerRdv(c); } return; }
+      if(a==='decider'){ sxDec=b.getAttribute('data-v'); $('sx-val-d').scrollTop=0; sxPeindre(); return; }
       if(a==='validations'){ sxFenetre('<h3>À valider</h3><div class="sx">'+sxValHtml('acc',50)+'</div><div class="bt"><button type="button" data-sx="fermer">Fermer</button></div>'); return; }
       if(a==='notifications'){ var cl=$('cc-cloche'); if(cl) cl.click(); return; }
       if(a==='enregistrer'){ var j=$('sx-date').value;

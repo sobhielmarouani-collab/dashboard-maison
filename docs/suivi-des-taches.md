@@ -54,6 +54,12 @@ Tableau permanent, mis à jour à chaque avancée. Dernière mise à jour : 3 d�
 | 3.9 | Communication chef ↔ conducteur ↔ Direction | À faire | 3.4 à 3.7 ; 1.8 | Essai croisé sur trois postes | Une instruction, un rapport et une alerte font l'aller-retour entre les trois profils |
 | 3.10 | Terrain : hors connexion, notifications | À faire | 3.4 à 3.7 | À étudier puis tester réellement avant toute annonce | Fonctionnement prouvé sur la tablette, sinon non annoncé |
 
+## Accueils des quatre profils (28 décembre 2026)
+
+| N° | Tâche | Statut | Dépendances | Travaux restants | Critères de validation |
+|---|---|---|---|---|---|
+| A.1 | Direction : compteurs « Factures à traiter » et « Tâches à valider » côte à côte ; Conducteur : points bloquants au-dessus des tâches ; Secrétaire : statuts harmonisés et pointages visibles ; Chef : nom entier du chantier et trois gestes essentiels sur téléphone ; IA coupée annoncée sans être mise en avant | En attente de validation | Accord du propriétaire pour tout envoi en ligne | Contrôle indépendant, puis essai dans SIGMA TEST | Présentation et navigation seulement : aucun droit, aucune règle métier ni route du serveur modifiés |
+
 ## Priorité 4 — Secrétaire de direction
 
 Les cinq maquettes sont **validées** (3 décembre 2026) : accueil, gestion analytique, compte prorata, personnel, suivi administratif des chantiers. Identité graphique, couleurs, avatar, menu et organisation des fenêtres sont à conserver ; les maquettes ne sont pas à refaire. Ordre de développement validé : 1 interface, 2 permissions et analytique, 3 communication, 4 suivi administratif des chantiers, 5 personnel et pointages, 6 compte prorata, 7 tests complets.
