@@ -98,7 +98,7 @@ const saisies = (() => {
   return {
     echanger,
     lire: cle => geste("readonly", m => m.get(cle)),
-    garder: (cle, valeur, depart) => geste("readwrite", m => m.put({ valeur, depart, le: Date.now() }, cle)),
+    garder: (cle, valeur, depart, le) => geste("readwrite", m => m.put({ valeur, depart, le }, cle)),
     oublier: cle => geste("readwrite", m => m.delete(cle)),
     toutes: debut => {
       const plage = IDBKeyRange.bound(debut, debut + "\uffff");
@@ -134,7 +134,11 @@ window.saisieLotBCommencee = async cle => !!(await saisies.lire(cle));
 // Garde un formulaire à chaque frappe et le remplit de nouveau à sa réouverture. Renvoie la fonction à appeler après un envoi réussi.
 // depart : ce que contenait la fiche à l'ouverture. S'il a changé entre-temps (autre appareil), la personne choisit avant de continuer : rien n'est remplacé ni effacé d'office.
 window.garderSaisieLotB = (form, cle, { lire, poser, recommencer, depart = "" }) => {
-  const noter = () => void saisies.garder(cle, lire(), depart);
+  let le; // date de la saisie que porte ce formulaire
+  const noter = () => {
+    le = Date.now();
+    void saisies.garder(cle, lire(), depart, le);
+  };
   form.addEventListener("input", noter);
   form.addEventListener("change", noter);
   form.inert = true; // le temps de lire la saisie précédente : une frappe trop rapide l'écraserait
@@ -142,6 +146,7 @@ window.garderSaisieLotB = (form, cle, { lire, poser, recommencer, depart = "" })
     const change = !!s && s.depart !== depart;
     form.inert = change;
     if (!s || !form.isConnected) return;
+    le = s.le;
     if (!change) poser(s.valeur);
     const avis = document.createElement("p");
     avis.dataset.saisieReprise = "";
@@ -168,7 +173,7 @@ window.garderSaisieLotB = (form, cle, { lire, poser, recommencer, depart = "" })
     avis.append(effacer);
     form.before(avis);
   });
-  return () => saisies.oublier(cle);
+  return () => window.oublierSaisieLotB(cle, le); // une autre saisie rangée là entre-temps reste
 };
 window.champsLotB = form => ({
   lire: () => Object.fromEntries(new FormData(form)),

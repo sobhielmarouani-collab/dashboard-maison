@@ -114,30 +114,24 @@ async function activerLotBpointages() {
       b.addEventListener("click", geste);
       p.append(b);
     };
-    const rouvrir = async (s, b) => {
-      // rien ne se tape pendant le déplacement : une frappe se rangerait par-dessus
-      b.disabled = contenu.inert = true;
-      try {
-        if (s.cle !== s.actuelle && !await window.deplacerSaisieLotB(s.cle, s.le, s.actuelle, aRappeler, s.autre?.le)) {
-          message.textContent = "Cette saisie n'a pas été rouverte. Rien n'est effacé.";
-          await rappelerSaisies(rappel, affichee);
-          return;
-        }
-        chantierChoisi = s.chantier;
-        allerAu(s.d);
-        message.textContent = "";
-        afficher();
-      } finally { b.disabled = contenu.inert = false; }
-    };
+    const rouvrir = s => agir(async () => {
+      if (s.cle !== s.actuelle && !await window.deplacerSaisieLotB(s.cle, s.le, s.actuelle, aRappeler, s.autre?.le)) {
+        await rappelerSaisies(rappel, affichee);
+        throw Error("Cette saisie n'a pas été rouverte. Rien n'est effacé.");
+      }
+      chantierChoisi = s.chantier;
+      allerAu(s.d);
+      afficher();
+    });
     if (reprises.length) {
       const p = ligne(reprises.length > 1 ? "Des saisies ne sont pas encore envoyées : " : "Une saisie n'est pas encore envoyée : ");
       for (const s of reprises.sort(recentes)) bouton(p, enClair(s.d) + (donnees.chantiers.length > 1 ? " · " + s.nom : "") +
-        (reprises.some(r => r !== s && r.actuelle === s.actuelle) ? " · " + saisieEnClair(s.valeur) : ""), e => rouvrir(s, e.currentTarget));
+        (reprises.some(r => r !== s && r.actuelle === s.actuelle) ? " · " + saisieEnClair(s.valeur) : ""), () => rouvrir(s));
     }
     for (const s of bloquees.sort(recentes)) {
       const p = ligne("Saisie du " + enClair(s.d) + " · " + s.nom + ", envoi non confirmé : " + saisieEnClair(s.valeur) + ". " + s.motif + (s.autre ? " " : " Signalez ces heures si elles manquent. "));
-      if (s.autre) bouton(p, "Reprendre celle-ci à la place", e => {
-        if (confirm("Remplacer la saisie en cours (" + saisieEnClair(s.autre.valeur) + ") par celle-ci (" + saisieEnClair(s.valeur) + ") ?")) return rouvrir(s, e.currentTarget);
+      if (s.autre) bouton(p, "Reprendre celle-ci à la place", () => {
+        if (confirm("Remplacer la saisie en cours (" + saisieEnClair(s.autre.valeur) + ") par celle-ci (" + saisieEnClair(s.valeur) + ") ?")) rouvrir(s);
       });
       bouton(p, "Effacer cette saisie", async () => {
         if (!confirm("Effacer cette saisie non envoyée ?")) return;
@@ -429,15 +423,21 @@ async function activerLotBpointages() {
 
   async function agir(action) {
     if (attente) return;
-    attente = true;
+    // rien ne se tape ni ne se reprend pendant un envoi ou un déplacement : l'un effacerait l'autre
+    const actif = document.activeElement;
+    attente = contenu.inert = true;
     message.textContent = "";
     try { await action(); }
     catch (e) { message.textContent = e.message; }
-    finally { attente = false; }
+    finally {
+      attente = contenu.inert = false;
+      if (contenu.contains(actif)) actif.focus();
+    }
   }
 
   function ouvrir() {
     if (!dialogue.open) dialogue.showModal();
+    if (attente) return; // fermé puis rouvert pendant un envoi : son résultat va s'afficher
     if (dateMiseLe !== aujourdhui()) allerAu(aujourdhui()); // page restée ouverte la nuit
     contenu.textContent = ""; // l'ancien contenu serait remplacé sous les doigts pendant une saisie
     agir(async () => { donnees = await requete(); afficher(); });
