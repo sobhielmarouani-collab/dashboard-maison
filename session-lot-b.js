@@ -79,7 +79,17 @@ const saisies = (() => {
       return await new Promise((ok, ko) => { const r = faire(magasin); r.onsuccess = () => { if (r.readyState === "done") ok(r.result); }; r.onerror = () => ko(r.error); });
     } catch { return undefined; }
   };
+  // plusieurs gestes en une seule transaction : tout est fait, ou rien
+  const echanger = faire => Promise.race([(async () => {
+    try {
+      const t = (await ouvrir()).transaction("saisies", "readwrite");
+      let fait = false;
+      faire(t.objectStore("saisies"), () => { fait = true; });
+      return await new Promise(ok => { t.oncomplete = () => ok(fait); t.onabort = () => ok(false); });
+    } catch { return false; }
+  })(), new Promise(ok => setTimeout(ok, 2000, false))]);
   return {
+    echanger,
     lire: cle => geste("readonly", m => m.get(cle)),
     garder: (cle, valeur, depart) => geste("readwrite", m => m.put({ valeur, depart, le: Date.now() }, cle)),
     oublier: cle => geste("readwrite", m => m.delete(cle)),
@@ -97,13 +107,21 @@ const saisies = (() => {
 })();
 void saisies.purger();
 window.saisiesLotBGardees = debut => saisies.toutes(debut);
-window.oublierSaisieLotB = cle => saisies.oublier(cle);
+// La liste montrée peut dater : on relit avant d'effacer ou de déplacer. Une saisie modifiée entre-temps (« le » différent) n'est pas touchée.
+window.oublierSaisieLotB = (cle, le) => saisies.echanger((m, reussi) => {
+  m.get(cle).onsuccess = e => { if (e.target.result?.le === le) { m.delete(cle); reussi(); } };
+});
 // Range une saisie sous la fiche telle qu'elle est aujourd'hui : à l'ouverture, la personne choisit entre les deux.
-window.deplacerSaisieLotB = async (de, vers, valeur) => {
-  if (await saisies.garder(vers, valeur, "fiche changée depuis") === undefined) return false;
-  await saisies.oublier(de);
-  return true;
-};
+// Refusé si une autre saisie non vide y est déjà.
+window.deplacerSaisieLotB = (de, le, vers, remplie) => saisies.echanger((m, reussi) => {
+  m.get(de).onsuccess = a => m.get(vers).onsuccess = b => {
+    const s = a.target.result, place = b.target.result;
+    if (s?.le !== le || (place && remplie(place.valeur))) return;
+    m.put({ ...s, depart: "fiche changée depuis" }, vers);
+    m.delete(de);
+    reussi();
+  };
+});
 window.saisieLotBCommencee = async cle => !!(await saisies.lire(cle));
 
 // Garde un formulaire à chaque frappe et le remplit de nouveau à sa réouverture. Renvoie la fonction à appeler après un envoi réussi.
@@ -129,7 +147,7 @@ window.garderSaisieLotB = (form, cle, { lire, poser, recommencer, depart = "" })
       const reprendre = document.createElement("button");
       reprendre.type = "button";
       reprendre.textContent = "Reprendre ma saisie";
-      reprendre.addEventListener("click", () => { form.inert = false; poser(s.valeur); noter(); avis.remove(); });
+      reprendre.addEventListener("click", () => { form.inert = false; if (poser(s.valeur) !== false) noter(); avis.remove(); }); // rien de repris : la copie reste
       avis.append(reprendre, " ");
     }
     const effacer = document.createElement("button");

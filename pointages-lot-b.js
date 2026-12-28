@@ -61,35 +61,41 @@ async function activerLotBpointages() {
   // des cases vidées ne sont plus une saisie
   const aRappeler = v => v.heures ? v.heures.some(([, h, ajoutee]) => h !== "" || ajoutee) : v.some(Boolean);
   // envoi reçu par le serveur sans que la réponse revienne : la feuille porte déjà ces heures
-  const dejaRecue = (v, f) => !!f?.equipe && !!f.lignes && v.heures?.length === f.equipe.length && v.heures.every(([nom, h]) => {
-    const k = f.equipe.findIndex(p => p.localeCompare(nom, "fr", { sensitivity: "base" }) === 0);
-    return k >= 0 && h !== "" && Math.round(Number(h) * 60) === f.lignes[k];
-  });
+  const dejaRecue = (v, f) => {
+    if (!f?.equipe || !f.lignes || v.heures?.length !== f.equipe.length) return false;
+    const vues = new Set();
+    return v.heures.every(([nom, h]) => {
+      const k = f.equipe.findIndex((p, n) => !vues.has(n) && p.localeCompare(nom, "fr", { sensitivity: "base" }) === 0);
+      vues.add(k);
+      return k >= 0 && h !== "" && Math.round(Number(h) * 60) === f.lignes[k];
+    });
+  };
 
   // des heures saisies et jamais envoyées ne doivent pas être oubliées sur l'appareil, même si elles ne peuvent plus partir
   async function rappelerSaisies(rappel, affichee) {
     const debut = `${worker ? worker.email : jeton}|pointage|`;
     const gardees = (await window.saisiesLotBGardees(debut)).filter(([, s]) => aRappeler(s.valeur));
     const reprises = [], bloquees = [];
-    for (const [cle, { valeur }] of gardees) {
+    for (const [cle, { valeur, le }] of gardees) {
       const [chantier, d, version] = cle.slice(debut.length).split("|");
       const site = donnees.chantiers.find(c => c.id === chantier);
       const f = donnees.feuilles.find(x => x.chantier === chantier && x.date === d);
       const actuelle = debut + chantier + "|" + d + "|" + (f?.version ?? 0);
       if (dejaRecue(valeur, f)) {
-        if (cle !== actuelle) void window.oublierSaisieLotB(cle);
+        if (cle !== actuelle) void window.oublierSaisieLotB(cle, le);
         continue;
       }
-      const saisie = { cle, valeur, chantier, d, actuelle, nom: site?.nom ?? "chantier qui ne vous est plus confié" };
+      const saisie = { cle, valeur, le, chantier, d, actuelle, nom: site?.nom ?? "chantier qui ne vous est plus confié" };
       if (!site) saisie.motif = "Elle ne peut plus être envoyée.";
       else if (!f && site.ferme) saisie.motif = "Ce chantier est terminé : elle ne peut plus être envoyée.";
       else if (f && !["brouillon", "renvoye"].includes(f.etat)) saisie.motif = "La feuille de ce jour a déjà été transmise avec d'autres heures.";
-      else if (cle !== actuelle && gardees.some(([autre]) => autre === actuelle)) saisie.motif = "Une saisie plus récente existe pour ce jour.";
+      else if (cle !== actuelle && gardees.some(([autre]) => autre === actuelle)) saisie.reprenable = saisie.motif = "Une autre saisie est en cours pour ce jour : pour reprendre celle-ci, effacez d'abord l'autre.";
       if (saisie.motif) bloquees.push(saisie);
       else if (cle !== actuelle || chantier + "|" + d !== affichee) reprises.push(saisie);
     }
     if (!rappel.isConnected) return;
-    const recentes = (a, b) => b.d.localeCompare(a.d);
+    rappel.replaceChildren();
+    const recentes = (a, b) => b.d.localeCompare(a.d) || b.le - a.le;
     const ligne = texte => {
       const p = document.createElement("p");
       p.textContent = texte;
@@ -105,9 +111,11 @@ async function activerLotBpointages() {
     };
     if (reprises.length) {
       const p = ligne(reprises.length > 1 ? "Des saisies ne sont pas encore envoyées : " : "Une saisie n'est pas encore envoyée : ");
-      for (const s of reprises.sort(recentes)) bouton(p, enClair(s.d) + (donnees.chantiers.length > 1 ? " · " + s.nom : ""), async () => {
-        if (s.cle !== s.actuelle && !await window.deplacerSaisieLotB(s.cle, s.actuelle, s.valeur)) {
-          message.textContent = "Cette saisie n'a pas pu être rouverte. Elle reste sur l'appareil : " + saisieEnClair(s.valeur) + ".";
+      for (const s of reprises.sort(recentes)) bouton(p, enClair(s.d) + (donnees.chantiers.length > 1 ? " · " + s.nom : "") +
+        (reprises.some(r => r !== s && r.actuelle === s.actuelle) ? " · " + saisieEnClair(s.valeur) : ""), async () => {
+        if (s.cle !== s.actuelle && !await window.deplacerSaisieLotB(s.cle, s.le, s.actuelle, aRappeler)) {
+          message.textContent = "Cette saisie n'a pas été rouverte. Rien n'est effacé.";
+          await rappelerSaisies(rappel, affichee);
           return;
         }
         chantierChoisi = s.chantier;
@@ -117,11 +125,11 @@ async function activerLotBpointages() {
       });
     }
     for (const s of bloquees.sort(recentes)) {
-      const p = ligne("Saisie du " + enClair(s.d) + " · " + s.nom + ", envoi non confirmé : " + saisieEnClair(s.valeur) + ". " + s.motif + " Signalez ces heures si elles manquent. ");
+      const p = ligne("Saisie du " + enClair(s.d) + " · " + s.nom + ", envoi non confirmé : " + saisieEnClair(s.valeur) + ". " + s.motif + (s.reprenable ? " " : " Signalez ces heures si elles manquent. "));
       bouton(p, "Effacer cette saisie", async () => {
         if (!confirm("Effacer cette saisie non envoyée ?")) return;
-        await window.oublierSaisieLotB(s.cle);
-        p.remove();
+        await window.oublierSaisieLotB(s.cle, s.le);
+        await rappelerSaisies(rappel, affichee); // modifiée entre-temps, elle est montrée de nouveau
       });
     }
   }
@@ -345,6 +353,7 @@ async function activerLotBpointages() {
             }
             if (form.elements.motif) form.elements.motif.value = v.motif ?? v[0] ?? "";
             total();
+            return !sansNoms;
           },
           recommencer: afficher,
           depart: modifiable && chantier.configure ? JSON.stringify(depart) : "",
