@@ -135,7 +135,7 @@ assert.deepEqual(await etatPointage("chef"),[["verifie",900]]);
   const jour={chantier:beta,date}, avis=async role=>(await appel(role,"/taches")).avis.map(a=>a.texte);
   assert.equal((await appel("chef",pt,{...jour,action:"transmettre",version:0,lignes:[480]})).personne,true);
   assert.ok((await avis("direction")).some(t=>/Bêta : à contrôler, mais aucun Conducteur/.test(t)));
-  assert.equal((await appel("sec",pt)).feuilles.find(f=>f.chantier===beta).sansConducteur,true);
+  assert.equal((await appel("sec",pt)).feuilles.find(f=>f.chantier===beta).manque,"conducteur");
   const fiche=(role,actif,droits)=>coffre.ecrireCompte(role+"@example.com",role+"@example.com",roles[role][0],actif,JSON.stringify(droits));
   fiche("conducteur",1,{_tous_chantiers:false,_chantiers_an:[alpha,beta]});
   await appel("autre",pt,{...jour,action:"transmettre",version:1,lignes:[420]},409);
@@ -165,7 +165,11 @@ assert.deepEqual(await etatPointage("chef"),[["verifie",900]]);
   await saisie("chef","2026-12-11","brouillon",0,480);
   await saisie("chef","2026-12-12","transmettre",0,480);
   await saisie("autre","2026-12-10","brouillon",1,420,409);
+  const vue=async()=>{ const f=(await appel("autre",pt)).feuilles.find(f=>f.date==="2026-12-10"); return [f.autreChef,f.bloquee,f.nomAuteur]; };
+  assert.deepEqual(await vue(),[true,true,"chef@example.com"]);
+  assert.ok(!(await appel("chef",pt)).feuilles.some(f=>"autreChef" in f&&f.date==="2026-12-10"));
   fiche(1,{_chantiers:[alpha]});
+  assert.deepEqual(await vue(),[true,undefined,"chef@example.com"]);
   await saisie("autre","2026-12-10","brouillon",0,420,409);
   await saisie("autre","2026-12-10","brouillon",1,420);
   await saisie("autre","2026-12-12","transmettre",1,420,409);
@@ -179,9 +183,38 @@ assert.deepEqual(await etatPointage("chef"),[["verifie",900]]);
   assert.deepEqual(feuilles.map(f=>[f.etat,f.lignes[0],f.nomAuteur,f.historique.map(h=>[h.action,h.nomPar,h.nomDe])]),[
     ["brouillon",420,"autre@example.com",[["reprise","autre@example.com","chef@example.com"]]],["transmis",450,"autre@example.com",[["reprise","autre@example.com","chef@example.com"]]]]);
 }
+// départ après l'envoi : la Direction (propriétaire sans fiche et comptes actifs) l'apprend une fois, jamais un compte désactivé
+{
+  const jour="2026-12-13", recus=email=>coffre.lireAvis(email).filter(a=>/plus aucun/.test(a.texte)).map(a=>a.texte);
+  const poser=(role,actif,droits)=>coffre.ecrireCompte(role+"@example.com",role+"@example.com",roles[role][0],actif,JSON.stringify(droits));
+  coffre.sql.exec("DELETE FROM comptes WHERE email='direction@example.com'"); // propriétaire : reconnu par le réglage, sans fiche
+  coffre.ecrireCompte("adjoint@example.com","Adjoint","direction",1,"{}");
+  coffre.ecrireCompte("ancien@example.com","Ancien","direction",0,"{}");
+  coffre.ecrireCompte("chefparti@example.com","Parti","chef",0,JSON.stringify({_chantiers:[alpha]}));
+  await appel("chef",pt,{chantier:alpha,date:jour,action:"transmettre",version:0,lignes:[480,450,0]});
+  assert.deepEqual(recus("adjoint@example.com"),[]);
+  assert.equal(poser("conducteur",0,roles.conducteur[1]),true);
+  poser("conducteur",0,roles.conducteur[1]);
+  for(const email of ["direction@example.com","adjoint@example.com"]) assert.deepEqual(recus(email),["[ESSAI] Alpha : 1 pointage à contrôler, mais plus aucun Conducteur n'est affecté à ce chantier."]);
+  assert.deepEqual(recus("ancien@example.com"),[]);
+  poser("conducteur",1,roles.conducteur[1]);
+  coffre.creerSession(Buffer.from(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(jetons.conducteur))).toString("hex"),"conducteur@example.com",Date.now()+60_000);
+  await appel("conducteur",pt,{chantier:alpha,date:jour,action:"renvoyer",motif:"Essai",version:1});
+  assert.deepEqual(coffre.lireAvis("chefparti@example.com"),[]);
+  coffre.desactiverCompte("chef@example.com",1,true);
+  assert.match(recus("adjoint@example.com")[0],/Alpha : 1 pointage à corriger, mais plus aucun Chef/);
+  assert.equal((await appel("sec",pt)).feuilles.find(f=>f.date===jour).manque,"chef");
+  const creer=coffre.creerAvis; coffre.creerAvis=()=>{ throw Error("avis en panne"); };
+  poser("chef",1,roles.chef[1]);
+  coffre.desactiverCompte("chef@example.com",1,true);
+  coffre.creerAvis=creer;
+  assert.equal(coffre.lireCompte("chef@example.com").actif,0,"un avis en panne n'empêche pas de couper un accès");
+  poser("chef",1,roles.chef[1]); coffre.ecrireCompte("direction@example.com","direction@example.com","direction",1,"{}");
+  coffre.creerSession(Buffer.from(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(jetons.chef))).toString("hex"),"chef@example.com",Date.now()+60_000);
+}
 // le Conducteur aussi choisit sa période : seules les feuilles vérifiées sont filtrées
-assert.equal((await appel("conducteur",pt+"?du=2020-01-01&au=2020-01-31")).feuilles.length,0);
-assert.equal((await appel("conducteur",pt+"?du=2026-12-09&au=2026-12-09")).feuilles.length,1);
+assert.equal((await appel("conducteur",pt+"?du=2020-01-01&au=2020-01-31")).feuilles.filter(f=>f.etat==="verifie").length,0);
+assert.equal((await appel("conducteur",pt+"?du=2026-12-09&au=2026-12-09")).feuilles.filter(f=>f.etat==="verifie").length,1);
 const {id:signal}=await appel("chef",sg,{chantier:alpha,action:"signaler",type:"panne",priorite:"urgente",titre:"Pompe fictive",description:"Arrêt constaté"},201);
 assert.equal((await appel("autre",sg)).signalements.length,0);
 const renvoi={chantier:alpha,action:"signaler",type:"anomalie",priorite:"normale",titre:"Envoi répété",description:"Réponse perdue",envoi:crypto.randomUUID()};

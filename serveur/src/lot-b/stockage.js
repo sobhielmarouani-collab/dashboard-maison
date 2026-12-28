@@ -111,19 +111,69 @@ const sansAdresses = ({ auteur, historique, controlePar, verificationPar, ...doc
     ...(historique && { historique: historique.map(({ acteur, par, de, ...h }) => ({ ...h, ...nomme("nomPar", par), ...nomme("nomDe", de) })) }) };
 };
 
+// Comptes actifs d'un profil affectés à un chantier. Les comptes sont lus une fois par demande.
+function destinatairesDe(coffre, sites) {
+  let comptes;
+  return (chantier, profil = "conducteur") => (comptes ??= coffre.listerComptes().filter(l => l.actif && ["chef", "conducteur"].includes(l.profil)).map(l => {
+    const exceptions = JSON.parse(l.droits || "{}");
+    return { email: l.email, profil: l.profil, sites: porteeCompte({ profil: l.profil, droits: droitsDe(l.profil, exceptions),
+      portee: porteeAnalytique(l.profil, exceptions), chantiers: porteeDe(l.profil, exceptions) }, sites, "rapports") ?? [] };
+  })).filter(l => l.profil === profil && l.sites.includes(chantier)).map(l => l.email);
+}
+
+// profil de la personne que cette feuille attend, quand plus personne ne tient ce rôle sur le chantier
+function manquant(feuille, destinataires) {
+  const attendu = feuille.controleTerrain && feuille.etat === "transmis" ? "conducteur" : feuille.etat === "renvoye" ? "chef" : null;
+  return attendu && !destinataires(feuille.chantier, attendu).length ? attendu : null;
+}
+
+function avertir(coffre, emails, texte) {
+  for (const email of emails) coffre.creerAvis(email, texte.length > 300 ? texte.slice(0, 299) + "…" : texte);
+}
+function avertirDirection(coffre, texte) {
+  const directions = coffre.listerComptes().filter(l => l.actif && l.profil === "direction").map(l => l.email);
+  avertir(coffre, new Set([...adressesProprietaires(coffre.env), ...directions]), texte);
+}
+
+/*
+ * Un compte désactivé ou changé d'affectation peut laisser des pointages sans personne pour les traiter : la Direction
+ * l'apprend à ce moment. Le changement de compte passe avant tout : il n'échoue jamais à cause de cet avis.
+ */
+export function surveillerPointages(coffre, changer) {
+  const orphelins = () => {
+    const liste = listeCommune(coffre, "chantiers"), feuilles = [...lire(coffre.sql, "pointages").values()];
+    if (!liste || !feuilles.length) return new Map();
+    const sites = chantiersDe(coffre, liste, lire(coffre.sql, "noms"), feuilles), destinataires = destinatairesDe(coffre, sites), groupes = new Map();
+    for (const f of feuilles) {
+      const profil = manquant(f, destinataires);
+      if (!profil) continue;
+      const cle = profil + "/" + f.chantier;
+      groupes.set(cle, { profil, nom: sites.find(s => s.id === f.chantier).nom, nombre: (groupes.get(cle)?.nombre ?? 0) + 1 });
+    }
+    return groupes;
+  };
+  const essayer = geste => { try { return geste(); } catch (e) { console.log("Pointages en attente non relus :", e.message); return null; } };
+  const avant = essayer(orphelins), resultat = changer();
+  if (avant) essayer(() => {
+    for (const [cle, { profil, nom, nombre }] of orphelins()) if (!avant.has(cle)) {
+      avertirDirection(coffre, `${nom} : ${nombre} ${nombre > 1 ? "pointages" : "pointage"} à ${profil === "chef" ? "corriger" : "contrôler"}, mais plus aucun ${profil === "chef" ? "Chef" : "Conducteur"} n'est affecté à ce chantier.`);
+    }
+  });
+  return resultat;
+}
+
 // Un pointage ne doit jamais attendre quelqu'un sans que personne le sache. Ce que rend la fonction s'ajoute à la réponse, pas à la feuille.
-function prevenirPointage(coffre, action, { auteur, chantier, date, historique }, sites, destinataires) {
+function prevenirPointage(coffre, action, donnees, sites, destinataires) {
+  const { auteur, chantier, date, historique } = donnees;
   if (!["renvoyer", "transmettre"].includes(action)) return {};
   const feuille = `Pointage du ${date.split("-").reverse().join("/")}, ${sites.find(s => s.id === chantier).nom}`;
-  const avertir = (emails, texte) => { for (const email of emails) coffre.creerAvis(email, texte.length > 300 ? texte.slice(0, 299) + "…" : texte); };
-  const attendus = destinataires(chantier, action === "renvoyer" ? "chef" : "conducteur");
-  if (!attendus.length) {
-    const directions = coffre.listerComptes().filter(l => l.actif && l.profil === "direction").map(l => l.email);
-    avertir(new Set([...adressesProprietaires(coffre.env), ...directions]), feuille + (action === "renvoyer"
+  if (manquant(donnees, destinataires)) {
+    avertirDirection(coffre, feuille + (action === "renvoyer"
       ? " : à corriger, mais aucun Chef n'est affecté à ce chantier." : " : à contrôler, mais aucun Conducteur n'est affecté à ce chantier."));
     return { personne: true };
   }
-  if (action === "renvoyer") avertir(attendus.includes(auteur) ? [auteur] : attendus, feuille + ", à corriger : " + historique.at(-1).motif);
+  const chefs = action === "renvoyer" ? destinataires(chantier, "chef") : [];
+  if (chefs.length) avertir(coffre, chefs.includes(auteur) ? [auteur] : chefs, feuille + ", à corriger : " + historique.at(-1).motif);
   return {};
 }
 
@@ -143,13 +193,7 @@ export function traiterLotB(coffre, compte, chemin, methode, corps) {
       portee: () => autorises,
       profil: () => compte.profil,
       controleTerrain: true,
-      destinataires: (chantier, profil = "conducteur") => coffre.listerComptes().filter(l => {
-        if (!l.actif || l.profil !== profil) return false;
-        const exceptions = JSON.parse(l.droits || "{}");
-        const droits = droitsDe(l.profil, exceptions);
-        const portee = porteeAnalytique(l.profil, exceptions);
-        return porteeCompte({ profil: l.profil, droits, portee, chantiers: porteeDe(l.profil, exceptions) }, sites, "rapports")?.includes(chantier);
-      }).map(l => l.email),
+      destinataires: destinatairesDe(coffre, sites),
     };
     const copie = methode === "POST" ? structuredClone([...avant]) : [...avant];
     let registre;
@@ -181,9 +225,8 @@ export function traiterLotB(coffre, compte, chemin, methode, corps) {
       ecrire(coffre.sql, "noms", nomsConnus, liste.map(c => [c.id, { nom: c.nom }]));
       if (module === "pointages") resultat.data = { ...resultat.data, ...prevenirPointage(coffre, corps.action, resultat.data, sites, contexte.destinataires) };
     }
-    if (module === "pointages" && methode === "GET" && resultat.status < 300 && compte.profil === "secretaire") {
-      const sans = new Set(sites.map(s => s.id).filter(id => !contexte.destinataires(id).length));
-      resultat.data.feuilles = resultat.data.feuilles.map(f => f.controleTerrain && f.etat === "transmis" && sans.has(f.chantier) ? { ...f, sansConducteur: true } : f);
+    if (module === "pointages" && methode === "GET" && resultat.status < 300 && compte.profil !== "chef") {
+      resultat.data.feuilles = resultat.data.feuilles.map(f => { const personne = manquant(f, contexte.destinataires); return personne ? { ...f, manque: personne } : f; });
     }
     if (resultat.status < 300) {
       const noms = new Map(coffre.listerComptes().map(l => [l.email, l.nom]));

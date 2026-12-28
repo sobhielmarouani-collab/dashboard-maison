@@ -8,7 +8,7 @@
  */
 import { Coffre as CoffreDeBase } from "./coffre.js";
 import { estEssai } from "./essai.js";
-import { BASE_LOT_B, ROUTES_LOT_B, modulesChantier, preparerStockageLotB, traiterLotB } from "./lot-b/stockage.js";
+import { BASE_LOT_B, ROUTES_LOT_B, modulesChantier, preparerStockageLotB, surveillerPointages, traiterLotB } from "./lot-b/stockage.js";
 
 /*
  * Les bases de recette admises, nommées une à une : `recette-a4` (recette de migration du 6 décembre, conservée telle
@@ -72,6 +72,16 @@ export class Coffre extends CoffreDeBase {
   constructor(ctx, env) {
     super(ctx, env);
     if (modulesChantier(env)) preparerStockageLotB(this.sql);
+  }
+
+  ecrireCompte(...fiche) {
+    const ecrire = () => super.ecrireCompte(...fiche);
+    return modulesChantier(this.env) ? surveillerPointages(this, ecrire) : ecrire();
+  }
+
+  desactiverCompte(...demande) {
+    const desactiver = () => super.desactiverCompte(...demande);
+    return modulesChantier(this.env) ? surveillerPointages(this, desactiver) : desactiver();
   }
 
   lotB(compte, chemin, methode, corps) {

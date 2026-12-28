@@ -44,13 +44,15 @@ async function activerLotBpointages() {
   let periode = worker && !chef ? mois(0) : null;
 
   const aControler = f => f.controleTerrain && f.etat === "transmis";
+  let releve = 0; // une réponse partie avant un envoi ou une lecture plus récente ne change plus le compteur
   async function requete(corps) {
+    const numero = ++releve;
     const lu = await window.envoyerLotB(worker ? "/pointages-lot-b" + (periode && !corps ? "?" + new URLSearchParams(periode) : "") : "http://127.0.0.1:" + port + "/pointages-lot-b", {
       method: corps ? "POST" : "GET",
       headers: { Authorization: "Bearer " + jeton, "Content-Type": "application/json" },
       body: corps ? JSON.stringify(corps) : undefined,
     });
-    if (conducteur && !corps) {
+    if (conducteur && !corps && numero === releve) {
       const n = lu.feuilles.filter(aControler).length;
       entree.textContent = titre + (n ? " · " + n : "");
     }
@@ -96,6 +98,7 @@ async function activerLotBpointages() {
       const saisie = { cle, valeur, le, chantier, d, actuelle, nom: site?.nom ?? "chantier qui ne vous est plus confié" };
       if (!site) saisie.motif = "Elle ne peut plus être envoyée.";
       else if (!f && site.ferme) saisie.motif = "Ce chantier est terminé : elle ne peut plus être envoyée.";
+      else if (f?.bloquee) saisie.motif = "Un autre Chef a déjà commencé la feuille de ce jour.";
       else if (f && !["brouillon", "renvoye"].includes(f.etat)) saisie.motif = "La feuille de ce jour a déjà été transmise avec d'autres heures.";
       else if (cle !== actuelle) {
         saisie.autre = gardees.find(([autre]) => autre === actuelle)?.[1];
@@ -215,7 +218,7 @@ async function activerLotBpointages() {
       for (const f of renvoyees) {
         const b = document.createElement("button");
         b.type = "button";
-        b.textContent = enClair(f.date) + (donnees.chantiers.length > 1 ? " · " + (donnees.chantiers.find(c => c.id === f.chantier)?.nom ?? "") : "");
+        b.textContent = enClair(f.date) + (f.autreChef ? " · saisi par " + f.nomAuteur : "") + (donnees.chantiers.length > 1 ? " · " + (donnees.chantiers.find(c => c.id === f.chantier)?.nom ?? "") : "");
         b.addEventListener("click", () => { chantierChoisi = f.chantier; allerAu(f.date); message.textContent = ""; afficher(); });
         avis.append(b);
       }
@@ -230,10 +233,17 @@ async function activerLotBpointages() {
       const chantier = donnees.chantiers.find(c => c.id === feuille.chantier);
       const depart = feuille.equipe ?? chantier.equipe;
       const personnes = [...depart];
-      const modifiable = chef && (!feuille.etat || ["brouillon", "renvoye"].includes(feuille.etat));
+      const modifiable = chef && !feuille.bloquee && (!feuille.etat || ["brouillon", "renvoye"].includes(feuille.etat));
       const form = document.createElement("form");
       form.innerHTML = '<h3></h3><div data-equipe></div><output></output><div data-actions></div>';
-      form.querySelector("h3").textContent = chantier.nom + " · " + feuille.date + " · " + (aControler(feuille) ? "À contrôler" : labels[feuille.etat] || "À saisir") + (!chef && feuille.nomAuteur ? " · " + feuille.nomAuteur : "") + (feuille.sansConducteur ? " · Aucun Conducteur affecté" : "");
+      form.querySelector("h3").textContent = chantier.nom + " · " + feuille.date + " · " + (aControler(feuille) ? "À contrôler" : labels[feuille.etat] || "À saisir") + (!chef && feuille.nomAuteur ? " · " + feuille.nomAuteur : "") + (feuille.manque ? " · Aucun " + (feuille.manque === "chef" ? "Chef" : "Conducteur") + " affecté" : "");
+      if (feuille.autreChef) {
+        const avis = document.createElement("p");
+        avis.dataset.autreChef = "";
+        avis.textContent = "Feuille saisie par " + feuille.nomAuteur + (feuille.bloquee ? ", toujours affecté à ce chantier : vous pouvez la lire, pas la modifier."
+          : modifiable ? ". Si vous l'enregistrez, elle passe à votre nom et l'historique garde le sien." : ".");
+        form.querySelector("h3").after(avis);
+      }
       const equipe = form.querySelector("[data-equipe]");
       const chercher = nom => personnes.findIndex(p => p.localeCompare(nom, "fr", { sensitivity: "base" }) === 0);
       const ajoutees = new Set(); // ajoutées par le Chef : gardées à la reprise même sans heures
@@ -263,7 +273,7 @@ async function activerLotBpointages() {
             ligne.append(retirer);
           }
         } else {
-          ligne.textContent = personne + (horsEquipe ? " (hors équipe)" : "") + " · " + (minutes === 0 ? "0 h · aucune heure déclarée" : heures(minutes));
+          ligne.textContent = personne + (horsEquipe ? " (hors équipe)" : "") + " · " + (minutes == null ? "sans heures" : minutes === 0 ? "0 h · aucune heure déclarée" : heures(minutes));
         }
         equipe.append(ligne);
         return ligne;
@@ -449,8 +459,20 @@ async function activerLotBpointages() {
           const { personne } = await requete({ chantier: feuille.chantier, date: feuille.date, version: feuille.version,
             action, motif: form.elements.motif?.value, equipe: modifiable ? personnes : undefined, lignes: modifiable ? saisir() : undefined });
           await oublier();
+          const rang = [...contenu.querySelectorAll("form:not([data-periode])")].indexOf(form);
           donnees = await apresEnvoi(requete);
           afficher();
+          // la liste est neuve : le clavier et la lecture d'écran reprennent à la feuille qui a pris cette place, sans faire défiler
+          const suivantes = contenu.querySelectorAll("form:not([data-periode])"), suite = suivantes[Math.min(rang, suivantes.length - 1)];
+          const reprendre = () => {
+            const titreFeuille = suite.querySelector("h3");
+            if (!dialogue.open || contenu.contains(document.activeElement)) return;
+            titreFeuille.tabIndex = -1;
+            titreFeuille.focus({ preventScroll: true });
+          };
+          // une feuille à remplir reste bloquée le temps de relire la saisie gardée sur l'appareil
+          if (suite?.inert) new MutationObserver((_, o) => { if (!suite.inert) { o.disconnect(); reprendre(); } }).observe(suite, { attributes: true, attributeFilter: ["inert"] });
+          else if (suite) reprendre();
           if (!chef) {
             // la feuille suivante arrive sous la souris : un double clic ne doit pas la valider sans qu'elle soit lue
             const boutons = contenu.querySelectorAll("[data-actions] button");

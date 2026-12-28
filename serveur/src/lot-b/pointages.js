@@ -49,8 +49,12 @@ export function creerRegistrePointages(etat = [], { controleTerrain = false, cha
     const autorises = portee ? portee(qui) : null;
     const autorise = id => portee ? Boolean(autorises?.includes(id)) : secretaire || (conducteur ? chantiers.some(c => c.id === id) : affectation === id);
     if (portee ? !autorises : !secretaire && !conducteur && !affectation) return erreur(403, "Accès au pointage refusé.");
+    // Un autre Chef du chantier reprend une feuille renvoyée, ou le brouillon d'un Chef qui n'y est plus affecté ;
+    // le brouillon d'un collègue toujours présent reste à lui.
+    const reprenable = f => f.etat === "renvoye" || (f.etat === "brouillon" && !destinataires(f.chantier, "chef").includes(f.auteur));
     const montrer = f => {
       const site = chantiers.find(c => c.id === f.chantier);
+      if (portee && !secretaire && !conducteur && f.auteur !== qui) f = { ...f, autreChef: true, ...(modifiable(f) && !reprenable(f) && { bloquee: true }) };
       if (secretaire || conducteur || !site || !modifiable(f)) return { ...f, equipe: nomsDe(f) };
       const personnes = personnesDe(f, site);
       return { ...f, equipe: personnes.map(p => p.nom), lignes: personnes.map(p => p.minutes) };
@@ -101,10 +105,8 @@ export function creerRegistrePointages(etat = [], { controleTerrain = false, cha
       feuilles.set(id, feuille);
       return reponse(200, feuille);
     }
-    // Un autre Chef du chantier reprend une feuille renvoyée, ou le brouillon d'un Chef qui n'y est plus affecté ;
-    // le brouillon d'un collègue toujours présent reste à lui.
     const reprise = Boolean(portee && ancienne && ancienne.auteur !== qui);
-    if (reprise && ancienne.etat !== "renvoye" && !(ancienne.etat === "brouillon" && !destinataires(chantier, "chef").includes(ancienne.auteur))) return erreur(409, "Un pointage existe déjà pour ce chantier et cette date.");
+    if (reprise && !reprenable(ancienne)) return erreur(409, "Un pointage existe déjà pour ce chantier et cette date.");
     if (!["brouillon", "transmettre"].includes(action)) return erreur(403, "Action réservée à la Secrétaire.");
     if (version !== (ancienne?.version ?? 0) || (ancienne && !modifiable(ancienne))) {
       return erreur(409, "Le pointage a changé ou a déjà été transmis.");
