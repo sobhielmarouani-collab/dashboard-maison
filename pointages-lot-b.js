@@ -210,12 +210,13 @@ async function activerLotBpointages() {
       contenu.append(h);
     };
     // renvoyée un autre jour ou sur un autre chantier, la feuille ne serait pas à l'écran
-    const renvoyees = chef ? donnees.feuilles.filter(f => f.etat === "renvoye" && !(f.date === date && f.chantier === site.id)).sort((a, b) => a.date.localeCompare(b.date)) : [];
-    if (renvoyees.length) {
+    const signaler = (texte, choisir) => {
+      const ailleurs = chef ? donnees.feuilles.filter(f => choisir(f) && !(f.date === date && f.chantier === site.id)).sort((a, b) => a.date.localeCompare(b.date)) : [];
+      if (!ailleurs.length) return;
       const avis = document.createElement("p");
       avis.dataset.renvoyees = "";
-      avis.textContent = "À corriger, à la demande du Conducteur : ";
-      for (const f of renvoyees) {
+      avis.textContent = texte;
+      for (const f of ailleurs) {
         const b = document.createElement("button");
         b.type = "button";
         b.textContent = enClair(f.date) + (f.autreChef ? " · saisi par " + f.nomAuteur : "") + (donnees.chantiers.length > 1 ? " · " + (donnees.chantiers.find(c => c.id === f.chantier)?.nom ?? "") : "");
@@ -223,7 +224,9 @@ async function activerLotBpointages() {
         avis.append(b);
       }
       contenu.append(avis);
-    }
+    };
+    signaler("À corriger, à la demande du Conducteur : ", f => f.etat === "renvoye");
+    signaler("Commencé par un Chef qui n'est plus affecté, à terminer : ", f => f.etat === "brouillon" && f.autreChef && !f.bloquee);
     if (chef) rappeler();
     let titres = 0; // titres de groupe déjà posés
     const titrerJusque = rang => { while (periode && titres <= rang) titreGroupe(titres++); };

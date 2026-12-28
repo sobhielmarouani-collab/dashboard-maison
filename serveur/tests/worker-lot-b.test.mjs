@@ -207,8 +207,36 @@ assert.deepEqual(await etatPointage("chef"),[["verifie",900]]);
   const creer=coffre.creerAvis; coffre.creerAvis=()=>{ throw Error("avis en panne"); };
   poser("chef",1,roles.chef[1]);
   coffre.desactiverCompte("chef@example.com",1,true);
-  coffre.creerAvis=creer;
   assert.equal(coffre.lireCompte("chef@example.com").actif,0,"un avis en panne n'empêche pas de couper un accès");
+  // l'avis manqué part à la demande suivante, une seule fois ; toujours en panne, il ne bloque pas les pointages et reste dû
+  const corriger=()=>recus("adjoint@example.com").filter(t=>/à corriger/.test(t)).length, dus=corriger();
+  await appel("sec",pt);
+  assert.equal(corriger(),dus);
+  const retablir=()=>coffre.ecrireCompte("sansdroit@example.com","sansdroit@example.com","conducteur",1,JSON.stringify(roles.sansDroit[1]));
+  coffre.creerAvis=(email,texte)=>{ if(email==="adjoint@example.com") throw Error("panne au deuxième avis"); creer.call(coffre,email,texte); };
+  const complets=recus("direction@example.com").length;
+  retablir();
+  assert.equal(recus("direction@example.com").length,complets,"tous les avis partent, ou aucun");
+  coffre.creerAvis=creer;
+  await appel("sec",pt); await appel("sec",pt); poser("chef",0,roles.chef[1]);
+  assert.equal(corriger(),dus+1);
+  // liste des chantiers illisible au moment du départ : l'avis part une fois la liste revenue
+  poser("chef",1,roles.chef[1]);
+  const lirePartage=coffre.lirePartage; coffre.lirePartage=()=>({valeur:"{"});
+  coffre.desactiverCompte("chef@example.com",1,true);
+  coffre.lirePartage=lirePartage;
+  await appel("sec",pt);
+  assert.equal(corriger(),dus+2);
+  // un brouillon laissé sans Chef est signalé aussi
+  poser("chef",1,roles.chef[1]);
+  coffre.creerSession(Buffer.from(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(jetons.chef))).toString("hex"),"chef@example.com",Date.now()+60_000);
+  await appel("chef",pt,{chantier:alpha,date:"2026-12-14",action:"brouillon",version:0,lignes:[480,450,0]});
+  coffre.desactiverCompte("chef@example.com",1,true);
+  assert.ok(recus("adjoint@example.com").includes("[ESSAI] Alpha : 1 pointage à terminer, mais plus aucun Chef n'est affecté à ce chantier."));
+  // une fiche de compte abîmée ne prive que son titulaire
+  coffre.sql.exec("UPDATE comptes SET droits='{abîmé' WHERE email='sansdroit@example.com'");
+  for(const role of ["sec","conducteur","autre"]) await appel(role,pt);
+  retablir();
   poser("chef",1,roles.chef[1]); coffre.ecrireCompte("direction@example.com","direction@example.com","direction",1,"{}");
   coffre.creerSession(Buffer.from(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(jetons.chef))).toString("hex"),"chef@example.com",Date.now()+60_000);
 }

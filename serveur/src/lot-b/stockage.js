@@ -1,8 +1,8 @@
-import { adressesProprietaires, chantiersPermis, droitsDe, porteeAnalytique, porteeDe } from "../comptes.js";
+import { adressesProprietaires, chantiersPermis, droitsDe, lireExceptions, porteeAnalytique, porteeDe } from "../comptes.js";
 import { estEssai } from "../essai.js";
 import { creerRegistreEquipes, memeNom, simple } from "./equipes.js";
 import { creerRegistreRapports } from "./rapports.js";
-import { creerRegistrePointages, chantiersPointageFictifs } from "./pointages.js";
+import { creerRegistrePointages, chantiersPointageFictifs, modifiable } from "./pointages.js";
 import { creerRegistreSignalements } from "./signalements.js";
 import { creerRegistreAvancement, lotsFictifs } from "./avancement.js";
 
@@ -115,7 +115,7 @@ const sansAdresses = ({ auteur, historique, controlePar, verificationPar, ...doc
 function destinatairesDe(coffre, sites) {
   let comptes;
   return (chantier, profil = "conducteur") => (comptes ??= coffre.listerComptes().filter(l => l.actif && ["chef", "conducteur"].includes(l.profil)).map(l => {
-    const exceptions = JSON.parse(l.droits || "{}");
+    const exceptions = lireExceptions(l.droits);
     return { email: l.email, profil: l.profil, sites: porteeCompte({ profil: l.profil, droits: droitsDe(l.profil, exceptions),
       portee: porteeAnalytique(l.profil, exceptions), chantiers: porteeDe(l.profil, exceptions) }, sites, "rapports") ?? [] };
   })).filter(l => l.profil === profil && l.sites.includes(chantier)).map(l => l.email);
@@ -123,7 +123,7 @@ function destinatairesDe(coffre, sites) {
 
 // profil de la personne que cette feuille attend, quand plus personne ne tient ce rôle sur le chantier
 function manquant(feuille, destinataires) {
-  const attendu = feuille.controleTerrain && feuille.etat === "transmis" ? "conducteur" : feuille.etat === "renvoye" ? "chef" : null;
+  const attendu = feuille.controleTerrain && feuille.etat === "transmis" ? "conducteur" : modifiable(feuille) ? "chef" : null;
   return attendu && !destinataires(feuille.chantier, attendu).length ? attendu : null;
 }
 
@@ -137,28 +137,47 @@ function avertirDirection(coffre, texte) {
 
 /*
  * Un compte désactivé ou changé d'affectation peut laisser des pointages sans personne pour les traiter : la Direction
- * l'apprend à ce moment. Le changement de compte passe avant tout : il n'échoue jamais à cause de cet avis.
+ * l'apprend à ce moment. Le changement de compte passe avant tout : il n'échoue jamais à cause de cet avis. Un avis qui
+ * n'a pas pu partir est noté, avec ce que la Direction savait déjà, et repris à la demande suivante.
  */
+const AVIS_MANQUES = "avis-pointages";
+const GESTES = { transmis: "à contrôler", renvoye: "à corriger", brouillon: "à terminer" };
+const sansBloquer = geste => { try { return geste(); } catch (e) { console.log("Pointages en attente non relus :", e.message); return null; } };
+
+function orphelins(coffre) {
+  const liste = listeCommune(coffre, "chantiers"), feuilles = [...lire(coffre.sql, "pointages").values()], groupes = new Map();
+  if (!liste) throw Error("liste des chantiers illisible");
+  if (!feuilles.length) return groupes;
+  const sites = chantiersDe(coffre, liste, lire(coffre.sql, "noms"), feuilles), destinataires = destinatairesDe(coffre, sites);
+  for (const f of feuilles) {
+    const profil = manquant(f, destinataires);
+    if (!profil) continue;
+    const cle = f.etat + "/" + f.chantier;
+    groupes.set(cle, { profil, geste: GESTES[f.etat], nom: sites.find(s => s.id === f.chantier).nom, nombre: (groupes.get(cle)?.nombre ?? 0) + 1 });
+  }
+  return groupes;
+}
+
+const avisManques = coffre => lire(coffre.sql, AVIS_MANQUES).get("departs");
+function signalerOrphelins(coffre, connus) {
+  try {
+    coffre.ctx.storage.transactionSync(() => {
+      for (const [cle, { profil, geste, nom, nombre }] of orphelins(coffre)) if (!connus.includes(cle)) {
+        avertirDirection(coffre, `${nom} : ${nombre} ${nombre > 1 ? "pointages" : "pointage"} ${geste}, mais plus aucun ${profil === "chef" ? "Chef" : "Conducteur"} n'est affecté à ce chantier.`);
+      }
+      coffre.sql.exec("DELETE FROM lot_b_documents WHERE module = ?", AVIS_MANQUES);
+    });
+  } catch (e) {
+    console.log("Avis de départ à reprendre :", e.message);
+    ecrire(coffre.sql, AVIS_MANQUES, new Map(), [["departs", connus]]);
+  }
+}
+
 export function surveillerPointages(coffre, changer) {
-  const orphelins = () => {
-    const liste = listeCommune(coffre, "chantiers"), feuilles = [...lire(coffre.sql, "pointages").values()];
-    if (!liste || !feuilles.length) return new Map();
-    const sites = chantiersDe(coffre, liste, lire(coffre.sql, "noms"), feuilles), destinataires = destinatairesDe(coffre, sites), groupes = new Map();
-    for (const f of feuilles) {
-      const profil = manquant(f, destinataires);
-      if (!profil) continue;
-      const cle = profil + "/" + f.chantier;
-      groupes.set(cle, { profil, nom: sites.find(s => s.id === f.chantier).nom, nombre: (groupes.get(cle)?.nombre ?? 0) + 1 });
-    }
-    return groupes;
-  };
-  const essayer = geste => { try { return geste(); } catch (e) { console.log("Pointages en attente non relus :", e.message); return null; } };
-  const avant = essayer(orphelins), resultat = changer();
-  if (avant) essayer(() => {
-    for (const [cle, { profil, nom, nombre }] of orphelins()) if (!avant.has(cle)) {
-      avertirDirection(coffre, `${nom} : ${nombre} ${nombre > 1 ? "pointages" : "pointage"} à ${profil === "chef" ? "corriger" : "contrôler"}, mais plus aucun ${profil === "chef" ? "Chef" : "Conducteur"} n'est affecté à ce chantier.`);
-    }
-  });
+  const avant = sansBloquer(() => [...orphelins(coffre).keys()]), manques = sansBloquer(() => avisManques(coffre));
+  const resultat = changer();
+  // un avis encore dû reste dû ; ce qui n'a pas pu être lu avant le changement est tenu pour inconnu de la Direction
+  sansBloquer(() => signalerOrphelins(coffre, (avant ?? []).filter(cle => !manques || manques.includes(cle))));
   return resultat;
 }
 
@@ -235,5 +254,6 @@ export function traiterLotB(coffre, compte, chemin, methode, corps) {
     }
     return resultat;
   };
+  if (module === "pointages") sansBloquer(() => { const manques = avisManques(coffre); if (manques) signalerOrphelins(coffre, manques); });
   return methode === "POST" ? coffre.ctx.storage.transactionSync(executer) : executer();
 }

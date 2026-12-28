@@ -193,7 +193,7 @@ export async function compteDe(env, coffre, email) {
   return { email, nom: ligne.nom || "", profil: ligne.profil, droits, chantiers: porteeDe(ligne.profil, exceptions), portee, proprietaire: false };
 }
 
-function lireExceptions(texte) {
+export function lireExceptions(texte) {
   try {
     const o = JSON.parse(texte || "{}");
     return o && typeof o === "object" && !Array.isArray(o) ? o : {};

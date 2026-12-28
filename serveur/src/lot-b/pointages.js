@@ -35,7 +35,7 @@ const jourValide = date => {
   const jour = new Date(date + "T12:00:00Z");
   return typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date) && Number.isFinite(+jour) && jour.toISOString().slice(0, 10) === date;
 };
-const modifiable = f => ["brouillon", "renvoye"].includes(f.etat);
+export const modifiable = f => ["brouillon", "renvoye"].includes(f.etat);
 const reponse = (status, data) => ({ status, data });
 const erreur = (status, message) => reponse(status, { message });
 
