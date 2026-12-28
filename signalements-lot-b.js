@@ -34,7 +34,7 @@ async function activerLotBsignalements() {
   const contenu = dialogue.querySelector("[data-contenu]");
   const message = dialogue.querySelector("[role=status]");
   let donnees;
-  let attente = false;
+  const { agir, enCours } = window.verrouLotB(contenu, message);
   let oublierSaisie = () => {};
   function garder(form, cle, recommencer) {
     oublierSaisie = window.garderSaisieLotB(form, (worker ? worker.email : jeton) + "|signalement|" + cle, { ...window.champsLotB(form), recommencer });
@@ -88,15 +88,6 @@ async function activerLotBsignalements() {
     if (!prendre) garder(contenu.querySelector("form"), s.id + "|" + s.version, () => ouvrirFiche(s));
   }
 
-  async function agir(action) {
-    if (attente) return;
-    attente = true;
-    message.textContent = "";
-    try { await action(); }
-    catch (e) { message.textContent = e.message; }
-    finally { attente = false; }
-  }
-
   function ouvrir(type) {
     if (!dialogue.open) dialogue.showModal();
     agir(async () => { donnees = await requete(); if (type) formulaire(type); else liste(); });
@@ -106,7 +97,7 @@ async function activerLotBsignalements() {
   dialogue.querySelector("[data-fermer]").addEventListener("click", () => dialogue.close());
   contenu.addEventListener("click", e => {
     const b = e.target.closest("button");
-    if (!b || attente) return;
+    if (!b || enCours()) return;
     if (b.hasAttribute("data-liste")) { message.textContent = ""; liste(); }
     if (b.hasAttribute("data-nouveau")) formulaire();
     if (b.dataset.ouvrir) ouvrirFiche(donnees.signalements.find(s => s.id === b.dataset.ouvrir));
@@ -123,7 +114,7 @@ async function activerLotBsignalements() {
       ouvrirFiche(donnees.signalements.find(item => item.id === s.id));
       message.textContent = { transmis: "Signalement transmis au Conducteur.",
         en_cours: "Signalement pris en charge.", resolu: "Signalement clôturé." }[s.etat];
-    });
+    }, "Envoi en cours…");
   });
   if (chef) {
     document.addEventListener("click", e => {

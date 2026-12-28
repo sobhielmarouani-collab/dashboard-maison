@@ -25,21 +25,13 @@ async function activerEquipesLotB() {
   const contenu = dialogue.querySelector("[data-contenu]");
   const message = dialogue.querySelector("[role=status]"); // le premier : celui de la fenêtre
   let chantiers = [];
-  let attente = false;
+  const { agir, enCours } = window.verrouLotB(contenu, message);
 
   const requete = corps => window.envoyerLotB("/equipes-lot-b", {
     method: corps ? "POST" : "GET",
     headers: { Authorization: "Bearer " + worker.jeton, "Content-Type": "application/json" },
     body: corps ? JSON.stringify(corps) : undefined,
   });
-  async function agir(action) {
-    if (attente) return;
-    attente = true;
-    message.textContent = "";
-    try { await action(); }
-    catch (e) { message.textContent = e.message; }
-    finally { attente = false; }
-  }
   const relire = async () => { chantiers = (await requete()).chantiers; };
 
   function liste() {
@@ -127,7 +119,7 @@ async function activerEquipesLotB() {
         await relire();
         fiche(id);
         message.textContent = "Équipe et lots enregistrés.";
-      });
+      }, "Envoi en cours…");
     });
     contenu.querySelector("[data-liste]").focus();
   }
@@ -139,7 +131,7 @@ async function activerEquipesLotB() {
   dialogue.querySelector("[data-fermer]").addEventListener("click", () => dialogue.close());
   contenu.addEventListener("click", e => {
     const b = e.target.closest("button");
-    if (!b || attente) return;
+    if (!b || enCours()) return;
     if (b.hasAttribute("data-liste")) agir(async () => { await relire(); liste(); });
     if (b.dataset.chantier) { message.textContent = ""; fiche(b.dataset.chantier); }
   });

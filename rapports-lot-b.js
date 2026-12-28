@@ -48,7 +48,10 @@ async function activerLotBrapports() {
   let oublierSaisie;
   const compteSaisie = worker ? worker.email : session.jeton;
   const cleSaisie = r => `${compteSaisie}|rapport|${r ? r.id + "|" + r.version : "nouveau"}`;
-  let verrou = false;
+  const { agir } = window.verrouLotB(contenu, message, texte => {
+    const retour = contenu.querySelector("[data-retour-envoi]");
+    if (retour) retour.textContent = texte;
+  });
 
   async function requete(corps) {
     return window.envoyerLotB(worker ? "/rapports-lot-b" : api + "/rapports-lot-b", {
@@ -143,18 +146,6 @@ async function activerLotBrapports() {
       depart: r ? JSON.stringify([r.travaux, r.difficultes, r.photos]) : "",
     });
   }
-  async function agir(action) {
-    if (verrou) return;
-    verrou = true;
-    message.textContent = "";
-    try { await action(); }
-    catch (e) {
-      message.textContent = e.message;
-      const retour = contenu.querySelector("[data-retour-envoi]");
-      if (retour) retour.textContent = e.message;
-    }
-    finally { verrou = false; }
-  }
   function ouvrir() {
     if (!dialogue.open) dialogue.showModal();
     agir(async () => { donnees = await requete(); liste(); });
@@ -206,7 +197,7 @@ async function activerLotBrapports() {
       liste();
       fiche(donnees.rapports.find(r => r.id === resultat.id));
       message.textContent = "Rapport enregistré.";
-    });
+    }, "Envoi en cours…");
   });
   requete().then(data => compter(data.avis.filter(a => !a.lu).length)).catch(() => {});
 }

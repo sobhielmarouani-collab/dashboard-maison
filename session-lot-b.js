@@ -143,7 +143,13 @@ window.garderSaisieLotB = (form, cle, { lire, poser, recommencer, depart = "" })
   form.addEventListener("change", noter);
   form.inert = true; // le temps de lire la saisie précédente : une frappe trop rapide l'écraserait
   void saisies.lire(cle).then(s => {
-    const change = !!s && s.depart !== depart;
+    let change = !!s && s.depart !== depart;
+    // envoi bien reçu dont la copie n'a pas pu être effacée : la fiche dit déjà la même chose
+    if (change && JSON.stringify(s.valeur) === JSON.stringify(lire())) {
+      void window.oublierSaisieLotB(cle, s.le);
+      s = undefined;
+      change = false;
+    }
     form.inert = change;
     if (!s || !form.isConnected) return;
     le = s.le;
@@ -180,12 +186,39 @@ window.champsLotB = form => ({
   poser: v => { for (const [nom, valeur] of Object.entries(v)) if (form.elements[nom]) form.elements[nom].value = valeur; },
 });
 
+// Une seule opération à la fois par fenêtre. Pendant qu'elle dure, rien ne se tape dans ce qui est affiché :
+// l'envoi effacerait la frappe, ou la frappe ferait croire à une saisie non envoyée. Ce que l'opération affiche ensuite est libre.
+window.verrouLotB = (contenu, message, siErreur) => {
+  let occupe = false;
+  const agir = async (action, annonce = "Chargement…") => {
+    if (occupe) return;
+    occupe = true;
+    const actif = document.activeElement;
+    const bloques = [...contenu.children].filter(e => !e.inert);
+    for (const e of bloques) e.inert = true;
+    message.textContent = "";
+    const delai = setTimeout(() => { message.textContent = annonce; }, 400);
+    try { await action(); }
+    catch (e) { message.textContent = e.message; siErreur?.(e.message); }
+    finally {
+      clearTimeout(delai);
+      if (message.textContent === annonce) message.textContent = "";
+      occupe = false;
+      for (const e of bloques) e.inert = false;
+      if (contenu.contains(actif)) actif.focus();
+    }
+  };
+  return { agir, enCours: () => occupe };
+};
+
 // Une coupure ou un relais défaillant se disent en clair ; un refus du serveur garde son message.
 window.envoyerLotB = async (url, options) => {
   const suite = options.method === "POST" ? " Rien n'est perdu : votre saisie reste ici, réessayez." : " Réessayez.";
+  const signal = AbortSignal.timeout(45000 + (options.body?.length ?? 0) / 10); // les photos ont le temps de partir sur un réseau de chantier
+  const panne = texte => Error((signal.aborted ? "Le serveur ne répond pas." : texte) + suite);
   let reponse, data;
-  try { reponse = await fetch(url.startsWith("/") ? serveurLotB() + url : url, options); } catch { throw Error("Pas de réseau." + suite); }
-  try { data = await reponse.json(); } catch { throw Error("Le serveur n'a pas répondu correctement." + suite); }
+  try { reponse = await fetch(url.startsWith("/") ? serveurLotB() + url : url, { ...options, signal }); } catch { throw panne("Pas de réseau."); }
+  try { data = await reponse.json(); } catch { throw panne("Le serveur n'a pas répondu correctement."); }
   if (!reponse.ok) throw Error(data.message || data.erreur || "Demande refusée.");
   return data;
 };

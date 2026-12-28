@@ -36,7 +36,7 @@ async function activerLotBpointages() {
   let veilleGardee; // feuille d'un autre jour que le Chef a confirmée aujourd'hui
   let donnees;
   let chantierChoisi;
-  let attente = false;
+  const { agir, enCours } = window.verrouLotB(contenu, message);
   const mois = decalage => {
     const [a, m] = aujourdhui().split("-").map(Number), iso = (y, n, d) => new Date(Date.UTC(y, n, d)).toISOString().slice(0, 10);
     return { du: iso(a, m - 1 + decalage, 1), au: iso(a, m + decalage, 0) };
@@ -399,7 +399,7 @@ async function activerLotBpointages() {
         if (!action) return;
         const maintenant = aujourdhui();
         if (modifiable && dateMiseLe !== maintenant && feuille.date !== maintenant && veilleGardee !== [feuille.chantier, feuille.date, maintenant].join("|")) {
-          if (!attente) demanderJour(e.submitter);
+          if (!enCours()) demanderJour(e.submitter);
           return;
         }
         agir(async () => {
@@ -415,29 +415,15 @@ async function activerLotBpointages() {
           if (action === "verifier" && periode && (feuille.date < periode.du || feuille.date > periode.au)) {
             message.textContent += " Il est classé en " + new Date(feuille.date + "T12:00:00Z").toLocaleDateString("fr-FR", { month: "long", year: "numeric", timeZone: "UTC" }) + " : choisissez cette période pour le revoir.";
           }
-        });
+        }, "Envoi en cours…");
       });
     }
     if (periode && feuilles.length && feuilles.every(enAttente)) titreGroupe(false);
   }
 
-  async function agir(action) {
-    if (attente) return;
-    // rien ne se tape ni ne se reprend pendant un envoi ou un déplacement : l'un effacerait l'autre
-    const actif = document.activeElement;
-    attente = contenu.inert = true;
-    message.textContent = "";
-    try { await action(); }
-    catch (e) { message.textContent = e.message; }
-    finally {
-      attente = contenu.inert = false;
-      if (contenu.contains(actif)) actif.focus();
-    }
-  }
-
   function ouvrir() {
     if (!dialogue.open) dialogue.showModal();
-    if (attente) return; // fermé puis rouvert pendant un envoi : son résultat va s'afficher
+    if (enCours()) return; // fermé puis rouvert pendant un envoi : son résultat va s'afficher
     if (dateMiseLe !== aujourdhui()) allerAu(aujourdhui()); // page restée ouverte la nuit
     contenu.textContent = ""; // l'ancien contenu serait remplacé sous les doigts pendant une saisie
     agir(async () => { donnees = await requete(); afficher(); });

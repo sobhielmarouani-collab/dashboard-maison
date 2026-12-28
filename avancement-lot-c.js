@@ -28,7 +28,7 @@ async function activerAvancementLotC() {
   const contenu = dialogue.querySelector("[data-contenu]");
   const message = dialogue.querySelector("[role=status]");
   let chantiers = [];
-  let attente = false;
+  const { agir, enCours } = window.verrouLotB(contenu, message);
   let oublierSaisie = () => {};
 
   const requete = corps => window.envoyerLotB("/avancement-lot-c", {
@@ -36,14 +36,6 @@ async function activerAvancementLotC() {
     headers: { Authorization: "Bearer " + worker.jeton, "Content-Type": "application/json" },
     body: corps ? JSON.stringify(corps) : undefined,
   });
-  async function agir(action) {
-    if (attente) return;
-    attente = true;
-    message.textContent = "";
-    try { await action(); }
-    catch (e) { message.textContent = e.message; }
-    finally { attente = false; }
-  }
   const relire = async () => { chantiers = (await requete()).chantiers; };
 
   // ce qui attend un geste de la personne qui regarde
@@ -100,10 +92,10 @@ async function activerAvancementLotC() {
       e.preventDefault();
       const { avancement, ...champs } = Object.fromEntries(new FormData(form));
       agir(() => envoyer(form.dataset.action, avancement === undefined ? champs : { ...champs, avancement: Number(avancement) },
-        { proposer: "Proposition envoyée au Conducteur.", relever: "Relevé enregistré.", renvoyer: "Proposition renvoyée au Chef." }[form.dataset.action]));
+        { proposer: "Proposition envoyée au Conducteur.", relever: "Relevé enregistré.", renvoyer: "Proposition renvoyée au Chef." }[form.dataset.action]), "Envoi en cours…");
     });
     contenu.querySelector("[aria-pressed=true]").focus();
-    contenu.querySelector("[data-valider]")?.addEventListener("click", () => agir(() => envoyer("valider", {}, "Proposition validée.")));
+    contenu.querySelector("[data-valider]")?.addEventListener("click", () => agir(() => envoyer("valider", {}, "Proposition validée."), "Envoi en cours…"));
   }
 
   function ouvrir() {
@@ -114,7 +106,7 @@ async function activerAvancementLotC() {
   dialogue.querySelector("[data-fermer]").addEventListener("click", () => dialogue.close());
   contenu.addEventListener("click", e => {
     const b = e.target.closest("button");
-    if (!b || attente) return;
+    if (!b || enCours()) return;
     if (b.hasAttribute("data-liste")) { liste(); ouvrir(); }
     if (b.dataset.chantier) { message.textContent = ""; fiche(b.dataset.chantier); }
     if (b.hasAttribute("data-lot")) { message.textContent = ""; fiche(contenu.dataset.ouvert, b.dataset.lot); }
