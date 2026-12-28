@@ -74,7 +74,9 @@ async function activerLotBpointages() {
   // des heures saisies et jamais envoyées ne doivent pas être oubliées sur l'appareil, même si elles ne peuvent plus partir
   async function rappelerSaisies(rappel, affichee) {
     const debut = `${worker ? worker.email : jeton}|pointage|`;
-    const gardees = (await window.saisiesLotBGardees(debut)).filter(([, s]) => aRappeler(s.valeur));
+    const lues = await window.saisiesLotBGardees(debut);
+    if (!lues) return;
+    const gardees = lues.filter(([, s]) => aRappeler(s.valeur));
     const reprises = [], bloquees = [];
     for (const [cle, { valeur, le }] of gardees) {
       const [chantier, d, version] = cle.slice(debut.length).split("|");
@@ -89,7 +91,10 @@ async function activerLotBpointages() {
       if (!site) saisie.motif = "Elle ne peut plus être envoyée.";
       else if (!f && site.ferme) saisie.motif = "Ce chantier est terminé : elle ne peut plus être envoyée.";
       else if (f && !["brouillon", "renvoye"].includes(f.etat)) saisie.motif = "La feuille de ce jour a déjà été transmise avec d'autres heures.";
-      else if (cle !== actuelle && gardees.some(([autre]) => autre === actuelle)) saisie.reprenable = saisie.motif = "Une autre saisie est en cours pour ce jour : pour reprendre celle-ci, effacez d'abord l'autre.";
+      else if (cle !== actuelle) {
+        saisie.autre = gardees.find(([autre]) => autre === actuelle)?.[1];
+        if (saisie.autre) saisie.motif = "Une autre saisie est en cours pour ce jour.";
+      }
       if (saisie.motif) bloquees.push(saisie);
       else if (cle !== actuelle || chantier + "|" + d !== affichee) reprises.push(saisie);
     }
@@ -109,11 +114,11 @@ async function activerLotBpointages() {
       b.addEventListener("click", geste);
       p.append(b);
     };
-    if (reprises.length) {
-      const p = ligne(reprises.length > 1 ? "Des saisies ne sont pas encore envoyées : " : "Une saisie n'est pas encore envoyée : ");
-      for (const s of reprises.sort(recentes)) bouton(p, enClair(s.d) + (donnees.chantiers.length > 1 ? " · " + s.nom : "") +
-        (reprises.some(r => r !== s && r.actuelle === s.actuelle) ? " · " + saisieEnClair(s.valeur) : ""), async () => {
-        if (s.cle !== s.actuelle && !await window.deplacerSaisieLotB(s.cle, s.le, s.actuelle, aRappeler)) {
+    const rouvrir = async (s, b) => {
+      // rien ne se tape pendant le déplacement : une frappe se rangerait par-dessus
+      b.disabled = contenu.inert = true;
+      try {
+        if (s.cle !== s.actuelle && !await window.deplacerSaisieLotB(s.cle, s.le, s.actuelle, aRappeler, s.autre?.le)) {
           message.textContent = "Cette saisie n'a pas été rouverte. Rien n'est effacé.";
           await rappelerSaisies(rappel, affichee);
           return;
@@ -122,10 +127,18 @@ async function activerLotBpointages() {
         allerAu(s.d);
         message.textContent = "";
         afficher();
-      });
+      } finally { b.disabled = contenu.inert = false; }
+    };
+    if (reprises.length) {
+      const p = ligne(reprises.length > 1 ? "Des saisies ne sont pas encore envoyées : " : "Une saisie n'est pas encore envoyée : ");
+      for (const s of reprises.sort(recentes)) bouton(p, enClair(s.d) + (donnees.chantiers.length > 1 ? " · " + s.nom : "") +
+        (reprises.some(r => r !== s && r.actuelle === s.actuelle) ? " · " + saisieEnClair(s.valeur) : ""), e => rouvrir(s, e.currentTarget));
     }
     for (const s of bloquees.sort(recentes)) {
-      const p = ligne("Saisie du " + enClair(s.d) + " · " + s.nom + ", envoi non confirmé : " + saisieEnClair(s.valeur) + ". " + s.motif + (s.reprenable ? " " : " Signalez ces heures si elles manquent. "));
+      const p = ligne("Saisie du " + enClair(s.d) + " · " + s.nom + ", envoi non confirmé : " + saisieEnClair(s.valeur) + ". " + s.motif + (s.autre ? " " : " Signalez ces heures si elles manquent. "));
+      if (s.autre) bouton(p, "Reprendre celle-ci à la place", e => {
+        if (confirm("Remplacer la saisie en cours (" + saisieEnClair(s.autre.valeur) + ") par celle-ci (" + saisieEnClair(s.valeur) + ") ?")) return rouvrir(s, e.currentTarget);
+      });
       bouton(p, "Effacer cette saisie", async () => {
         if (!confirm("Effacer cette saisie non envoyée ?")) return;
         await window.oublierSaisieLotB(s.cle, s.le);

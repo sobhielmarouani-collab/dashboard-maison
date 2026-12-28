@@ -79,15 +79,22 @@ const saisies = (() => {
       return await new Promise((ok, ko) => { const r = faire(magasin); r.onsuccess = () => { if (r.readyState === "done") ok(r.result); }; r.onerror = () => ko(r.error); });
     } catch { return undefined; }
   };
-  // plusieurs gestes en une seule transaction : tout est fait, ou rien
-  const echanger = faire => Promise.race([(async () => {
-    try {
-      const t = (await ouvrir()).transaction("saisies", "readwrite");
-      let fait = false;
+  // plusieurs gestes en une seule transaction : tout est fait, ou rien. Trop lente, elle est annulée : elle ne finit jamais après la réponse
+  const echanger = faire => new Promise(ok => {
+    let t, fait = false, expire = false;
+    setTimeout(() => {
+      expire = true;
+      if (!t) return ok(false);
+      try { t.abort(); } catch { /* déjà terminée : sa réponse est partie ou arrive */ }
+    }, 2000);
+    ouvrir().then(base => {
+      if (expire) return;
+      t = base.transaction("saisies", "readwrite");
+      t.oncomplete = () => ok(fait);
+      t.onabort = () => ok(false);
       faire(t.objectStore("saisies"), () => { fait = true; });
-      return await new Promise(ok => { t.oncomplete = () => ok(fait); t.onabort = () => ok(false); });
-    } catch { return false; }
-  })(), new Promise(ok => setTimeout(ok, 2000, false))]);
+    }).catch(() => ok(false));
+  });
   return {
     echanger,
     lire: cle => geste("readonly", m => m.get(cle)),
@@ -96,7 +103,7 @@ const saisies = (() => {
     toutes: debut => {
       const plage = IDBKeyRange.bound(debut, debut + "\uffff");
       let cles;
-      return geste("readonly", m => { cles = m.getAllKeys(plage); return m.getAll(plage); }).then(l => (l ?? []).map((s, i) => [cles.result[i], s]));
+      return geste("readonly", m => { cles = m.getAllKeys(plage); return m.getAll(plage); }).then(l => l?.map((s, i) => [cles.result[i], s])); // rien si le stockage ne répond pas
     },
     purger: () => geste("readwrite", m => {
       const r = m.openCursor();
@@ -112,11 +119,11 @@ window.oublierSaisieLotB = (cle, le) => saisies.echanger((m, reussi) => {
   m.get(cle).onsuccess = e => { if (e.target.result?.le === le) { m.delete(cle); reussi(); } };
 });
 // Range une saisie sous la fiche telle qu'elle est aujourd'hui : à l'ouverture, la personne choisit entre les deux.
-// Refusé si une autre saisie non vide y est déjà.
-window.deplacerSaisieLotB = (de, le, vers, remplie) => saisies.echanger((m, reussi) => {
+// Refusé si une autre saisie non vide y est déjà, sauf celle que la personne a accepté de remplacer.
+window.deplacerSaisieLotB = (de, le, vers, remplie, remplacee) => saisies.echanger((m, reussi) => {
   m.get(de).onsuccess = a => m.get(vers).onsuccess = b => {
     const s = a.target.result, place = b.target.result;
-    if (s?.le !== le || (place && remplie(place.valeur))) return;
+    if (s?.le !== le || (place && place.le !== remplacee && remplie(place.valeur))) return;
     m.put({ ...s, depart: "fiche changée depuis" }, vers);
     m.delete(de);
     reussi();
