@@ -1812,7 +1812,7 @@ html[data-tel] #adm .a-nav{gap:0;padding:0 0 env(safe-area-inset-bottom);backgro
 .cc-bas .sx-barre select,.cc-bas .sx-barre .sx-p,#adm .sx-barre select,#adm .sx-barre .sx-p{grid-column:span 3;margin:0}
 .cc-bas .sx-barre select:nth-of-type(2)+.sx-p,#adm .sx-barre select:nth-of-type(2)+.sx-p{grid-column:span 6}
 [data-lot-b]{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}[data-lot-b]:empty{display:none}
-#scene [data-lot-b]>button,#adm [data-lot-b]>button{position:static;margin:0;min-height:40px;padding:0 14px;font:inherit;font-size:15px;font-weight:700;border-radius:6px;background:var(--feuille);color:var(--texte);border:1px solid color-mix(in srgb,var(--discret) 45%,var(--feuille))}
+#scene [data-lot-b]>button,#adm [data-lot-b]>button{position:static;z-index:auto;margin:0;min-height:40px;padding:0 14px;font:inherit;font-size:15px;font-weight:700;border-radius:6px;background:var(--feuille);color:var(--texte);border:1px solid color-mix(in srgb,var(--discret) 45%,var(--feuille))}
 html[data-adm]:not([data-tel]) #adm{padding-bottom:0;grid-template-columns:224px minmax(0,1fr)}html:not([data-tel]) #adm .a-zone{margin-bottom:20px}
 @media (max-width:1499px),(max-height:819px){#chef .c-nav .c-mic{width:76px;height:58px;margin-top:0}}
 @media (min-width:1100px) and (max-width:1499px),(min-width:1100px) and (max-height:819px){#chef .c-grille{grid-template-areas:"s s" "k k" "al ac" "ta ac" "li ch" "tr pe" "me me"}}
@@ -1948,7 +1948,6 @@ html[data-tel][data-ia-coupee] #adm .a-sigma{order:3}
 html[data-tel][data-ia-coupee] #adm:not(.dit) .a-sigma p,html[data-tel][data-ia-coupee] #adm .a-sigma small{display:none}
 html[data-ia-coupee] #chef:not(.ecoute) .c-nav .c-mic,html[data-ia-coupee] #chef[data-ext]:not(.ecoute) .c-nav .c-mic{background:none;border:0;color:var(--c-d)}
 @media (min-width:1100px) and (min-height:560px){html:not([data-tel])[data-ia-coupee] #chef:not(.ecoute) .c-nav .c-mic{color:#a9c0b9}}
-#chef .c-nav .c-sourdine{opacity:.6}
 #chef .c-act button.c-sourdine{color:var(--c-d);border-style:dashed}#chef .c-act button.c-sourdine svg.ci{color:var(--c-d)}
 #chef .c-act button.c-sourdine::after,#chef .c-act button[disabled][data-etat]::after{content:attr(data-etat);position:static;order:9;font-size:13px;font-weight:600;color:inherit}
 
@@ -2008,7 +2007,7 @@ html:not([data-tel]) #chef .c-choix:not(.liste){border:0;background:none}
 html[data-tel] #chef .c-droite{display:contents}html[data-tel] #chef .c-tete .c-masque-tel{display:none!important}html[data-tel] #chef .c-tete .c-sync{margin-left:auto}
 html[data-tel] #chef .c-choix{order:9;flex:1 0 100%;min-height:44px;box-sizing:border-box;padding:6px 12px;border-radius:6px;font-size:17px;color:#fff;background:var(--sapin2)}
 html[data-tel] #chef .c-choix b{flex:1}html[data-tel] #chef .c-choix:not(.liste){background:none;padding:2px 0}
-html:not([data-tel])[data-ia-coupee] #chef:not(.ecoute) .c-tete [data-chef="parler"]{background:none;border-color:transparent;color:var(--c-d);font-weight:400}
+html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-coupee] #chef:not(.ecoute) .c-tete [data-chef="parler"]{background:none;border-color:transparent;color:var(--c-d);font-weight:400}
 @media (max-width:1099px){
   html[data-ia-coupee] #chef:not(.dit) .c-s{display:none}
   html[data-ia-coupee] #chef:not(.ecoute) .c-nav .c-mic{width:auto;height:auto;min-height:58px;margin:0;justify-self:stretch}html[data-ia-coupee] #chef .c-nav .c-mic{padding:4px 0}html[data-ia-coupee] #chef .c-nav .c-mic span{display:inline;white-space:nowrap}html[data-ia-coupee] #chef .c-nav .c-mic svg.ci{width:24px;height:24px}
@@ -3102,7 +3101,7 @@ html:not([data-tel])[data-ia-coupee] #chef:not(.ecoute) .c-tete [data-chef="parl
   });
   /* IA coupée : annoncée par le réglage de la recette ou à l'ouverture de la session (clé absente), ou apprise à la première réponse refusée.
      Seul l'affichage change : le résumé du jour et les ordres simples restent, et une réponse de l'IA rétablit tout. */
-  var iaAbsente=false, configServeur=null;
+  var iaAbsente=false, iaRefus=0, configServeur=null;   // iaRefus : dernière réponse refusée, clé en place ou non
   function recetteSansIA(){ return !!(configServeur&&configServeur.test&&configServeur.lot_b); }
   function iaCoupee(){ return iaAbsente||recetteSansIA(); }
   function majIA(){
@@ -3112,11 +3111,14 @@ html:not([data-tel])[data-ia-coupee] #chef:not(.ecoute) .c-tete [data-chef="parl
     if(window.repeindreProfil) window.repeindreProfil();
   }
   /* IA rétablie sur le serveur : l'affichage le reprend seul, sans nouvelle question */
-  setInterval(function(){ if(iaAbsente&&session()) appelServeur('/session',{methode:'GET'}).then(function(j){ if(j&&j.ia===true){ iaAbsente=false; majIA(); } },function(){}); },600000);
+  function iaSelonSession(j){ if(!j||typeof j.ia!=='boolean'||(j.ia&&Date.now()-iaRefus<600000)) return; iaAbsente=!j.ia; majIA(); }
+  setInterval(function(){ if(iaAbsente&&session()) appelServeur('/session',{methode:'GET'}).then(iaSelonSession,function(){}); },300000);
   /* une fenêtre fermée rend la place au bouton qui l'a ouverte, même si l'écran a été redessiné entre-temps */
   function retourFocus(){
-    var b=document.activeElement, a=['data-alerte','data-adm-etat'].filter(function(n){ return b&&b.hasAttribute&&b.hasAttribute(n); })[0], v=a&&b.getAttribute(a), z=b&&b.closest&&b.closest('[id]:not(button)');
-    return function(){ var c=b; if(!c||!c.isConnected) c=a?[].filter.call(document.querySelectorAll((z?'#'+z.id+' ':'')+'['+a+']'),function(x){ return x.getAttribute(a)===v; })[0]:null; if(c&&c!==document.body) c.focus({preventScroll:true}); };
+    var b=document.activeElement, a=['data-alerte','data-adm-etat','data-al-vue','data-al','data-adm','data-adm-va'].filter(function(n){ return b&&b.hasAttribute&&b.hasAttribute(n); })[0], v=a&&b.getAttribute(a), z=b&&b.closest&&b.closest('[id]:not(button)');
+    function memes(){ return [].filter.call(document.querySelectorAll((z?'#'+z.id+' ':'')+'['+a+']'),function(x){ return x.getAttribute(a)===v; }); }
+    var rang=a?memes().indexOf(b):0;
+    return function(){ var c=b; if(!c||!c.isConnected) { var l=a?memes():[]; c=l[rang]||l[0]; } if(c&&c!==document.body) c.focus({preventScroll:true}); };
   }
   /* Échap ferme une fenêtre qui se lit ; jamais une saisie en cours */
   function echapLecture(f,fermer){ document.addEventListener('keydown',function(e){ var x=e.key==='Escape'&&f(); if(x&&!x.querySelector('input,textarea,select')) fermer(); }); }
@@ -3163,7 +3165,7 @@ html:not([data-tel])[data-ia-coupee] #chef:not(.ecoute) .c-tete [data-chef="parl
       iaAbsente=false; majIA();
       historique.push({role:'user',content:phrase},{role:'assistant',content:j.reponse}); historique=historique.slice(-20); dernierEchange=Date.now();
       return {reponse:j.reponse,actions:Array.isArray(j.actions)?j.actions:[],confirmation:j.confirmation&&typeof j.confirmation.id==='string'?j.confirmation:null};
-    },function(x){ if((x.corps&&x.corps.configure===false)||/^Clé d'API/.test(x.message)){ x.iaCoupee=true; iaAbsente=true; majIA(); } throw x; });
+    },function(x){ if((x.corps&&x.corps.configure===false)||/^Clé d'API/.test(x.message)){ x.iaCoupee=true; iaRefus=Date.now(); iaAbsente=true; majIA(); } throw x; });
   }
   /* l'IA d'abord quand on est connecté (formulations libres) ;
      serveur absent, sans connexion, en panne ou à la limite : ordres fixes comme avant */
@@ -4561,7 +4563,7 @@ html:not([data-tel])[data-ia-coupee] #chef:not(.ecoute) .c-tete [data-chef="parl
       // une page réservée à un autre profil ne reste pas ouverte
       var vue=$('v-'+vueActive); if(vue&&vue.hasAttribute('data-pour')&&vue.getAttribute('data-pour').split(' ').indexOf(p)<0) aller('accueil');
     }
-    function retenir(j){ restaurerAvatar(j); if(j&&typeof j.ia==='boolean'){ iaAbsente=!j.ia; majIA(); } if(j&&NOMS[j.profil]){ confirme=true; reel={profil:j.profil,nom:j.nom||'',droits:(j.droits&&typeof j.droits==='object')?j.droits:{}}; ecrire(CLE_PROFIL,JSON.stringify(reel)); if(reel.profil!=='direction') ecrire(CLE_VOIR,''); appliquer(); } }
+    function retenir(j){ restaurerAvatar(j); iaSelonSession(j); if(j&&NOMS[j.profil]){ confirme=true; reel={profil:j.profil,nom:j.nom||'',droits:(j.droits&&typeof j.droits==='object')?j.droits:{}}; ecrire(CLE_PROFIL,JSON.stringify(reel)); if(reel.profil!=='direction') ecrire(CLE_VOIR,''); appliquer(); } }
     /* le profil est redemandé au serveur à l'ouverture et après chaque connexion */
     function verifier(){
       var s=session(); if(!s||Date.now()-verifie<30000) return; verifie=Date.now();
@@ -5329,7 +5331,7 @@ html:not([data-tel])[data-ia-coupee] #chef:not(.ecoute) .c-tete [data-chef="parl
       if((id=b.getAttribute('data-chef-fait'))){ b.disabled=true; tache({action:'cocher',id:+id,fait:true}).then(null,function(z){ dire(NOM,'Non enregistré : '+phraseErreur(z),false); }); return; }
       if(a==='parler'){ $('ia').click(); }
       else if(a==='ext'){ ecrire(CLE_CHEF_EXT,lire(CLE_CHEF_EXT)?'':'1'); chefDessiner(); }
-      else if(a==='plans'){ if(c&&c.dossier) window.open(c.dossier,'_blank','noopener'); else dire(NOM,'Les plans ne sont pas encore reliés à ce chantier. Demandez au conducteur de travaux d\'ajouter le lien du dossier.',false); }
+      else if(a==='plans'){ if(c&&c.dossier) window.open(c.dossier,'_blank','noopener'); else chefFenetre('<h2>'+ci(CI.plans)+'Plans</h2><p>Les plans ne sont pas encore reliés à ce chantier. Demandez au conducteur de travaux d\'ajouter le lien du dossier.</p>'); }
       else if(a==='briefing') chefBriefing();
       else if(a==='ecouter'){ if(chefBrief){ $('chef-voile').classList.remove('ouvert'); dire(NOM,String(chefBrief.texte).replace(/\n+/g,' '),true); } }
       else if(a==='cloche') chefCloche();
@@ -5454,9 +5456,9 @@ html:not([data-tel])[data-ia-coupee] #chef:not(.ecoute) .c-tete [data-chef="parl
         +'</div><div class="a-pied"><button class="a-b" type="button" data-adm-va="suivi">'+ai('ouvrir')+'Ouvrir le suivi des chantiers</button></div></section>';
       bloc('echeances');
       h=tete+'<div class="a-main">'+Z.pointages+Z.taches+(admDroitAn()?Z.analytique:'')+Z.mails+Z.acces+'</div><div class="a-cote">'+Z.agenda+(admDroitSu()?Z.echeances:'')+(admDroitPr()?Z.prorata:'')+Z.dossiers+'</div></main><div class="a-voile" id="adm-voile"><div class="a-fen" role="dialog" aria-modal="true" id="adm-fen"></div></div>';
-      var dansFen=!!($('adm-fen')&&$('adm-fen').contains(document.activeElement)), voile=$('adm-voile'), ouvert=voile&&voile.classList.contains('ouvert')?$('adm-fen').innerHTML:null, d1=[].map.call(racine.querySelectorAll('.a-defile,.a-main,.a-cote'),function(x){ return x.scrollTop; }), m1=racine.querySelector('.a-nav'), g1=m1?m1.scrollLeft:0, v1=m1?m1.scrollTop:0;
+      var voile=$('adm-voile'), ouvert=!!voile&&voile.classList.contains('ouvert'), dansFen=ouvert&&voile.contains(document.activeElement)?document.activeElement:null, d1=[].map.call(racine.querySelectorAll('.a-defile,.a-main,.a-cote'),function(x){ return x.scrollTop; }), m1=racine.querySelector('.a-nav'), g1=m1?m1.scrollLeft:0, v1=m1?m1.scrollTop:0;
       racine.innerHTML=h; admPret=true; if((m1=racine.querySelector('.a-nav'))){ m1.scrollLeft=g1; m1.scrollTop=v1; }
-      if(ouvert!=null){ $('adm-fen').innerHTML=ouvert; $('adm-voile').classList.add('ouvert'); if(dansFen) admFocus(); }
+      if(ouvert){ $('adm-voile').replaceWith(voile); if(dansFen) dansFen.focus({preventScroll:true}); }   // la même fenêtre est remise en place : rien de saisi ne se perd
       [].forEach.call(racine.querySelectorAll('.a-defile,.a-main,.a-cote'),function(x,i){ if(d1[i]) x.scrollTop=d1[i]; });
       admMiroir();
     }
@@ -5466,7 +5468,7 @@ html:not([data-tel])[data-ia-coupee] #chef:not(.ecoute) .c-tete [data-chef="parl
     var admRetour=null;
     function admFermer(){ admAlVue=''; var v=$('adm-voile'); if(!v||!v.classList.contains('ouvert')) return; v.classList.remove('ouvert'); if(admRetour) admRetour(); admRetour=null; }
     echapLecture(function(){ var v=$('adm-voile'); return v&&v.classList.contains('ouvert')&&$('adm-fen'); },admFermer);
-    function admFenetre(html){ var neuve=!$('adm-voile').classList.contains('ouvert'); if(neuve) admRetour=retourFocus(); $('adm-fen').innerHTML=html+'<div class="a-pied" style="justify-content:flex-end"><button class="a-b" type="button" data-adm="fermer">Fermer</button></div>'; $('adm-voile').classList.add('ouvert'); if(neuve||!$('adm-fen').contains(document.activeElement)) admFocus(); }
+    function admFenetre(html){ var neuve=!$('adm-voile').classList.contains('ouvert'); if(neuve) admRetour=retourFocus(); var place=!neuve&&$('adm-fen').contains(document.activeElement)?retourFocus():null; $('adm-fen').innerHTML=html+'<div class="a-pied" style="justify-content:flex-end"><button class="a-b" type="button" data-adm="fermer">Fermer</button></div>'; $('adm-voile').classList.add('ouvert'); if(place) place(); if(neuve||!$('adm-fen').contains(document.activeElement)) admFocus(); }
     function admFocus(){ var b=$('adm-fen').querySelector('[data-adm="fermer"]'); if(b) b.focus({preventScroll:true}); }
     function admBriefing(){
       admAlVue='';
@@ -5513,7 +5515,7 @@ html:not([data-tel])[data-ia-coupee] #chef:not(.ecoute) .c-tete [data-chef="parl
       if(b.hasAttribute('data-al-vue')) return admCloche(b.getAttribute('data-al-vue'));
       if(b.hasAttribute('data-al')) return admAlerte(b);
       var x=b.getAttribute('data-adm'), id;
-      if((id=b.getAttribute('data-adm-va'))){ if(id==='accueil') return; if(id==='analytique') return admOuvrirAn(); if(id==='suivi') return admOuvrirSu(); if(id==='prorata') return window.ouvrirProrata(); if(id==='facturation') return window.ouvrirFacturation(); document.documentElement.setAttribute('data-adm-fond',''); aller(id); return; }
+      if((id=b.getAttribute('data-adm-va'))){ if(b.closest('#adm-fen')) admFermer(); if(id==='accueil') return; if(id==='analytique') return admOuvrirAn(); if(id==='suivi') return admOuvrirSu(); if(id==='prorata') return window.ouvrirProrata(); if(id==='facturation') return window.ouvrirFacturation(); document.documentElement.setAttribute('data-adm-fond',''); aller(id); return; }
       if((id=b.getAttribute('data-adm-prendre'))){ b.disabled=true; tache({action:'accepter',id:+id}).then(null,function(z){ dire(NOM,'Non enregistré : '+phraseErreur(z),false); }); return; }
       if((id=b.getAttribute('data-adm-fait'))){ b.disabled=true; tache({action:'cocher',id:+id,fait:true}).then(null,function(z){ dire(NOM,'Non enregistré : '+phraseErreur(z),false); }); return; }
       if(x==='parler') $('ia').click();
@@ -5633,7 +5635,8 @@ html:not([data-tel])[data-ia-coupee] #chef:not(.ecoute) .c-tete [data-chef="parl
     /* centre de validation de la Direction : à valider, tâches reçues, dernières notifications */
     var sxDec='';   // liste choisie par la personne ; sans choix, les factures d'abord, ou les tâches et notifications s'il n'y a pas de facture
     function sxFactures(){ return reel.profil==='direction'&&admDroitAn(); }
-    function sxDecVue(){ return !sxFactures()?'taches':sxDec||(VI&&VI.factures&&!visaListe().length?'taches':'factures'); }
+    var sxDecAuto='';   // une facture qui arrive se voit au compteur ; elle ne remplace pas la liste qu'on est en train de lire
+    function sxDecVue(){ if(!sxFactures()) return 'taches'; if(VI&&VI.factures&&!visaListe().length) sxDecAuto='taches'; return sxDec||sxDecAuto||'factures'; }
     function sxCentreHtml(){
       var vue=sxDecVue(), lf=visaListe(), nt=sxAValider().length, recues=(T.taches||[]).filter(function(t){ return t.pour===T.moi&&t.auteur!==T.moi&&!t.fait; });
       function choix(v,nb,titre,detail){ return '<button type="button" data-sx="decider" data-v="'+v+'" aria-pressed="'+(vue===v)+'"><b'+(nb>0?' class="oui"':'')+'>'+nb+'</b><span>'+titre+'<small>'+esc(detail)+'</small></span></button>'; }

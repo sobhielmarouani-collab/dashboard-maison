@@ -37,9 +37,10 @@ async function activerLotBsignalements() {
   const { agir, apresEnvoi, enCours } = window.verrouLotB(contenu, message);
   let oublierSaisie = () => {};
   let recommencerSaisie = () => {};
+  const cleSaisie = cle => (worker ? worker.email : jeton) + "|signalement|" + cle;
   function garder(form, cle, recommencer) {
     recommencerSaisie = recommencer;
-    oublierSaisie = window.garderSaisieLotB(form, (worker ? worker.email : jeton) + "|signalement|" + cle, { ...window.champsLotB(form), recommencer });
+    oublierSaisie = window.garderSaisieLotB(form, cleSaisie(cle), { ...window.champsLotB(form), recommencer });
   }
 
   async function requete(corps) {
@@ -106,9 +107,17 @@ async function activerLotBsignalements() {
     if (!prendre) garder(contenu.querySelector("form"), s.id + "|" + s.version, () => ouvrirFiche(s));
   }
 
+  // le bouton du téléphone ne fixe pas le type : il reprend d'abord ce qui a été commencé par un autre bouton
+  async function commence() {
+    for (const t of ["choix", ...Object.keys(types)]) if (await window.saisieLotBCommencee(cleSaisie("nouveau|" + t))) return t;
+  }
+
   function ouvrir(type) {
     if (!dialogue.open) dialogue.showModal();
-    agir(async () => { donnees = await requete(); if (type) formulaire(type); else liste(); });
+    agir(async () => { donnees = await requete();
+      if (type === "choix") type = await commence() || type;
+      if (type) formulaire(type); else liste();
+    });
   }
 
   entree.addEventListener("click", () => ouvrir());
