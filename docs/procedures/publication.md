@@ -11,7 +11,7 @@ Publier = fusionner dans `main`. GitHub Pages met alors l'interface en ligne et 
 | 3 | Tests automatiques et avis de sécurité | GitHub ; responsabilité SECURITY | Contrôle « Tests de non-régression » au vert sur la version exacte ; avis écrit |
 | 4 | Tests fonctionnels dans SIGMA TEST, par profil concerné | Agent puis propriétaire | Liste de ce qui a été essayé et du résultat |
 | 5 | Validation du propriétaire | Propriétaire | « Oui » écrit pour cette publication |
-| 6 | Point de retour avant publication | Voir `sauvegarde.md` | Branche `sauvegarde-avant-<sujet>` poussée sur la version en ligne. C'est un point de retour du **code** ; les données n'ont pas encore de sauvegarde indépendante |
+| 6 | Point de retour avant publication | Voir `sauvegarde.md` | Branche `sauvegarde-avant-<sujet>` poussée sur la version en ligne. C'est un point de retour du **code** ; pour les données, sauvegarde chiffrée faite et vérifiée par le propriétaire (`sauvegarde.html`) |
 | 7 | Mise en production | Propriétaire (fusion de la Pull Request) ou agent sur son accord | Numéro de version |
 | 8 | Vérification des contrôles | Agent | Contrôles « Workers Builds » au vert sur cette version |
 | 9 | Surveillance | Agent et propriétaire | Premier usage réel sans erreur ; rubrique « Consommation et coûts SIGMA » |
@@ -77,7 +77,11 @@ Règles pendant une publication :
 
 ### Désactivation urgente d'un compte pendant une bascule
 
-Page servie par le serveur lui-même : `https://<adresse du serveur>/urgence` (le lien figure dans le bandeau « Mise à jour en cours »). Elle ne dépend pas de l'interface. Connexion Google de la direction, choix du compte, confirmation tapée (`DESACTIVER`). Elle désactive le compte et ferme ses sessions, **rien d'autre** : aucune permission modifiée, jamais de réactivation, jamais de validation des permissions ; le compte du propriétaire et le dernier compte de direction actif ne se désactivent pas ici ; l'opération est écrite à l'historique.
+Page servie par le serveur lui-même : `https://<adresse du serveur>/urgence` (le lien figure dans le bandeau « Mise à jour en cours »). Elle ne dépend pas de l'interface. Connexion Google de la direction, choix du compte, confirmation tapée (`DESACTIVER`). Elle désactive le compte, ferme ses sessions et retire son accès Google (agenda, mails), **rien d'autre** : aucune permission modifiée, jamais de réactivation, jamais de validation des permissions ; le compte du propriétaire et le dernier compte de direction actif ne se désactivent pas ici ; l'opération est écrite à l'historique.
+
+La même page, comme « Réglages » dans SIGMA, ferme les **autres connexions de la personne connectée** : c'est le geste du propriétaire dont un appareil est perdu ou volé. L'appareil peut se reconnecter tant qu'il garde la session Google : il faut aussi changer le mot de passe du compte Google et y déconnecter l'appareil.
+
+Si Google ne confirme pas le retrait, l'accès est tout de même effacé de SIGMA ; la personne peut le retirer depuis son compte Google. Une personne réactivée doit relier de nouveau son compte Google.
 
 Limites :
 

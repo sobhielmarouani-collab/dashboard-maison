@@ -2315,7 +2315,7 @@ html[data-tel] #chef .c-apercu button,html[data-tel] #adm .a-apercu button{heigh
           <div id="a-google" style="min-height:44px"></div>
           <div id="a-connecte" hidden>
             <p style="margin:0 0 10px;font-size:18px">Connecté : <b id="a-email"></b></p>
-            <div style="display:grid;gap:10px"><button class="bouton ok" type="button" id="a-tester">Tester</button><button class="bouton" type="button" id="a-sortir">Se déconnecter</button></div>
+            <div style="display:grid;gap:10px"><button class="bouton ok" type="button" id="a-tester">Tester</button><button class="bouton" type="button" id="a-sortir">Se déconnecter</button><button class="bouton" type="button" id="a-autres">Fermer mes autres connexions</button></div>
             <div id="a-agenda-bloc" hidden style="margin-top:10px">
               <div style="display:flex;align-items:center;gap:10px"><span style="flex:1;font-size:17px">Agenda Google : <b id="a-agenda-etat">…</b></span><button class="bouton ok" type="button" id="a-agenda-relier">Relier mon agenda Google</button><button class="bouton" type="button" id="a-agenda-delier" hidden>Délier</button></div>
             </div>
@@ -3310,6 +3310,13 @@ html[data-tel] #chef .c-apercu button,html[data-tel] #adm .a-apercu button{heigh
     var m=$('a-msg'); m.textContent='…';
     appelServeur('/agenda/delier').then(function(){ m.textContent='Agenda Google délié : le dashboard n\'y a plus accès.'; },function(x){ m.textContent='Échec : '+x.message; })
       .then(function(){ agendaGoogle={relie:false,disponible:true,evenements:[],maj:0,erreur:''}; dessiner(); afficherAgendaReglage(); });
+  });
+  /* appareil perdu ou volé : ferme SIGMA partout ailleurs, cette connexion reste ouverte */
+  $('a-autres').addEventListener('click',function(){
+    var m=$('a-msg'), b=this; b.disabled=true; m.textContent='Fermeture…';
+    appelServeur('/sessions/fermer').then(function(j){
+      m.textContent=(j.fermees?j.fermees+(j.fermees>1?' autres connexions fermées.':' autre connexion fermée.'):'Aucune autre connexion n\'était ouverte.')+' Si un appareil a été volé, changez aussi le mot de passe de votre compte Google et déconnectez-y cet appareil : sinon il pourrait se reconnecter.';
+    },function(x){ m.textContent='Rien n\'a été fermé : '+x.message; }).then(function(){ b.disabled=false; });
   });
   $('a-sortir').addEventListener('click',function(){
     var fin=function(){ oublierSession(); try{ window.google&&window.google.accounts.id.disableAutoSelect(); }catch(e){} location.reload(); };
@@ -4703,7 +4710,7 @@ html[data-tel] #chef .c-apercu button,html[data-tel] #adm .a-apercu button{heigh
         +'<fieldset id="cp-nouv" hidden style="border:2px solid var(--orange);border-radius:12px;padding:10px 14px;min-width:0"><legend style="padding:0 6px;font-size:18px;color:var(--orange);font-weight:700">Nouvelles permissions</legend><p id="cp-nouv-msg" style="margin:0 0 8px;font-size:16px;color:var(--texte)"></p><div id="cp-nouv-l" style="display:grid;gap:10px"></div></fieldset>'
         +'<label style="display:flex;grid-auto-flow:column;align-items:center;gap:12px;color:var(--texte)"><input id="cp-actif" type="checkbox" checked style="width:26px;height:26px;flex:none"> Compte actif</label>'
         +'<button class="bouton ok" type="submit">Enregistrer</button><button class="bouton" type="button" id="cp-annuler" hidden>Annuler la modification</button>'
-        +'<p class="info" id="cp-msg">La personne se connecte avec cette adresse Google. Un compte désactivé est déconnecté aussitôt. Les droits sont appliqués par le serveur.</p></form></div></section>';
+        +'<p class="info" id="cp-msg">La personne se connecte avec cette adresse Google. Un compte désactivé est déconnecté aussitôt et son accès Google (agenda, mails) est retiré. Les droits sont appliqués par le serveur.</p></form></div></section>';
       h+='<section class="vue page pf-page" id="v-conso" data-pour="direction"><div class="entete"><h1><svg class="i"><use href="#n-gestion"/></svg>Consommation et coûts SIGMA</h1><span class="h" data-heure></span></div>'
         +'<div class="corps"><div class="carte" style="overflow:auto"><div id="co-alertes"></div><h2 style="margin:0 0 8px">Mois par mois</h2><div id="co-mois"></div><p class="info" id="co-note" style="margin-top:12px"></p><h2 style="margin:20px 0 4px">Briefing de chaque personne</h2><p class="info" style="margin:0 0 8px">Du lundi au vendredi par défaut, pas les jours fériés. Chacun peut toujours demander son briefing à la main.</p><div id="co-pers"></div><p class="info" id="co-pers-msg"></p></div>'
         +'<div class="carte form" style="overflow:auto"><h2>Ce mois-ci</h2><div id="co-resume"></div><form id="co-form" style="display:grid;gap:10px;margin-top:6px"><label for="co-seuil">Seuil d\'alerte mensuel, en dollars<input id="co-seuil" type="number" min="0" max="10000" step="1" inputmode="decimal" placeholder="Aucun seuil"></label><button class="bouton ok" type="submit">Enregistrer le seuil</button></form>'
@@ -4996,6 +5003,8 @@ html[data-tel] #chef .c-apercu button,html[data-tel] #adm .a-apercu button{heigh
             chargerComptes(); avisFiche('Non confirmé : le serveur n\'a pas confirmé cet enregistrement. La décision n\'a peut-être pas été retenue. Rechargez la page, rouvrez la fiche, vérifiez-la, puis recommencez si nécessaire.'); return; }
           C=Object.assign({},C,j); dessinerComptes(); finCompte();
           $('cp-msg').textContent=w.decision?'Compte enregistré.':(actif?'Compte réactivé.':'Compte désactivé.')+' Aucune décision sur ses permissions n\'a été enregistrée : il reste « à configurer ». Ouvrez sa fiche et enregistrez-la pour décider.';
+          if(w.google==='retire') $('cp-msg').textContent+=' Accès Google retiré.';
+          if(w.google==='non_confirme') $('cp-msg').textContent+=' Accès Google effacé de SIGMA, mais Google n\'a pas confirmé le retrait : la personne peut le retirer depuis son compte Google.';
           chargerComptes(); if(window.chargerAlertesDirection) window.chargerAlertesDirection(true); });
       }).catch(function(z){
         var m=String(z.message||'erreur').replace(/\.+$/,'');

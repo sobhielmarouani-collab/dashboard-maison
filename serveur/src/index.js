@@ -84,7 +84,7 @@ import { lirePartage, ecrirePartage, lirePhotos, ecrirePhoto, PartageRefuse, LIS
 import { boiteReception } from "./gmail.js";
 import { synthetiser, VoixNonConfiguree, LONGUEUR_MAX_VOIX } from "./voix.js";
 import { resumeProgbat, ProgbatNonConfigure } from "./progbat.js";
-import { relierAgenda, delierAgenda, etatAgenda, lireEvenements, creerEvenement, supprimerEvenement, modifierEvenement, preparerEvenement, chevauchements, AgendaNonRelie, PERIMETRE_AGENDA, PERIMETRES_MAIL } from "./agenda.js";
+import { relierAgenda, delierAgenda, revoquerAccesGoogle, etatAgenda, lireEvenements, creerEvenement, supprimerEvenement, modifierEvenement, preparerEvenement, chevauchements, AgendaNonRelie, PERIMETRE_AGENDA, PERIMETRES_MAIL } from "./agenda.js";
 
 // la base est celle de coffre.js, inchangée, étendue des seuls outils de recette de SIGMA TEST
 export { Coffre } from "./essai-recette.js";
@@ -367,6 +367,11 @@ async function agenda(chemin, requete, env, origine, session) {
         return json({ erreur: "Code d'autorisation manquant." }, 400, origine);
       }
       await relierAgenda(env, c, session.email, corps.code);
+      // compte désactivé pendant l'échange avec Google : l'accès qui vient d'être gardé est retiré aussitôt
+      if (!(await compteDe(env, c, session.email))) {
+        await delierAgenda(env, c, session.email);
+        return json({ erreur: "Connexion requise." }, 401, origine);
+      }
       return json({ relie: true }, 200, origine);
     }
     if (chemin === "/agenda/delier") {
@@ -430,6 +435,17 @@ async function actualites(chemin, requete, env, origine, simulerRubrique) {
 
 const REFUS_DIRECTION = "Seul le compte propriétaire peut créer, modifier, désactiver ou réactiver un compte de direction, ou attribuer ou retirer ce profil. Rien n'a été enregistré.";
 const PERIMEE = "Cette fiche a changé depuis son affichage (ou ce compte existe déjà). Rechargez la liste des comptes, vérifiez, puis recommencez.";
+/*
+ * Compte désactivé : le coffre a déjà effacé son accès Google (même geste que la désactivation) ; reste à le retirer chez
+ * Google avec le jeton lu juste avant. À appeler en dernier : Google peut répondre lentement, la désactivation et sa ligne
+ * au journal sont déjà écrites.
+ */
+async function retirerGoogle(env, c, auteur, chiffre, email) {
+  const google = await revoquerAccesGoogle(env, chiffre, email);
+  if (google !== "aucun") await c.noter(auteur, "Accès Google retiré", `${email} · effacé de SIGMA${google === "retire" ? "" : " ; retrait chez Google non confirmé"}`);
+  return google;
+}
+
 async function comptes(chemin, requete, env, origine, session) {
   const c = coffre(env);
   if (chemin === "/journal") return json({ journal: await c.lireJournal(200) }, 200, origine);
@@ -471,6 +487,8 @@ async function comptes(chemin, requete, env, origine, session) {
   }
   // Vérification de la version affichée et écriture dans le même appel au coffre : deux enregistrements simultanés
   // de la même fiche ne peuvent pas passer tous les deux (le second est refusé, rien n'est écrit).
+  // compte désactivé : le coffre efface son accès Google dans le même geste ; le jeton, lu juste avant, sert à le retirer aussi chez Google
+  const accesGoogle = v.actif ? null : await c.lireAgenda(v.email);
   const ecrit = await c.ecrireCompte(v.email, v.nom, v.profil, v.actif, v.activationSeule ? v.droitsBruts : JSON.stringify(v.exceptions), avant ? avant.modifie ?? null : null);
   if (ecrit === false) return json({ erreur: PERIMEE, code: "fiche_perimee" }, 409, origine);
   // Les alertes « compte à configurer » suivent aussitôt la décision : close dès l'enregistrement, ouverte dès qu'un
@@ -479,7 +497,7 @@ async function comptes(chemin, requete, env, origine, session) {
   // La réponse confirme ce qui a réellement été écrit : le numéro de formulaire du serveur, la fiche relue dans le coffre
   // (sa version, son état actif) et s'il s'agit d'une décision sur les permissions. La page n'affiche « Compte enregistré »
   // que sur cette confirmation.
-  const confirmer = async (decision) => { const apres = await c.lireCompte(v.email); return json({ ok: true, formulaire: FORMULAIRE, enregistre: { email: v.email, modifie: apres?.modifie ?? null, actif: !!apres?.actif, decision }, comptes: await listerComptes(env, c) }, 200, origine); };
+  const confirmer = async (decision) => { const google = await retirerGoogle(env, c, session.email, accesGoogle, v.email); const apres = await c.lireCompte(v.email); return json({ ok: true, formulaire: FORMULAIRE, enregistre: { email: v.email, modifie: apres?.modifie ?? null, actif: !!apres?.actif, decision, google }, comptes: await listerComptes(env, c) }, 200, origine); };
   if (v.activationSeule) {
     // changement d'état actif d'un compte jamais décidé : ce n'est pas une décision, ses permissions restent à configurer
     await c.noter(session.email, v.actif ? "Compte réactivé" : "Compte désactivé", `${v.email} · ${PROFILS[v.profil]} · permissions non décidées : le compte reste à configurer`);
@@ -502,7 +520,7 @@ async function comptes(chemin, requete, env, origine, session) {
  * soit la version de l'interface, et sa page est servie par le serveur lui-même (GET /urgence).
  *   - réservée au profil direction, vérifié ici ;
  *   - une confirmation tapée en toutes lettres est exigée (« DESACTIVER » suivi de l'adresse) ;
- *   - elle ne fait que désactiver le compte et fermer ses sessions : aucun droit, aucun profil, aucune fiche n'est modifié ;
+ *   - elle ne fait que désactiver le compte, fermer ses sessions et retirer son accès Google : aucun droit, aucun profil, aucune fiche n'est modifié ;
  *     elle ne réactive jamais, ne marque jamais des permissions comme décidées ;
  *   - le compte du propriétaire ne se désactive pas ici ; un compte de direction ne peut être désactivé que par un
  *     propriétaire ; le dernier compte de direction actif ne se désactive jamais ;
@@ -529,6 +547,7 @@ async function urgence(chemin, requete, env, origine, session) {
   // Seul un propriétaire désactive un compte de direction (une direction non propriétaire ne peut pas non plus se
   // désactiver elle-même ici). La vérification du profil et la désactivation sont un seul geste du coffre : un compte
   // devenu direction entre-temps n'est pas désactivé.
+  const accesGoogle = await c.lireAgenda(email);
   const resultat = await c.desactiverCompte(email, liste(env.ADRESSES_AUTORISEES).length, !!session.compte.proprietaire);
   if (resultat === "inconnu") return json({ erreur: "Compte introuvable." }, 404, origine);
   if (resultat === "reserve") {
@@ -538,12 +557,13 @@ async function urgence(chemin, requete, env, origine, session) {
   if (resultat === "dernier") { await c.noter(session.email, "Désactivation d'urgence refusée", `${email} · dernier compte de direction actif`); return json({ erreur: "C'est le dernier compte de direction actif : il ne se désactive pas." }, 409, origine); }
   await c.noter(session.email, "Désactivation d'urgence", `${email} · ${resultat === "deja" ? "compte déjà inactif, sessions fermées" : "compte désactivé, sessions fermées"} · aucune permission modifiée`);
   try { await evaluerAlertes(env, c); } catch (e) { console.error("Alertes après désactivation d'urgence :", e?.message || e); }
-  return json({ ok: true, email, etat: resultat === "deja" ? "deja_inactif" : "desactive" }, 200, origine);
+  const google = await retirerGoogle(env, c, session.email, accesGoogle, email);
+  return json({ ok: true, email, etat: resultat === "deja" ? "deja_inactif" : "desactive", google }, 200, origine);
 }
 
 
 /* Routes que la page d'urgence, servie par ce serveur, peut appeler depuis l'adresse du serveur lui-même. */
-const ROUTES_URGENCE = ["/config", "/connexion", "/deconnexion", "/urgence/comptes", "/urgence/desactiver"];
+const ROUTES_URGENCE = ["/config", "/connexion", "/deconnexion", "/sessions/fermer", "/urgence/comptes", "/urgence/desactiver"];
 const ROUTES = {
   "/urgence/comptes": "GET",
   "/urgence/desactiver": "POST",
@@ -551,6 +571,7 @@ const ROUTES = {
   "/connexion": "POST",
   "/session": "GET",
   "/deconnexion": "POST",
+  "/sessions/fermer": "POST",
   "/assistant": "POST",
   "/agenda/etat": "GET",
   "/agenda/relier": "POST",
@@ -711,6 +732,13 @@ export default {
     if (chemin === "/deconnexion") {
       await coffre(env).supprimerSession(session.empreinte);
       return json({ ok: true }, 200, autorisee);
+    }
+    // appareil perdu ou volé : chacun ferme ses propres connexions, sauf celle d'où il le demande. C'est le seul moyen à distance
+    // pour un compte propriétaire, qui ne se désactive pas ; l'adresse vient de la session, jamais de la demande
+    if (chemin === "/sessions/fermer") {
+      const c = coffre(env), fermees = await c.fermerAutresSessions(session.email, session.empreinte);
+      if (fermees) await c.noter(session.email, "Autres connexions fermées", `${fermees} connexion(s) du même compte, fermée(s) par la personne elle-même`);
+      return json({ ok: true, fermees }, 200, autorisee);
     }
     if (chemin === "/partage") {
       const c = coffre(env);

@@ -28,7 +28,7 @@ const REFUS = {
 export const INVENTAIRE_L2 = Object.freeze(Object.fromEntries([
   ...Object.entries(LECTURES).flatMap(([methode, chemins]) => chemins.map((chemin) => [`${methode} ${chemin}`, "lecture"])),
   ...Object.entries(REFUS).flatMap(([methode, chemins]) => chemins.map((chemin) => [`${methode} ${chemin}`, "refus"])),
-  ["POST /connexion", "connexion"], ["POST /deconnexion", "deconnexion"],
+  ["POST /connexion", "connexion"], ["POST /deconnexion", "deconnexion"], ["POST /sessions/fermer", "sessions"],
   // L4 : l'assistant répond par l'IA simulée ; seules ses écritures techniques sont admises.
   ["POST /assistant", "assistant"],
   ["POST /essai/p3/comptes", "inscription-p3"],
@@ -63,6 +63,7 @@ const methodesLecture = new Set([
 const technique = {
   connexion: ["creerSession"],
   deconnexion: ["supprimerSession"],
+  sessions: ["fermerAutresSessions", "noter"],
   // quota horaire (table demandes) et compteur de consommation, rangé en « simule » par la classe d'essai
   assistant: ["compterDemande"],
 };

@@ -128,7 +128,7 @@ const OK = (email) => ({ email, confirmation: `${MOT_URGENCE} ${email}` });
 {
   const avant = { ...brut("cond@example.com") };
   let r = await appel("/urgence/desactiver", "patron@example.com", OK("cond@example.com"), { origine: SERVEUR });
-  assert.deepEqual([r.statut, r.json], [200, { ok: true, email: "cond@example.com", etat: "desactive" }]);
+  assert.deepEqual([r.statut, r.json], [200, { ok: true, email: "cond@example.com", etat: "desactive", google: "aucun" }]);
   assert.deepEqual({ ...brut("cond@example.com") }, { ...avant, actif: 0 }, "profil, droits et nom intacts ; aucune marque de décision ajoutée");
   assert.ok(!appels.includes("ecrireCompte"), "la fiche n'est pas réécrite");
   assert.deepEqual([sessions("cond@example.com"), sessions("sec@example.com"), sessions("dir2@example.com")], [0, 1, 1], "sessions du compte fermées, les autres intactes");
@@ -221,5 +221,90 @@ const OK = (email) => ({ email, confirmation: `${MOT_URGENCE} ${email}` });
   const cible = "cible-np@example.com"; vrai.ecrireCompte(cible, "CIBLE", "chef", true, "{}");
   const [p, d] = await Promise.all([demande("/comptes", "dir4@example.com", promotion(cible)), demande("/urgence/desactiver", "dir4@example.com", desactivation(cible))]);
   assert.deepEqual([p.statut, p.json?.code, d.statut, brut(cible).profil, brut(cible).actif], [403, "direction_reservee", 200, "chef", 0]);
+}
+// ===== compte désactivé : son accès Google (agenda, mails) est effacé de SIGMA dans le même geste, puis retiré chez Google =====
+{
+  const { relierAgenda } = await import(R("agenda.js"));
+  const envG = { ...env, GOOGLE_CLIENT_SECRET: "factice" };
+  const fetchReel = globalThis.fetch, revoques = [];
+  let google = () => new Response("{}", { status: 200 });
+  const identite = (email) => "x." + Buffer.from(JSON.stringify({ email, email_verified: true })).toString("base64url") + ".x";
+  let auMilieu = () => {};
+  globalThis.fetch = async (url, o) => {
+    const u = String(url), p = new URLSearchParams(String(o?.body || ""));
+    if (u.endsWith("/token")) { auMilieu(); return Response.json({ id_token: identite(p.get("code")), refresh_token: "durable-" + p.get("code"), access_token: "court", expires_in: 3600, scope: "https://www.googleapis.com/auth/calendar.events" }); }
+    if (u.endsWith("/revoke")) { revoques.push(p.get("token")); return google(); }
+    throw new Error("sortie imprévue : " + u);
+  };
+  const lie = (e) => db.prepare("SELECT COUNT(*) AS n FROM agenda_google WHERE email = ?").get(e).n;
+  const relier = async (e) => { vrai.ecrireCompte(e, "GOOGLE", "secretaire", true, "{}"); await relierAgenda(envG, vrai, e, e); assert.equal(lie(e), 1); };
+  try {
+    await relier("reste@example.com");
+    // les quatre réponses possibles de Google : dans tous les cas SIGMA n'a plus rien
+    const cas = [["g1", () => new Response("{}", { status: 200 }), "retire"], ["g2", () => Response.json({ error: "invalid_token" }, { status: 400 }), "retire"],
+      ["g3", () => new Response("panne", { status: 503 }), "non_confirme"], ["g4", () => { throw new Error("réseau coupé"); }, "non_confirme"]];
+    for (const [n, reponse, attendu] of cas) {
+      const e = n + "@example.com"; await relier(e); google = reponse; revoques.length = 0;
+      const r = await appel("/urgence/desactiver", "patron@example.com", OK(e), { e: envG });
+      assert.deepEqual([r.statut, r.json.google, lie(e), brut(e).actif], [200, attendu, 0, 0], n);
+      assert.deepEqual(revoques, ["durable-" + e], "le jeton durable de cette personne, et lui seul");
+      assert.ok(journal().slice(-2)[0].startsWith("Désactivation d'urgence · " + e), "désactivation écrite au journal avant la réponse de Google");
+      assert.equal(journal().at(-1), `Accès Google retiré · ${e} · effacé de SIGMA${attendu === "retire" ? "" : " ; retrait chez Google non confirmé"}`);
+    }
+    google = () => new Response("{}", { status: 200 });
+    // par la gestion des comptes : même chose ; une fiche enregistrée active garde son accès
+    await relier("g5@example.com");
+    const fiche = (actif) => ({ formulaire: 2, email: "g5@example.com", nom: "GOOGLE", profil: "secretaire", actif, chantiers: [], droits: {}, vu: db.prepare("SELECT modifie FROM comptes WHERE email = 'g5@example.com'").get().modifie });
+    revoques.length = 0;
+    let r = await appel("/comptes", "patron@example.com", fiche(true), { e: envG });
+    assert.deepEqual([r.statut, r.json.enregistre.google, lie("g5@example.com"), revoques.length], [200, "aucun", 1, 0]);
+    // fiche périmée : rien n'est désactivé, rien n'est retiré
+    r = await appel("/comptes", "patron@example.com", { ...fiche(false), vu: 1 }, { e: envG });
+    assert.deepEqual([r.statut, lie("g5@example.com"), revoques.length], [409, 1, 0]);
+    r = await appel("/comptes", "patron@example.com", fiche(false), { e: envG });
+    assert.deepEqual([r.statut, r.json.enregistre.google, lie("g5@example.com")], [200, "retire", 0]);
+    assert.deepEqual(revoques, ["durable-g5@example.com"]);
+    // compte désactivé avant cette version, accès encore gardé : réenregistrer la fiche inactive suffit à le retirer
+    vrai.enregistrerAgenda("g5@example.com", "illisible", "");
+    r = await appel("/comptes", "patron@example.com", fiche(false), { e: envG });
+    assert.deepEqual([r.statut, r.json.enregistre.google, lie("g5@example.com")], [200, "non_confirme", 0]);
+    // refus : une direction non propriétaire ne retire rien à une direction
+    await relier("dirg@example.com"); vrai.ecrireCompte("dirg@example.com", "DIRECTION G", "direction", true, "{}"); revoques.length = 0;
+    r = await appel("/urgence/desactiver", "dir2@example.com", OK("dirg@example.com"), { e: envG });
+    assert.deepEqual([r.statut, lie("dirg@example.com"), revoques.length], [403, 1, 0]);
+    // désactivé pendant qu'il reliait son compte Google : l'accès tout juste obtenu ne reste pas
+    vrai.ecrireCompte("g6@example.com", "GOOGLE", "secretaire", true, "{}");
+    auMilieu = () => vrai.desactiverCompte("g6@example.com", 1, true);
+    r = await appel("/agenda/relier", "g6@example.com", { code: "g6@example.com" }, { e: envG });
+    assert.deepEqual([r.statut, lie("g6@example.com"), revoques], [401, 0, ["durable-g6@example.com"]]);
+    assert.equal(lie("reste@example.com"), 1, "l'accès des autres personnes est intact");
+  } finally { globalThis.fetch = fetchReel; }
+}
+
+// ===== appareil perdu ou volé : chacun, propriétaire compris, ferme ses autres connexions, jamais celles d'un autre =====
+{
+  const { createHash } = await import("node:crypto");
+  const envVrai = { ...env, COFFRE: { idFromName: () => "id", get: () => vrai } };
+  const ouvrir = (jeton, e, expire = Date.now() + 1e7) => vrai.creerSession(createHash("sha256").update(jeton).digest("hex"), e, expire);
+  const j = (l) => l.repeat(40), demande = async (chemin, jeton, corps, origine = SERVEUR, methode = "POST") => {
+    const r = await serveur.fetch(new Request(SERVEUR + chemin, { method: methode, headers: { Origin: origine, ...(jeton ? { Authorization: "Bearer " + jeton } : {}), ...(corps ? { "Content-Type": "application/json" } : {}) }, body: corps ? JSON.stringify(corps) : undefined }), envVrai, { waitUntil() {} });
+    return { statut: r.status, json: await r.json() };
+  };
+  db.exec("DELETE FROM sessions"); vrai.ecrireCompte("voisin@example.com", "VOISIN", "chef", true, "{}");
+  ouvrir(j("A"), "patron@example.com"); ouvrir(j("B"), "patron@example.com"); ouvrir(j("C"), "patron@example.com"); ouvrir(j("D"), "voisin@example.com"); ouvrir(j("E"), "voisin@example.com");
+  assert.equal((await demande("/session", j("B"), null, INTERFACE, "GET")).statut, 200, "l'appareil volé est connecté");
+  const avant = image();
+  // l'adresse écrite dans la demande ne compte pas : seules les connexions de la personne connectée sont fermées
+  let r = await demande("/sessions/fermer", j("A"), { email: "voisin@example.com" });
+  assert.deepEqual([r.statut, r.json], [200, { ok: true, fermees: 2 }]);
+  for (const k of ["B", "C"]) assert.equal((await demande("/session", j(k), null, INTERFACE, "GET")).statut, 401, "l'appareil volé n'a plus aucun accès");
+  for (const k of ["A", "D", "E"]) assert.equal((await demande("/session", j(k), null, INTERFACE, "GET")).statut, 200, "cette connexion et celles des autres restent ouvertes");
+  assert.equal(journal().at(-1), "Autres connexions fermées · 2 connexion(s) du même compte, fermée(s) par la personne elle-même");
+  // refait sans rien à fermer : rien de plus au journal ; depuis l'interface aussi, sans corps ; sans session ou depuis un autre site : refusé
+  const lignes = journal().length;
+  r = await demande("/sessions/fermer", j("A"), null, INTERFACE); assert.deepEqual([r.statut, r.json.fermees, journal().length], [200, 0, lignes]);
+  assert.equal((await demande("/sessions/fermer", null)).statut, 401); assert.equal((await demande("/sessions/fermer", j("D"), {}, "https://ailleurs.example")).statut, 403);
+  assert.equal((await demande("/sessions/fermer", j("D"), null, SERVEUR, "GET")).statut, 405);
+  assert.equal(sessions("voisin@example.com"), 2, "aucun refus n'a fermé quoi que ce soit"); assert.equal(image(), avant, "aucune fiche touchée");
 }
 console.log("désactivation d'urgence : réservée à la direction, confirmée, limitée à l'état actif et aux sessions");

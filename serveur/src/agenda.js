@@ -184,17 +184,30 @@ export async function delierAgenda(env, coffre, email) {
   const chiffre = await coffre.lireAgenda(email);
   jetonsAcces.delete(email);
   await coffre.supprimerAgenda(email);
-  if (!chiffre) return;
+  await revoquerAccesGoogle(env, chiffre, email);
+}
+
+/*
+ * Retire chez Google l'accès donné à SIGMA (jeton chiffré déjà effacé du coffre, ou sur le point de l'être).
+ * Renvoie "aucun" (rien n'était relié), "retire" (Google l'a confirmé, ou ne connaissait déjà plus ce jeton) ou
+ * "non_confirme" (Google n'a pas répondu, ou jeton illisible) : SIGMA n'a plus l'accès, mais Google le liste peut-être encore.
+ */
+export async function revoquerAccesGoogle(env, chiffre, email) {
+  jetonsAcces.delete(email);
+  if (!chiffre) return "aucun";
   try {
     const jeton = await dechiffrer(env, chiffre, email);
-    await appelGoogle(URL_REVOCATION, {
+    const r = await appelGoogle(URL_REVOCATION, {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams({ token: jeton }),
     });
+    if (r.ok || (r.status === 400 && (await r.json().catch(() => ({}))).error === "invalid_token")) return "retire";
+    console.warn("Révocation Google refusée :", r.status);
   } catch (e) {
     console.warn("Révocation Google impossible :", e?.message);
   }
+  return "non_confirme";
 }
 
 /* ---------- dates à l'heure de Paris ---------- */

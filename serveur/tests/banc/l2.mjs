@@ -29,7 +29,7 @@ const ecrituresSQL = [
   "remplacerPartage", "ecrireLot", "creerTache", "modifierTache", "cocherTache", "accepterTache", "noterTache", "supprimerTache",
   "terminerTache", "validerTache", "renvoyerTache", "creerRendezVous", "modifierRendezVous", "supprimerRendezVous",
   "creerAvis", "marquerAvisLus", "noter", "desactiverCompte", "ecrireReglage", "enregistrerAgenda", "creerProposition",
-  "prendreProposition", "supprimerAgenda", "supprimerSession", "compterDemande", "essaiJeuAncien",
+  "prendreProposition", "supprimerAgenda", "supprimerSession", "fermerAutresSessions", "couperAcces", "compterDemande", "essaiJeuAncien",
 ];
 const ecrituresTrouvees = [];
 for (const fichier of ["coffre.js", "essai-recette.js"]) {
@@ -169,10 +169,13 @@ try {
   assert.deepEqual(await (await appeler("/_banc/mesurer")).json(), avant);
   assert.equal(sorties, 0);
   console.log("L2 — 72 passages planifiés malgré un réglage actif en base : 0 changement SQLite, 0 sortie.");
+  assert.deepEqual(await (await appeler("/sessions/fermer", "POST")).json(), { ok: true, fermees: 0 });
+  assert.equal((await appeler("/session")).status, 200);
   assert.equal((await appeler("/deconnexion", "POST")).status, 200);
   assert.equal((await appeler("/session")).status, 401);
   const apresDeconnexion = await (await appeler("/_banc/mesurer")).json();
-  assert.deepEqual(apresDeconnexion, { ...avant, sessions: avant.sessions - 1, changements: avant.changements + 1 });
+  // deux lignes : la session expirée du même compte, effacée par la fermeture des autres connexions, puis la session active
+  assert.deepEqual(apresDeconnexion, { ...avant, sessions: avant.sessions - 2, changements: avant.changements + 2 });
   console.log("L2 — Déconnexion explicite : seulement la révocation de la session concernée.");
 } finally {
   await banc.dispose();

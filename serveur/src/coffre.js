@@ -329,7 +329,7 @@ export class Coffre extends DurableObject {
   }
 
   /*
-   * Crée ou met à jour un compte. Un compte désactivé perd aussitôt ses sessions ouvertes.
+   * Crée ou met à jour un compte. Un compte désactivé perd aussitôt ses sessions ouvertes et son accès Google gardé ici.
    * « attendu » (facultatif) : la date de modification de la fiche sur laquelle la décision a été prise (null = la
    * fiche ne doit pas exister). La vérification et l'écriture se font ici, dans le même appel, sans aucune attente
    * entre les deux : deux enregistrements simultanés ne peuvent pas passer tous les deux. Renvoie false sans rien
@@ -348,7 +348,7 @@ export class Coffre extends DurableObject {
       "INSERT INTO comptes (email, nom, profil, actif, droits, cree, modifie) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(email) DO UPDATE SET nom = excluded.nom, profil = excluded.profil, actif = excluded.actif, droits = excluded.droits, modifie = excluded.modifie",
       email, nom, profil, actif ? 1 : 0, droits, maintenant, maintenant,
     );
-    if (!actif) this.sql.exec("DELETE FROM sessions WHERE email = ?", email);
+    if (!actif) this.couperAcces(email);
     return true;
   }
 
@@ -865,7 +865,7 @@ export class Coffre extends DurableObject {
 
   /*
    * Désactivation d'urgence d'un compte : rien d'autre. Un seul geste, sans attente : l'état actif passe à 0 et toutes
-   * les sessions du compte sont fermées. Ni le profil, ni les droits, ni la fiche ne sont touchés ; un compte déjà
+   * les sessions du compte sont fermées, son accès Google gardé ici est effacé. Ni le profil, ni les droits, ni la fiche ne sont touchés ; un compte déjà
    * inactif reste inactif (jamais de réactivation ici). « autresDirections » = nombre de comptes de direction qui ne
    * sont pas dans cette table (les propriétaires) : le dernier compte de direction actif ne se désactive pas.
    * « parProprietaire » : vrai seulement si la demande vient d'un propriétaire ; sinon un compte de direction est refusé.
@@ -880,7 +880,7 @@ export class Coffre extends DurableObject {
       const n = this.sql.exec("SELECT COUNT(*) AS n FROM comptes WHERE profil = 'direction' AND actif = 1 AND email <> ?", email).toArray()[0].n;
       if (n + Math.max(0, autresDirections | 0) === 0) return "dernier";
     }
-    this.sql.exec("DELETE FROM sessions WHERE email = ?", email);
+    this.couperAcces(email);
     if (!l.actif) return "deja";
     this.sql.exec("UPDATE comptes SET actif = 0, modifie = ? WHERE email = ?", Math.max(Date.now(), l.modifie + 1), email);
     return "fait";
@@ -955,6 +955,19 @@ export class Coffre extends DurableObject {
 
   supprimerSession(empreinte) {
     this.sql.exec("DELETE FROM sessions WHERE empreinte = ?", empreinte);
+  }
+
+  /* Ferme toutes les sessions d'une adresse sauf celle qui le demande. Renvoie le nombre de sessions encore valables fermées. */
+  fermerAutresSessions(email, empreinte) {
+    const n = this.sql.exec("SELECT COUNT(*) AS n FROM sessions WHERE email = ? AND empreinte <> ? AND expire > ?", email, empreinte, Date.now()).toArray()[0].n;
+    this.sql.exec("DELETE FROM sessions WHERE email = ? AND empreinte <> ?", email, empreinte);
+    return n;
+  }
+
+  /* Compte désactivé : plus aucune session, plus aucun jeton Google (agenda, mails). Appelé dans le même geste que l'écriture. */
+  couperAcces(email) {
+    this.sql.exec("DELETE FROM sessions WHERE email = ?", email);
+    this.sql.exec("DELETE FROM agenda_google WHERE email = ?", email);
   }
 
   /*
