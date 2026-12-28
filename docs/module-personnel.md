@@ -1,6 +1,6 @@
 # Module Personnel et pointages — préparation
 
-Préparation seulement : rien n'est développé. Le développement commence après la mise en service de SIGMA TEST et la recette des cinq Pull Requests (demande du propriétaire, 3 décembre 2026). Règles de conservation : `conservation-donnees-personnelles.md`.
+État au 28 décembre 2026 : seules les étapes 1 à 4 du circuit ci-dessous existent, sous une forme réduite (heures par personne, chantier et jour ; contrôle ou renvoi par le Conducteur ; vérification par la Secrétaire, sans correction de sa part). Elles ne sont pas ouvertes en production. Le reste (fiches du personnel, validation par la Direction, export) est en préparation. Le développement de la suite commence après la mise en service de SIGMA TEST et la recette des cinq Pull Requests (demande du propriétaire, 3 décembre 2026). Règles de conservation : `conservation-donnees-personnelles.md`.
 
 ## Principe : une seule saisie
 

@@ -110,6 +110,8 @@ export function liste(valeur) {
     .filter(Boolean);
 }
 
+export const adressesProprietaires = (env) => liste(env.ADRESSES_AUTORISEES);
+
 export function estProprietaire(env, email) {
   return liste(env.ADRESSES_AUTORISEES).includes(String(email || "").toLowerCase());
 }

@@ -1,4 +1,4 @@
-import { chantiersPermis, droitsDe, porteeAnalytique } from "../comptes.js";
+import { adressesProprietaires, chantiersPermis, droitsDe, porteeAnalytique, porteeDe } from "../comptes.js";
 import { estEssai } from "../essai.js";
 import { creerRegistreEquipes, memeNom, simple } from "./equipes.js";
 import { creerRegistreRapports } from "./rapports.js";
@@ -95,7 +95,7 @@ function porteeCompte(compte, sites, module) {
   if (compte.profil === "secretaire") {
     return module === "pointages" && compte.droits.personnel_admin ? sites.map(c => c.id) : null;
   }
-    if (!["chef", "conducteur"].includes(compte.profil) || !compte.droits.chantiers) return null;
+  if (!["chef", "conducteur"].includes(compte.profil) || !compte.droits.chantiers) return null;
   const permis = chantiersPermis(compte);
   // Pour ce nouveau module, un accès historique implicite ne vaut pas affectation.
   if (compte.profil === "conducteur" && (!compte.portee || compte.portee.a_confirmer)) return [];
@@ -105,8 +105,27 @@ function porteeCompte(compte, sites, module) {
 // chaque module ne reçoit que ce dont son écran a besoin
 const CHAMPS = { rapports: [], signalements: [], pointages: ["equipe", "configure"], avancement: ["avancement", "lots"], equipes: ["equipe", "lots"] };
 // les adresses servent aux contrôles du serveur : les pages reçoivent le nom de l'auteur
-const sansAdresses = ({ auteur, historique, ...doc }, noms) => ({ ...doc, nomAuteur: noms.get(auteur) || "Compte supprimé",
-  ...(historique && { historique: historique.map(({ acteur, ...h }) => h) }) });
+const sansAdresses = ({ auteur, historique, controlePar, verificationPar, ...doc }, noms) => {
+  const nomme = (cle, email) => email && { [cle]: noms.get(email) || "Compte supprimé" };
+  return { ...doc, nomAuteur: noms.get(auteur) || "Compte supprimé", ...nomme("nomControle", controlePar), ...nomme("nomVerification", verificationPar),
+    ...(historique && { historique: historique.map(({ acteur, par, de, ...h }) => ({ ...h, ...nomme("nomPar", par), ...nomme("nomDe", de) })) }) };
+};
+
+// Un pointage ne doit jamais attendre quelqu'un sans que personne le sache. Ce que rend la fonction s'ajoute à la réponse, pas à la feuille.
+function prevenirPointage(coffre, action, { auteur, chantier, date, historique }, sites, destinataires) {
+  if (!["renvoyer", "transmettre"].includes(action)) return {};
+  const feuille = `Pointage du ${date.split("-").reverse().join("/")}, ${sites.find(s => s.id === chantier).nom}`;
+  const avertir = (emails, texte) => { for (const email of emails) coffre.creerAvis(email, texte.length > 300 ? texte.slice(0, 299) + "…" : texte); };
+  const attendus = destinataires(chantier, action === "renvoyer" ? "chef" : "conducteur");
+  if (!attendus.length) {
+    const directions = coffre.listerComptes().filter(l => l.actif && l.profil === "direction").map(l => l.email);
+    avertir(new Set([...adressesProprietaires(coffre.env), ...directions]), feuille + (action === "renvoyer"
+      ? " : à corriger, mais aucun Chef n'est affecté à ce chantier." : " : à contrôler, mais aucun Conducteur n'est affecté à ce chantier."));
+    return { personne: true };
+  }
+  if (action === "renvoyer") avertir(attendus.includes(auteur) ? [auteur] : attendus, feuille + ", à corriger : " + historique.at(-1).motif);
+  return {};
+}
 
 export function traiterLotB(coffre, compte, chemin, methode, corps) {
   const module = chemin.split("-")[0].slice(1);
@@ -124,12 +143,12 @@ export function traiterLotB(coffre, compte, chemin, methode, corps) {
       portee: () => autorises,
       profil: () => compte.profil,
       controleTerrain: true,
-      destinataires: chantier => coffre.listerComptes().filter(l => {
-        if (!l.actif || l.profil !== "conducteur") return false;
+      destinataires: (chantier, profil = "conducteur") => coffre.listerComptes().filter(l => {
+        if (!l.actif || l.profil !== profil) return false;
         const exceptions = JSON.parse(l.droits || "{}");
         const droits = droitsDe(l.profil, exceptions);
         const portee = porteeAnalytique(l.profil, exceptions);
-        return porteeCompte({ profil: l.profil, droits, portee }, sites, "rapports")?.includes(chantier);
+        return porteeCompte({ profil: l.profil, droits, portee, chantiers: porteeDe(l.profil, exceptions) }, sites, "rapports")?.includes(chantier);
       }).map(l => l.email),
     };
     const copie = methode === "POST" ? structuredClone([...avant]) : [...avant];
@@ -160,10 +179,11 @@ export function traiterLotB(coffre, compte, chemin, methode, corps) {
       const documents = module === "rapports" ? [...etat.rapports, ...etat.avis].map(doc => [doc.id, doc]) : etat;
       ecrire(coffre.sql, module, avant, documents);
       ecrire(coffre.sql, "noms", nomsConnus, liste.map(c => [c.id, { nom: c.nom }]));
-      if (module === "pointages" && corps.action === "renvoyer") {
-        const { auteur, chantier, date, historique } = resultat.data;
-        coffre.creerAvis(auteur, `Pointage du ${date.split("-").reverse().join("/")} à corriger, ${sites.find(s => s.id === chantier).nom} : ${historique.at(-1).motif}`);
-      }
+      if (module === "pointages") resultat.data = { ...resultat.data, ...prevenirPointage(coffre, corps.action, resultat.data, sites, contexte.destinataires) };
+    }
+    if (module === "pointages" && methode === "GET" && resultat.status < 300 && compte.profil === "secretaire") {
+      const sans = new Set(sites.map(s => s.id).filter(id => !contexte.destinataires(id).length));
+      resultat.data.feuilles = resultat.data.feuilles.map(f => f.controleTerrain && f.etat === "transmis" && sans.has(f.chantier) ? { ...f, sansConducteur: true } : f);
     }
     if (resultat.status < 300) {
       const noms = new Map(coffre.listerComptes().map(l => [l.email, l.nom]));

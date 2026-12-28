@@ -233,7 +233,7 @@ async function activerLotBpointages() {
       const modifiable = chef && (!feuille.etat || ["brouillon", "renvoye"].includes(feuille.etat));
       const form = document.createElement("form");
       form.innerHTML = '<h3></h3><div data-equipe></div><output></output><div data-actions></div>';
-      form.querySelector("h3").textContent = chantier.nom + " · " + feuille.date + " · " + (aControler(feuille) ? "À contrôler" : labels[feuille.etat] || "À saisir") + (!chef && feuille.nomAuteur ? " · " + feuille.nomAuteur : "");
+      form.querySelector("h3").textContent = chantier.nom + " · " + feuille.date + " · " + (aControler(feuille) ? "À contrôler" : labels[feuille.etat] || "À saisir") + (!chef && feuille.nomAuteur ? " · " + feuille.nomAuteur : "") + (feuille.sansConducteur ? " · Aucun Conducteur affecté" : "");
       const equipe = form.querySelector("[data-equipe]");
       const chercher = nom => personnes.findIndex(p => p.localeCompare(nom, "fr", { sensitivity: "base" }) === 0);
       const ajoutees = new Set(); // ajoutées par le Chef : gardées à la reprise même sans heures
@@ -324,7 +324,7 @@ async function activerLotBpointages() {
         actions.innerHTML = '<button value="brouillon">' + (renvoye ? "Enregistrer la correction" : "Enregistrer le brouillon") +
           '</button><button value="transmettre">' + (renvoye ? "Soumettre à nouveau au Conducteur" : "Transmettre " + destinataire) + '</button>';
       } else if (conducteur && feuille.controleTerrain && feuille.etat === "transmis") {
-        actions.innerHTML = '<label>Motif de renvoi<textarea name="motif" maxlength="500" rows="2"></textarea></label>' +
+        actions.innerHTML = '<label>Motif, obligatoire pour renvoyer<textarea name="motif" maxlength="500" rows="2"></textarea></label>' +
           '<button value="controler">Confirmer le contrôle terrain</button><button value="renvoyer">Renvoyer le pointage</button>';
       } else if (!chef && !conducteur && feuille.etat === (feuille.controleTerrain ? "controle" : "transmis")) {
         actions.innerHTML = '<button value="verifier">Marquer comme vérifié</button>';
@@ -334,18 +334,18 @@ async function activerLotBpointages() {
         historique.innerHTML = "<h4>Historique des renvois et corrections</h4><ol></ol>";
         for (const entree of feuille.historique) {
           const ligne = document.createElement("li");
-          const libelle = entree.action === "renvoi" ? "Renvoyé" : "Corrigé et retransmis";
+          const libelle = { renvoi: "Renvoyé", reprise: "Repris, à la place de " + entree.nomDe }[entree.action] ?? "Corrigé et retransmis";
           const montant = heures(entree.lignes.reduce((sum, minutes) => sum + minutes, 0));
           ligne.textContent = formatDate.format(new Date(entree.date)) + " · " + libelle + " · " + montant +
-            (entree.motif ? " · Motif : " + entree.motif : "");
+            (entree.nomPar ? " · " + entree.nomPar : "") + (entree.motif ? " · Motif : " + entree.motif : "");
           historique.querySelector("ol").append(ligne);
         }
         form.append(historique);
       }
-      for (const [valeur, libelle] of [[feuille.controleLe, "Contrôle Conducteur"], [feuille.verificationLe, "Vérification Secrétaire"]]) {
+      for (const [valeur, libelle, nom] of [[feuille.controleLe, "Contrôle Conducteur", feuille.nomControle], [feuille.verificationLe, "Vérification Secrétaire", feuille.nomVerification]]) {
         if (!valeur) continue;
         const trace = document.createElement("p");
-        trace.textContent = libelle + " · " + formatDate.format(new Date(valeur));
+        trace.textContent = libelle + " · " + formatDate.format(new Date(valeur)) + (nom ? " · " + nom : "");
         form.append(trace);
       }
       let oublier = () => {};
@@ -429,16 +429,37 @@ async function activerLotBpointages() {
           if (!enCours()) demanderJour(e.submitter);
           return;
         }
+        const motif = form.elements.motif;
+        form.querySelector("[data-motif-vide]")?.remove();
+        if (action === "renvoyer" && !motif.value.trim()) {
+          // la liste peut être longue : le refus se lit à côté du bouton
+          const avis = document.createElement("p");
+          avis.dataset.motifVide = "";
+          avis.setAttribute("role", "alert");
+          avis.textContent = "Écrivez le motif avant de renvoyer. Rien n'est envoyé.";
+          message.textContent = "";
+          actions.append(avis);
+          motif.focus();
+          return;
+        }
+        if (action === "controler" && !enCours() && motif.value.trim() && !confirm("Vous avez écrit un motif de renvoi. Confirmer quand même ce pointage ? Le motif ne sera pas gardé.")) return;
         agir(async () => {
           if (modifiable && !personnes.length) throw Error("Ajoutez au moins une personne.");
           if (modifiable && form.querySelector("[data-renfort] input").value.trim()) throw Error("Une personne est écrite mais pas ajoutée : cliquez sur « Ajouter » ou effacez son nom.");
-          await requete({ chantier: feuille.chantier, date: feuille.date, version: feuille.version,
+          const { personne } = await requete({ chantier: feuille.chantier, date: feuille.date, version: feuille.version,
             action, motif: form.elements.motif?.value, equipe: modifiable ? personnes : undefined, lignes: modifiable ? saisir() : undefined });
           await oublier();
           donnees = await apresEnvoi(requete);
           afficher();
+          if (!chef) {
+            // la feuille suivante arrive sous la souris : un double clic ne doit pas la valider sans qu'elle soit lue
+            const boutons = contenu.querySelectorAll("[data-actions] button");
+            boutons.forEach(b => { b.disabled = true; });
+            setTimeout(() => boutons.forEach(b => { b.disabled = false; }), 800);
+          }
           message.textContent = { brouillon: feuille.etat === "renvoye" ? "Correction enregistrée." : "Brouillon enregistré.", renvoyer: "Pointage renvoyé au Chef.", transmettre: donnees.controleTerrain ? "Pointage transmis au Conducteur." : "Pointage transmis à la Secrétaire.", controler: "Contrôle terrain confirmé.",
             verifier: "Pointage marqué comme vérifié." }[action];
+          if (personne) message.textContent += " Aucun " + (chef ? "Conducteur" : "Chef") + " n'est affecté à ce chantier : la Direction est prévenue.";
           if (action === "verifier" && periode && (feuille.date < periode.du || feuille.date > periode.au)) {
             message.textContent += " Il est classé en " + new Date(feuille.date + "T12:00:00Z").toLocaleDateString("fr-FR", { month: "long", year: "numeric", timeZone: "UTC" }) + " : choisissez cette période pour le revoir.";
           }
@@ -466,7 +487,12 @@ async function activerLotBpointages() {
     message.textContent = "";
     afficher();
   });
-  if (conducteur) requete().catch(() => {});
+  if (conducteur) {
+    const recompter = () => { if (!document.hidden) requete().catch(() => {}); };
+    recompter();
+    setInterval(recompter, 120000);
+    document.addEventListener("visibilitychange", recompter);
+  }
   if (chef) {
     document.addEventListener("click", e => { if (e.target.closest("[data-pointage]")) ouvrir(); });
     const activer = () => document.querySelectorAll("[data-pointage][disabled]").forEach(b => { b.disabled = false; });

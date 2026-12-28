@@ -114,7 +114,7 @@ await appel("conducteur",pt,{...base,action:"transmettre",version:2,lignes:[0,0,
 await appel("conducteur",pt,{...base,action:"renvoyer",motif:" ",version:2},400);
 await appel("conducteur",pt,{...base,action:"renvoyer",motif:"Corriger les heures de Hugo",version:1},409);
 await appel("conducteur",pt,{...base,action:"renvoyer",motif:"Corriger les heures de Hugo",version:2});
-assert.match((await appel("chef","/taches")).avis[0].texte,/^Pointage du 09\/12\/2026 à corriger, \[ESSAI\] Alpha : Corriger les heures de Hugo$/);
+assert.match((await appel("chef","/taches")).avis[0].texte,/^Pointage du 09\/12\/2026, \[ESSAI\] Alpha, à corriger : Corriger les heures de Hugo$/);
 await troptot(3);
 await appel("conducteur",pt,{...base,action:"controler",version:3},409);
 await appel("chef",pt,{...base,action:"transmettre",version:3,lignes:[480,420,0]});
@@ -124,6 +124,42 @@ await appel("conducteur",pt,{...base,action:"renvoyer",motif:"Trop tard",version
 assert.deepEqual(await etatPointage("conducteur"),[["controle",900]]);
 await appel("sec",pt,{...base,action:"verifier",version:5});
 assert.deepEqual(await etatPointage("chef"),[["verifie",900]]);
+{
+  const vu=await appel("chef",pt), f=vu.feuilles[0];
+  assert.deepEqual([f.nomControle,f.nomVerification,f.historique.map(h=>h.nomPar)],["conducteur@example.com","sec@example.com",["conducteur@example.com","chef@example.com"]]);
+  for(const cle of ["auteur","controlePar","verificationPar"]) assert.ok(!(cle in f),cle);
+  assert.ok(!f.historique.some(h=>"par" in h||"de" in h));
+}
+// chantier sans Conducteur, puis Chef parti : la Direction et les autres Chefs sont prévenus, la feuille renvoyée se reprend
+{
+  const jour={chantier:beta,date}, avis=async role=>(await appel(role,"/taches")).avis.map(a=>a.texte);
+  assert.equal((await appel("chef",pt,{...jour,action:"transmettre",version:0,lignes:[480]})).personne,true);
+  assert.ok((await avis("direction")).some(t=>/Bêta : à contrôler, mais aucun Conducteur/.test(t)));
+  assert.equal((await appel("sec",pt)).feuilles.find(f=>f.chantier===beta).sansConducteur,true);
+  const fiche=(role,actif,droits)=>coffre.ecrireCompte(role+"@example.com",role+"@example.com",roles[role][0],actif,JSON.stringify(droits));
+  fiche("conducteur",1,{_tous_chantiers:false,_chantiers_an:[alpha,beta]});
+  await appel("autre",pt,{...jour,action:"transmettre",version:1,lignes:[420]},409);
+  fiche("chef",1,{_chantiers:[alpha]});
+  const long="Heures à revoir ".repeat(30).trim();
+  assert.ok(!("personne" in await appel("conducteur",pt,{...jour,action:"renvoyer",motif:long,version:1})));
+  const recu=(await avis("autre"))[0];
+  assert.ok(recu.length===300&&recu.endsWith("…"),recu);
+  assert.ok(!(await avis("chef")).some(a=>/Bêta/.test(a)));
+  await appel("chef",pt,{...jour,action:"transmettre",version:2,lignes:[420]},403);
+  await appel("autre",pt,{...jour,action:"brouillon",version:2,lignes:[420]});
+  await appel("autre",pt,{...jour,action:"transmettre",version:3,lignes:[420]});
+  const f=(await appel("conducteur",pt)).feuilles.find(f=>f.chantier===beta);
+  assert.deepEqual([f.nomAuteur,f.historique.map(h=>[h.action,h.nomPar,h.nomDe])],["autre@example.com",[["renvoi","conducteur@example.com",undefined],
+    ["reprise","autre@example.com","chef@example.com"],["retransmission","autre@example.com",undefined]]]);
+  coffre.ecrireCompte("autre@example.com","autre@example.com","chef",1,JSON.stringify({_chantiers:[]}));
+  assert.equal((await appel("conducteur",pt,{...jour,action:"renvoyer",motif:"Essai",version:4})).personne,true);
+  assert.ok((await avis("direction")).some(t=>/aucun Chef n'est affecté/.test(t)));
+  for(const role of ["chef","autre","conducteur"]) fiche(role,1,roles[role][1]);
+  await appel("chef",pt,{...jour,action:"transmettre",version:5,lignes:[450]});
+}
+// le Conducteur aussi choisit sa période : seules les feuilles vérifiées sont filtrées
+assert.equal((await appel("conducteur",pt+"?du=2020-01-01&au=2020-01-31")).feuilles.length,0);
+assert.equal((await appel("conducteur",pt+"?du=2026-12-09&au=2026-12-09")).feuilles.length,1);
 const {id:signal}=await appel("chef",sg,{chantier:alpha,action:"signaler",type:"panne",priorite:"urgente",titre:"Pompe fictive",description:"Arrêt constaté"},201);
 assert.equal((await appel("autre",sg)).signalements.length,0);
 const renvoi={chantier:alpha,action:"signaler",type:"anomalie",priorite:"normale",titre:"Envoi répété",description:"Réponse perdue",envoi:crypto.randomUUID()};

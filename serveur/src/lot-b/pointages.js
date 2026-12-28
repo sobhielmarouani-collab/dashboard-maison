@@ -89,18 +89,21 @@ export function creerRegistrePointages(etat = [], { controleTerrain = false, cha
       if (renvoyer) {
         const motif = typeof corps.motif === "string" ? corps.motif.trim() : "";
         if (!motif || motif.length > 500) return erreur(400, "Indiquez un motif de renvoi de 1 à 500 caractères.");
-        const renvoi = { action: "renvoi", motif, date: new Date().toISOString(), equipe: nomsDe(ancienne), lignes: ancienne.lignes };
+        const renvoi = { action: "renvoi", motif, date: new Date().toISOString(), par: qui, equipe: nomsDe(ancienne), lignes: ancienne.lignes };
         const feuille = { ...ancienne, etat: "renvoye", version: version + 1,
           historique: [...(ancienne.historique ?? []), renvoi] };
         feuilles.set(id, feuille);
         return reponse(200, feuille);
       }
       const feuille = { ...ancienne, etat: conducteur ? "controle" : "verifie", version: version + 1,
-        [conducteur ? "controleLe" : "verificationLe"]: new Date().toISOString() };
+        [conducteur ? "controleLe" : "verificationLe"]: new Date().toISOString(),
+        [conducteur ? "controlePar" : "verificationPar"]: qui };
       feuilles.set(id, feuille);
       return reponse(200, feuille);
     }
-    if (portee && ancienne && ancienne.auteur !== qui) return erreur(409, "Un pointage existe déjà pour ce chantier et cette date.");
+    // renvoyée, la feuille peut être reprise par un autre Chef du chantier : son auteur n'est peut-être plus là
+    const reprise = Boolean(portee && ancienne && ancienne.auteur !== qui);
+    if (reprise && ancienne.etat !== "renvoye") return erreur(409, "Un pointage existe déjà pour ce chantier et cette date.");
     if (!["brouillon", "transmettre"].includes(action)) return erreur(403, "Action réservée à la Secrétaire.");
     if (version !== (ancienne?.version ?? 0) || (ancienne && !modifiable(ancienne))) {
       return erreur(409, "Le pointage a changé ou a déjà été transmis.");
@@ -123,11 +126,13 @@ export function creerRegistrePointages(etat = [], { controleTerrain = false, cha
     }
     const retransmission = ancienne?.etat === "renvoye" && action === "transmettre";
     const etat = action === "transmettre" ? "transmis" : ancienne?.etat === "renvoye" ? "renvoye" : "brouillon";
-    const feuille = { ...ancienne, chantier, date, equipe, lignes, horsEquipe: equipe.filter(nom => !site.equipe.includes(nom)), ...(portee ? { auteur: qui } : {}), // un brouillon commencé avant la mise en place du contrôle ne le contourne pas
+    const feuille = { ...ancienne, chantier, date, equipe, lignes, horsEquipe: equipe.filter(nom => !site.equipe.includes(nom)), ...(portee ? { auteur: qui } : {}),
+      // un brouillon commencé avant la mise en place du contrôle ne le contourne pas
       controleTerrain: ancienne?.controleTerrain || controleTerrain,
       version: version + 1, etat };
-    if (retransmission) feuille.historique = [...ancienne.historique,
-      { action: "retransmission", date: new Date().toISOString(), equipe, lignes }];
+    const trace = { date: new Date().toISOString(), par: qui, equipe, lignes };
+    if (reprise) feuille.historique = [...ancienne.historique, { action: "reprise", ...trace, de: ancienne.auteur }];
+    if (retransmission) feuille.historique = [...feuille.historique, { action: "retransmission", ...trace }];
     feuilles.set(id, feuille);
     return reponse(200, feuille);
   }
