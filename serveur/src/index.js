@@ -692,7 +692,7 @@ export default {
       const resultat = await coffre(env).lotB(compte, chemin, requete.method, corps);
       return json(resultat.data, resultat.status, autorisee);
     }
-    if (chemin === "/session") return json({ email: session.email, profil: compte.profil, nom: compte.nom, droits: compte.droits, chantiers: compte.chantiers, preferences: await coffre(env).lirePreferences(session.email) }, 200, autorisee);
+    if (chemin === "/session") return json({ email: session.email, profil: compte.profil, nom: compte.nom, droits: compte.droits, chantiers: compte.chantiers, ia: Boolean(env.ANTHROPIC_API_KEY), preferences: await coffre(env).lirePreferences(session.email) }, 200, autorisee);
     if (chemin === "/preferences") {
       const c = coffre(env);
       if (requete.method === "POST") {

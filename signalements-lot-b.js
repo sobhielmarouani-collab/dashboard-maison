@@ -77,13 +77,13 @@ async function activerLotBsignalements() {
     contenu.innerHTML = '<button type="button" data-liste>Retour aux signalements</button><form data-action="signaler">' +
       '<label>Chantier<select name="chantier" required>' + donnees.chantiers.filter(c => !c.ferme).map(c =>
         '<option value="' + html(c.id) + '">' + html(c.nom) + '</option>').join("") + '</select></label>' +
-      '<label>Type<select name="type">' + Object.entries(types).map(([v, libelle]) =>
+      '<label>Type<select name="type" required>' + (types[type] ? "" : '<option value="">À choisir</option>') + Object.entries(types).map(([v, libelle]) =>
         '<option value="' + v + '">' + libelle + '</option>').join("") + '</select></label>' +
       '<label>Priorité<select name="priorite"><option value="normale">Normale</option><option value="urgente">Urgente</option></select></label>' +
       '<label>Titre<input name="titre" maxlength="120" required></label>' +
       '<label>Description<textarea name="description" rows="3" maxlength="2000" required></textarea></label>' +
       '<input type="hidden" name="envoi"><button>Transmettre au Conducteur</button></form>';
-    contenu.querySelector('[name="type"]').value = type;
+    contenu.querySelector('[name="type"]').value = types[type] ? type : "";
     contenu.querySelector('[name="envoi"]').value = crypto.randomUUID();
     garder(contenu.querySelector("form"), "nouveau|" + type, () => formulaire(type));
   }

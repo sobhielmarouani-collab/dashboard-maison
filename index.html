@@ -1947,9 +1947,10 @@ html[data-ia-coupee] #adm:not(.ecoute) .a-parler{background:none;border-color:tr
 html[data-tel][data-ia-coupee] #adm .a-sigma{order:3}
 html[data-tel][data-ia-coupee] #adm:not(.dit) .a-sigma p,html[data-tel][data-ia-coupee] #adm .a-sigma small{display:none}
 html[data-ia-coupee] #chef:not(.ecoute) .c-nav .c-mic,html[data-ia-coupee] #chef[data-ext]:not(.ecoute) .c-nav .c-mic{background:none;border:0;color:var(--c-d)}
-html:not([data-tel])[data-ia-coupee] #chef:not(.ecoute) .c-nav .c-mic{color:#a9c0b9}
+@media (min-width:1100px) and (min-height:560px){html:not([data-tel])[data-ia-coupee] #chef:not(.ecoute) .c-nav .c-mic{color:#a9c0b9}}
+#chef .c-nav .c-sourdine{opacity:.6}
 #chef .c-act button.c-sourdine{color:var(--c-d);border-style:dashed}#chef .c-act button.c-sourdine svg.ci{color:var(--c-d)}
-#chef .c-act button[data-etat]::after,#chef .c-act button[disabled][data-etat]::after{content:attr(data-etat);position:static;order:9;font-size:13px;font-weight:600;color:inherit}
+#chef .c-act button.c-sourdine::after,#chef .c-act button[disabled][data-etat]::after{content:attr(data-etat);position:static;order:9;font-size:13px;font-weight:600;color:inherit}
 
 /* une liste courte ne réserve pas de vide : les chantiers remontent */
 html:not([data-tel]) .cc-deux:has(>:nth-child(2)){grid-template-rows:var(--haut,fit-content(56%))}
@@ -2012,7 +2013,7 @@ html:not([data-tel])[data-ia-coupee] #chef:not(.ecoute) .c-tete [data-chef="parl
   html[data-ia-coupee] #chef:not(.dit) .c-s{display:none}
   html[data-ia-coupee] #chef:not(.ecoute) .c-nav .c-mic{width:auto;height:auto;min-height:58px;margin:0;justify-self:stretch}html[data-ia-coupee] #chef .c-nav .c-mic{padding:4px 0}html[data-ia-coupee] #chef .c-nav .c-mic span{display:inline;white-space:nowrap}html[data-ia-coupee] #chef .c-nav .c-mic svg.ci{width:24px;height:24px}
 }
-@media (min-width:761px) and (max-width:1099px){html[data-ia-coupee] #chef:not(.dit) .c-grille{grid-template-areas:"k k" "al ac" "ta li" "ch tr" "pe me"}#chef .c-al{align-self:start}}
+@media (min-width:761px) and (max-width:1099px){#chef .c-grille{grid-template-areas:"s s" "k k" "al ac" "ta ac" "li ch" "tr pe" "me me"}html[data-ia-coupee] #chef:not(.dit) .c-grille{grid-template-areas:"k k" "al ac" "ta ac" "li ch" "tr pe" "me me"}}
 @media (max-width:760px){
   #chef .c-tete{gap:8px 6px;padding-bottom:10px;margin-bottom:10px}#chef .c-logo{height:28px}#chef .c-heure{font-size:21px}#chef .c-droite{display:contents}
   #chef .c-tete .c-sync{margin-left:auto;padding:5px 8px}#chef .c-tete .c-b{width:44px;padding:0}
@@ -2022,7 +2023,7 @@ html:not([data-tel])[data-ia-coupee] #chef:not(.ecoute) .c-tete [data-chef="parl
   .c-ess{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
   #chef .c-ess button{position:relative;display:flex;align-items:center;justify-content:center;gap:10px;min-height:64px;padding:8px 10px;border:1px solid color-mix(in srgb,var(--c-d) 45%,var(--c-carte));border-radius:8px;background:var(--c-carte);color:var(--c-tx);font:inherit;font-size:16.5px;font-weight:700;line-height:1.2;text-align:left;cursor:pointer}
   #chef .c-ess button.ok{background:var(--c-ok);border:var(--c-ok-bord);color:var(--c-ok-tx)}#chef .c-ess .large{grid-column:1/-1}
-  #chef .c-ess button[disabled]{flex-wrap:wrap;gap:2px 10px;background:var(--c-carte);border:1px dashed var(--c-d);color:var(--c-d);cursor:default}#chef .c-ess button[disabled]::after{content:"Bientôt";flex:1 0 100%;font-size:13px;font-weight:600;text-align:center}
+  #chef .c-ess button[disabled]{flex-wrap:wrap;gap:2px 10px;background:var(--c-carte);border:1px dashed var(--c-d);color:var(--c-d);cursor:default}#chef .c-ess button[disabled]::after{content:attr(data-etat);flex:1 0 100%;font-size:13px;font-weight:600;text-align:center}
   #chef[data-ext] .c-ess button{border:2px solid #000}
   #chef .c-act [data-pointage],#chef .c-act [data-rapport-journalier],#chef .c-act [data-signalement]{display:none}
 }
@@ -3099,7 +3100,7 @@ html:not([data-tel])[data-ia-coupee] #chef:not(.ecoute) .c-tete [data-chef="parl
     this.disabled=true; $('su-msg').textContent='Suppression…';
     commun.then(function(){ if(suppression===c) fermerSuppression(); },function(z){ if(suppression!==c) return; $('su-oui').disabled=false; $('su-msg').textContent='Non supprimé : '+phraseErreur(z); });
   });
-  /* IA coupée : annoncée par le réglage de la recette, ou apprise quand le serveur répond qu'il n'a pas d'IA.
+  /* IA coupée : annoncée par le réglage de la recette ou à l'ouverture de la session (clé absente), ou apprise à la première réponse refusée.
      Seul l'affichage change : le résumé du jour et les ordres simples restent, et une réponse de l'IA rétablit tout. */
   var iaAbsente=false, configServeur=null;
   function recetteSansIA(){ return !!(configServeur&&configServeur.test&&configServeur.lot_b); }
@@ -3110,6 +3111,15 @@ html:not([data-tel])[data-ia-coupee] #chef:not(.ecoute) .c-tete [data-chef="parl
     b.setAttribute('aria-label',c?'IA indisponible : écouter le résumé du jour ou donner un ordre simple':'Demander à SIGMA : parler à l\'assistant ou écouter le résumé du jour');
     if(window.repeindreProfil) window.repeindreProfil();
   }
+  /* IA rétablie sur le serveur : l'affichage le reprend seul, sans nouvelle question */
+  setInterval(function(){ if(iaAbsente&&session()) appelServeur('/session',{methode:'GET'}).then(function(j){ if(j&&j.ia===true){ iaAbsente=false; majIA(); } },function(){}); },600000);
+  /* une fenêtre fermée rend la place au bouton qui l'a ouverte, même si l'écran a été redessiné entre-temps */
+  function retourFocus(){
+    var b=document.activeElement, a=['data-alerte','data-adm-etat'].filter(function(n){ return b&&b.hasAttribute&&b.hasAttribute(n); })[0], v=a&&b.getAttribute(a), z=b&&b.closest&&b.closest('[id]:not(button)');
+    return function(){ var c=b; if(!c||!c.isConnected) c=a?[].filter.call(document.querySelectorAll((z?'#'+z.id+' ':'')+'['+a+']'),function(x){ return x.getAttribute(a)===v; })[0]:null; if(c&&c!==document.body) c.focus({preventScroll:true}); };
+  }
+  /* Échap ferme une fenêtre qui se lit ; jamais une saisie en cours */
+  function echapLecture(f,fermer){ document.addEventListener('keydown',function(e){ var x=e.key==='Escape'&&f(); if(x&&!x.querySelector('input,textarea,select')) fermer(); }); }
   function phraseErreur(z,max){ var t=String((z&&z.message)||'').slice(0,max||400).replace(/[.\s]+$/,'')||'erreur'; return /[?!…]$/.test(t)?t:t+'.'; }
   /* actions renvoyées par le serveur (déjà vérifiées par lui) ; chacune est revérifiée ici avant d'agir */
   function trouverPar(liste,cle,val){ for(var i=0;i<liste.length;i++){ if(liste[i][cle]===val) return i; } return -1; }
@@ -3153,7 +3163,7 @@ html:not([data-tel])[data-ia-coupee] #chef:not(.ecoute) .c-tete [data-chef="parl
       iaAbsente=false; majIA();
       historique.push({role:'user',content:phrase},{role:'assistant',content:j.reponse}); historique=historique.slice(-20); dernierEchange=Date.now();
       return {reponse:j.reponse,actions:Array.isArray(j.actions)?j.actions:[],confirmation:j.confirmation&&typeof j.confirmation.id==='string'?j.confirmation:null};
-    },function(x){ if((x.corps&&x.corps.configure===false)||/^Clé d'API/.test(x.message)){ iaAbsente=true; majIA(); } throw x; });
+    },function(x){ if((x.corps&&x.corps.configure===false)||/^Clé d'API/.test(x.message)){ x.iaCoupee=true; iaAbsente=true; majIA(); } throw x; });
   }
   /* l'IA d'abord quand on est connecté (formulations libres) ;
      serveur absent, sans connexion, en panne ou à la limite : ordres fixes comme avant */
@@ -3173,7 +3183,7 @@ html:not([data-tel])[data-ia-coupee] #chef:not(.ecoute) .c-tete [data-chef="parl
     demanderServeur(phrase).then(function(r){ appliquerActions(r.actions); dire(NOM,r.reponse,true); if(r.confirmation) montrerProposition(r.confirmation); },function(x){
       if(x.statut===401) repli('Votre connexion a expiré. Reconnectez-vous avec Google dans l\'onglet Réglages.');
       else if(x.statut===429) repli(x.message);
-      else if(iaCoupee()) repli('L\'IA est coupée pour le moment. Je réponds seulement aux ordres simples : l\'heure, la météo, ouvrir une page.');
+      else if(x.iaCoupee) repli('L\'IA est coupée pour le moment. Je réponds seulement aux ordres simples : l\'heure, la météo, ouvrir une page.');
       else repli('Je n\'ai pas compris « '+phrase+' ». Le serveur de l\'assistant ne répond pas.');
     });
   }
@@ -4551,7 +4561,7 @@ html:not([data-tel])[data-ia-coupee] #chef:not(.ecoute) .c-tete [data-chef="parl
       // une page réservée à un autre profil ne reste pas ouverte
       var vue=$('v-'+vueActive); if(vue&&vue.hasAttribute('data-pour')&&vue.getAttribute('data-pour').split(' ').indexOf(p)<0) aller('accueil');
     }
-    function retenir(j){ restaurerAvatar(j); if(j&&NOMS[j.profil]){ confirme=true; reel={profil:j.profil,nom:j.nom||'',droits:(j.droits&&typeof j.droits==='object')?j.droits:{}}; ecrire(CLE_PROFIL,JSON.stringify(reel)); if(reel.profil!=='direction') ecrire(CLE_VOIR,''); appliquer(); } }
+    function retenir(j){ restaurerAvatar(j); if(j&&typeof j.ia==='boolean'){ iaAbsente=!j.ia; majIA(); } if(j&&NOMS[j.profil]){ confirme=true; reel={profil:j.profil,nom:j.nom||'',droits:(j.droits&&typeof j.droits==='object')?j.droits:{}}; ecrire(CLE_PROFIL,JSON.stringify(reel)); if(reel.profil!=='direction') ecrire(CLE_VOIR,''); appliquer(); } }
     /* le profil est redemandé au serveur à l'ouverture et après chaque connexion */
     function verifier(){
       var s=session(); if(!s||Date.now()-verifie<30000) return; verifie=Date.now();
@@ -4773,17 +4783,19 @@ html:not([data-tel])[data-ia-coupee] #chef:not(.ecoute) .c-tete [data-chef="parl
         : '<li style="display:block;border:0">'+vide('Aucune livraison prévue.')+'</li>';
 
       $('al-nb').textContent=al.length?'('+al.length+')':'';
-      $('al').innerHTML = nd ? vide(nd) : al.length ? al.slice(0,3).map(function(x){ var n=NIVEAUX[x.niveau]||NIVEAUX.attention;
+      alPoser($('al'), nd ? vide(nd) : al.length ? al.slice(0,3).map(function(x){ var n=NIVEAUX[x.niveau]||NIVEAUX.attention;
         return '<button type="button" data-alerte="'+esc(x.id)+'" style="--k:'+n[1]+'"><b>'+esc(x.chantier)+'</b><span>'+esc(x.texte)+'</span></button>'; }).join('')
-        : vide('Aucune alerte en cours.');
+        : vide('Aucune alerte en cours.'));
 
       /* un point bloquant passe avant les tâches ; sans blocage, la bande n'existe pas */
       var bq=nd?[]:al.filter(function(x){ return x.niveau==='bloquant'; }), zb=$('cd-bloq');
       zb.hidden=!bq.length;
-      zb.innerHTML=bq.slice(0,2).map(function(x){ var pl=alertePlanning(x)[0];
+      alPoser(zb,bq.slice(0,2).map(function(x){ var pl=alertePlanning(x)[0];
         return '<button type="button" data-alerte="'+esc(x.id)+'"><em>Bloquant</em><span><b>'+esc(x.chantier)+'</b><span>'+esc(x.texte)+'</span>'+(pl?'<small>Au planning de ce chantier : '+esc(alerteDates(pl))+'</small>':'')+'</span><i>Consulter</i></button>'; }).join('')
-        +(bq.length>2?'<button class="cc-lien" type="button" data-aller="lalertes">'+(bq.length===3?'Voir l\'autre point bloquant':'Voir les '+(bq.length-2)+' autres points bloquants')+'</button>':'');
+        +(bq.length>2?'<button class="cc-lien" type="button" data-aller="lalertes">'+(bq.length===3?'Voir l\'autre point bloquant':'Voir les '+(bq.length-2)+' autres points bloquants')+'</button>':''));
     }
+    /* redessine seulement ce qui change, et garde la place de la personne au clavier */
+    function alPoser(e,h){ if(e.contenu===h) return; var r=e.contains(document.activeElement)?retourFocus():null; e.innerHTML=e.contenu=h; if(r) r(); }
     /* ce que le planning prévoit sur le chantier de l'alerte : des faits, jamais un retard calculé */
     function alertePlanning(x){ var n=cnorm(x.chantier), a=auj(); return lignes('planning').filter(function(p){ return cnorm(p.chantier)===n&&p.fin>=a; }).sort(function(y,z){ return String(y.debut).localeCompare(String(z.debut)); }); }
     function alerteDates(p){ return p.lot+(p.debut===p.fin?', le '+dateCourte(p.debut):', du '+dateCourte(p.debut)+' au '+dateCourte(p.fin)); }
@@ -5226,7 +5238,7 @@ html:not([data-tel])[data-ia-coupee] #chef:not(.ecoute) .c-tete [data-chef="parl
         +'<button type="button" data-chef-va="ta">'+ci(CI.taches)+'<span>Tâches</span>'+(taches.length?'<span class="c-nb">'+taches.length+'</span>':'')+'</button>'
         +'<button type="button" data-chef-va="li">'+ci(CI.livraison)+'<span>Livraisons</span></button>'
         +'<button type="button" class="c-mic" data-chef="parler" aria-label="'+(iaCoupee()?'IA indisponible, résumé du jour':'Parler à Sigma')+'">'+ci(CI.micro)+'<span>'+(iaCoupee()?'IA coupée':'SIGMA')+'</span></button>'
-        +'<button type="button" data-chef="plans"'+(c&&c.dossier?'':' class="c-sourdine" title="Dossier du chantier non relié"')+'>'+ci(CI.plans)+'<span>Plans</span></button>'
+        +'<button type="button" data-chef="plans"'+(c&&c.dossier?'':' class="c-sourdine" aria-label="Plans, dossier du chantier non relié"')+'>'+ci(CI.plans)+'<span>Plans</span></button>'
         +'<button type="button" class="c-masque-tel" data-chef-va="me">'+ci(CI.pluie)+'<span>Météo</span></button>'
         +'<button type="button" data-chef="reglages">'+ci(CI.reglages)+'<span>Réglages</span></button></nav><main class="c-grille">';
       // Sigma
@@ -5248,11 +5260,11 @@ html:not([data-tel])[data-ia-coupee] #chef:not(.ecoute) .c-tete [data-chef="parl
       bloc('chantier');
       // actions rapides
       /* téléphone : les trois gestes du chef, juste sous le nom du chantier ; les mêmes que les grands boutons, qui restent sur ordinateur */
-      h+='<section class="c-ess" style="grid-area:es" aria-label="Actions essentielles"><button type="button" class="ok" disabled data-pointage>'+ci(CI.pointage)+'<span>Pointage</span></button><button type="button" class="ok" disabled data-rapport-journalier>'+ci(CI.rapport)+'<span>Rapport journalier</span></button><button type="button" class="large" disabled data-signalement="panne">'+ci(CI.anomalie)+'<span>Signaler une panne ou une anomalie</span></button></section>';
+      h+='<section class="c-ess" style="grid-area:es" aria-label="Actions essentielles"><button type="button" class="ok" disabled data-etat="Pas en service" data-pointage>'+ci(CI.pointage)+'<span>Pointage</span></button><button type="button" class="ok" disabled data-etat="Pas en service" data-rapport-journalier>'+ci(CI.rapport)+'<span>Rapport journalier</span></button><button type="button" class="large" disabled data-etat="Pas en service" data-signalement="choix">'+ci(CI.anomalie)+'<span>Signaler une panne ou une anomalie</span></button></section>';
       bloc('ess');
       h+='<section class="c-carte" style="grid-area:ac"><h2>'+ci(CI.plus)+'Actions rapides</h2><div class="c-act">'
-        +'<button type="button" disabled data-pointage>'+ci(CI.pointage)+'<span>Pointage</span></button><button type="button" disabled data-rapport-journalier>'+ci(CI.rapport)+'<span>Rapport journalier</span></button><button type="button" disabled data-avancement-lot>'+ci(CI.avancement)+'<span>Avancement par lot</span></button><button type="button" disabled>'+ci(CI.photo)+'<span>Prendre une photo</span></button><button type="button" disabled>'+ci(CI.commande)+'<span>Demande de commande</span></button>'
-        +'<button type="button" disabled data-signalement="panne">'+ci(CI.panne)+'<span>Signaler une panne</span></button><button type="button" disabled data-signalement="anomalie">'+ci(CI.anomalie)+'<span>Signaler une anomalie</span></button>'
+        +'<button type="button" disabled data-etat="Pas en service" data-pointage>'+ci(CI.pointage)+'<span>Pointage</span></button><button type="button" disabled data-etat="Pas en service" data-rapport-journalier>'+ci(CI.rapport)+'<span>Rapport journalier</span></button><button type="button" disabled data-etat="Pas en service" data-avancement-lot>'+ci(CI.avancement)+'<span>Avancement par lot</span></button><button type="button" disabled>'+ci(CI.photo)+'<span>Prendre une photo</span></button><button type="button" disabled>'+ci(CI.commande)+'<span>Demande de commande</span></button>'
+        +'<button type="button" disabled data-etat="Pas en service" data-signalement="panne">'+ci(CI.panne)+'<span>Signaler une panne</span></button><button type="button" disabled data-etat="Pas en service" data-signalement="anomalie">'+ci(CI.anomalie)+'<span>Signaler une anomalie</span></button>'
         +'<button type="button" data-chef="plans"'+(c&&c.dossier?'':' disabled data-etat="Dossier non relié"')+'>'+ci(CI.plans)+'<span>Consulter les plans</span></button><button type="button" data-chef="parler"'+(iaCoupee()?' class="c-sourdine" data-etat="IA indisponible"':'')+'>'+ci(CI.micro)+'<span>Dicter à Sigma</span></button></div></section>';
       bloc('actions');
       // alertes
@@ -5317,7 +5329,7 @@ html:not([data-tel])[data-ia-coupee] #chef:not(.ecoute) .c-tete [data-chef="parl
       if((id=b.getAttribute('data-chef-fait'))){ b.disabled=true; tache({action:'cocher',id:+id,fait:true}).then(null,function(z){ dire(NOM,'Non enregistré : '+phraseErreur(z),false); }); return; }
       if(a==='parler'){ $('ia').click(); }
       else if(a==='ext'){ ecrire(CLE_CHEF_EXT,lire(CLE_CHEF_EXT)?'':'1'); chefDessiner(); }
-      else if(a==='plans'){ if(c&&c.dossier) window.open(c.dossier,'_blank','noopener'); }
+      else if(a==='plans'){ if(c&&c.dossier) window.open(c.dossier,'_blank','noopener'); else dire(NOM,'Les plans ne sont pas encore reliés à ce chantier. Demandez au conducteur de travaux d\'ajouter le lien du dossier.',false); }
       else if(a==='briefing') chefBriefing();
       else if(a==='ecouter'){ if(chefBrief){ $('chef-voile').classList.remove('ouvert'); dire(NOM,String(chefBrief.texte).replace(/\n+/g,' '),true); } }
       else if(a==='cloche') chefCloche();
@@ -5391,8 +5403,8 @@ html:not([data-tel])[data-ia-coupee] #chef:not(.ecoute) .c-tete [data-chef="parl
         +'<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px"><button class="a-b" type="button" data-adm="briefing"'+(recetteSansIA()?' disabled title="Indisponible : l\'IA est coupée en recette"':'')+'>'+ai('soleil')+'Briefing matin'+(recetteSansIA()?' <em>Indisponible</em>':'')+'</button><button class="a-b a-soir" type="button" disabled title="Module à développer">'+ai('lune')+'Briefing soir <em>Bientôt</em></button></div></div></section>';
       h+='<main class="a-zone"><div class="a-kpis">';
       function kpi(ic,lib,nb,det,coul,cible){ var mot=/^\D{3,}$/.test(nb); return '<button class="a-carte a-kpi'+(mot?' mot':'')+'" type="button"'+(cible?' data-adm-va="'+cible+'"':' data-adm-etat="'+(ic==='echeance'?'chantiers':ic)+'"')+' style="--k:var(--a-'+coul+')"><span class="ic">'+ai(ic)+'</span><span style="min-width:0"><span class="l">'+lib+'</span><b>'+nb+'</b><span class="s">'+esc(det)+'</span></span></button>'; }
-      var mOk=M&&M.autorise&&M.non_lus!=null;
-      h+=kpi('mails','Mails non lus',mOk?M.non_lus:mailPanne?'Indisponible':M?'Non reliée':'–',mOk?'Hors publicité':mailPanne?admMailPanne(true):M?'Ouvrez « Mails » pour la relier':'Chargement…','n','mails')
+      var mLu=!!(M&&M.autorise&&!mailPanne), mOk=mLu&&M.non_lus!=null;
+      h+=kpi('mails','Mails non lus',mOk?M.non_lus:mailPanne?'Indisponible':M&&!mLu?'Non reliée':'–',mOk?'Hors publicité':mailPanne?admMailPanne(true):mLu?'Nombre non communiqué':M?'Ouvrez « Mails » pour la relier':'Chargement…','n','mails')
         +kpi('analytique','Factures fournisseurs',F?fCtl.length+fRet.length:admDroitAn()?'–':'Fermé',F?(fRet.length?fRet.length+' retournée'+(fRet.length>1?'s':'')+' · ':'')+fSou.length+' en validation':(admDroitAn()?(admAn&&admAn.erreur?'Lecture impossible':'Chargement…'):'Demandez l\'accès à la Direction'),'o',admDroitAn()?'analytique':'')
         +kpi('echeance','Échéances et pièces',E?E.filter(function(x){ return x.niveau!=='information'; }).length:admDroitSu()?'–':'Fermé',E?(eCrit?eCrit+' critique'+(eCrit>1?'s':''):'Aucune pièce critique'):(admDroitSu()?(admSu&&admSu.erreur?'Lecture impossible':'Chargement…'):'Demandez l\'accès à la Direction'),eCrit?'r':'m',admDroitSu()?'suivi':'')
         +kpi('alerte','À traiter en priorité',tard+(F?fRet.length:0),(tard?tard+' tâche'+(tard>1?'s':'')+' en retard':'Aucune tâche en retard')+(F&&fRet.length?' · '+fRet.length+' facture'+(fRet.length>1?'s':'')+' retournée'+(fRet.length>1?'s':''):''),tard||(F&&fRet.length)?'r':'v','tachesp');
@@ -5442,16 +5454,20 @@ html:not([data-tel])[data-ia-coupee] #chef:not(.ecoute) .c-tete [data-chef="parl
         +'</div><div class="a-pied"><button class="a-b" type="button" data-adm-va="suivi">'+ai('ouvrir')+'Ouvrir le suivi des chantiers</button></div></section>';
       bloc('echeances');
       h=tete+'<div class="a-main">'+Z.pointages+Z.taches+(admDroitAn()?Z.analytique:'')+Z.mails+Z.acces+'</div><div class="a-cote">'+Z.agenda+(admDroitSu()?Z.echeances:'')+(admDroitPr()?Z.prorata:'')+Z.dossiers+'</div></main><div class="a-voile" id="adm-voile"><div class="a-fen" role="dialog" aria-modal="true" id="adm-fen"></div></div>';
-      var voile=$('adm-voile'), ouvert=voile&&voile.classList.contains('ouvert')?$('adm-fen').innerHTML:null, d1=[].map.call(racine.querySelectorAll('.a-defile,.a-main,.a-cote'),function(x){ return x.scrollTop; }), m1=racine.querySelector('.a-nav'), g1=m1?m1.scrollLeft:0, v1=m1?m1.scrollTop:0;
+      var dansFen=!!($('adm-fen')&&$('adm-fen').contains(document.activeElement)), voile=$('adm-voile'), ouvert=voile&&voile.classList.contains('ouvert')?$('adm-fen').innerHTML:null, d1=[].map.call(racine.querySelectorAll('.a-defile,.a-main,.a-cote'),function(x){ return x.scrollTop; }), m1=racine.querySelector('.a-nav'), g1=m1?m1.scrollLeft:0, v1=m1?m1.scrollTop:0;
       racine.innerHTML=h; admPret=true; if((m1=racine.querySelector('.a-nav'))){ m1.scrollLeft=g1; m1.scrollTop=v1; }
-      if(ouvert!=null){ $('adm-fen').innerHTML=ouvert; $('adm-voile').classList.add('ouvert'); }
+      if(ouvert!=null){ $('adm-fen').innerHTML=ouvert; $('adm-voile').classList.add('ouvert'); if(dansFen) admFocus(); }
       [].forEach.call(racine.querySelectorAll('.a-defile,.a-main,.a-cote'),function(x,i){ if(d1[i]) x.scrollTop=d1[i]; });
       admMiroir();
     }
     function admMiroir(){ if(!admPret) return; var ia=$('ia'); if($('adm-dit')) $('adm-dit').textContent=$('ia-texte').textContent; $('adm').classList.toggle('dit',ia.classList.contains('dit'));
       var e=ia.classList.contains('ecoute'); $('adm').classList.toggle('ecoute',e); if($('adm-etat')) $('adm-etat').textContent=e?'Je vous écoute…':ia.classList.contains('parle')?'Sigma parle…':iaCoupee()?'IA indisponible':'Parler à Sigma'; }
     try{ var admObs=new MutationObserver(admMiroir); admObs.observe($('ia-texte'),{childList:true,characterData:true,subtree:true}); admObs.observe($('ia'),{attributes:true,attributeFilter:['class']}); }catch(e){}
-    function admFenetre(html){ $('adm-fen').innerHTML=html+'<div class="a-pied" style="justify-content:flex-end"><button class="a-b" type="button" data-adm="fermer">Fermer</button></div>'; $('adm-voile').classList.add('ouvert'); }
+    var admRetour=null;
+    function admFermer(){ admAlVue=''; var v=$('adm-voile'); if(!v||!v.classList.contains('ouvert')) return; v.classList.remove('ouvert'); if(admRetour) admRetour(); admRetour=null; }
+    echapLecture(function(){ var v=$('adm-voile'); return v&&v.classList.contains('ouvert')&&$('adm-fen'); },admFermer);
+    function admFenetre(html){ var neuve=!$('adm-voile').classList.contains('ouvert'); if(neuve) admRetour=retourFocus(); $('adm-fen').innerHTML=html+'<div class="a-pied" style="justify-content:flex-end"><button class="a-b" type="button" data-adm="fermer">Fermer</button></div>'; $('adm-voile').classList.add('ouvert'); if(neuve||!$('adm-fen').contains(document.activeElement)) admFocus(); }
+    function admFocus(){ var b=$('adm-fen').querySelector('[data-adm="fermer"]'); if(b) b.focus({preventScroll:true}); }
     function admBriefing(){
       admAlVue='';
       function montrer(){ var b=admBrief; admFenetre('<h2>'+ai('soleil')+'Briefing du matin</h2>'+String(b.texte||'').split(/\n{2,}/).map(function(x){ return '<p>'+esc(x)+'</p>'; }).join('')+((b.indisponibles||[]).length?'<p style="font-size:14px;color:var(--a-d)">Données non disponibles ce matin : '+esc(b.indisponibles.join(' ; '))+'.</p>':'')+'<div class="a-pied"><button class="a-b ok" type="button" data-adm="ecouter">▶ Écouter</button></div>'); }
@@ -5491,7 +5507,7 @@ html:not([data-tel])[data-ia-coupee] #chef:not(.ecoute) .c-tete [data-chef="parl
     function admOuvrirAn(id){ var f=window.open('analytique.html#'+(id?'facture='+encodeURIComponent(id):''),'signature-analytique','popup=yes,width=1480,height=940,left=80,top=60'); if(f){ try{ f.focus(); }catch(z){} } else dire(NOM,'La fenêtre de gestion analytique a été bloquée par le navigateur. Autorisez les fenêtres pour cette application.',false); }
     document.addEventListener('click',function(e){
       var b=e.target.closest('#adm [data-adm-etat],#adm [data-al],#adm [data-al-vue],#adm [data-adm],#adm [data-adm-va],#adm [data-adm-prendre],#adm [data-adm-fait],#adm-retour');
-      if(!b){ if(e.target.id==='adm-voile'){ admAlVue=''; e.target.classList.remove('ouvert'); } return; }
+      if(!b){ if(e.target.id==='adm-voile') admFermer(); return; }
       if(b.id==='adm-retour'){ document.documentElement.removeAttribute('data-adm-fond'); admAnQuand=0; admDessiner(); return; }
       if(b.hasAttribute('data-adm-etat')) return admEtat(b.getAttribute('data-adm-etat'));
       if(b.hasAttribute('data-al-vue')) return admCloche(b.getAttribute('data-al-vue'));
@@ -5504,7 +5520,7 @@ html:not([data-tel])[data-ia-coupee] #chef:not(.ecoute) .c-tete [data-chef="parl
       else if(x==='briefing') admBriefing();
       else if(x==='ecouter'){ if(admBrief){ $('adm-voile').classList.remove('ouvert'); dire(NOM,String(admBrief.texte).replace(/\n+/g,' '),true); } }
       else if(x==='cloche') admCloche();
-      else if(x==='fermer'){ admAlVue=''; $('adm-voile').classList.remove('ouvert'); }
+      else if(x==='fermer') admFermer();
       else if(x==='revenir'){ ecrire(CLE_VOIR,''); appliquer(); aller('accueil'); }
     });
     /* depuis une page de la scène, le bouton Accueil ramène à l'écran de la secrétaire */
@@ -5615,9 +5631,9 @@ html:not([data-tel])[data-ia-coupee] #chef:not(.ecoute) .c-tete [data-chef="parl
         +(l.length>20?'<div class="fv-titre">Et '+(l.length-20)+' autres dans la gestion analytique.</div>':''); }
     document.addEventListener('click',function(e){ var b=e.target.closest('[data-visa]'); if(b){ viQuand=0; admOuvrirAn(b.getAttribute('data-visa')); } });
     /* centre de validation de la Direction : à valider, tâches reçues, dernières notifications */
-    var sxDec='';   // liste choisie par la personne ; sans choix, les factures d'abord, ou les tâches s'il n'y a pas de facture
+    var sxDec='';   // liste choisie par la personne ; sans choix, les factures d'abord, ou les tâches et notifications s'il n'y a pas de facture
     function sxFactures(){ return reel.profil==='direction'&&admDroitAn(); }
-    function sxDecVue(){ return !sxFactures()?'taches':sxDec||(VI&&VI.factures&&!visaListe().length&&sxAValider().length?'taches':'factures'); }
+    function sxDecVue(){ return !sxFactures()?'taches':sxDec||(VI&&VI.factures&&!visaListe().length?'taches':'factures'); }
     function sxCentreHtml(){
       var vue=sxDecVue(), lf=visaListe(), nt=sxAValider().length, recues=(T.taches||[]).filter(function(t){ return t.pour===T.moi&&t.auteur!==T.moi&&!t.fait; });
       function choix(v,nb,titre,detail){ return '<button type="button" data-sx="decider" data-v="'+v+'" aria-pressed="'+(vue===v)+'"><b'+(nb>0?' class="oui"':'')+'>'+nb+'</b><span>'+titre+'<small>'+esc(detail)+'</small></span></button>'; }
@@ -5647,8 +5663,9 @@ html:not([data-tel])[data-ia-coupee] #chef:not(.ecoute) .c-tete [data-chef="parl
     }
     /* fenêtre de saisie : renvoi avec motif, rendez-vous */
     var sxNo=0;   // une réponse tardive ne touche qu'à la fenêtre d'où l'envoi est parti
-    function sxFenetre(h){ sxNo++; var f=$('sx-fen'); if(!f){ f=document.createElement('div'); f.id='sx-fen'; document.body.appendChild(f); } f.innerHTML='<div role="dialog" aria-modal="true">'+h+'</div>'; f.hidden=false; var i=f.querySelector('input,textarea,select'); if(i) i.focus(); }
-    function sxFermer(){ var f=$('sx-fen'); if(f){ f.hidden=true; f.innerHTML=''; } }
+    var sxRetour=null; echapLecture(function(){ var f=$('sx-fen'); return f&&!f.hidden&&f; },function(){ sxFermer(); });
+    function sxFenetre(h){ sxNo++; var f=$('sx-fen'); if(!f||f.hidden) sxRetour=retourFocus(); if(!f){ f=document.createElement('div'); f.id='sx-fen'; document.body.appendChild(f); } f.innerHTML='<div role="dialog" aria-modal="true">'+h+'</div>'; f.hidden=false; var i=f.querySelector('input,textarea,select'); if(i) i.focus(); }
+    function sxFermer(){ var f=$('sx-fen'); if(f&&!f.hidden){ f.hidden=true; f.innerHTML=''; if(sxRetour) sxRetour(); sxRetour=null; } }
     function sxMsg(t,err){ var m=document.querySelector('#sx-fen .msg'); if(m){ m.textContent=t; m.hidden=!t; m.className='msg'+(err?' err':''); } }
     function sxFenRdv(r){ saisieNeuve('rdv');
       var A=SX.ag||{}, d=r?r.debut.slice(0,10):SX.ref, h='<h3>'+(r?'Modifier le rendez-vous':'Nouveau rendez-vous')+'</h3>';
