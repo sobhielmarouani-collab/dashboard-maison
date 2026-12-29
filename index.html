@@ -4594,14 +4594,21 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
       // une page réservée à un autre profil ne reste pas ouverte
       var vue=$('v-'+vueActive); if(vue&&vue.hasAttribute('data-pour')&&vue.getAttribute('data-pour').split(' ').indexOf(p)<0) aller('accueil');
     }
-    function retenir(j,email){ restaurerAvatar(j); iaSelonSession(j); if(j&&NOMS[j.profil]){ confirme=vuConnecte=true; if(profilDe&&profilDe!==email) ecrire(CLE_VOIR,''); profilDe=email; reel={email:email,profil:j.profil,nom:j.nom||'',droits:(j.droits&&typeof j.droits==='object')?j.droits:{}}; ecrire(CLE_PROFIL,JSON.stringify(reel)); if(reel.profil!=='direction') ecrire(CLE_VOIR,''); appliquer(); } }
-    /* le profil est redemandé au serveur à l'ouverture et après chaque connexion */
+    function retenir(j,email){ restaurerAvatar(j); iaSelonSession(j); if(j&&NOMS[j.profil]){ confirme=vuConnecte=true; if(profilDe&&profilDe!==email) ecrire(CLE_VOIR,''); profilDe=email; $('a-email').textContent=email; reel={email:email,profil:j.profil,nom:j.nom||'',droits:(j.droits&&typeof j.droits==='object')?j.droits:{}}; ecrire(CLE_PROFIL,JSON.stringify(reel)); if(reel.profil!=='direction') ecrire(CLE_VOIR,''); appliquer(); } }
+    /* Le profil est redemandé au serveur à l'ouverture et après chaque connexion.
+       Adresse et rôle viennent de la même réponse ; celle d'une connexion remplacée entre-temps est écartée. */
     function verifier(){
-      var s=session(); if(!s||Date.now()-verifie<30000) return; verifie=Date.now();
-      appelServeur('/session',{methode:'GET'}).then(function(j){ retenir(j,s.email); if(attendre()) echec(); },echec);
+      var s=session(); if(!s) return;
+      if(vuConnecte&&profilDe!==s.email){ location.reload(); return; } /* autre compte dans ce navigateur, sans que l'onglet en ait été averti */
+      if(s.jeton===jetonVerifie&&Date.now()-verifie<30000) return; verifie=Date.now(); jetonVerifie=s.jeton;
+      function remplacee(){ var n=session(); return !!n&&n.jeton!==s.jeton; }
+      appelServeur('/session',{methode:'GET'}).then(function(j){
+        if(remplacee()||!session()){ verifier(); return; }
+        if(j&&j.email&&j.email!==s.email){ ecrire(CLE_SESSION,JSON.stringify({jeton:s.jeton,email:j.email,expire:s.expire})); location.reload(); return; }
+        retenir(j,s.email); if(attendre()) echec(); },function(){ if(remplacee()) verifier(); else echec(); });
     }
     /* L'écran gardé sur l'appareil n'est montré qu'au compte pour lequel le serveur l'a confirmé : sinon, on attend sa réponse. */
-    var profilDe=reel.email||'', relanceProfil=0, vuConnecte=false;
+    var profilDe=reel.email||'', jetonVerifie='', relanceProfil=0, vuConnecte=false;
     function attendre(){
       var s=session(), a=sortieEnCours||!!s&&profilDe!==s.email, couvert=masque();
       document.documentElement.toggleAttribute('data-attente',a); $('compte-attente-email').textContent=a&&s?s.email:'';
