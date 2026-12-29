@@ -35,7 +35,7 @@
 #sigma-pointages [data-en-attente] p { margin: .3rem 0; }
 #sigma-pointages label:has(textarea) { flex-direction: column; align-items: stretch; gap: .25rem; margin-bottom: .5rem; }
 #sigma-pointages textarea { min-height: 4rem; padding: .55rem .75rem; font: inherit; color: var(--texte); background: var(--feuille); border: 1px solid var(--discret); border-radius: 6px; resize: vertical; }
-#sigma-pointages form button[value=renvoyer] { background: var(--feuille); border-color: var(--discret); color: var(--texte); }
+#sigma-pointages form button[value=renvoyer], #sigma-pointages form button[value=supprimer] { background: var(--feuille); border-color: var(--discret); color: var(--texte); }
 /* au bas d'une longue liste, le résultat d'un geste reste visible */
 #sigma-pointages > [role=status] { position: sticky; top: 0; z-index: 1; }
 #sigma-pointages { scroll-padding-block: 5.5rem 1rem; }

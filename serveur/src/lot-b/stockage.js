@@ -2,7 +2,7 @@ import { adressesProprietaires, chantiersPermis, droitsDe, lireExceptions, porte
 import { estEssai } from "../essai.js";
 import { creerRegistreEquipes, memeNom, simple } from "./equipes.js";
 import { creerRegistreRapports } from "./rapports.js";
-import { creerRegistrePointages, chantiersPointageFictifs, modifiable } from "./pointages.js";
+import { creerRegistrePointages, chantiersPointageFictifs, modifiable, supprimee } from "./pointages.js";
 import { creerRegistreSignalements } from "./signalements.js";
 import { creerRegistreAvancement, lotsFictifs } from "./avancement.js";
 
@@ -84,7 +84,7 @@ function chantiersDe(coffre, liste, noms, documents) {
     return { id: c.id, nom: c.nom, avancement: c.avancement ?? 0, ferme: c.statut === "termine", configure: !!fiche,
       equipe: fiche?.equipe ?? fictif?.equipe ?? [], lots: fiche?.lots ?? (fictif && lotsFictifs[c.id]) ?? [] };
   });
-  const retires = new Set(documents.map(d => d.chantier).filter(id => id && !liste.some(c => c.id === id)));
+  const retires = new Set(documents.filter(d => !supprimee(d)).map(d => d.chantier).filter(id => id && !liste.some(c => c.id === id)));
   return [...sites, ...[...retires].map(id => ({ id, nom: (noms.get(id)?.nom ?? fiches.get(id)?.nom ?? "Chantier") + " (retiré de la liste)",
     avancement: 0, ferme: true, configure: true, equipe: [], lots: [] }))];
 }

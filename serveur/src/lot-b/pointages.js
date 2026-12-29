@@ -36,6 +36,11 @@ const jourValide = date => {
   return typeof date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(date) && Number.isFinite(+jour) && jour.toISOString().slice(0, 10) === date;
 };
 export const modifiable = f => ["brouillon", "renvoye"].includes(f.etat);
+/*
+ * Un brouillon supprimé perd ses heures et ses noms, mais garde sa version : un écran resté ouvert sur l'ancien
+ * brouillon ne peut pas écraser celui qui serait recommencé pour le même jour.
+ */
+export const supprimee = f => f.etat === "supprime";
 const reponse = (status, data) => ({ status, data });
 const erreur = (status, message) => reponse(status, { message });
 
@@ -67,7 +72,7 @@ export function creerRegistrePointages(etat = [], { controleTerrain = false, cha
       return reponse(200, {
         controleTerrain,
         chantiers: chantiers.filter(c => autorise(c.id)),
-        feuilles: [...feuilles.values()].filter(f => autorise(f.chantier) && (!(secretaire || conducteur) || f.etat !== "brouillon") && dansPeriode(f)).map(montrer),
+        feuilles: [...feuilles.values()].filter(f => !supprimee(f) && autorise(f.chantier) && (!(secretaire || conducteur) || f.etat !== "brouillon") && dansPeriode(f)).map(montrer),
       });
     }
     if (methode !== "POST") return erreur(405, "Méthode refusée.");
@@ -77,7 +82,7 @@ export function creerRegistrePointages(etat = [], { controleTerrain = false, cha
     const site = chantiers.find(c => c.id === chantier);
     if (!site || !autorise(chantier)) return erreur(403, "Chantier non autorisé.");
     const id = chantier + "/" + date;
-    const ancienne = feuilles.get(id);
+    const gardee = feuilles.get(id), ancienne = gardee && !supprimee(gardee) ? gardee : undefined;
     if (conducteur || secretaire) {
       const renvoyer = conducteur && action === "renvoyer";
       const actionAttendue = conducteur ? (renvoyer ? "renvoyer" : "controler") : "verifier";
@@ -106,6 +111,17 @@ export function creerRegistrePointages(etat = [], { controleTerrain = false, cha
       return reponse(200, feuille);
     }
     const reprise = Boolean(portee && ancienne && ancienne.auteur !== qui);
+    if (action === "supprimer") {
+      if (!ancienne && gardee?.auteur === qui) return reponse(200, gardee); // déjà fait : la première réponse s'est perdue
+      if (!ancienne) return erreur(409, "Ce brouillon n'existe plus. Fermez puis rouvrez le pointage.");
+      if (reprise) return erreur(403, "Seul le Chef qui a commencé ce brouillon peut le supprimer.");
+      if (ancienne.etat !== "brouillon") return erreur(409, "Ce pointage a déjà été transmis : il ne peut plus être supprimé.");
+      if (ancienne.historique?.length) return erreur(409, "Ce brouillon contient les heures d'un autre Chef : il ne peut pas être supprimé.");
+      if (version !== ancienne.version) return erreur(409, "Ce brouillon a changé entre-temps. Fermez puis rouvrez le pointage avant de le supprimer.");
+      const trace = { chantier, date, etat: "supprime", version: version + 1, supprimeLe: new Date().toISOString(), ...(portee ? { auteur: qui } : {}) };
+      feuilles.set(id, trace);
+      return reponse(200, trace);
+    }
     if (reprise && !reprenable(ancienne)) return erreur(409, "Un pointage existe déjà pour ce chantier et cette date.");
     if (!["brouillon", "transmettre"].includes(action)) return erreur(403, "Action réservée à la Secrétaire.");
     if (version !== (ancienne?.version ?? 0) || (ancienne && !modifiable(ancienne))) {
@@ -132,7 +148,7 @@ export function creerRegistrePointages(etat = [], { controleTerrain = false, cha
     const feuille = { ...ancienne, chantier, date, equipe, lignes, horsEquipe: equipe.filter(nom => !site.equipe.includes(nom)), ...(portee ? { auteur: qui } : {}),
       // un brouillon commencé avant la mise en place du contrôle ne le contourne pas
       controleTerrain: ancienne?.controleTerrain || controleTerrain,
-      version: version + 1, etat };
+      version: (gardee?.version ?? 0) + 1, etat };
     const trace = { date: new Date().toISOString(), par: qui, equipe, lignes };
     if (reprise) feuille.historique = [...ancienne.historique ?? [], { action: "reprise", ...trace, de: ancienne.auteur }];
     if (retransmission) feuille.historique = [...feuille.historique, { action: "retransmission", ...trace }];

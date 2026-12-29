@@ -353,7 +353,9 @@ async function activerLotBpointages() {
         const destinataire = donnees.controleTerrain ? "au Conducteur" : "à la Secrétaire";
         const renvoye = feuille.etat === "renvoye";
         actions.innerHTML = '<button value="brouillon">' + (renvoye ? "Enregistrer la correction" : "Enregistrer le brouillon") +
-          '</button><button value="transmettre">' + (renvoye ? "Soumettre à nouveau au Conducteur" : "Transmettre " + destinataire) + '</button>';
+          '</button><button value="transmettre">' + (renvoye ? "Soumettre à nouveau au Conducteur" : "Transmettre " + destinataire) + '</button>' +
+          // repris à un Chef parti, il porte aussi les heures de celui-ci
+          (feuille.etat === "brouillon" && !feuille.autreChef && !feuille.historique?.length ? '<button value="supprimer" formnovalidate>Supprimer ce brouillon</button>' : "");
       } else if (conducteur && feuille.controleTerrain && feuille.etat === "transmis") {
         actions.innerHTML = '<label>Motif, obligatoire pour renvoyer<textarea name="motif" maxlength="500" rows="2"></textarea></label>' +
           '<button value="controler">Confirmer le contrôle terrain</button><button value="renvoyer">Renvoyer le pointage</button>';
@@ -455,8 +457,10 @@ async function activerLotBpointages() {
         e.preventDefault();
         const action = e.submitter?.value;
         if (!action) return;
+        const supprimer = action === "supprimer";
+        if (supprimer && (enCours() || !confirm("Supprimer le brouillon du " + enClair(feuille.date) + ", " + chantier.nom + " ? Ses heures seront effacées définitivement."))) return;
         const maintenant = aujourdhui();
-        if (modifiable && dateMiseLe !== maintenant && feuille.date !== maintenant && veilleGardee !== [feuille.chantier, feuille.date, maintenant].join("|")) {
+        if (modifiable && !supprimer && dateMiseLe !== maintenant && feuille.date !== maintenant && veilleGardee !== [feuille.chantier, feuille.date, maintenant].join("|")) {
           if (!enCours()) demanderJour(e.submitter);
           return;
         }
@@ -475,10 +479,11 @@ async function activerLotBpointages() {
         }
         if (action === "controler" && !enCours() && motif.value.trim() && !confirm("Vous avez écrit un motif de renvoi. Confirmer quand même ce pointage ? Le motif ne sera pas gardé.")) return;
         agir(async () => {
-          if (modifiable && !personnes.length) throw Error("Ajoutez au moins une personne.");
-          if (modifiable && form.querySelector("[data-renfort] input").value.trim()) throw Error("Une personne est écrite mais pas ajoutée : cliquez sur « Ajouter » ou effacez son nom.");
+          const saisie = modifiable && !supprimer;
+          if (saisie && !personnes.length) throw Error("Ajoutez au moins une personne.");
+          if (saisie && form.querySelector("[data-renfort] input").value.trim()) throw Error("Une personne est écrite mais pas ajoutée : cliquez sur « Ajouter » ou effacez son nom.");
           const { personne } = await requete({ chantier: feuille.chantier, date: feuille.date, version: feuille.version,
-            action, motif: form.elements.motif?.value, equipe: modifiable ? personnes : undefined, lignes: modifiable ? saisir() : undefined });
+            action, motif: form.elements.motif?.value, equipe: saisie ? personnes : undefined, lignes: saisie ? saisir() : undefined });
           await oublier();
           const rang = [...contenu.querySelectorAll("form:not([data-periode])")].indexOf(form);
           donnees = await apresEnvoi(requete);
@@ -500,7 +505,7 @@ async function activerLotBpointages() {
             boutons.forEach(b => { b.disabled = true; });
             setTimeout(() => boutons.forEach(b => { b.disabled = false; }), 800);
           }
-          message.textContent = { brouillon: feuille.etat === "renvoye" ? "Correction enregistrée." : "Brouillon enregistré.", renvoyer: "Pointage renvoyé au Chef.", transmettre: donnees.controleTerrain ? "Pointage transmis au Conducteur." : "Pointage transmis à la Secrétaire.", controler: "Contrôle terrain confirmé.",
+          message.textContent = { brouillon: feuille.etat === "renvoye" ? "Correction enregistrée." : "Brouillon enregistré.", supprimer: "Brouillon supprimé.", renvoyer: "Pointage renvoyé au Chef.", transmettre: donnees.controleTerrain ? "Pointage transmis au Conducteur." : "Pointage transmis à la Secrétaire.", controler: "Contrôle terrain confirmé.",
             verifier: "Pointage marqué comme vérifié." }[action];
           if (personne) message.textContent += " Aucun " + (chef ? "Conducteur" : "Chef") + " n'est affecté à ce chantier : la Direction est prévenue.";
           if (action === "verifier" && periode && (feuille.date < periode.du || feuille.date > periode.au)) {

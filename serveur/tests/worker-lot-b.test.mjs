@@ -183,6 +183,40 @@ assert.deepEqual(await etatPointage("chef"),[["verifie",900]]);
   assert.deepEqual(feuilles.map(f=>[f.etat,f.lignes[0],f.nomAuteur,f.historique.map(h=>[h.action,h.nomPar,h.nomDe])]),[
     ["brouillon",420,"autre@example.com",[["reprise","autre@example.com","chef@example.com"]]],["transmis",450,"autre@example.com",[["reprise","autre@example.com","chef@example.com"]]]]);
 }
+// brouillon supprimé : par son auteur, jamais transmis ; ses heures quittent la base, et un écran resté sur l'ancien n'écrase pas le nouveau
+{
+  const jour="2026-12-22", pose=(role,action,version,minutes,statut,site=beta)=>appel(role,pt,{chantier:site,date:jour,action,version,...(minutes!==undefined&&{lignes:[minutes]})},statut);
+  const vues=async role=>(await appel(role,pt)).feuilles.filter(f=>f.date===jour).map(f=>[f.etat,f.version,f.lignes[0]]);
+  const enBase=()=>m.sql.exec("SELECT contenu FROM lot_b_documents WHERE module='pointages' AND identifiant=?",beta+"/"+jour).toArray()[0].contenu;
+  const conducteurSur=droits=>coffre.sql.exec("UPDATE comptes SET droits=? WHERE email='conducteur@example.com'",JSON.stringify(droits)); // sans avis de départ
+  conducteurSur({_tous_chantiers:false,_chantiers_an:[alpha,beta]});
+  await pose("chef","supprimer",0,undefined,409);
+  await pose("chef","brouillon",0,477);
+  assert.match((await pose("autre","supprimer",1,undefined,403)).message,/Seul le Chef/);
+  await pose("conducteur","supprimer",1,undefined,403);
+  await pose("sec","supprimer",1,undefined,403);
+  await pose("chef","brouillon",1,478);
+  await pose("chef","supprimer",1,undefined,409);
+  assert.deepEqual(await vues("chef"),[["brouillon",2,478]]);
+  const rendu=await pose("chef","supprimer",2);
+  assert.ok(!("auteur" in rendu));
+  await pose("chef","supprimer",2); // réponse perdue, geste refait
+  for(const role of ["chef","autre","conducteur","sec"]) assert.deepEqual(await vues(role),[]);
+  assert.ok(!/478|equipe|lignes/.test(enBase()),enBase());
+  await pose("conducteur","controler",3,undefined,409);
+  await pose("chef","brouillon",2,479,409);
+  await pose("chef","brouillon",0,480);
+  assert.deepEqual(await vues("chef"),[["brouillon",4,480]]);
+  await pose("chef","brouillon",1,479,409);
+  await pose("chef","transmettre",4,480);
+  await pose("chef","supprimer",5,undefined,409);
+  await appel("conducteur",pt,{chantier:beta,date:jour,action:"renvoyer",version:5,motif:"Essai"});
+  await pose("chef","supprimer",6,undefined,409);
+  assert.deepEqual(await vues("chef"),[["renvoye",6,480]]);
+  // repris à un Chef parti (bloc précédent), il porte les heures de celui-ci
+  await appel("autre",pt,{chantier:beta,date:"2026-12-10",action:"supprimer",version:2},409);
+  conducteurSur(roles.conducteur[1]);
+}
 // départ après l'envoi : la Direction (propriétaire sans fiche et comptes actifs) l'apprend une fois, jamais un compte désactivé
 {
   const jour="2026-12-13", recus=email=>coffre.lireAvis(email).filter(a=>/plus aucun/.test(a.texte)).map(a=>a.texte);
