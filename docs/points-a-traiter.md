@@ -26,6 +26,7 @@ Constats relevés pendant la réception des phases 0 à 2 (2 décembre 2026), en
 | S9 | Dépôt public : un prénom d'apparence réelle figure dans des exemples de `modele.js` ; les adresses d'essai utilisent un domaine existant | `modele.js`, `serveur/tests/` | lu |
 
 | S10 | Enregistrer un compte depuis « Gérer les comptes » n'envoyait aucun droit individuel : toute exception posée auparavant aurait été effacée | `index.html` | corrigé sur la branche `administratif-analytique` |
+| S11 | Deux onglets du même navigateur partagent une seule connexion : si un autre compte se connecte dans l'un, l'autre garde l'ancien nom et l'ancien profil à l'écran, alors que ses demandes partent avec le nouveau compte. Le serveur applique les droits du compte réellement connecté. Après une déconnexion, l'ancien profil reste aussi affiché jusqu'à la connexion suivante | `index.html` | reproduit en local le 29 décembre 2026 ; à corriger, accord attendu. D'ici là : un profil de navigateur par compte |
 
 ## Performance et coûts
 

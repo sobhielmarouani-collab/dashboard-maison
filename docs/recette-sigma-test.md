@@ -113,6 +113,20 @@ Le calcul se fait à l'ouverture de SIGMA tant qu'il n'est pas raccordé au mote
 | I4 | Écrans Direction et Conducteur comparés à la production | Identiques, hors entrée « Analytique » du conducteur |
 | I5 | Consommation Cloudflare et IA sur la durée de la recette | Dans l'offre gratuite ; relevée dans le bilan |
 
+## J. Parcours Chef, Conducteur et Secrétaire (29 décembre 2026)
+
+Essais faits sur SIGMA TEST avec des données fictives et rapportés au propriétaire ; ils n'ont pas été rejoués ici.
+
+| Parcours | Résultat rapporté |
+|---|---|
+| Pointage transmis, contrôlé par le Conducteur, vérifié par la Secrétaire (22 h 30) | Réussi ; le Chef voit « Vérifié » et l'historique |
+| Pointage renvoyé avec un motif, corrigé par le Chef (22 h 30 devenu 19 h 00), contrôlé puis vérifié | Réussi ; motif et total corrigé visibles |
+| Rapport journalier avec photo, validé directement | Réussi ; photo visible des deux côtés |
+| Rapport renvoyé, texte et photo corrigés, version 2 validée | Réussi ; historique complet |
+| Position GPS dans la photo de la version 2 | Aucune donnée EXIF, XMP ou GPS trouvée |
+| Profil affiché dans deux onglets du même navigateur | Anomalie : point S11 de `points-a-traiter.md` |
+| Suppression d'un brouillon, signalements | Non fait |
+
 ## Ce que SIGMA TEST ne peut pas prouver
 
 Agenda et mails Google réels, ProGBat, installation sur les postes, Google Drive. Ces points restent à vérifier en production, après accord.
