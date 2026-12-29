@@ -247,8 +247,12 @@ html[data-essai] body{box-sizing:border-box;padding-top:26px}
   function sortInconnu(f,x,cles){ if(!x.statut||x.statut>=500){ f.incertains=f.incertains||{}; cles.forEach(function(k){ f.incertains[k]=true; }); } }
   /* une action sur la retenue, puis la fiche se rouvre à jour */
   var ENVOYES={retenue:['rg-reception','rg-montant','rg-caution','rg-caution-date','rg-mainlevee'],restitution:['rg-r-date','rg-r-montant','rg-r-note'],relance:['rg-relance'],justificatif:['rg-j-nom','rg-j-lien']};
+  /* La fiche se redessine avec ce qui n'est pas enregistré. Un envoi dont on ignore le sort garde son numéro : refait, il ne compte qu'une fois. */
+  function reprendre(p,m){ var i=$('f-piece').incertains||{}, avant=numeros, inc={}; Object.keys(i).forEach(function(k){ if(k in m) inc[k]=true; }); fiche(p);
+    ['modifier'].concat(Object.keys(ENVOYES)).forEach(function(a){ var n=a+' '+p.id; if(avant[n]&&Object.keys(inc).some(function(k){ return a==='modifier'?k.slice(0,3)!=='rg-':ENVOYES[a].indexOf(k)>=0; })) numeros[n]=avant[n]; });
+    remettre(m); $('f-piece').incertains=inc; }
   function rg(corps,ok){ var b=$('bloc-retenue'), f=$('f-piece'); if(!b) return; var avant=champsModifies(f), cles=(ENVOYES[corps.action]||[]).filter(function(k){ return k in avant; }); corps.id=b.getAttribute('data-id'); function rouvrir(garder){ var p=D.pieces.filter(function(x){ return x.id===corps.id; })[0], b=$('bloc-retenue'); if(!p||!b||b.getAttribute('data-id')!==corps.id) return;
-      var saisi=reste($('f-piece'),avant,garder===true?[]:cles); fiche(p); remettre(saisi); }
+      var saisi=reste($('f-piece'),avant,garder===true?[]:cles); reprendre(p,saisi); }
     function dire(x){ if($('f-msg')){ $('f-msg').textContent=x.message; $('f-msg').style.color='var(--rouge)'; } }
     agir(corps,ok).then(rouvrir,function(x){ sortInconnu(f,x,cles); dire(x); if(x.statut===409||x.statut===404) x.relue.then(function(){ rouvrir(true); dire(x); }); }); }
   function retenue(){ var f=$('f-piece'); if(!f) return; var r=!!(D.types[f.elements.type.value]||{}).restitution; [].forEach.call(f.querySelectorAll('[data-ret]'),function(x){ x.style.display=r?'':'none'; }); }
@@ -315,7 +319,7 @@ html[data-essai] body{box-sizing:border-box;padding-top:26px}
     var envoi=agir(corps), liberer=id?function(){}:geler(f);
     envoi.then(function(){ if($('f-piece')!==f) return; var suite=id?reste(f,avant,Object.keys(avant).filter(function(k){ return k.slice(0,3)!=='rg-'; })):{}, p=D.pieces.filter(function(x){ return x.id===id; })[0];
       if(!p||!Object.keys(suite).length){ $('voile').classList.remove('ouvert'); return; }
-      fiche(p); remettre(suite); $('f-msg').textContent='La pièce est enregistrée. Le reste de votre saisie ne l\'est pas encore.'; },function(x){ liberer(); sortInconnu(f,x,Object.keys(avant).filter(function(k){ return k.slice(0,3)!=='rg-'; })); if($('f-piece')!==f) return; $('f-msg').textContent=x.message; $('f-msg').style.color='var(--rouge)'; }); });
+      reprendre(p,suite); $('f-msg').textContent='La pièce est enregistrée. Le reste de votre saisie ne l\'est pas encore.'; },function(x){ liberer(); sortInconnu(f,x,Object.keys(avant).filter(function(k){ return k.slice(0,3)!=='rg-'; })); if($('f-piece')!==f) return; $('f-msg').textContent=x.message; $('f-msg').style.color='var(--rouge)'; }); });
   document.addEventListener('keydown',function(e){ if(e.key!=='Escape'||e.repeat) return; if($('voile').classList.contains('ouvert')) fermer(); else if($('etat-serveur').className) etat(''); });
 
   if(!adresse()||!session()){ erreur='Ouvrez d\'abord le tableau de bord SIGNATURE et connectez-vous : ce module utilise la même connexion.'; dessiner(); }
