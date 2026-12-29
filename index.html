@@ -623,6 +623,7 @@ html[data-essai] #chef,html[data-essai] #adm{top:26px}
 .cc-kpi .t{font-size:16px}
 #p2-titre{font-size:19px}
 </style>
+<script src="compte-connecte.js"></script>
 <script>
 /* thème appliqué avant l'affichage, pour éviter un éclair de la mauvaise couleur */
 (function(){ var R=document.documentElement, p='direction'; R.setAttribute('data-theme','clair'); try{ if(localStorage.getItem('dashboard-theme')==='sombre') R.removeAttribute('data-theme');
@@ -3058,13 +3059,14 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
   function oublierSession(){ ecrire(CLE_SESSION,''); historique=[]; }
   function appelServeur(chemin,options){
     var base=adresseServeur(); if(!base||!window.fetch) return Promise.reject(Object.assign(new Error('aucun serveur'),{statut:0}));
+    var refus=window.sigmaRefusCompte&&window.sigmaRefusCompte(); if(refus) return Promise.reject(refus);
     options=options||{}; var h={}, s=session();
     if(options.corps) h['Content-Type']='application/json';
     if(s) h.Authorization='Bearer '+s.jeton;
     var ctrl=window.AbortController?new AbortController():null, minuterie=setTimeout(function(){ if(ctrl) ctrl.abort(); },45000);
     return fetch(base+chemin,{method:options.methode||'POST',headers:h,body:options.corps?JSON.stringify(options.corps):undefined,signal:ctrl?ctrl.signal:undefined})
       .then(function(r){ return r.json().catch(function(){ if(r.ok) throw new Error('réponse du serveur incomplète'); return {}; }).then(function(j){
-        if(r.status===401&&chemin!=='/connexion'){ oublierSession(); afficherCompte(); }
+        if(r.status===401&&chemin!=='/connexion'&&(session()||{}).jeton===(s||{}).jeton){ oublierSession(); afficherCompte(); }
         if(!r.ok) throw Object.assign(new Error(j.erreur||('HTTP '+r.status)),{statut:r.status,corps:j,code:j.code,formulaire:j.formulaire});
         return j; }); })
       .finally(function(){ clearTimeout(minuterie); });
@@ -3232,6 +3234,7 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
       window.google.accounts.id.renderButton($('a-google'),{theme:'filled_blue',size:'large',text:'signin_with',shape:'pill',locale:'fr',width:300});
     },function(x){ $('a-msg').textContent='Connexion Google indisponible ('+x.message+').'; });
   }
+  window.addEventListener('storage',function(e){ if(e.key===CLE_SESSION) afficherCompte(); });
   $('a-url').value=adresseServeur();
   $('a-form').addEventListener('submit',function(e){
     e.preventDefault(); var v=$('a-url').value.trim().replace(/\/+$/,'').replace(/\/assistant$/,''), m=$('a-msg');
@@ -3436,7 +3439,8 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
     },function(x){ m.textContent=x.statut&&x.statut<500?'Rien n\'a été fermé : '+x.message:'Non confirmé : la réponse du serveur ne nous est pas parvenue. Recommencez.'; }).then(function(){ b.disabled=false; });
   });
   $('a-sortir').addEventListener('click',function(){
-    var fin=function(){ oublierSession(); try{ window.google&&window.google.accounts.id.disableAutoSelect(); }catch(e){} location.reload(); };
+    if(window.sigmaCompteChange&&window.sigmaCompteChange()){ location.reload(); return; }
+    var fin=function(){ ecrire(CLE_SESSION,'"sortie"'); historique=[]; try{ window.google&&window.google.accounts.id.disableAutoSelect(); }catch(e){} location.reload(); };
     appelServeur('/deconnexion').then(fin,fin);
   });
   /* ---------- écoute permanente : « Sigma, … » sans toucher l'écran (réglage, désactivé par défaut) ---------- */
@@ -4555,10 +4559,10 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
       var p=vu();
       document.documentElement.setAttribute('data-profil',p); document.documentElement.toggleAttribute('data-lecture',reel.profil==='chef'); document.documentElement.toggleAttribute('data-chef',chefActif()); document.documentElement.removeAttribute('data-chef-fond'); document.documentElement.toggleAttribute('data-adm',admActif()); document.documentElement.removeAttribute('data-adm-fond');
       dessinerNav();
-      var s=document.querySelector('#ia-dit .cc-nom>span>span'); if(s) s.textContent = p==='direction' ? 'Assistant IA' : 'Assistant IA – '+NOMS[reel.profil==='chef'?'chef':p];
+      var s=document.querySelector('#ia-dit .cc-nom>span>span'); if(s) s.textContent = !session() ? 'Assistant IA – Non connecté' : p==='direction' ? 'Assistant IA' : 'Assistant IA – '+NOMS[reel.profil==='chef'?'chef':p];
       var b=$('pf-apercu'); b.hidden = !(reel.profil==='direction'&&p!=='direction'); $('pf-apercu-nom').textContent=NOMS[chefActif()?'chef':p];
       $('pf-voir-bloc').style.display = reel.profil==='direction' ? 'flex' : 'none'; $('pf-comptes').hidden = reel.profil!=='direction'; $('pf-conso').hidden = reel.profil!=='direction'; $('pf-essai').hidden = !(ESSAI&&reel.profil==='direction'); $('pf-voir').value = reel.profil==='direction'&&chefActif() ? 'chef' : p;
-      $('pf-profil-nom').textContent=NOMS[reel.profil];
+      $('pf-profil-nom').textContent=session()?NOMS[reel.profil]:'Non connecté';
       peindre(); charger(true);
       // une page réservée à un autre profil ne reste pas ouverte
       var vue=$('v-'+vueActive); if(vue&&vue.hasAttribute('data-pour')&&vue.getAttribute('data-pour').split(' ').indexOf(p)<0) aller('accueil');
@@ -4570,7 +4574,8 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
       appelServeur('/session',{methode:'GET'}).then(retenir,function(){ verifie=0; });
     }
     var compteAvant=afficherCompte;
-    afficherCompte=function(){ compteAvant(); verifier(); };
+    var connecte=!!session();
+    afficherCompte=function(){ compteAvant(); if(connecte!==!!session()){ connecte=!connecte; appliquer(); } verifier(); };
 
     /* ---- données partagées ---- */
     function charger(forcer){
@@ -5244,7 +5249,7 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
         +'<button type="button" class="c-masque-tel" data-chef-va="me">'+ci(CI.pluie)+'<span>Météo</span></button>'
         +'<button type="button" data-chef="reglages">'+ci(CI.reglages)+'<span>Réglages</span></button></nav><main class="c-grille">';
       // Sigma
-      h+='<section class="c-carte c-s" style="grid-area:s" id="chef-s"><img src="sigma-chef-chantier.png" alt="Avatar SIGMA Chef de chantier"><div class="txt"><div class="nom">SIGMA</div><small>Assistant IA · Chef de chantier</small><p id="chef-dit">'+esc($('ia-texte').textContent)+'</p><button class="dit-x" type="button" data-dit-fermer aria-label="Fermer la réponse de SIGMA">×</button>'
+      h+='<section class="c-carte c-s" style="grid-area:s" id="chef-s"><img src="sigma-chef-chantier.png" alt="Avatar SIGMA Chef de chantier"><div class="txt"><div class="nom">SIGMA</div><small>Assistant IA · '+(session()?'Chef de chantier':'Non connecté')+'</small><p id="chef-dit">'+esc($('ia-texte').textContent)+'</p><button class="dit-x" type="button" data-dit-fermer aria-label="Fermer la réponse de SIGMA">×</button>'
         +'<button class="c-b ok c-parler" type="button" data-chef="parler">'+ci(CI.micro)+'<span id="chef-etat">'+(iaCoupee()?'IA indisponible':'Parler à Sigma')+'</span></button></div></section>';
       // indicateurs
       function k(ic,nb,lib,coul){ return '<div><span class="ic" style="--k:var(--c-'+coul+')">'+ci(CI[ic])+'</span><span><b>'+nb+'</b><span>'+lib+'</span></span></div>'; }
@@ -5403,7 +5408,7 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
       function nv(k,t,cible,etat){ var ferme=etat==='Fermé'||etat==='Bientôt'; return '<button type="button"'+(cible==='accueil'?' class="actif"':'')+(ferme?' data-adm-etat="'+k+'"':' data-adm-va="'+cible+'"')+(etat?' class="'+(ferme?'ferme':'panne')+'"':'')+'>'+ai(k)+'<span>'+t+'</span>'+(etat?'<em>'+etat+'</em>':'')+'</button>'; }
       function acces(k){ return admAcces(k)?'':'Fermé'; }
       h+='<nav class="a-nav" aria-label="Menu">'+nv('accueil','Accueil','accueil')+nv('mails','Mails','mails',mailPanne?'Indisponible':'')+nv('agenda','Agenda','agenda')+nv('taches','Tâches','tachesp')+nv('euro','Facturation','facturation',acces('euro'))+nv('analytique','Analytique','analytique',acces('analytique'))+nv('personnel','Personnel','','Bientôt')+nv('prorata','Prorata','prorata',acces('prorata'))+nv('chantiers','Chantiers','suivi',acces('chantiers'))+nv('offres','Appels <br>d\'offres','','Bientôt')+nv('dossiers','Dossiers','dossiers')+nv('reglages','Réglages','reglages')+'</nav>';
-      h+='<section class="a-carte a-sigma"><div class="img" role="img" aria-label="Avatar SIGMA Secrétaire de direction" style="background-image:url(sigma-administratif.png)"></div><div class="txt"><div class="nom">SIGMA</div><small>Assistant IA · Secrétaire de direction</small><p id="adm-dit">'+esc($('ia-texte').textContent)+'</p><button class="dit-x" type="button" data-dit-fermer aria-label="Fermer la réponse de SIGMA">×</button>'
+      h+='<section class="a-carte a-sigma"><div class="img" role="img" aria-label="Avatar SIGMA Secrétaire de direction" style="background-image:url(sigma-administratif.png)"></div><div class="txt"><div class="nom">SIGMA</div><small>Assistant IA · '+(session()?'Secrétaire de direction':'Non connecté')+'</small><p id="adm-dit">'+esc($('ia-texte').textContent)+'</p><button class="dit-x" type="button" data-dit-fermer aria-label="Fermer la réponse de SIGMA">×</button>'
         +'<button class="a-b ok a-parler" type="button" data-adm="parler">'+ai('micro')+'<span id="adm-etat">'+(iaCoupee()?'IA indisponible':'Parler à Sigma')+'</span></button>'
         +'<div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px"><button class="a-b" type="button" data-adm="briefing"'+(recetteSansIA()?' disabled title="Indisponible : l\'IA est coupée en recette"':'')+'>'+ai('soleil')+'Briefing matin'+(recetteSansIA()?' <em>Indisponible</em>':'')+'</button><button class="a-b a-soir" type="button" disabled title="Module à développer">'+ai('lune')+'Briefing soir <em>Bientôt</em></button></div></div></section>';
       h+='<main class="a-zone"><div class="a-kpis">';

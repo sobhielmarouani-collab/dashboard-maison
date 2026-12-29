@@ -104,6 +104,7 @@ textarea{min-height:84px;padding:10px;line-height:1.45}textarea.haut{min-height:
 @media(max-width:1180px){.deux{grid-template-columns:minmax(0,1fr)}}
 @media screen and (max-width:760px){.app{grid-template-columns:minmax(0,1fr)}.zone{padding:14px 12px 40px}.champs{grid-template-columns:1fr}.barre input{width:100%}}
 </style>
+<script src="compte-connecte.js"></script>
 <script>document.documentElement.setAttribute('data-theme','clair'); try{ if(localStorage.getItem('dashboard-theme')==='sombre') document.documentElement.removeAttribute('data-theme'); }catch(e){}</script>
 </head>
 <body>
@@ -124,7 +125,7 @@ textarea{min-height:84px;padding:10px;line-height:1.45}textarea.haut{min-height:
   function lire(c){ try{ return localStorage.getItem(c)||''; }catch(e){ return ''; } }
   function adresse(){ return lire('dashboard-maison-assistant').replace(/\/+$/,'').replace(/\/assistant$/,''); }
   function session(){ try{ var s=JSON.parse(lire('dashboard-maison-session')||'null'); if(s&&s.jeton&&s.expire>Date.now()) return s; }catch(e){} return null; }
-  function appel(chemin,corps){ var s=session(), h=s?{Authorization:'Bearer '+s.jeton}:{}; if(corps) h['Content-Type']='application/json';
+  function appel(chemin,corps){ var refus=window.sigmaRefusCompte&&window.sigmaRefusCompte(); if(refus) return Promise.reject(refus); var s=session(), h=s?{Authorization:'Bearer '+s.jeton}:{}; if(corps) h['Content-Type']='application/json';
     /* sans réponse au bout du délai, l'envoi est abandonné ; une réponse coupée en route n'est jamais une réussite */
     var ctrl=new AbortController(), minuterie=setTimeout(function(){ ctrl.abort(); },45000), fin=function(){ clearTimeout(minuterie); };
     var p=fetch(adresse()+chemin,{method:corps?'POST':'GET',headers:h,body:corps?JSON.stringify(corps):undefined,signal:ctrl.signal}).then(function(r){ return r.json().catch(function(){ if(r.ok) throw new Error('Réponse du serveur incomplète.'); return {}; }).then(function(j){ if(!r.ok) throw Object.assign(new Error(j.erreur||('Erreur '+r.status)),{statut:r.status,code:j.code}); return j; }); },function(){ throw new Error(ctrl.signal.aborted?'Le serveur ne répond pas.':'Serveur injoignable.'); });

@@ -108,6 +108,7 @@ td a{color:var(--neon)}
 html[data-essai] body{box-sizing:border-box;padding-top:26px}
 </style>
 <link rel="stylesheet" href="charte-fenetres.css">
+<script src="compte-connecte.js"></script>
 <script>document.documentElement.setAttribute('data-theme','clair'); try{ if(localStorage.getItem('dashboard-theme')==='sombre') document.documentElement.removeAttribute('data-theme'); }catch(e){}</script>
 </head>
 <body>
@@ -126,7 +127,7 @@ html[data-essai] body{box-sizing:border-box;padding-top:26px}
   function lire(c){ try{ return localStorage.getItem(c)||''; }catch(e){ return ''; } }
   function adresse(){ return lire(CLE_ADRESSE).replace(/\/+$/,'').replace(/\/assistant$/,''); }
   function session(){ try{ var s=JSON.parse(lire(CLE_SESSION)||'null'); if(s&&s.jeton&&s.expire>Date.now()) return s; }catch(e){} return null; }
-  function appel(chemin,corps){ var s=session(), h=s?{Authorization:'Bearer '+s.jeton}:{}; if(corps) h['Content-Type']='application/json';
+  function appel(chemin,corps){ var refus=window.sigmaRefusCompte&&window.sigmaRefusCompte(); if(refus) return Promise.reject(refus); var s=session(), h=s?{Authorization:'Bearer '+s.jeton}:{}; if(corps) h['Content-Type']='application/json';
     /* sans réponse au bout du délai, l'envoi est abandonné ; une réponse coupée en route n'est jamais une réussite */
     var ctrl=new AbortController(), minuterie=setTimeout(function(){ ctrl.abort(); },45000), fin=function(){ clearTimeout(minuterie); };
     var p=fetch(adresse()+chemin,{method:corps?'POST':'GET',headers:h,body:corps?JSON.stringify(corps):undefined,signal:ctrl.signal}).then(function(r){ return r.json().catch(function(){ if(r.ok) throw new Error('réponse du serveur incomplète'); return {}; }).then(function(j){ if(!r.ok) throw Object.assign(new Error(j.erreur||('erreur '+r.status)),{statut:r.status,code:j.code}); return j; }); },function(){ throw new Error(ctrl.signal.aborted?'le serveur ne répond pas':'serveur injoignable'); });

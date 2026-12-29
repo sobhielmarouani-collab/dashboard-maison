@@ -130,6 +130,7 @@ legend{font-weight:700;margin-bottom:6px;padding:0}
 @page{size:A4 landscape;margin:12mm}
 @media print{:root{color-scheme:light;--texte:#17211e;--discret:#566460;--trait:#d5dbd8;--bord:#a9b5b0;--rouge:#b4231a}tr{break-inside:avoid}.lien,.rail,.tete .b,#choix-tel,.onglets,.cote,.part,#dit,.b,#essai-bandeau{display:none!important}.app,.deux{display:block}.app{min-height:0}html[data-essai] body{padding:0}.feuille{border:0}body{background:#fff}.zone{padding:0}}
 </style>
+<script src="compte-connecte.js"></script>
 <script>document.documentElement.setAttribute('data-theme','clair'); try{ if(localStorage.getItem('dashboard-theme')==='sombre') document.documentElement.removeAttribute('data-theme'); }catch(e){}</script>
 </head>
 <body>
@@ -150,7 +151,7 @@ legend{font-weight:700;margin-bottom:6px;padding:0}
   function lire(c){ try{ return localStorage.getItem(c)||''; }catch(e){ return ''; } }
   function adresse(){ return lire('dashboard-maison-assistant').replace(/\/+$/,'').replace(/\/assistant$/,''); }
   function session(){ try{ var s=JSON.parse(lire('dashboard-maison-session')||'null'); if(s&&s.jeton&&s.expire>Date.now()) return s; }catch(e){} return null; }
-  function appel(chemin,corps){ var s=session(), h=s?{Authorization:'Bearer '+s.jeton}:{}; if(corps) h['Content-Type']='application/json';
+  function appel(chemin,corps){ var refus=window.sigmaRefusCompte&&window.sigmaRefusCompte(); if(refus) return Promise.reject(refus); var s=session(), h=s?{Authorization:'Bearer '+s.jeton}:{}; if(corps) h['Content-Type']='application/json';
     /* sans réponse au bout du délai, l'envoi est abandonné ; une réponse coupée en route n'est jamais une réussite */
     var ctrl=new AbortController(), minuterie=setTimeout(function(){ ctrl.abort(); },45000), fin=function(){ clearTimeout(minuterie); };
     var p=fetch(adresse()+chemin,{method:corps?'POST':'GET',headers:h,body:corps?JSON.stringify(corps):undefined,signal:ctrl.signal}).then(function(r){ return r.json().catch(function(){ if(r.ok) throw new Error('Réponse du serveur incomplète.'); return {}; }).then(function(j){ if(!r.ok) throw Object.assign(new Error(j.erreur||('Erreur '+r.status)),{statut:r.status,code:j.code}); return j; }); },function(){ throw new Error(ctrl.signal.aborted?'Le serveur ne répond pas.':'Serveur injoignable.'); });
