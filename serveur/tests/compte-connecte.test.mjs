@@ -45,16 +45,17 @@ assert.equal(oublier('"sortie"'), '"sortie"', "un refus tardif n'efface pas la m
 assert.match(accueil, /ecrire\(CLE_SESSION,'"sortie"'\)/, "la déconnexion laisse sa marque");
 assert.match(accueil, /&&s&&\(session\(\)\|\|s\)\.jeton===s\.jeton\)\{ oublierSession/, "un refus tardif ne ferme pas une autre connexion");
 const amorce = extrait(/\(function\(\)\{ var R=document[\s\S]*?\}\)\(\);/, "amorce");
-const voile = (session, profil) => {
-  const poses = {}, rangement = { [CLE]: session, "dashboard-profil": profil };
+const voile = (session, profil, serveur) => {
+  const poses = {}, rangement = { [CLE]: session, "dashboard-profil": profil, "dashboard-maison-assistant": serveur };
   runInNewContext(amorce, { document: { documentElement: { setAttribute: (k, v) => { poses[k] = v; }, removeAttribute() {} } }, localStorage: { getItem: k => rangement[k] ?? null } });
-  return "data-attente" in poses;
+  return Object.keys(poses).find((k) => k === "data-attente" || k === "data-sorti");
 };
 const ouverte = JSON.stringify({ jeton: "x", email: "chef@example.invalid", expire: Date.now() + 1e6 }), de = nom => JSON.stringify({ profil: "conducteur", email: nom + "@example.invalid" });
-assert.equal(voile(ouverte, de("chef")), false, "profil confirmé pour ce compte : écran montré");
-assert.equal(voile(ouverte, de("conducteur")), true, "profil d'un autre compte : écran masqué");
-assert.equal(voile(ouverte, null), true, "aucun profil confirmé : écran masqué");
-assert.equal(voile('"sortie"', de("chef")), false); assert.equal(voile(null, null), false, "premier usage sans connexion");
+assert.equal(voile(ouverte, de("chef"), "x"), undefined, "profil confirmé pour ce compte : écran montré");
+assert.equal(voile(ouverte, de("conducteur"), "x"), "data-attente", "profil d'un autre compte : écran masqué");
+assert.equal(voile(ouverte, null, "x"), "data-attente", "aucun profil confirmé : écran masqué");
+for (const fermee of ['"sortie"', null, JSON.stringify({ ...JSON.parse(ouverte), expire: 1 })]) assert.equal(voile(fermee, de("chef"), "x"), "data-sorti", "page ouverte sans connexion : rien n'est montré, avant même l'affichage");
+assert.equal(voile(null, null), undefined, "aucun serveur réglé : usage local");
 for (const page of ["index.html", "analytique.html", "suivi.html", "prorata.html", "facturation.html"]) {
   const html = readFileSync(new URL("../../" + page, import.meta.url), "utf8");
   assert.ok(html.includes('<script src="compte-connecte.js"></script>'), `${page} : suivi du compte chargé`);
@@ -84,19 +85,22 @@ a.minuteries[0](); assert.equal(a.appels.length, 2, "nouvel essai automatique");
 a.appels[1].ok({ profil: "chef", nom: "C" }); await a.fini();
 assert.ok(!a.html.has("data-attente"), "compte confirmé : écran montré"); assert.equal(a.lu().profil, "chef");
 assert.equal(JSON.parse(a.rangement.profil).email, chef.email, "profil gardé avec son adresse"); assert.equal(a.rangement.voir, "", "« voir comme » ne passe pas d'un compte à l'autre");
-assert.equal(a.echelles, 0); a.session = null; a.compte(); assert.equal(a.echelles, 1, "la page est remesurée quand la bande paraît"); assert.ok(a.html.has("data-hors") && !a.e("compte-hors").hidden, "sans connexion : rappel affiché"); assert.equal(a.applique, 2, "écran repeint");
+assert.equal(a.echelles, 0); assert.ok(!a.html.has("data-sorti")); a.session = null; a.compte(); assert.equal(a.echelles, 1, "la page est remesurée quand la bande paraît"); assert.ok(a.html.has("data-hors") && !a.e("compte-hors").hidden, "connexion expirée pendant le travail : bande, et la saisie reste"); assert.ok(!a.html.has("data-sorti")); assert.equal(a.applique, 2, "écran repeint");
 a.e("compte-hors").clic(); assert.equal(a.vue, "reglages"); a.e("a-compte").vu = false; a.hashchange(); assert.ok(a.e("a-compte").vu && a.e("a-compte").actif, "amené jusqu'à la connexion");
 a.session = chef; a.compte(); assert.ok(!a.html.has("data-hors") && a.e("compte-hors").hidden, "reconnecté : rappel retiré");
 for (const [avant, attendu] of [["autre@example.invalid", ""], [chef.email, undefined]]) { a = accueilDe(chef, { profil: "direction", email: avant }); a.lancer(); a.appels[0].ok({ profil: "direction" }); await a.fini(); assert.equal(a.rangement.voir, attendu, "« voir comme » entre deux comptes Direction"); }
-a = accueilDe(null, {}); a.serveur = ""; a.lancer(); assert.ok(!a.html.has("data-hors") && a.e("compte-hors").hidden, "sans serveur réglé : pas de bande");
+a = accueilDe(null, { profil: "direction", email: chef.email }); a.lancer(); assert.ok(a.html.has("data-sorti") && !a.html.has("data-hors") && a.e("compte-hors").hidden, "page ouverte sans connexion : écran de connexion seul");
+a.session = chef; a.compte(); assert.ok(!a.html.has("data-sorti"), "connecté : l'écran revient");
+for (const nom of ["dire", "repondre"]) assert.match(accueil, new RegExp("function " + nom + "\\([a-z,]*\\)\\{\\r?\\n    if\\(document\\.documentElement\\.hasAttribute\\('data-sorti'\\)\\) return;"), nom + " : rien n'est dit sans connexion");
+a = accueilDe(null, {}); a.serveur = ""; a.lancer(); assert.ok(!a.html.has("data-hors") && !a.html.has("data-sorti") && a.e("compte-hors").hidden, "sans serveur réglé : ni bande ni écran de connexion");
 // place de la bande : retirée de la hauteur sur ordinateur, réservée par la feuille de style ailleurs
 const mesurer = (...attributs) => {
-  const style = {}, R = { clientWidth: 1600, clientHeight: 944, hasAttribute: (k) => attributs.includes(k), toggleAttribute() {} };
-  runInNewContext(extrait(/function echelle\(\)\{[\s\S]*?\r?\n {2}\}/, "echelle") + ";echelle()", { document: { documentElement: R }, window: { innerWidth: 1600, innerHeight: 944 }, screen: { width: 1600, height: 1000 }, zoom: 1, Math, $: (id) => (id === "r-zoom" ? null : { style }) });
+  const style = {}, offsetHeight = attributs.includes("encoche") ? 68 : 44, R = { clientWidth: 1600, clientHeight: 944, hasAttribute: (k) => attributs.includes(k), toggleAttribute() {} };
+  runInNewContext(extrait(/function echelle\(\)\{[\s\S]*?\r?\n {2}\}/, "echelle") + ";echelle()", { document: { documentElement: R }, window: { innerWidth: 1600, innerHeight: 944 }, screen: { width: 1600, height: 1000 }, zoom: 1, Math, $: (id) => (id === "r-zoom" ? null : { style, offsetHeight }) });
   return [style.top, style.height];
 };
-assert.deepEqual(mesurer(), ["calc(50% + 0px)", "944px"]); assert.deepEqual(mesurer("data-hors"), ["calc(50% + 22px)", "900px"]); assert.equal(mesurer("data-hors", "data-essai")[0], "calc(50% + 35px)");
-for (const regle of ["html[data-hors]{--haut-page:calc(var(--haut-essai) + var(--haut-hors));--marge-haut:0px}", "html[data-hors] body{padding-top:var(--haut-page)}", "html[data-hors] #chef,html[data-hors] #adm,html[data-tel][data-hors] #scene{top:var(--haut-page)}", "html[data-tel] .app-bandeau:not(.app-maj){top:calc(var(--haut-page) + var(--marge-haut) + 10px)}"]) assert.ok(accueil.includes(regle), "place de la bande : " + regle);
+assert.deepEqual(mesurer(), ["calc(50% + 0px)", "944px"]); assert.deepEqual(mesurer("data-hors"), ["calc(50% + 22px)", "900px"]); assert.equal(mesurer("data-hors", "data-essai")[0], "calc(50% + 35px)"); assert.equal(mesurer("data-hors", "encoche")[0], "calc(50% + 34px)", "tablette : la marge du haut fait partie de la bande");
+for (const regle of ["width:auto;height:auto;padding:var(--marge-haut) 0 0;", "padding:calc(10px + var(--marge-haut)) 12px 0;", "--haut-hors:calc(44px + env(safe-area-inset-top));--haut-page:var(--haut-essai);--marge-haut:env(safe-area-inset-top)}", "html[data-tel] #chef .c-tete{border-top:var(--marge-haut) solid var(--sapin)}", "html[data-sorti] body *{visibility:hidden!important}", "html[data-hors]{--haut-page:calc(var(--haut-essai) + var(--haut-hors));--marge-haut:0px}", "html[data-hors] body{padding-top:var(--haut-page)}", "html[data-hors] #chef,html[data-hors] #adm,html[data-tel][data-hors] #scene{top:var(--haut-page)}", "html[data-tel] .app-bandeau:not(.app-maj){top:calc(var(--haut-page) + var(--marge-haut) + 10px)}"]) assert.ok(accueil.includes(regle), "place de la bande : " + regle);
 a = accueilDe(chef, { profil: "chef", email: chef.email }); a.lancer(); assert.ok(!a.html.has("data-attente"), "compte déjà confirmé : pas d'attente");
 a = accueilDe(chef, { profil: "chef" }); a.lancer(); a.e("compte-quitter").clic.call(a.e("compte-quitter")); assert.equal(a.e("a-sortir").clique, 1); assert.ok(a.e("compte-reessayer").disabled);
 a.appels[0].ko(new Error("coupé")); await a.fini(); assert.match(a.e("compte-attente-texte").textContent, /Déconnexion en cours/, "l'échec ne remplace pas le message de sortie"); assert.equal(a.minuteries.length, 0);

@@ -629,7 +629,7 @@ html[data-essai] #chef,html[data-essai] #adm{top:26px}
 (function(){ var R=document.documentElement, p='direction'; R.setAttribute('data-theme','clair'); try{ if(localStorage.getItem('dashboard-theme')==='sombre') R.removeAttribute('data-theme');
   var c=JSON.parse(localStorage.getItem('dashboard-maison-session')||'null');
   var o=JSON.parse(localStorage.getItem('dashboard-profil')||'null'), v=localStorage.getItem('dashboard-voir-comme');
-  if(c&&c.jeton&&c.expire>Date.now()&&(o||{}).email!==c.email) R.setAttribute('data-attente','');
+  if(c&&c.jeton&&c.expire>Date.now()){ if((o||{}).email!==c.email) R.setAttribute('data-attente',''); } else if(localStorage.getItem('dashboard-maison-assistant')) R.setAttribute('data-sorti','');
   if(o&&(o.profil==='conducteur'||o.profil==='secretaire')){ p=o.profil; if(p==='secretaire') R.setAttribute('data-adm',''); } else if(o&&o.profil==='chef'){ p='conducteur'; R.setAttribute('data-lecture',''); R.setAttribute('data-chef',''); } else if(v==='chef'){ p='conducteur'; R.setAttribute('data-chef',''); } else if(v==='conducteur'||v==='secretaire'){ p=v; if(v==='secretaire') R.setAttribute('data-adm',''); } }catch(e){} R.setAttribute('data-profil',p); })();
 </script>
 <style>
@@ -1720,9 +1720,10 @@ html:not([data-tel]) .entete{height:52px}
 html.perso #v-accueil [data-fen],html.perso #nav .nav{outline-color:var(--action)}
 .app-bandeau{border-radius:6px;background:var(--signal);color:#17211e}.app-bandeau.app-maj{background:var(--feuille);border-color:var(--action);box-shadow:0 12px 28px rgba(10,25,20,.2)}
 #essai-bandeau{background:#8c1a12;letter-spacing:0}
-#compte-attente{position:fixed;inset:0;z-index:199;display:none;place-items:center;padding:24px;background:var(--fond);color:var(--texte);text-align:center}
+#compte-attente,#compte-sorti{position:fixed;inset:0;z-index:199;display:none;place-items:center;padding:24px;background:var(--fond);color:var(--texte);text-align:center}
+#compte-sorti{overflow:auto}#compte-sorti>div{width:min(300px,100%);font-size:17px}#compte-sorti img{height:84px;box-sizing:border-box;padding:14px 18px;border-radius:6px;background:var(--sapin);display:block;margin:0 auto 22px}#compte-sorti h1{margin:0;font-size:22px}#compte-sorti p{margin:12px 0 18px}#compte-google{min-height:44px}#compte-sorti-msg:empty{display:none}#compte-sorti .bouton{height:44px;padding:0 16px;font-size:16px}#compte-sorti details{margin-top:28px;font-size:15px}#compte-sorti summary{min-height:44px;line-height:44px;cursor:pointer;color:var(--discret)}#compte-sorti input{width:100%;height:44px;margin:4px 0 10px;padding:0 10px;box-sizing:border-box;border:1px solid var(--trait);border-radius:6px;background:var(--champ);color:inherit;font:inherit}
 #compte-attente>div{max-width:440px;font-size:17px}#compte-attente b{display:block;font-size:22px}#compte-attente span{display:block;margin-top:6px;overflow-wrap:anywhere}#compte-attente p{margin:18px 0}#compte-attente .bouton{height:44px;padding:0 16px;font-size:16px}
-html[data-attente] body>*{visibility:hidden}html[data-attente] #compte-attente{display:grid;visibility:visible}html[data-attente] #essai-bandeau{visibility:visible}
+html[data-attente] body *,html[data-sorti] body *{visibility:hidden!important}html[data-attente] #compte-attente,html[data-sorti] #compte-sorti{display:grid}html[data-attente] #compte-attente,html[data-attente] #compte-attente *,html[data-sorti] #compte-sorti,html[data-sorti] #compte-sorti *,html[data-attente] #essai-bandeau,html[data-sorti] #essai-bandeau{visibility:visible!important}html[data-essai] #compte-sorti details{display:none}
 /* la bande « Non connecté » occupe déjà la marge de l'encoche : la page, posée dessous, ne la compte pas une deuxième fois */
 html{--haut-essai:0px;--haut-hors:calc(44px + env(safe-area-inset-top));--haut-page:var(--haut-essai);--marge-haut:env(safe-area-inset-top)}html[data-essai]{--haut-essai:26px}html[data-hors]{--haut-page:calc(var(--haut-essai) + var(--haut-hors));--marge-haut:0px}
 html[data-tel] .app-bandeau:not(.app-maj){top:calc(var(--haut-page) + var(--marge-haut) + 10px)}
@@ -2016,7 +2017,7 @@ html[data-tel] #adm .a-nav button:has(em){padding-top:16px}
 html:not([data-tel]) #chef .c-choix{flex:0 1 auto;max-width:300px;min-height:42px;padding:0 13px;box-sizing:border-box;border:1px solid color-mix(in srgb,var(--c-d) 45%,var(--c-carte));border-radius:6px;background:var(--c-carte)}
 html:not([data-tel]) #chef .c-choix:not(.liste){border:0;background:none}
 #chef .c-tete .c-b:disabled{opacity:.6;cursor:default}
-html[data-tel] #chef .c-droite{display:contents}html[data-tel] #chef .c-tete .c-masque-tel{display:none!important}html[data-tel] #chef .c-tete .c-sync{margin-left:auto}
+html[data-tel] #chef .c-tete{border-top:var(--marge-haut) solid var(--sapin)}html[data-tel] #chef .c-droite{display:contents}html[data-tel] #chef .c-tete .c-masque-tel{display:none!important}html[data-tel] #chef .c-tete .c-sync{margin-left:auto}
 html[data-tel] #chef .c-choix{order:9;flex:1 0 100%;min-height:44px;box-sizing:border-box;padding:6px 12px;border-radius:6px;font-size:17px;color:#fff;background:var(--sapin2)}
 html[data-tel] #chef .c-choix b{flex:1}html[data-tel] #chef .c-choix:not(.liste){background:none;padding:2px 0}
 html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-coupee] #chef:not(.ecoute) .c-tete [data-chef="parler"]{background:none;border-color:transparent;color:var(--c-d);font-weight:400}
@@ -2624,6 +2625,7 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
 
 </main>
 <div id="compte-attente" role="status"><div><b>Vérification du compte</b><span id="compte-attente-email"></span><p id="compte-attente-texte">Un instant…</p><button class="bouton ok" type="button" id="compte-reessayer">Réessayer</button> <button class="bouton" type="button" id="compte-quitter">Se déconnecter</button></div></div>
+<div id="compte-sorti"><div><img src="logo-signature.png" alt="SIGNATURE"><h1>Connectez-vous</h1><p>Les données de SIGMA s'affichent après la connexion.</p><div id="compte-google"></div><p id="compte-sorti-msg" role="status"></p><button class="bouton" type="button" id="compte-relancer" hidden>Réessayer</button><details><summary>Changer l'adresse du serveur</summary><form id="compte-adresse"><label for="compte-url">Adresse du serveur</label><input id="compte-url" type="url" required pattern="https://.+"><button class="bouton" type="submit">Enregistrer</button></form></details></div></div>
 <button id="compte-hors" type="button" hidden>Non connecté · Se connecter</button>
 <div id="chef"></div>
 <button id="chef-retour" type="button">← Retour à l'écran chantier</button>
@@ -2663,7 +2665,7 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
     if(v){ ws.push(v.width*v.scale); hs.push(v.height*v.scale); }
     var w=Math.min.apply(null,ws.filter(function(x){return x>0;})), h=Math.min.apply(null,hs.filter(function(x){return x>0;}));
     /* petit écran : disposition en une colonne. La taille de l'appareil sert pour le téléphone couché, car le clavier ouvert réduit la fenêtre d'une tablette */
-    var R=document.documentElement, S=$('scene').style, haut=(R.hasAttribute('data-essai')?26:0)+(R.hasAttribute('data-hors')?44:0), tel=w<960||Math.min(screen.width,screen.height)<500;
+    var R=document.documentElement, S=$('scene').style, haut=(R.hasAttribute('data-essai')?26:0)+(R.hasAttribute('data-hors')?$('compte-hors').offsetHeight:0), tel=w<960||Math.min(screen.width,screen.height)<500;
     R.toggleAttribute('data-tel',tel); var z=$('r-zoom'); if(z) z.textContent=Math.round(zoom*100)+' %';
     if(tel){ S.width=S.height=S.top=S.transform=''; $('vues').style.zoom=zoom; return; }
     $('vues').style.zoom=''; h-=haut; S.top='calc(50% + '+haut/2+'px)';
@@ -2990,6 +2992,7 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
     apresParole(texte);
   }
   function dire(titre,texte,parler){
+    if(document.documentElement.hasAttribute('data-sorti')) return;   /* personne n'est connecté : rien n'est montré ni lu à voix haute */
     $('ia-etat').textContent=titre; $('ia-texte').textContent=texte;
     if(!parler) return;
     enParole=true; debutParole=Date.now(); $('ia').classList.add('parle');
@@ -3185,6 +3188,7 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
   /* l'IA d'abord quand on est connecté (formulations libres) ;
      serveur absent, sans connexion, en panne ou à la limite : ordres fixes comme avant */
   function repondre(phrase){
+    if(document.documentElement.hasAttribute('data-sorti')) return;
     if(proposition){
       var rp=sansAccent(phrase).replace(/[^a-z' -]/g,' ').trim();
       if(/^(oui|ouais|je confirme|confirme|valide|d accord|d'accord|ok|okay|vas-y|vas y|c'est bon|cree|cree-le|cree le)\b/.test(rp)){ confirmerProposition(); return; }
@@ -3223,7 +3227,7 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
     return googlePret;
   }
   function surJetonGoogle(r){
-    var m=$('a-msg'); m.textContent='Connexion en cours…';
+    var m={set textContent(t){ $('a-msg').textContent=t; $('compte-sorti-msg').textContent=t; }}; m.textContent='Connexion en cours…';
     appelServeur('/connexion',{corps:{jeton_google:r.credential}}).then(function(j){
       ecrire(CLE_SESSION,JSON.stringify({jeton:j.session,email:j.email,expire:j.expire})); historique=[]; document.dispatchEvent(new Event('sigma-lot-b-connexion'));
       afficherCompte(); m.textContent='Connexion réussie. Vous pouvez parler à l\'assistant.';
@@ -3245,10 +3249,14 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
     chargerGoogle().then(function(){
       $('a-google').innerHTML='';
       window.google.accounts.id.renderButton($('a-google'),{theme:'filled_blue',size:'large',text:'signin_with',shape:'pill',locale:'fr',width:300});
-    },function(x){ $('a-msg').textContent='Connexion Google indisponible ('+x.message+').'; });
+      $('compte-google').innerHTML=''; $('compte-sorti-msg').textContent=''; $('compte-relancer').hidden=true;
+      window.google.accounts.id.renderButton($('compte-google'),{theme:'filled_blue',size:'large',text:'signin_with',shape:'rectangular',locale:'fr',width:300});
+    },function(x){ $('a-msg').textContent=$('compte-sorti-msg').textContent='Connexion Google indisponible ('+x.message+').'; $('compte-relancer').hidden=false; });
   }
   window.addEventListener('storage',function(e){ if(e.key===CLE_SESSION) afficherCompte(); });
-  $('a-url').value=adresseServeur();
+  $('a-url').value=$('compte-url').value=adresseServeur();
+  $('compte-relancer').addEventListener('click',function(){ this.hidden=true; $('compte-sorti-msg').textContent='Un instant…'; afficherCompte(); });
+  $('compte-adresse').addEventListener('submit',function(e){ e.preventDefault(); $('a-url').value=$('compte-url').value; $('a-form').requestSubmit(); $('compte-sorti-msg').textContent=$('a-msg').textContent; });
   $('a-form').addEventListener('submit',function(e){
     e.preventDefault(); var v=$('a-url').value.trim().replace(/\/+$/,'').replace(/\/assistant$/,''), m=$('a-msg');
     if(v && !/^https:\/\/[^\s/]+$/i.test(v)){ m.textContent='L\'adresse doit être de la forme https://nom.workers.dev'; return; }
@@ -4587,11 +4595,12 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
       appelServeur('/session',{methode:'GET'}).then(function(j){ retenir(j,s.email); if(attendre()) echec(); },echec);
     }
     /* L'écran gardé sur l'appareil n'est montré qu'au compte pour lequel le serveur l'a confirmé : sinon, on attend sa réponse. */
-    var profilDe=reel.email||'', relanceProfil=0, sortieEnCours=false;
+    var profilDe=reel.email||'', relanceProfil=0, sortieEnCours=false, vuConnecte=false;
     function attendre(){
-      var s=session(), a=!!s&&profilDe!==s.email;
+      var s=session(), a=!!s&&profilDe!==s.email; if(s) vuConnecte=true;
       document.documentElement.toggleAttribute('data-attente',a); $('compte-attente-email').textContent=a?s.email:'';
-      var hors=!s&&!!adresseServeur(); $('compte-hors').hidden=!hors;
+      /* page ouverte sans connexion : rien n'est montré. Une connexion qui expire pendant le travail laisse la saisie, avec la bande. */
+      var hors=!s&&!!adresseServeur(), sorti=hors&&!vuConnecte; hors=hors&&vuConnecte; document.documentElement.toggleAttribute('data-sorti',sorti); $('compte-hors').hidden=!hors;
       if(hors!==document.documentElement.hasAttribute('data-hors')){ document.documentElement.toggleAttribute('data-hors',hors); echelle(); }
       return a;
     }
