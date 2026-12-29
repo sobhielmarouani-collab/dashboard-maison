@@ -4838,15 +4838,15 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
         return '<li><span>'+esc(x.materiaux)+'<small>'+esc([x.chantier,x.fournisseur].filter(Boolean).join(' · '))+(tard?' · en retard':'')+'</small></span>'+etq(dateCourte(x.date),tard?LIVR.retard[1]:s[1])+'</li>'; }).join('')
         : '<li style="display:block;border:0">'+vide('Aucune livraison prévue.')+'</li>';
 
-      $('al-nb').textContent=al.length?'('+al.length+')':'';
-      alPoser($('al'), nd ? vide(nd) : al.length ? al.slice(0,3).map(function(x){ var n=NIVEAUX[x.niveau]||NIVEAUX.attention;
+      /* un point bloquant passe avant les tâches ; sans blocage, la bande n'existe pas. Ce qu'elle montre n'est pas répété à droite. */
+      var bq=nd?[]:al.filter(function(x){ return x.niveau==='bloquant'; }), zb=$('cd-bloq'), montrees=bq.slice(0,2), autres=al.filter(function(x){ return montrees.indexOf(x)<0; });
+      $('al-nb').previousSibling.data=montrees.length?'Autres alertes ':'Alertes chantier '; $('al-nb').textContent=autres.length?'('+autres.length+')':'';
+      alPoser($('al'), nd ? vide(nd) : autres.length ? autres.slice(0,3).map(function(x){ var n=NIVEAUX[x.niveau]||NIVEAUX.attention;
         return '<button type="button" data-alerte="'+esc(x.id)+'" style="--k:'+n[1]+'"><b>'+esc(x.chantier)+'</b><span>'+esc(x.texte)+'</span></button>'; }).join('')
-        : vide('Aucune alerte en cours.'));
+        : vide(montrees.length?'Aucune autre alerte.':'Aucune alerte en cours.'));
 
-      /* un point bloquant passe avant les tâches ; sans blocage, la bande n'existe pas */
-      var bq=nd?[]:al.filter(function(x){ return x.niveau==='bloquant'; }), zb=$('cd-bloq');
       zb.hidden=!bq.length;
-      alPoser(zb,bq.slice(0,2).map(function(x){ var pl=alertePlanning(x)[0];
+      alPoser(zb,montrees.map(function(x){ var pl=alertePlanning(x)[0];
         return '<button type="button" data-alerte="'+esc(x.id)+'"><em>Bloquant</em><span><b>'+esc(x.chantier)+'</b><span>'+esc(x.texte)+'</span>'+(pl?'<small>Au planning de ce chantier : '+esc(alerteDates(pl))+'</small>':'')+'</span><i>Consulter</i></button>'; }).join('')
         +(bq.length>2?'<button class="cc-lien" type="button" data-aller="lalertes">'+(bq.length===3?'Voir l\'autre point bloquant':'Voir les '+(bq.length-2)+' autres points bloquants')+'</button>':''));
     }
