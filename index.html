@@ -1386,7 +1386,7 @@ html[data-theme="clair"] .do-c .fav{background:rgba(255,255,255,.75);color:#0B1B
 /* ============ TÉLÉPHONE ============
    La toile de 1600 pixels ne se réduit plus sur un petit écran : tout passe en une colonne qui défile, menu en bas.
    html[data-tel] est posé par echelle(). Les !important remplacent les tailles écrites en ligne (disposition personnalisée, fenêtres). */
-html[data-tel] #scene{position:fixed;left:0;top:0;right:0;bottom:0;width:auto;height:auto;padding:env(safe-area-inset-top) 0 0;gap:0;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
+html[data-tel] #scene{position:fixed;left:0;top:0;right:0;bottom:0;width:auto;height:auto;padding:var(--marge-haut) 0 0;gap:0;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto}
 html[data-tel][data-essai] #scene{top:26px}
 html[data-tel] #vues{grid-column:1;grid-row:1;grid-template-columns:minmax(0,1fr)}
 html[data-tel] .bas{grid-column:1;grid-row:2;min-width:0;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:var(--champ);border-top:1px solid var(--trait)}
@@ -1496,7 +1496,7 @@ html[data-tel] .cc-rang{grid-template-columns:16px minmax(0,1fr) 44px}
 html[data-tel] .cc-rang small{grid-column:2;grid-row:2}
 
 /* secrétaire : même principe pour son écran dédié */
-html[data-tel][data-adm]:not([data-adm-fond]) #adm{display:flex;flex-direction:column;min-width:0;min-height:0;gap:12px;padding:calc(10px + env(safe-area-inset-top)) 12px 0;overflow:hidden auto}
+html[data-tel][data-adm]:not([data-adm-fond]) #adm{display:flex;flex-direction:column;min-width:0;min-height:0;gap:12px;padding:calc(10px + var(--marge-haut)) 12px 0;overflow:hidden auto}
 html[data-tel] #adm>*{flex:none}
 html[data-tel] #adm .a-tete{flex-wrap:wrap;gap:6px 12px;min-height:0}
 html[data-tel] #adm .a-tete img{height:34px}
@@ -1723,10 +1723,12 @@ html.perso #v-accueil [data-fen],html.perso #nav .nav{outline-color:var(--action
 #compte-attente{position:fixed;inset:0;z-index:199;display:none;place-items:center;padding:24px;background:var(--fond);color:var(--texte);text-align:center}
 #compte-attente>div{max-width:440px;font-size:17px}#compte-attente b{display:block;font-size:22px}#compte-attente span{display:block;margin-top:6px;overflow-wrap:anywhere}#compte-attente p{margin:18px 0}#compte-attente .bouton{height:44px;padding:0 16px;font-size:16px}
 html[data-attente] body>*{visibility:hidden}html[data-attente] #compte-attente{display:grid;visibility:visible}html[data-attente] #essai-bandeau{visibility:visible}
-html{--haut-essai:0px;--haut-hors:calc(44px + env(safe-area-inset-top))}html[data-essai]{--haut-essai:26px}
+/* la bande « Non connecté » occupe déjà la marge de l'encoche : la page, posée dessous, ne la compte pas une deuxième fois */
+html{--haut-essai:0px;--haut-hors:calc(44px + env(safe-area-inset-top));--haut-page:var(--haut-essai);--marge-haut:env(safe-area-inset-top)}html[data-essai]{--haut-essai:26px}html[data-hors]{--haut-page:calc(var(--haut-essai) + var(--haut-hors));--marge-haut:0px}
+html[data-tel] .app-bandeau:not(.app-maj){top:calc(var(--haut-page) + var(--marge-haut) + 10px)}
 #compte-hors{position:fixed;left:0;right:0;top:var(--haut-essai);z-index:150;width:100%;height:var(--haut-hors);padding:env(safe-area-inset-top) 18px 0;border:0;background:var(--signal);color:#17211e;font:600 16px/1.2 var(--police);cursor:pointer}
 #compte-hors[hidden]{display:none}#compte-hors:focus-visible{outline:3px solid #17211e;outline-offset:-6px}
-html[data-hors] body{padding-top:calc(var(--haut-essai) + var(--haut-hors))}html[data-hors] #chef,html[data-hors] #adm,html[data-tel][data-hors] #scene{top:calc(var(--haut-essai) + var(--haut-hors))}
+html[data-hors] body{padding-top:var(--haut-page)}html[data-hors] #chef,html[data-hors] #adm,html[data-tel][data-hors] #scene{top:var(--haut-page)}
 #adm-retour,#chef-retour{border:0;border-radius:6px;background:var(--action);color:var(--sur-action);box-shadow:0 8px 20px rgba(10,25,20,.25)}
 
 /* ---- secrétaire ---- */
