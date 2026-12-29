@@ -51,7 +51,7 @@ ws.onmessage = async (e) => {
   if (m.method !== "Fetch.requestPaused" || ferme) return;
   const { requestId, request: q } = m.params, u = new URL(q.url), rendre = (responseCode, corps, type) => cdp("Fetch.fulfillRequest", { requestId, responseCode, responseHeaders: [{ name: "content-type", value: type }], body: Buffer.from(corps).toString("base64") }, m.sessionId);
   if (u.origin !== O) return cdp("Fetch.failRequest", { requestId, errorReason: "ConnectionReset" }, m.sessionId);
-  if (u.pathname === "/analytique.html") return rendre(200, readFileSync(join(racine, "analytique.html")), "text/html");
+  if (["/analytique.html", "/suivi.html", "/charte-fenetres.css"].includes(u.pathname)) return rendre(200, readFileSync(join(racine, u.pathname)), u.pathname.endsWith("css") ? "text/css" : "text/html");
   if (/\.\w+$/.test(u.pathname)) return rendre(404, "", "text/plain");
   const corps = q.method === "POST" ? q.postData ?? (await cdp("Fetch.getRequestPostData", { requestId }, m.sessionId)).postData : undefined;
   if (corps) envois.push(JSON.parse(corps));
@@ -80,6 +80,10 @@ async function poste(role) {
     message: async (re) => { await p.quand("document.getElementById('message').classList.contains('ouvert')", "un message"); const t = await p.texte("message"); assert.match(t, re); await p.clic("[data-compris]"); },
     /* une vraie souris et un vrai clavier : le navigateur décide lui-même ce qui reçoit le geste */
     souris: async (q) => { await p.quand(`document.querySelector(${J(q)})`); const { x, y } = await ev(`(()=>{const e=document.querySelector(${J(q)});e.scrollIntoView({block:'center'});const r=e.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()`); for (const type of ["mousePressed", "mouseReleased"]) await cdp("Input.dispatchMouseEvent", { type, x, y, button: "left", clickCount: 1 }, s); },
+    taille: async (width, height, mobile = false) => { await cdp("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile }, s); await attente(80); },
+    aller: (page) => cdp("Page.navigate", { url: O + page }, s),
+    /* boutons de la zone qu'autre chose recouvre, une fois amenés au milieu de l'écran */
+    caches: (zone) => ev(`[...document.querySelectorAll(${J(zone)})].filter(e=>e.getClientRects().length&&!e.disabled&&!e.closest('[inert]')).filter(e=>{e.scrollIntoView({block:'center'});const r=e.getBoundingClientRect(),v=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return !v||!e.contains(v)}).map(e=>e.textContent)`),
     frappe: (text) => cdp("Input.insertText", { text }, s),
     silence: async () => { await p.calme(); assert.equal(await p.texte("message"), "", "aucun message attendu"); },
     ouvrir: async (id) => { await p.clic(`#page [data-facture="${id}"]`); await p.quand(`document.querySelector('#fiche h2')?.textContent===${J(id + ".pdf")}`); },
@@ -213,6 +217,26 @@ const etapes = {
     await p.clic(COMPTA); await p.message(/chantier supprimé du tableau de bord/); await p.clic("#garder"); await garde(p); assert.deepEqual([(await lire("z1")).etat, (await lire("z1")).lignes[0].chantier], ["validee", "essaiaaa0003"]); await p.clic("#valider"); await p.message(/chantier supprimé/);
     const C = (await p.ev("window.__classeurAnalytique()")).chantiers, validees = await p.ev("window.__classeurAnalytique().lignes.filter(l=>l[8]==='Validée').reduce((s,l)=>s+l[7],0)"); assert.match(C.at(-1)[0], /Chantiers supprimés/); assert.equal(C.slice(1).reduce((s, l) => s + l[5], 0), validees, "export par chantier : tout est compté"); await p.clic('[data-vue="synthese"]'); assert.match(await p.texte("page"), /Chantiers supprimés/); await p.image("synthese"); await p.clic('[data-vue="factures"]');
     await p.taper('[data-k="chantier"]', "essaiaaa0002"); await p.clic("#garder"); await garde(p); await p.clic(COMPTA); await p.quand(`document.querySelector(${JSON.stringify(PAYER)})`);
+  },
+  async "un message qui dure ne cache aucun bouton, et se ferme sans rien déclencher"() {
+    const p = await avec("direction", "y1"), avis = "document.getElementById('etat-serveur')"; coupure = () => "avant";
+    for (const [l, h, m] of [[1440, 900], [1240, 800], [1000, 700], [390, 844, true]]) {
+      await p.taille(l, h, m); await p.recharger(); await p.quand(avis + ".className==='non'"); assert.deepEqual(await p.caches("#fiche button, #menu button"), [], l + " px"); await p.image("message-" + l);
+      const n = envois.length; await p.souris("#etat-serveur"); assert.equal(await p.texte("etat-serveur"), "", "refermé"); await attente(80); assert.equal(envois.length, n, "rien ne part dessous");
+    }
+    assert.notEqual(await p.ev("getComputedStyle(" + avis + ").display"), "none", "zone annoncée par les lecteurs d'écran");
+  },
+  async "suivi : chantiers accessibles à toute largeur, messages et défilement"() {
+    const p = await poste("direction"), avis = "document.getElementById('etat-serveur')"; await p.aller("/suivi.html"); await p.clic("#initialiser"); await p.quand("document.querySelectorAll('[data-piece]').length>5"); await p.quand(avis + ".textContent===''");
+    for (const [l, menu] of [[1440, true], [821, true], [820, false], [800, false], [761, false], [760, false], [390, false]]) {
+      await p.taille(l, 800, l < 500); assert.deepEqual(await p.ev("[...document.querySelectorAll('#rail-liste,#choix-tel')].map(e=>e.getClientRects().length>0)"), [menu, !menu], l + " px : le menu ou la liste déroulante"); assert.ok(await p.ev("document.documentElement.scrollWidth<=innerWidth&&document.querySelector('.rail').scrollWidth<=document.querySelector('.rail').clientWidth"), l + " px : rien ne sort"); await p.image("suivi-" + l);
+    }
+    await p.taille(1440, 600); await p.ev("document.getElementById('page').scrollTop=300"); await p.clic("[data-fam=fin], [data-fam]:nth-child(2)"); await p.clic("[data-fam='']"); assert.ok(await p.ev("document.getElementById('page').scrollTop") > 0, "un filtre garde la position"); await p.ev("document.getElementById('page').scrollTop=300"); await p.clic("[data-ch]:not([aria-current])"); assert.equal(await p.ev("document.getElementById('page').scrollTop"), 0, "un autre chantier s'ouvre en haut"); await p.clic("[data-ch]:not([aria-current])");
+    if (!(await p.ev("document.querySelector('[data-piece]')"))) await p.clic("[data-ch]");
+    for (const [l, h, m] of [[1440, 900], [1240, 800], [1000, 700], [390, 844, true]]) {
+      await p.taille(l, h, m); coupure = (c) => (c.action === "liste" ? "" : "avant"); await p.clic("[data-piece]"); await p.taper("#f-piece [name=note]", "Essai " + l); await p.ev("document.getElementById('f-piece').requestSubmit()"); await p.quand(avis + ".className==='non'"); assert.deepEqual(await p.caches("#voile button"), [], l + " px, fiche"); await p.image("suivi-message-" + l);
+      await p.ev("document.querySelector('#voile [data-fermer]').click()"); assert.deepEqual(await p.caches("#page button, #rail-liste button"), [], l + " px, page"); const n = envois.length; await p.souris("#etat-serveur"); assert.equal(await p.texte("etat-serveur"), ""); assert.equal(envois.length, n);
+    }
   },
 };
 /* un compte sans import n'a pas de dépôt de fichier : on redemande la liste comme le ferait une demande refusée pour cause de version */

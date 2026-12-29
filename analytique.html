@@ -117,7 +117,7 @@ html[data-essai] body{box-sizing:border-box;padding-top:26px}
     p.then(fin,fin); return p; }
   function $(id){ return document.getElementById(id); }
   function esc(t){ return String(t==null?'':t).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
-  function euros(v){ return (Math.round(v*100)/100).toLocaleString('fr-FR',{minimumFractionDigits:Math.round(v*100)%100?2:0,maximumFractionDigits:2})+' €'; }
+  function euros(v){ return (Math.round(v*100)/100||0).toLocaleString('fr-FR',{minimumFractionDigits:Math.round(v*100)%100?2:0,maximumFractionDigits:2})+' €'; }
   function nb(n,un,plusieurs,aucun){ return !n&&aucun?aucun:n+' '+(n>1?plusieurs:un); }
   function jour(j){ return j?j.slice(8,10)+'/'+j.slice(5,7)+'/'+j.slice(0,4):'—'; }
   function nombre(t){ var n=Number(String(t).replace(/\s/g,'').replace(',','.')); return isFinite(n)?Math.round(n*100)/100:0; }
@@ -147,7 +147,7 @@ html[data-essai] body{box-sizing:border-box;padding-top:26px}
   function budgetDe(c){ return Object.keys(c.budgets||{}).reduce(function(s,k){ return s+c.budgets[k]; },0); }
   function etq(e){ var x=ETATS[e]||ETATS.a_valider; return '<span class="etq" style="--k:'+x[1]+'">'+x[0]+'</span>'; }
   function barre(pct){ var k=pct>100?'var(--rouge)':pct>=90?'var(--orange)':'var(--neon)'; return '<span class="barre"><span><i style="width:'+Math.max(0,Math.min(100,pct))+'%;background:'+k+'"></i></span><em>'+(isFinite(pct)?Math.round(pct)+' %':'—')+'</em></span>'; }
-  function etat(t){ $('etat-serveur').textContent=t||''; }
+  function etat(t,ok){ $('etat-serveur').textContent=t||''; $('etat-serveur').className=ok===false?'non':''; }
 
   /* ---------- chargement ---------- */
   /* la corbeille est rangée à part : elle n'entre dans aucun total, aucune liste ni aucun export */
@@ -165,7 +165,7 @@ html[data-essai] body{box-sizing:border-box;padding-top:26px}
   /* répond vrai si la liste est à jour. Une liste déjà affichée le reste si la connexion manque : rien de ce qui est tapé ne s'efface. */
   function charger(){ if(!adresse()||!session()){ $('page').innerHTML='<div class="carte vide">Aucune connexion trouvée. Ouvrez le tableau de bord, connectez Sigma dans Réglages, puis rouvrez cette fenêtre.</div>'; return Promise.resolve(false); }
     /* une liste demandée avant un enregistrement est déjà dépassée quand elle arrive : on la redemande */
-    var n=ecritures; etat('Chargement…'); return appel('/analytique').then(function(j){ return lireTout(j); }).then(function(j){ if(n!==ecritures) return charger(); etat(''); lue=true; recu(j); return true; },function(x){ if(lue&&x.statut!==403){ etat('Liste non mise à jour : '+x.message+'.'); return false; } etat(''); $('page').innerHTML='<div class="carte vide">'+esc(x.statut===403?'Ce compte n\'a pas accès à la gestion analytique.':'Lecture impossible : '+x.message+'.')+'</div>'; return false; }); }
+    var n=ecritures; etat('Chargement…'); return appel('/analytique').then(function(j){ return lireTout(j); }).then(function(j){ if(n!==ecritures) return charger(); etat(''); lue=true; recu(j); return true; },function(x){ if(lue&&x.statut!==403){ etat('Liste non mise à jour : '+x.message+'.',false); return false; } etat(''); $('page').innerHTML='<div class="carte vide">'+esc(x.statut===403?'Ce compte n\'a pas accès à la gestion analytique.':'Lecture impossible : '+x.message+'.')+'</div>'; return false; }); }
   /* Pendant un envoi sur une facture, sa fiche est figée : ni frappe ni second geste sur un contenu que le serveur est en train de changer. Les autres factures restent libres. */
   function figer(){ if($('fiche')) $('fiche').inert=!!enVol['facture '+choisie]; }
   /* avant : ce que la page doit retenir de la réussite, avant de tout redessiner. */
@@ -471,6 +471,7 @@ html[data-essai] body{box-sizing:border-box;padding-top:26px}
     figer(); dessiner.vue=vue; dessiner.choisie=choisie; }
   function aller(v){ vue=v; dessiner(); $('page').scrollTop=0; }
   document.addEventListener('click',function(e){ var t;
+    if(e.target.id==='etat-serveur'){ etat(''); return; }
     if(e.target.closest('[data-compris]')||e.target===$('message')){ compris(); return; }
     if((t=e.target.closest('[data-fermer]'))||e.target===$('voile')){ $('voile').classList.remove('ouvert'); $('voile').innerHTML=''; return; }
     if((t=e.target.closest('[data-vue]'))){ if(t.getAttribute('data-filtre')) filtre=t.getAttribute('data-filtre'); aller(t.getAttribute('data-vue')); return; }

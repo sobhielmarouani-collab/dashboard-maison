@@ -109,7 +109,7 @@ label{display:grid;gap:4px;font-size:13px;color:var(--discret)}
 .at i{display:block;font-style:normal;font-size:13px;color:var(--discret)}
 td a{color:var(--neon)}
 @media (max-width:1180px){.feuille{grid-template:auto/minmax(0,1fr)}.pieces,.cote{grid-row:auto}.cote{border-left:0;border-top:1px solid var(--trait)}}
-@media (max-width:760px){html,body{height:auto}.app{display:block}.rail{padding:10px 14px}.rail img{margin:0;width:120px}.rail h2,.rail nav,.rail p{display:none}#choix-tel{display:block;width:100%;font-weight:700}.zone{padding:14px 12px 80px}.pieces,.cote{padding:16px 14px}}
+@media (max-width:820px){html,body{height:auto}.app{display:block}.rail{padding:10px 14px}.rail img{margin:0;width:120px}.rail h2,.rail nav,.rail p{display:none}#choix-tel{display:block;width:100%;font-weight:700}.zone{padding:14px 12px 80px}.pieces,.cote{padding:16px 14px}}
 html[data-essai] body{box-sizing:border-box;padding-top:26px}
 </style>
 <link rel="stylesheet" href="charte-fenetres.css">
@@ -143,7 +143,7 @@ html[data-essai] body{box-sizing:border-box;padding-top:26px}
   function $(id){ return document.getElementById(id); }
   function esc(t){ return String(t==null?'':t).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
   function jour(j){ return j?j.slice(8,10)+'/'+j.slice(5,7)+'/'+j.slice(0,4):'—'; }
-  function euros(v){ return (Math.round((+v||0)*100)/100).toLocaleString('fr-FR',{minimumFractionDigits:(+v||0)%1?2:0,maximumFractionDigits:2})+' €'; }
+  function euros(v){ return (Math.round((+v||0)*100)/100||0).toLocaleString('fr-FR',{minimumFractionDigits:Math.round((+v||0)*100)%100?2:0,maximumFractionDigits:2})+' €'; }
 
   var D=null, vu='', famille='', erreur='';
   var SIT={recu:['Reçu','var(--vert)'],manquant:['Manquant','var(--rouge)'],demande:['Demandé','var(--neon)'],a_signer:['À signer','var(--orange)'],expire:['Expiré','var(--rouge)'],bientot:['','var(--orange)'],sans_objet:['Sans objet','var(--discret)']};
@@ -187,7 +187,7 @@ html[data-essai] body{box-sizing:border-box;padding-top:26px}
           return '<section><h2>Retenues de garantie</h2><p class="info" style="margin:4px 0 2px">'+esc(chantier().nom)+'</p>'+(pc?li('Reste à restituer',pc.restant)+li('Échu non réglé',pc.echu,pc.echu?'var(--rouge)':'')+li('À réclamer sous 30 jours',pc.prochain,pc.prochain?'var(--orange)':''):'<p class="info">Aucune retenue suivie sur ce chantier.</p>')
             +'<p class="info" style="margin:10px 0 2px">Total SIGNATURE</p>'+li('Retenues initiales',t.initial)+li('Reste à restituer',t.restant)+li('Échu non réglé',t.echu,t.echu?'var(--rouge)':'')+li('À réclamer sous 30 jours',t.prochain,t.prochain?'var(--orange)':'')+'</section>'; })():'')
       +(D.a_traiter.length>at.length?'<section><h2>Autres chantiers</h2><p class="info" style="margin-top:6px">'+pl(D.a_traiter.length-at.length,'point')+' à traiter sur les autres chantiers.</p></section>':'')+'</aside></div>';
-    var haut=page.scrollTop; page.innerHTML=h; page.scrollTop=haut;
+    var haut=dessiner.vu===vu?page.scrollTop:0; dessiner.vu=vu; page.innerHTML=h; page.scrollTop=haut;
     if(cle){ var q=[].filter.call(document.querySelectorAll('['+cle+']'),function(b){ return b.getAttribute(cle)===val; })[0]; if(q&&q!==document.activeElement) q.focus({preventScroll:true}); }
   }
 
@@ -252,13 +252,14 @@ html[data-essai] body{box-sizing:border-box;padding-top:26px}
     if(!numeros[geste]||numeros[geste].contenu!==contenu) numeros[geste]={cle:neufId(),contenu:contenu}; corps.cle=numeros[geste].cle; enVol++;
     function oublier(){ if(numeros[geste]&&numeros[geste].cle===corps.cle) delete numeros[geste]; }
     etat('Enregistrement…'); return appel('/suivi',corps).then(function(j){ enVol--; oublier(); recu(j); if(n!==version) relire(); else if(!enVol) aRelire=false; version++;
-      etat(j.deja?'C\'était déjà enregistré : rien n\'a été ajouté en double.':ok||'Enregistré.'); setTimeout(function(){ etat(''); },2500); return j; },function(x){ enVol--;
+      var fait=j.deja?'C\'était déjà enregistré : rien n\'a été ajouté en double.':ok||'Enregistré.'; etat(fait); setTimeout(function(){ if($('etat-serveur').textContent===fait) etat(''); },2500); return j; },function(x){ enVol--;
       if(x.code==='deja_recu') oublier();
       if(!x.statut||x.statut>=500){ aRelire=true; version++; }
       if(!x.statut) x=new Error('La connexion a été coupée : on ne sait pas si c\'est enregistré. Ce que vous avez tapé est gardé. Recommencez : rien ne sera créé en double.');
       x.relue=relire(); etat(x.message,false); setTimeout(function(){ if($('etat-serveur').textContent===x.message) etat(''); },10000); throw x; }); }
 
   document.addEventListener('click',function(e){ var t;
+    if(e.target.id==='etat-serveur'){ etat(''); return; }
     if(e.target.closest('[data-lien]')) return;
     if((t=e.target.closest('[data-ch]'))){ vu=t.getAttribute('data-ch'); famille=''; dessiner(); return; }
     if((t=e.target.closest('[data-fam]'))){ famille=t.getAttribute('data-fam'); dessiner(); return; }
