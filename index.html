@@ -2992,7 +2992,7 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
     apresParole(texte);
   }
   function dire(titre,texte,parler){
-    if(document.documentElement.hasAttribute('data-sorti')) return;   /* personne n'est connecté : rien n'est montré ni lu à voix haute */
+    if(masque()) return;   /* personne n'est connecté : rien n'est montré ni lu à voix haute */
     $('ia-etat').textContent=titre; $('ia-texte').textContent=texte;
     if(!parler) return;
     enParole=true; debutParole=Date.now(); $('ia').classList.add('parle');
@@ -3188,7 +3188,7 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
   /* l'IA d'abord quand on est connecté (formulations libres) ;
      serveur absent, sans connexion, en panne ou à la limite : ordres fixes comme avant */
   function repondre(phrase){
-    if(document.documentElement.hasAttribute('data-sorti')) return;
+    if(masque()) return;
     if(proposition){
       var rp=sansAccent(phrase).replace(/[^a-z' -]/g,' ').trim();
       if(/^(oui|ouais|je confirme|confirme|valide|d accord|d'accord|ok|okay|vas-y|vas y|c'est bon|cree|cree-le|cree le)\b/.test(rp)){ confirmerProposition(); return; }
@@ -3462,7 +3462,7 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
   $('a-sortir').addEventListener('click',function(){
     if(window.sigmaCompteChange&&window.sigmaCompteChange()){ location.reload(); return; }
     /* le serveur peut tarder : l'écran est masqué dès le clic */
-    sortieEnCours=true; $('compte-attente-titre').textContent='Déconnexion'; $('compte-attente-texte').textContent='Déconnexion en cours… Cela peut prendre quelques secondes.'; $('compte-reessayer').disabled=$('compte-quitter').disabled=true; document.documentElement.setAttribute('data-attente','');
+    sortieEnCours=true; $('compte-attente-titre').textContent='Déconnexion'; $('compte-attente-texte').textContent='Déconnexion en cours… Cela peut prendre quelques secondes.'; $('compte-reessayer').disabled=$('compte-quitter').disabled=true; document.documentElement.setAttribute('data-attente',''); couvrir();
     var fin=function(){ ecrire(CLE_SESSION,'"sortie"'); historique=[]; try{ window.google&&window.google.accounts.id.disableAutoSelect(); }catch(e){} location.reload(); };
     appelServeur('/deconnexion').then(fin,fin);
   });
@@ -3526,7 +3526,7 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
   }
   function demarrerVeille(){
     clearTimeout(relance);
-    if(!Reco||!mainsLibres||veilleActive||ecoute||enParole||document.documentElement.hasAttribute('data-sorti')) return;
+    if(!Reco||!mainsLibres||veilleActive||ecoute||enParole||masque()) return;
     try{
       veille=new Reco(); veille.lang='fr-FR'; veille.continuous=true; veille.interimResults=false; veille.maxAlternatives=4;
       veille.onstart=function(){ veilleActive=true; afficherVeille(); if(!dejaAnnonce){ dejaAnnonce=true; dire(NOM+' · dites « Sigma »','Je vous écoute en permanence. Dites « Sigma », puis votre demande.',false); } };
@@ -3538,6 +3538,9 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
       veille.start();
     }catch(e){ veilleActive=false; if(mainsLibres) relance=setTimeout(demarrerVeille,3000); }
   }
+  /* écran « Connectez-vous », vérification du compte ou déconnexion : une fenêtre restée ouverte, invisible, empêcherait de toucher les boutons */
+  function masque(){ var R=document.documentElement; return R.hasAttribute('data-sorti')||R.hasAttribute('data-attente'); }
+  function couvrir(){ [].forEach.call(document.querySelectorAll('dialog[open]'),function(d){ d.close(); }); if(veilleActive) arreterVeille(); }
   function arreterVeille(){ clearTimeout(relance); try{ if(veille) veille.abort(); }catch(e){} veilleActive=false; afficherVeille(); }
   $('v-libre').addEventListener('click',function(){
     if(!Reco){ afficherVeille('Ce navigateur ne propose pas la reconnaissance vocale : l\'écoute permanente est indisponible ici.'); return; }
@@ -4602,14 +4605,14 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
       var s=session(), a=sortieEnCours||!!s&&profilDe!==s.email;
       document.documentElement.toggleAttribute('data-attente',a); $('compte-attente-email').textContent=a&&s?s.email:'';
       /* sans connexion confirmée par le serveur depuis l'ouverture : rien n'est montré. Une connexion qui expire pendant le travail laisse la saisie, avec la bande. */
-      var hors=!s&&!!adresseServeur(), sorti=hors&&!vuConnecte&&!sortieEnCours; hors=hors&&vuConnecte; document.documentElement.toggleAttribute('data-sorti',sorti); $('compte-hors').hidden=!hors; if(sorti&&veilleActive) arreterVeille();
+      var hors=!s&&!!adresseServeur(), sorti=hors&&!vuConnecte&&!sortieEnCours; hors=hors&&vuConnecte; document.documentElement.toggleAttribute('data-sorti',sorti); $('compte-hors').hidden=!hors; if(a||sorti) couvrir();
       if(hors!==document.documentElement.hasAttribute('data-hors')){ document.documentElement.toggleAttribute('data-hors',hors); echelle(); }
       return a;
     }
     function echec(){
-      verifie=0; if(!attendre()||sortieEnCours) return;
-      $('compte-attente-texte').textContent='SIGMA n\'a pas pu vérifier ce compte. Nouvel essai automatique dans quelques secondes.';
-      clearTimeout(relanceProfil); relanceProfil=setTimeout(function(){ if(attendre()&&!sortieEnCours) verifier(); },8000);
+      verifie=0; var a=attendre(); if(sortieEnCours||!session()||vuConnecte&&!a) return;
+      if(a) $('compte-attente-texte').textContent='SIGMA n\'a pas pu vérifier ce compte. Nouvel essai automatique dans quelques secondes.';
+      clearTimeout(relanceProfil); relanceProfil=setTimeout(function(){ if((attendre()||!vuConnecte)&&!sortieEnCours) verifier(); },8000);
     }
     $('compte-reessayer').addEventListener('click',function(){ $('compte-attente-texte').textContent='Un instant…'; verifier(); });
     $('compte-quitter').addEventListener('click',function(){ $('a-sortir').click(); });
