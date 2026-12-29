@@ -2624,8 +2624,8 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
   </div>
 
 </main>
-<div id="compte-attente" role="status"><div><b>Vérification du compte</b><span id="compte-attente-email"></span><p id="compte-attente-texte">Un instant…</p><button class="bouton ok" type="button" id="compte-reessayer">Réessayer</button> <button class="bouton" type="button" id="compte-quitter">Se déconnecter</button></div></div>
-<div id="compte-sorti"><div><img src="logo-signature.png" alt="SIGNATURE"><h1>Connectez-vous</h1><p>Les données de SIGMA s'affichent après la connexion.</p><div id="compte-google"></div><p id="compte-sorti-msg" role="status"></p><button class="bouton" type="button" id="compte-relancer" hidden>Réessayer</button><details><summary>Changer l'adresse du serveur</summary><form id="compte-adresse"><label for="compte-url">Adresse du serveur</label><input id="compte-url" type="url" required pattern="https://.+"><button class="bouton" type="submit">Enregistrer</button></form></details></div></div>
+<div id="compte-attente" role="status"><div><b id="compte-attente-titre">Vérification du compte</b><span id="compte-attente-email"></span><p id="compte-attente-texte">Un instant…</p><button class="bouton ok" type="button" id="compte-reessayer">Réessayer</button> <button class="bouton" type="button" id="compte-quitter">Se déconnecter</button></div></div>
+<div id="compte-sorti"><div><img src="logo-signature.png" alt="SIGNATURE"><h1>Connectez-vous</h1><p>Les données de SIGMA s'affichent après la connexion.</p><div id="compte-google"></div><p id="compte-sorti-msg" role="status">Un instant…</p><button class="bouton" type="button" id="compte-relancer" hidden>Réessayer</button><details><summary>Changer l'adresse du serveur</summary><form id="compte-adresse"><label for="compte-url">Adresse du serveur</label><input id="compte-url" type="url" required pattern="https://.+"><button class="bouton" type="submit">Enregistrer</button></form></details></div></div>
 <button id="compte-hors" type="button" hidden>Non connecté · Se connecter</button>
 <div id="chef"></div>
 <button id="chef-retour" type="button">← Retour à l'écran chantier</button>
@@ -3063,7 +3063,7 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
   /* ---------- serveur d'assistant : adresse, connexion Google, conversation ----------
      Adresse et session sont gardées sur cet appareil. La session est un jeton délivré par le serveur
      après vérification du compte Google ; le serveur refuse toute question sans session valide. */
-  var CLE_ADRESSE='dashboard-maison-assistant', CLE_SESSION='dashboard-maison-session', historique=[], dernierEchange=0;
+  var CLE_ADRESSE='dashboard-maison-assistant', CLE_SESSION='dashboard-maison-session', historique=[], dernierEchange=0, sortieEnCours=false;
   /* SIGMA TEST : reconnu à son adresse. Bandeau permanent, serveur d'essai imposé, bouton de données fictives. */
   var ESSAI=/^sigma-test[.-]/.test(location.hostname);
   if(ESSAI){ document.documentElement.setAttribute('data-essai',''); try{ localStorage.setItem(CLE_ADRESSE,location.origin); }catch(e){}
@@ -3461,6 +3461,8 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
   });
   $('a-sortir').addEventListener('click',function(){
     if(window.sigmaCompteChange&&window.sigmaCompteChange()){ location.reload(); return; }
+    /* le serveur peut tarder : l'écran est masqué dès le clic */
+    sortieEnCours=true; $('compte-attente-titre').textContent='Déconnexion'; $('compte-attente-texte').textContent='Déconnexion en cours… Cela peut prendre quelques secondes.'; $('compte-reessayer').disabled=$('compte-quitter').disabled=true; document.documentElement.setAttribute('data-attente','');
     var fin=function(){ ecrire(CLE_SESSION,'"sortie"'); historique=[]; try{ window.google&&window.google.accounts.id.disableAutoSelect(); }catch(e){} location.reload(); };
     appelServeur('/deconnexion').then(fin,fin);
   });
@@ -3524,7 +3526,7 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
   }
   function demarrerVeille(){
     clearTimeout(relance);
-    if(!Reco||!mainsLibres||veilleActive||ecoute||enParole) return;
+    if(!Reco||!mainsLibres||veilleActive||ecoute||enParole||document.documentElement.hasAttribute('data-sorti')) return;
     try{
       veille=new Reco(); veille.lang='fr-FR'; veille.continuous=true; veille.interimResults=false; veille.maxAlternatives=4;
       veille.onstart=function(){ veilleActive=true; afficherVeille(); if(!dejaAnnonce){ dejaAnnonce=true; dire(NOM+' · dites « Sigma »','Je vous écoute en permanence. Dites « Sigma », puis votre demande.',false); } };
@@ -4588,19 +4590,19 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
       // une page réservée à un autre profil ne reste pas ouverte
       var vue=$('v-'+vueActive); if(vue&&vue.hasAttribute('data-pour')&&vue.getAttribute('data-pour').split(' ').indexOf(p)<0) aller('accueil');
     }
-    function retenir(j,email){ restaurerAvatar(j); iaSelonSession(j); if(j&&NOMS[j.profil]){ confirme=true; if(profilDe&&profilDe!==email) ecrire(CLE_VOIR,''); profilDe=email; reel={email:email,profil:j.profil,nom:j.nom||'',droits:(j.droits&&typeof j.droits==='object')?j.droits:{}}; ecrire(CLE_PROFIL,JSON.stringify(reel)); if(reel.profil!=='direction') ecrire(CLE_VOIR,''); appliquer(); } }
+    function retenir(j,email){ restaurerAvatar(j); iaSelonSession(j); if(j&&NOMS[j.profil]){ confirme=vuConnecte=true; if(profilDe&&profilDe!==email) ecrire(CLE_VOIR,''); profilDe=email; reel={email:email,profil:j.profil,nom:j.nom||'',droits:(j.droits&&typeof j.droits==='object')?j.droits:{}}; ecrire(CLE_PROFIL,JSON.stringify(reel)); if(reel.profil!=='direction') ecrire(CLE_VOIR,''); appliquer(); } }
     /* le profil est redemandé au serveur à l'ouverture et après chaque connexion */
     function verifier(){
       var s=session(); if(!s||Date.now()-verifie<30000) return; verifie=Date.now();
       appelServeur('/session',{methode:'GET'}).then(function(j){ retenir(j,s.email); if(attendre()) echec(); },echec);
     }
     /* L'écran gardé sur l'appareil n'est montré qu'au compte pour lequel le serveur l'a confirmé : sinon, on attend sa réponse. */
-    var profilDe=reel.email||'', relanceProfil=0, sortieEnCours=false, vuConnecte=false;
+    var profilDe=reel.email||'', relanceProfil=0, vuConnecte=false;
     function attendre(){
-      var s=session(), a=!!s&&profilDe!==s.email; if(s) vuConnecte=true;
-      document.documentElement.toggleAttribute('data-attente',a); $('compte-attente-email').textContent=a?s.email:'';
-      /* page ouverte sans connexion : rien n'est montré. Une connexion qui expire pendant le travail laisse la saisie, avec la bande. */
-      var hors=!s&&!!adresseServeur(), sorti=hors&&!vuConnecte; hors=hors&&vuConnecte; document.documentElement.toggleAttribute('data-sorti',sorti); $('compte-hors').hidden=!hors;
+      var s=session(), a=sortieEnCours||!!s&&profilDe!==s.email;
+      document.documentElement.toggleAttribute('data-attente',a); $('compte-attente-email').textContent=a&&s?s.email:'';
+      /* sans connexion confirmée par le serveur depuis l'ouverture : rien n'est montré. Une connexion qui expire pendant le travail laisse la saisie, avec la bande. */
+      var hors=!s&&!!adresseServeur(), sorti=hors&&!vuConnecte&&!sortieEnCours; hors=hors&&vuConnecte; document.documentElement.toggleAttribute('data-sorti',sorti); $('compte-hors').hidden=!hors; if(sorti&&veilleActive) arreterVeille();
       if(hors!==document.documentElement.hasAttribute('data-hors')){ document.documentElement.toggleAttribute('data-hors',hors); echelle(); }
       return a;
     }
@@ -4610,7 +4612,7 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
       clearTimeout(relanceProfil); relanceProfil=setTimeout(function(){ if(attendre()&&!sortieEnCours) verifier(); },8000);
     }
     $('compte-reessayer').addEventListener('click',function(){ $('compte-attente-texte').textContent='Un instant…'; verifier(); });
-    $('compte-quitter').addEventListener('click',function(){ sortieEnCours=true; $('compte-attente-texte').textContent='Déconnexion en cours… Cela peut prendre quelques secondes.'; $('compte-reessayer').disabled=this.disabled=true; $('a-sortir').click(); });
+    $('compte-quitter').addEventListener('click',function(){ $('a-sortir').click(); });
     $('compte-hors').addEventListener('click',function(){ if(chefActif()) document.documentElement.setAttribute('data-chef-fond',''); if(admActif()) document.documentElement.setAttribute('data-adm-fond',''); 
       var montrer=function(){ $('a-compte').scrollIntoView({block:'center'}); $('a-compte').focus({preventScroll:true}); };
       /* le changement d'adresse rouvre la page et la remet en haut : on ne descend qu'après */
