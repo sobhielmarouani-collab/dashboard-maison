@@ -125,7 +125,15 @@ Essais faits sur SIGMA TEST avec des données fictives et rapportés au proprié
 | Rapport renvoyé, texte et photo corrigés, version 2 validée | Réussi ; historique complet |
 | Position GPS dans la photo de la version 2 | Aucune donnée EXIF, XMP ou GPS trouvée |
 | Profil affiché dans deux onglets du même navigateur | Anomalie : point S11 de `points-a-traiter.md` |
-| Suppression d'un brouillon, signalements | Non fait |
+| Suppression d'un brouillon ; l'autre brouillon reste accessible | Réussi |
+| Feuille pas encore contrôlée : visible par la Secrétaire, sans bouton de vérification | Réussi |
+| Filtres « Mois dernier » et « Ce mois » des pointages reçus | Réussi |
+| Tâche donnée, prise, terminée puis validée | Réussi |
+| Panne signalée, prise en charge, résolue ; le Chef voit la mesure | Réussi |
+| Avancement proposé à 30 % puis validé, historique visible | Réussi |
+| Réunion créée par la Secrétaire et retrouvée par le Conducteur | Réussi ; type « Administratif » seulement, sans chantier |
+| Totaux de la facturation, Direction et Secrétaire | Bloqué : la Secrétaire d'essai n'a pas le droit « Montants ». Les fiches de compte ne s'enregistrent pas en recette, c'est voulu ; le bouton 5 de la page de sauvegarde de SIGMA TEST accorde ce seul droit (vérifié en local). À refaire ensuite |
+| Compte prorata, téléphone sur chantier | Non fait |
 
 ## Ce que SIGMA TEST ne peut pas prouver
 
