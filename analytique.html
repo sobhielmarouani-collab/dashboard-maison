@@ -170,7 +170,7 @@ html[data-essai] body{box-sizing:border-box;padding-top:26px}
   function figer(){ if($('fiche')) $('fiche').inert=!!enVol['facture '+choisie]; }
   /* avant : ce que la page doit retenir de la réussite, avant de tout redessiner. */
   function agir(corps,ok,avant){ var id=corps.action!=='chantier'&&corps.id, cle=id?'facture '+id:corps.action+' '+(corps.id||corps.cle||''), envoye=corps.action==='facture'?saisi(corps):null, f0=id&&facture(id), S0=su(f0||{}), q=repere(document.activeElement);
-    if(enVol[cle]) return Promise.reject(new Error('déjà en cours')); enVol[cle]=true; figer(); etat('Enregistrement…');
+    if(enVol[cle]) return Promise.reject(Object.assign(new Error('déjà en cours'),{code:'en_cours'})); enVol[cle]=true; figer(); etat('Enregistrement…');
     function liberer(){ delete enVol[cle]; figer(); if(id&&id===choisie&&q&&document.activeElement===document.body&&$('page').querySelector(q)) $('page').querySelector(q).focus({preventScroll:true}); }
     function dire(t){ etat(t); setTimeout(function(){ if($('etat-serveur').textContent===t) etat(''); },2500); }
     return appel('/analytique',corps).then(function(j){ ecritures++; delete enVol[cle]; dire(ok||'Enregistré.'); if(saisies[id]) adopter(id,envoye,j.facture); if(avant) avant(j); recu(j); liberer(); annoncer(j.annulees); return j; },
@@ -201,7 +201,7 @@ html[data-essai] body{box-sizing:border-box;padding-top:26px}
     return function(){ l.forEach(function(c){ c.disabled=false; }); f.removeAttribute('data-envoi'); if(l.indexOf(a)>=0&&a.isConnected&&document.activeElement===document.body) a.focus({preventScroll:true}); }; }
   /* un envoi depuis la fenêtre : elle ne se ferme à la réponse que si c'est encore elle qui est ouverte */
   function envoyerFenetre(corps,ok){ var c=$('voile').firstElementChild; if(c.hasAttribute('data-envoi')) return; oublierAvis(); var p=agir(corps,ok), liberer=geler(c);
-    p.then(function(){ if($('voile').firstElementChild===c){ $('voile').classList.remove('ouvert'); $('voile').innerHTML=''; } },function(x){ liberer(); c.toggleAttribute('data-incertain',!x.statut||x.statut>=500||c.hasAttribute('data-incertain')); }); }
+    p.then(function(){ if($('voile').firstElementChild===c){ $('voile').classList.remove('ouvert'); $('voile').innerHTML=''; } },function(x){ liberer(); if(x.code==='en_cours'){ alerte('Un envoi de cette fiche est encore en cours : celui-ci n\'est pas parti. Votre saisie est gardée. Attendez quelques secondes, puis enregistrez de nouveau.'); return; } c.toggleAttribute('data-incertain',!x.statut||x.statut>=500||c.hasAttribute('data-incertain')); }); }
   function oublierAvis(){ $('voile').removeAttribute('data-quitter'); if($('voile-avis')) $('voile-avis').remove(); }
   function compris(){ var a=avantMessage; avantMessage=null; $('message').classList.remove('ouvert'); $('message').innerHTML=''; if(a&&a.isConnected) a.focus({preventScroll:true}); }
 
