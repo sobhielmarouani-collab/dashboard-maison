@@ -38,7 +38,8 @@ const jourValide = date => {
 export const modifiable = f => ["brouillon", "renvoye"].includes(f.etat);
 /*
  * Un brouillon supprimé perd ses heures et ses noms, mais garde sa version : un écran resté ouvert sur l'ancien
- * brouillon ne peut pas écraser celui qui serait recommencé pour le même jour.
+ * brouillon ne peut pas écraser celui qui serait recommencé pour le même jour. Les deux listes vides servent aux
+ * versions d'avant la suppression, qui liraient cette trace comme une feuille après un retour en arrière.
  */
 export const supprimee = f => f.etat === "supprime";
 const reponse = (status, data) => ({ status, data });
@@ -79,10 +80,12 @@ export function creerRegistrePointages(etat = [], { controleTerrain = false, cha
     if (!corps || typeof corps !== "object") return erreur(400, "Pointage invalide.");
     const { chantier, date, action, version, lignes } = corps;
     if (!jourValide(date)) return erreur(400, "Date de pointage invalide.");
-    const site = chantiers.find(c => c.id === chantier);
-    if (!site || !autorise(chantier)) return erreur(403, "Chantier non autorisé.");
     const id = chantier + "/" + date;
     const gardee = feuilles.get(id), ancienne = gardee && !supprimee(gardee) ? gardee : undefined;
+    // déjà supprimé, mais la première réponse s'est perdue ; un chantier retiré de la liste a pu disparaître avec son dernier brouillon
+    if (action === "supprimer" && gardee && !ancienne && gardee.auteur === qui) return reponse(200, gardee);
+    const site = chantiers.find(c => c.id === chantier);
+    if (!site || !autorise(chantier)) return erreur(403, "Chantier non autorisé.");
     if (conducteur || secretaire) {
       const renvoyer = conducteur && action === "renvoyer";
       const actionAttendue = conducteur ? (renvoyer ? "renvoyer" : "controler") : "verifier";
@@ -112,13 +115,12 @@ export function creerRegistrePointages(etat = [], { controleTerrain = false, cha
     }
     const reprise = Boolean(portee && ancienne && ancienne.auteur !== qui);
     if (action === "supprimer") {
-      if (!ancienne && gardee?.auteur === qui) return reponse(200, gardee); // déjà fait : la première réponse s'est perdue
       if (!ancienne) return erreur(409, "Ce brouillon n'existe plus. Fermez puis rouvrez le pointage.");
       if (reprise) return erreur(403, "Seul le Chef qui a commencé ce brouillon peut le supprimer.");
       if (ancienne.etat !== "brouillon") return erreur(409, "Ce pointage a déjà été transmis : il ne peut plus être supprimé.");
       if (ancienne.historique?.length) return erreur(409, "Ce brouillon contient les heures d'un autre Chef : il ne peut pas être supprimé.");
       if (version !== ancienne.version) return erreur(409, "Ce brouillon a changé entre-temps. Fermez puis rouvrez le pointage avant de le supprimer.");
-      const trace = { chantier, date, etat: "supprime", version: version + 1, supprimeLe: new Date().toISOString(), ...(portee ? { auteur: qui } : {}) };
+      const trace = { chantier, date, etat: "supprime", equipe: [], lignes: [], version: version + 1, supprimeLe: new Date().toISOString(), ...(portee ? { auteur: qui } : {}) };
       feuilles.set(id, trace);
       return reponse(200, trace);
     }

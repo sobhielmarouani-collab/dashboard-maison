@@ -458,7 +458,7 @@ async function activerLotBpointages() {
         const action = e.submitter?.value;
         if (!action) return;
         const supprimer = action === "supprimer";
-        if (supprimer && (enCours() || !confirm("Supprimer le brouillon du " + enClair(feuille.date) + ", " + chantier.nom + " ? Ses heures seront effacées définitivement."))) return;
+        if (supprimer && (enCours() || !confirm("Supprimer le brouillon du " + enClair(feuille.date) + ", " + chantier.nom + " ? Ses heures seront effacées définitivement." + (chantier.ferme ? " Ce chantier est terminé : ce jour ne pourra plus être saisi." : "")))) return;
         const maintenant = aujourdhui();
         if (modifiable && !supprimer && dateMiseLe !== maintenant && feuille.date !== maintenant && veilleGardee !== [feuille.chantier, feuille.date, maintenant].join("|")) {
           if (!enCours()) demanderJour(e.submitter);
@@ -499,6 +499,7 @@ async function activerLotBpointages() {
           // une feuille à remplir reste bloquée le temps de relire la saisie gardée sur l'appareil
           if (suite?.inert) new MutationObserver((_, o) => { if (!suite.inert) { o.disconnect(); reprendre(); } }).observe(suite, { attributes: true, attributeFilter: ["inert"] });
           else if (suite) reprendre();
+          else dialogue.querySelector("[data-fermer]").focus();
           if (!chef) {
             // la feuille suivante arrive sous la souris : un double clic ne doit pas la valider sans qu'elle soit lue
             const boutons = contenu.querySelectorAll("[data-actions] button");

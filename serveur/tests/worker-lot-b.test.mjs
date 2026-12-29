@@ -202,7 +202,9 @@ assert.deepEqual(await etatPointage("chef"),[["verifie",900]]);
   assert.ok(!("auteur" in rendu));
   await pose("chef","supprimer",2); // réponse perdue, geste refait
   for(const role of ["chef","autre","conducteur","sec"]) assert.deepEqual(await vues(role),[]);
-  assert.ok(!/478|equipe|lignes/.test(enBase()),enBase());
+  const trace=JSON.parse(enBase());
+  assert.deepEqual(Object.keys(trace).sort(),["auteur","chantier","date","equipe","etat","lignes","supprimeLe","version"]);
+  assert.deepEqual([trace.equipe,trace.lignes],[[],[]]); // lisible par la version d'avant
   await pose("conducteur","controler",3,undefined,409);
   await pose("chef","brouillon",2,479,409);
   await pose("chef","brouillon",0,480);
@@ -215,6 +217,18 @@ assert.deepEqual(await etatPointage("chef"),[["verifie",900]]);
   assert.deepEqual(await vues("chef"),[["renvoye",6,480]]);
   // repris à un Chef parti (bloc précédent), il porte les heures de celui-ci
   await appel("autre",pt,{chantier:beta,date:"2026-12-10",action:"supprimer",version:2},409);
+  // chantier retiré de la liste : il part avec son dernier brouillon, et le geste refait est accepté
+  const retire="essaiaaa0009", liste=coffre.lirePartage("chantiers").valeur, droits=coffre.lireCompte("chef@example.com").droits;
+  const fixer=d=>coffre.sql.exec("UPDATE comptes SET droits=? WHERE email='chef@example.com'",d);
+  const vus=async()=>(await appel("chef",pt)).chantiers.some(c=>c.id===retire);
+  coffre.ecrirePartage("chantiers",JSON.stringify([...JSON.parse(liste),{id:retire,nom:"[ESSAI] Retiré",statut:"encours"}]),"direction@example.com");
+  fixer(JSON.stringify({_chantiers:[alpha,beta,retire]}));
+  await appel("chef",pt,{chantier:retire,date:jour,action:"brouillon",version:0,equipe:["Ana Essai"],lignes:[480]});
+  coffre.ecrirePartage("chantiers",liste,"direction@example.com");
+  assert.equal(await vus(),true);
+  for(let i=0;i<2;i++) await appel("chef",pt,{chantier:retire,date:jour,action:"supprimer",version:1});
+  assert.equal(await vus(),false);
+  fixer(droits);
   conducteurSur(roles.conducteur[1]);
 }
 // départ après l'envoi : la Direction (propriétaire sans fiche et comptes actifs) l'apprend une fois, jamais un compte désactivé
