@@ -228,6 +228,10 @@ html[data-essai] body{box-sizing:border-box;padding-top:26px}
     return h+'</div>'; }
   /* ce que la personne a changé dans la fiche depuis son affichage. Un champ dont l'envoi s'est perdu compte toujours :
      le serveur l'a peut-être déjà, et remettre l'ancienne valeur est alors un vrai changement. */
+  /* fermer une fiche où l'on a tapé : le premier geste prévient, le second ferme */
+  function fermer(){ var f=$('voile').classList.contains('ouvert')&&$('f-piece');
+    if(f&&!f.hasAttribute('data-quitter')&&Object.keys(champsModifies(f)).length){ f.setAttribute('data-quitter',''); $('f-msg').textContent='Ce que vous avez tapé n\'est pas enregistré. Refaites ce geste pour fermer sans enregistrer.'; $('f-msg').style.color='var(--rouge)'; $('f-msg').scrollIntoView({block:'nearest'}); return; }
+    $('voile').classList.remove('ouvert'); }
   function champsModifies(f){ var m={}; [].forEach.call(f.elements,function(c){ var k=c.id||c.name; if(!k||c.type==='button'||c.type==='submit') return;
     var avant=c.options?([].filter.call(c.options,function(o){ return o.defaultSelected; })[0]||c.options[0]||{}).value:c.defaultValue; if(c.value!==avant||(f.incertains||{})[k]) m[k]=c.value; }); return m; }
   function sortInconnu(f,x,cles){ if(!x.statut||x.statut>=500){ f.incertains=f.incertains||{}; cles.forEach(function(k){ f.incertains[k]=true; }); } }
@@ -266,7 +270,7 @@ html[data-essai] body{box-sizing:border-box;padding-top:26px}
     if(e.target.closest('#initialiser')){ agir({action:'initialiser',chantier:vu},'Liste créée.').then(null,function(){}); return; }
     if(e.target.closest('#ajouter')){ fiche(null); return; }
     if((t=e.target.closest('[data-piece]'))){ var id=t.getAttribute('data-piece'); fiche(D.pieces.filter(function(p){ return p.id===id; })[0]); return; }
-    if(e.target.closest('[data-fermer]')||e.target.id==='voile'){ $('voile').classList.remove('ouvert'); return; }
+    if(e.target.closest('[data-fermer]')||e.target.id==='voile'){ fermer(); return; }
     if(e.target.closest('#rg-enregistrer')){ var m=champsModifies($('f-piece')), c={action:'retenue',caution:{}};
       /* seuls les champs changés partent : la caution ou le montant saisi entre-temps sur un autre poste reste */
       if('rg-reception' in m) c.reception=m['rg-reception']; if('rg-caution' in m) c.caution.reference=m['rg-caution'].trim(); if('rg-caution-date' in m) c.caution.date=m['rg-caution-date']; if('rg-mainlevee' in m) c.caution.mainlevee=m['rg-mainlevee'];
@@ -284,6 +288,7 @@ html[data-essai] body{box-sizing:border-box;padding-top:26px}
       $('voile').innerHTML='<div class="carte"><h2>Texte de relance à relire</h2><p class="info">SIGMA n\'envoie rien : copiez ce texte dans votre mail, adaptez-le au destinataire, puis envoyez-le vous-même.</p><textarea id="relance-texte" style="min-height:240px">'+esc(txt)+'</textarea><div class="rang"><button class="b p" type="button" id="copier">Copier le texte</button><button class="b" type="button" data-fermer>Fermer</button></div></div>'; $('voile').classList.add('ouvert'); return; }
     if(e.target.closest('#copier')){ var z=$('relance-texte'); z.select(); try{ navigator.clipboard.writeText(z.value).then(function(){ etat('Texte copié.'); },function(){ document.execCommand('copy'); }); }catch(x){ try{ document.execCommand('copy'); }catch(y){} } return; }
   });
+  document.addEventListener('input',function(e){ var f=e.target.closest('#f-piece[data-quitter]'); if(f){ f.removeAttribute('data-quitter'); $('f-msg').textContent=''; } });
   document.addEventListener('change',function(e){ if(e.target.name==='type') retenue(); else if(e.target.id==='choix-tel'){ vu=e.target.value; famille=''; dessiner(); } });
   document.addEventListener('submit',function(e){ var f=e.target; if(f.id!=='f-piece') return; e.preventDefault();
     var v=function(n){ return f.elements[n].value.trim(); }, id=f.getAttribute('data-id');
@@ -291,7 +296,7 @@ html[data-essai] body{box-sizing:border-box;padding-top:26px}
     /* une modification n'envoie que les champs changés : ce qu'un autre poste a modifié entre-temps reste */
     if(id){ var m=champsModifies(f); Object.keys(corps).forEach(function(k){ if(k!=='action'&&!(k in m)) delete corps[k]; }); corps.id=id; } else { corps.chantier=vu; corps.type=v('type'); }
     agir(corps).then(function(){ if($('f-piece')===f) $('voile').classList.remove('ouvert'); },function(x){ if(id) sortInconnu(f,x,Object.keys(m)); if($('f-piece')!==f) return; $('f-msg').textContent=x.message; $('f-msg').style.color='var(--rouge)'; }); });
-  document.addEventListener('keydown',function(e){ if(e.key!=='Escape') return; if($('voile').classList.contains('ouvert')) $('voile').classList.remove('ouvert'); else if($('etat-serveur').className) etat(''); });
+  document.addEventListener('keydown',function(e){ if(e.key!=='Escape') return; if($('voile').classList.contains('ouvert')) fermer(); else if($('etat-serveur').className) etat(''); });
 
   if(!adresse()||!session()){ erreur='Ouvrez d\'abord le tableau de bord SIGNATURE et connectez-vous : ce module utilise la même connexion.'; dessiner(); }
   else { dessiner(); appel('/suivi').then(recu,function(x){ erreur=x.statut===403?'Votre profil n\'a pas accès au suivi administratif des chantiers.':x.message; dessiner(); }); }

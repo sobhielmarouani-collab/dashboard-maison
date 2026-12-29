@@ -173,6 +173,8 @@ seconde(); await t.fini(); assert.deepEqual([recu, t.attente], [[null, "neuf"], 
 // l'ancienne demande aboutit après la reconnexion : une seule des deux réponses ouvre les fenêtres
 t = terrain([config, config, profilChef, profilChef]); recu = []; void t.demander().then((p) => recu.push(p?.jeton)); t.session = { ...t.session, jeton: "neuf" };
 void t.demander().then((p) => recu.push(p?.jeton)); await t.fini(); await t.fini(); assert.deepEqual(recu.filter(Boolean), ["neuf"], "pas de fenêtre en double"); await t.demander(); assert.equal(t.appels, 4, "la réponse de la nouvelle connexion est gardée");
+// l'ancienne demande échoue après la nouvelle réponse : elle ne remet pas l'indication
+t = terrain(["muet", config, profilChef]); void t.demander(); await t.fini(); const abandon = t.couper; t.session = { ...t.session, jeton: "neuf" }; await t.demander(); abandon(); await t.fini(); assert.ok(!t.attente, "aucune attente affichée une fois connecté");
 t = terrain([null, config, profilChef]); void t.demander(); await t.fini(); const autreOnglet = (v) => t.stockage({ key: CLE, newValue: v });
 for (const v of ['"sortie"', null, "", "{", JSON.stringify({ jeton: "x", expire: 1 })]) autreOnglet(v); t.stockage({ key: "autre", newValue: JSON.stringify(t.session) }); assert.equal(t.avis, undefined);
 autreOnglet(JSON.stringify(t.session)); assert.equal(t.avis, 1, "même compte reconnecté dans un autre onglet : les fenêtres du Chef repartent");

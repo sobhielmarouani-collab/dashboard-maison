@@ -45,6 +45,7 @@ async function demanderProfil(jeton) {
         const profil = await demander("/session", { headers: { Authorization: "Bearer " + jeton } });
         return profil && encore() ? { jeton, profil: profil.profil, email: profil.email, essai: cfg.test === true } : null;
       } catch {
+        if (!encore()) return null;
         page.setAttribute("data-attente-reseau", "");
         await retourReseau();
       }

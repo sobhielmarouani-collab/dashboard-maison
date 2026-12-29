@@ -133,7 +133,12 @@ Essais faits sur SIGMA TEST avec des données fictives et rapportés au proprié
 | Avancement proposé à 30 % puis validé, historique visible | Réussi |
 | Réunion créée par la Secrétaire et retrouvée par le Conducteur | Réussi ; type « Administratif » seulement, sans chantier |
 | Totaux de la facturation, Direction et Secrétaire | Bloqué : la Secrétaire d'essai n'a pas le droit « Montants ». Les fiches de compte ne s'enregistrent pas en recette, c'est voulu ; le bouton 5 de la page de sauvegarde de SIGMA TEST accorde ce seul droit (vérifié en local). À refaire ensuite |
-| Compte prorata, téléphone sur chantier | Non fait |
+| Compte prorata, Secrétaire : réouverture avec motif, puis compte vidé et supprimé (V1 à V4) | Réussi ; suppression d'un appel refusée tant qu'une facture y est notée |
+| Compte prorata, Secrétaire : ouverture, règle, dépense, appel, facture, règlement, texte, avenant (P1 à P7) | Réussi ; montants conformes aux calculs attendus ; échéance passée et numéro en double refusés, trop-perçu signalé, clôture bloquée pour les quatre raisons prévues |
+| Compte prorata : données d'origine ressaisies, compte clôturé de nouveau | Réussi ; mêmes totaux qu'au départ |
+| Téléphone sur chantier | Non fait |
+
+Réserves sur le compte prorata : les heures de chaque essai et l'identifiant du déploiement actif n'ont pas été relevés. L'écran et les règles du compte prorata sont les mêmes dans `17f3a9f`, `4bdfbc3`, `c449c2b` et `0829741`. Après la ressaisie, les appels et la clôture portent la date du 29 décembre 2026 au lieu du 27, l'historique contient les essais, et la dépense hors compte a reçu une ventilation de TVA fictive qui manquait au départ. Aucun trop-perçu n'a été confirmé.
 
 ## Ce que SIGMA TEST ne peut pas prouver
 
