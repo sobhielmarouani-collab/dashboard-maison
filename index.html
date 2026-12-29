@@ -1723,9 +1723,10 @@ html.perso #v-accueil [data-fen],html.perso #nav .nav{outline-color:var(--action
 #compte-attente{position:fixed;inset:0;z-index:199;display:none;place-items:center;padding:24px;background:var(--fond);color:var(--texte);text-align:center}
 #compte-attente>div{max-width:440px;font-size:17px}#compte-attente b{display:block;font-size:22px}#compte-attente span{display:block;margin-top:6px;overflow-wrap:anywhere}#compte-attente p{margin:18px 0}#compte-attente .bouton{height:44px;padding:0 16px;font-size:16px}
 html[data-attente] body>*{visibility:hidden}html[data-attente] #compte-attente{display:grid;visibility:visible}html[data-attente] #essai-bandeau{visibility:visible}
-#compte-hors{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:150;min-height:44px;padding:0 18px;border:0;border-radius:6px;background:#8c1a12;color:#fff;font:600 16px/1.2 var(--police);white-space:nowrap;cursor:pointer}
-#compte-hors[hidden]{display:none}html[data-tel] #compte-hors{bottom:calc(92px + env(safe-area-inset-bottom))}
-html:not([data-chef]):not([data-adm]):has(#v-reglages.active) #compte-hors,html[data-chef-fond]:has(#v-reglages.active) #compte-hors,html[data-adm-fond]:has(#v-reglages.active) #compte-hors{display:none}
+html{--haut-essai:0px;--haut-hors:calc(44px + env(safe-area-inset-top))}html[data-essai]{--haut-essai:26px}
+#compte-hors{position:fixed;left:0;right:0;top:var(--haut-essai);z-index:150;width:100%;height:var(--haut-hors);padding:env(safe-area-inset-top) 18px 0;border:0;background:var(--signal);color:#17211e;font:600 16px/1.2 var(--police);cursor:pointer}
+#compte-hors[hidden]{display:none}#compte-hors:focus-visible{outline:3px solid #17211e;outline-offset:-6px}
+html[data-hors] body{padding-top:calc(var(--haut-essai) + var(--haut-hors))}html[data-hors] #chef,html[data-hors] #adm,html[data-tel][data-hors] #scene{top:calc(var(--haut-essai) + var(--haut-hors))}
 #adm-retour,#chef-retour{border:0;border-radius:6px;background:var(--action);color:var(--sur-action);box-shadow:0 8px 20px rgba(10,25,20,.25)}
 
 /* ---- secrétaire ---- */
@@ -2412,7 +2413,7 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
         <label for="a-prenom">Votre prénom<input id="a-prenom" type="text" autocomplete="off" maxlength="40" placeholder="Prénom"></label>
         <label for="a-url">Adresse du serveur<input id="a-url" type="url" placeholder="https://….workers.dev" autocomplete="off" spellcheck="false"></label>
         <button class="bouton" type="submit">Enregistrer l'adresse</button>
-        <div id="a-compte" hidden>
+        <div id="a-compte" role="group" aria-label="Connexion Google" tabindex="-1" hidden>
           <div id="a-google" style="min-height:44px"></div>
           <div id="a-connecte" hidden>
             <p style="margin:0 0 10px;font-size:18px">Connecté : <b id="a-email"></b></p>
@@ -2660,7 +2661,7 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
     if(v){ ws.push(v.width*v.scale); hs.push(v.height*v.scale); }
     var w=Math.min.apply(null,ws.filter(function(x){return x>0;})), h=Math.min.apply(null,hs.filter(function(x){return x>0;}));
     /* petit écran : disposition en une colonne. La taille de l'appareil sert pour le téléphone couché, car le clavier ouvert réduit la fenêtre d'une tablette */
-    var R=document.documentElement, S=$('scene').style, haut=R.hasAttribute('data-essai')?26:0, tel=w<960||Math.min(screen.width,screen.height)<500;
+    var R=document.documentElement, S=$('scene').style, haut=(R.hasAttribute('data-essai')?26:0)+(R.hasAttribute('data-hors')?44:0), tel=w<960||Math.min(screen.width,screen.height)<500;
     R.toggleAttribute('data-tel',tel); var z=$('r-zoom'); if(z) z.textContent=Math.round(zoom*100)+' %';
     if(tel){ S.width=S.height=S.top=S.transform=''; $('vues').style.zoom=zoom; return; }
     $('vues').style.zoom=''; h-=haut; S.top='calc(50% + '+haut/2+'px)';
@@ -4584,21 +4585,26 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
       appelServeur('/session',{methode:'GET'}).then(function(j){ retenir(j,s.email); if(attendre()) echec(); },echec);
     }
     /* L'écran gardé sur l'appareil n'est montré qu'au compte pour lequel le serveur l'a confirmé : sinon, on attend sa réponse. */
-    var profilDe=reel.email||'', relanceProfil=0;
+    var profilDe=reel.email||'', relanceProfil=0, sortieEnCours=false;
     function attendre(){
       var s=session(), a=!!s&&profilDe!==s.email;
       document.documentElement.toggleAttribute('data-attente',a); $('compte-attente-email').textContent=a?s.email:'';
-      $('compte-hors').hidden=!!s||!adresseServeur();
+      var hors=!s&&!!adresseServeur(); $('compte-hors').hidden=!hors;
+      if(hors!==document.documentElement.hasAttribute('data-hors')){ document.documentElement.toggleAttribute('data-hors',hors); echelle(); }
       return a;
     }
     function echec(){
-      verifie=0; if(!attendre()) return;
+      verifie=0; if(!attendre()||sortieEnCours) return;
       $('compte-attente-texte').textContent='SIGMA n\'a pas pu vérifier ce compte. Nouvel essai automatique dans quelques secondes.';
-      clearTimeout(relanceProfil); relanceProfil=setTimeout(function(){ if(attendre()) verifier(); },8000);
+      clearTimeout(relanceProfil); relanceProfil=setTimeout(function(){ if(attendre()&&!sortieEnCours) verifier(); },8000);
     }
     $('compte-reessayer').addEventListener('click',function(){ $('compte-attente-texte').textContent='Un instant…'; verifier(); });
-    $('compte-quitter').addEventListener('click',function(){ $('a-sortir').click(); });
-    $('compte-hors').addEventListener('click',function(){ if(chefActif()) document.documentElement.setAttribute('data-chef-fond',''); if(admActif()) document.documentElement.setAttribute('data-adm-fond',''); aller('reglages'); });
+    $('compte-quitter').addEventListener('click',function(){ sortieEnCours=true; $('compte-attente-texte').textContent='Déconnexion en cours… Cela peut prendre quelques secondes.'; $('compte-reessayer').disabled=this.disabled=true; $('a-sortir').click(); });
+    $('compte-hors').addEventListener('click',function(){ if(chefActif()) document.documentElement.setAttribute('data-chef-fond',''); if(admActif()) document.documentElement.setAttribute('data-adm-fond',''); 
+      var montrer=function(){ $('a-compte').scrollIntoView({block:'center'}); $('a-compte').focus({preventScroll:true}); };
+      /* le changement d'adresse rouvre la page et la remet en haut : on ne descend qu'après */
+      if(location.hash!=='#reglages') window.addEventListener('hashchange',montrer,{once:true});
+      aller('reglages'); montrer(); });
     var compteAvant=afficherCompte;
     var connecte=!!session();
     afficherCompte=function(){ compteAvant(); if(connecte!==!!session()){ connecte=!connecte; appliquer(); } attendre(); verifier(); };
