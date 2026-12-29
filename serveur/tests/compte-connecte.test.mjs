@@ -147,9 +147,9 @@ const demande = extraitDe(readFileSync(new URL("../../session-lot-b.js", import.
 function extraitDe(source) { const m = /const serveurLotB[\s\S]*?(?=\r?\n\/\/ Deux écritures)/.exec(source); assert.ok(m); return m[0]; }
 function terrain(reponses) {
   const t = { appels: 0, attente: false, ecoutes: new Set(), session: { jeton: "c", expire: Date.now() + 1e6 } };
-  const window = { addEventListener: (_, f) => t.ecoutes.add(f), removeEventListener: (_, f) => t.ecoutes.delete(f) };
-  runInNewContext("let panneauxOuverts=false;const pageEssai=()=>true;" + demande + ";this.ouverts=()=>panneauxOuverts", t.c = { window, document: { documentElement: { setAttribute: () => { t.attente = true; }, removeAttribute: () => { t.attente = false; } } }, localStorage: { getItem: () => JSON.stringify(t.session) }, setTimeout: (f, d) => { t.relance = f; t.delai = d; }, clearTimeout() {}, Promise, Date, JSON,
-    fetch: async () => { t.appels++; const r = reponses.shift(); if (!r) throw new TypeError("Failed to fetch"); return { ok: r[0] < 300, status: r[0], json: async () => r[1] }; } });
+  const window = { addEventListener: (nom, f) => (nom === "storage" ? (t.stockage = f) : t.ecoutes.add(f)), removeEventListener: (_, f) => t.ecoutes.delete(f) };
+  runInNewContext("let panneauxOuverts=false;const pageEssai=()=>true;" + demande + ";this.ouverts=()=>panneauxOuverts", t.c = { window, AbortController, Event: class { constructor(nom) { this.nom = nom; } }, document: { dispatchEvent: (e) => { t.avis = (t.avis ?? 0) + (e.nom === "sigma-lot-b-connexion"); }, documentElement: { setAttribute: () => { t.attente = true; }, removeAttribute: () => { t.attente = false; } } }, localStorage: { getItem: () => JSON.stringify(t.session) }, setTimeout: (f, d) => { if (d === 20000) t.couper = f; else { t.relance = f; t.delai = d; } }, clearTimeout() {}, Promise, Date, JSON,
+    fetch: async (_, o) => { t.appels++; const r = reponses.shift(); if (r === "muet") return new Promise((_, ko) => o.signal.addEventListener("abort", () => ko(new Error("délai")))); if (!r) throw new TypeError("Failed to fetch"); return { ok: r[0] < 300, status: r[0], json: async () => r[1] }; } });
   t.demander = () => window.sigmaLotBWorker(); t.fini = async () => { for (let i = 0; i < 20; i++) await null; };
   return t;
 }
@@ -162,8 +162,27 @@ assert.deepEqual([recu, t.attente, t.ecoutes.size, t.c.ouverts()], [["chef", "ch
 t = terrain([config, [401]]); assert.equal(await t.demander(), null); assert.equal(t.appels, 2, "refus du serveur : pas de nouvel essai");
 t = terrain([[200, {}]]); assert.equal(await t.demander(), null); assert.equal(t.appels, 1, "modules non ouverts : pas de nouvel essai");
 t = terrain([null]); let ancien = "attend"; void t.demander().then((p) => { ancien = p; }); await t.fini(); t.session = { ...t.session, jeton: "autre" }; t.relance(); await t.fini(); assert.deepEqual([ancien, t.appels], [null, 1], "autre compte connecté : l'ancienne demande s'arrête");
+// serveur muet : la demande est abandonnée, puis refaite
+t = terrain(["muet", config, profilChef]); recu = []; void t.demander().then((p) => recu.push(p?.profil)); await t.fini(); assert.ok(!t.attente);
+t.couper(); await t.fini(); assert.ok(t.attente, "serveur muet : « En attente du réseau »"); t.relance(); await t.fini(); assert.deepEqual([recu, t.appels], [["chef"], 3]);
+// reconnexion pendant l'attente : nouvelle demande avec la nouvelle connexion, et l'indication reste tant que le réseau manque
+t = terrain([null, null, config, profilChef]); recu = []; void t.demander().then((p) => recu.push(p)); await t.fini(); const premiere = t.relance; t.session = { ...t.session, jeton: "neuf" };
+void t.demander().then((p) => recu.push(p?.jeton)); await t.fini(); const seconde = t.relance; premiere(); await t.fini(); assert.deepEqual([recu, t.attente], [[null], true], "l'ancienne demande ne retire pas l'indication de la nouvelle");
+seconde(); await t.fini(); assert.deepEqual([recu, t.attente], [[null, "neuf"], false]);
+// l'ancienne demande aboutit après la reconnexion : une seule des deux réponses ouvre les fenêtres
+t = terrain([config, config, profilChef, profilChef]); recu = []; void t.demander().then((p) => recu.push(p?.jeton)); t.session = { ...t.session, jeton: "neuf" };
+void t.demander().then((p) => recu.push(p?.jeton)); await t.fini(); await t.fini(); assert.deepEqual(recu.filter(Boolean), ["neuf"], "pas de fenêtre en double"); await t.demander(); assert.equal(t.appels, 4, "la réponse de la nouvelle connexion est gardée");
+t = terrain([null, config, profilChef]); void t.demander(); await t.fini(); const autreOnglet = (v) => t.stockage({ key: CLE, newValue: v });
+for (const v of ['"sortie"', null, "", "{", JSON.stringify({ jeton: "x", expire: 1 })]) autreOnglet(v); t.stockage({ key: "autre", newValue: JSON.stringify(t.session) }); assert.equal(t.avis, undefined);
+autreOnglet(JSON.stringify(t.session)); assert.equal(t.avis, 1, "même compte reconnecté dans un autre onglet : les fenêtres du Chef repartent");
+t.relance(); await t.fini(); autreOnglet(JSON.stringify(t.session)); assert.equal(t.avis, 1, "fenêtres déjà ouvertes : rien ne bouge, la saisie reste");
 // coupure visible sur les accueils Chef et Secrétaire
 { const e = { hidden: null }, poses = {}; const c = { navigator: { onLine: false }, $: () => e, document: { documentElement: { toggleAttribute: (k, v) => { poses[k] = v; } } } };
   runInNewContext(extrait(/function reseau\(\)\{.*\}/, "reseau") + ";reseau()", c); assert.deepEqual([e.hidden, poses["data-coupe"]], [false, true]); c.navigator.onLine = true; c.reseau(); assert.deepEqual([e.hidden, poses["data-coupe"]], [true, false]); }
+{ const ecoutes = {}, etats = [], c = { navigator: { onLine: true }, $: () => ({}), window: { addEventListener: (n, f) => { ecoutes[n] = f; } }, document: { documentElement: { toggleAttribute: (_, v) => etats.push(v) } } };
+  runInNewContext(extrait(/function reseau\(\)\{.*\}\r?\n.*reseau\(\);/, "écoute du réseau"), c); c.navigator.onLine = false; ecoutes.offline(); c.navigator.onLine = true; ecoutes.online(); assert.deepEqual(etats, [false, true, false], "la coupure et le retour sont suivis"); }
+{ const pastille = (onLine) => { const c = { navigator: { onLine }, chefSync: "ok", etatDonnees: "", esc: String, ci: () => "", CI: {} }; runInNewContext(extrait(/function chefSyncHtml\(\)\{[\s\S]*?\r?\n {4}\}/, "état du réseau du Chef") + ";this.h=chefSyncHtml()", c); return c.h; };
+  assert.match(pastille(false), /c-coupe"[^>]*><span>Hors connexion</); assert.match(pastille(true), /class="c-masque-tel">Synchronisé</); }
+assert.match(accueil, /window\.addEventListener\('offline',function\(\)\{ if\(chefActif\(\)\) chefDessiner\(\); \}\)/); assert.match(accueil, /<span class="droite"><span class="a-pastille a-coupe" role="status"[^>]*>Hors connexion<\/span>/);
 for (const regle of ["html:not([data-coupe]) #adm .a-coupe,html[data-coupe] #adm .a-coupe+.a-pastille{display:none}", 'data-etat="Pas en service"]::after{content:"En attente du réseau"!important}', "(e[0]==='nuage'?'':' class=\"c-masque-tel\"')"]) assert.ok(accueil.includes(regle), regle);
 console.log("Compte connecté : changement, déconnexion, expiration et envois vérifiés");
