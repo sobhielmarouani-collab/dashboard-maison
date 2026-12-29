@@ -24,15 +24,36 @@ window.sigmaLotBWorker = async () => {
   else profilDemande = undefined;
   return profil;
 };
+// Réseau coupé ou serveur en panne à l'ouverture : on redemande jusqu'à la réponse, sinon les boutons du Chef resteraient fermés.
+// Un refus du serveur, lui, est définitif ; un autre compte connecté entre-temps pose sa propre question.
 async function demanderProfil(jeton) {
+  const page = document.documentElement;
+  const demander = async (chemin, options) => {
+    const r = await fetch(serveurLotB() + chemin, options);
+    if (r.status >= 500) throw new Error("serveur indisponible");
+    return r.ok ? r.json() : null;
+  };
+  const encore = () => { try { return JSON.parse(localStorage.getItem("dashboard-maison-session") || "null")?.jeton === jeton; } catch { return false; } };
   try {
-    const cfg = await fetch(serveurLotB() + "/config", { cache: "no-store" }).then(r => r.ok ? r.json() : null);
-    if (!cfg?.lot_b) return null;
-    const profil = await fetch(serveurLotB() + "/session", { headers: { Authorization: "Bearer " + jeton } })
-      .then(r => r.ok ? r.json() : null);
-    return profil ? { jeton, profil: profil.profil, email: profil.email, essai: cfg.test === true } : null;
-  } catch { return null; }
+    do {
+      try {
+        const cfg = await demander("/config", { cache: "no-store" });
+        if (!cfg?.lot_b) return null;
+        const profil = await demander("/session", { headers: { Authorization: "Bearer " + jeton } });
+        return profil ? { jeton, profil: profil.profil, email: profil.email, essai: cfg.test === true } : null;
+      } catch {
+        page.setAttribute("data-attente-reseau", "");
+        await retourReseau();
+      }
+    } while (encore());
+    return null;
+  } finally { page.removeAttribute("data-attente-reseau"); }
 }
+const retourReseau = () => new Promise(ok => {
+  const fin = () => { clearTimeout(minuterie); window.removeEventListener("online", fin); ok(); };
+  const minuterie = setTimeout(fin, 8000);
+  window.addEventListener("online", fin);
+});
 // Deux écritures qui désignent peut-être la même personne ou le même lot : tiret, ordre des mots, une lettre d'écart.
 // Ce n'est qu'un avertissement : deux homonymes ou deux frères restent possibles.
 // Pour un lot, « Zone A » et « Zone B » sont des repères ; pour une personne, « J Dupont » et « G Dupont » restent à vérifier,

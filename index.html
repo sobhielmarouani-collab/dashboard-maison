@@ -1728,6 +1728,7 @@ html[data-attente] body *,html[data-sorti] body *{visibility:hidden!important}ht
 html{--haut-essai:0px;--haut-hors:calc(44px + env(safe-area-inset-top));--haut-page:var(--haut-essai);--marge-haut:env(safe-area-inset-top)}html[data-essai]{--haut-essai:26px}html[data-hors]{--haut-page:calc(var(--haut-essai) + var(--haut-hors));--marge-haut:0px}
 html[data-tel] .app-bandeau:not(.app-maj){top:calc(var(--haut-page) + var(--marge-haut) + 10px)}
 #compte-hors{position:fixed;left:0;right:0;top:var(--haut-essai);z-index:150;width:100%;height:var(--haut-hors);padding:env(safe-area-inset-top) 18px 0;border:0;background:var(--signal);color:#17211e;font:600 16px/1.2 var(--police);cursor:pointer}
+html[data-tel] #chef .c-tete .c-sync.c-coupe{order:9;flex:1 0 100%;margin:0;justify-content:center}html:not([data-coupe]) #adm .a-coupe,html[data-coupe] #adm .a-coupe+.a-pastille{display:none}html[data-attente-reseau] #chef button[disabled][data-etat="Pas en service"]::after{content:"En attente du réseau"!important}
 #compte-hors[hidden]{display:none}#compte-hors:focus-visible{outline:3px solid #17211e;outline-offset:-6px}
 html[data-hors] body{padding-top:var(--haut-page)}html[data-hors] #chef,html[data-hors] #adm,html[data-tel][data-hors] #scene{top:var(--haut-page)}
 #adm-retour,#chef-retour{border:0;border-radius:6px;background:var(--action);color:var(--sur-action);box-shadow:0 8px 20px rgba(10,25,20,.25)}
@@ -3540,7 +3541,7 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
   }
   /* écran « Connectez-vous », vérification du compte ou déconnexion : une fenêtre restée ouverte, invisible, empêcherait de toucher les boutons */
   function masque(){ var R=document.documentElement; return R.hasAttribute('data-sorti')||R.hasAttribute('data-attente'); }
-  function couvrir(){ [].forEach.call(document.querySelectorAll('dialog[open]'),function(d){ d.close(); }); if(veilleActive) arreterVeille(); }
+  function couvrir(){ [].forEach.call(document.querySelectorAll('dialog[open]'),function(d){ d.close(); }); suiteTactile=false; enParole=false; clearInterval(tParole); $('ia').classList.remove('parle'); try{ if(reco) reco.abort(); }catch(e){} try{ window.speechSynthesis&&speechSynthesis.cancel(); }catch(e){} arreterVeille(); }
   function arreterVeille(){ clearTimeout(relance); try{ if(veille) veille.abort(); }catch(e){} veilleActive=false; afficherVeille(); }
   $('v-libre').addEventListener('click',function(){
     if(!Reco){ afficherVeille('Ce navigateur ne propose pas la reconnaissance vocale : l\'écoute permanente est indisponible ici.'); return; }
@@ -3564,7 +3565,7 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
        ou si l'on touche de nouveau le visage. */
   var FIN_DISCUSSION=/^(merci( beaucoup| sigma)?|c'est (tout|bon)|termin[ée]e?|stop|au revoir|[àa] plus tard|fin|rien( d'autre)?|non merci)[ .!]*$/i;
   function ecouterTactile(suite){
-    if(ecoute||!Reco||sansMicro) return;
+    if(ecoute||!Reco||sansMicro||masque()) return;
     var avant = suite ? $('ia-texte').textContent : '', texte='', tFin=null, tVide=null, envoye=false, erreur='';
     reco=new Reco(); reco.lang='fr-FR'; reco.interimResults=true; reco.continuous=true; reco.maxAlternatives=1;
     var moi=reco;
@@ -3578,7 +3579,7 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
       clearTimeout(tVide); $('ia-entendu').textContent='Entendu par le micro : « '+texte.slice(0,90)+' »';
       clearTimeout(tFin); tFin=setTimeout(envoyer,1800); };
     reco.onerror=function(e){ erreur=e.error||'erreur'; };
-    reco.onend=function(){ clearTimeout(tFin); clearTimeout(tVide); ecoute=false; $('ia').classList.remove('ecoute');
+    reco.onend=function(){ clearTimeout(tFin); clearTimeout(tVide); ecoute=false; $('ia').classList.remove('ecoute'); if(masque()) return;
       if(erreur==='not-allowed'||erreur==='service-not-allowed'||erreur==='audio-capture'){ suiteTactile=false; sansMicro=true; if(!suite) dire(NOM+' · résumé du jour',resume(),true); return; }
       if(texte&&FIN_DISCUSSION.test(texte)){ suiteTactile=false; dire(NOM,'Entendu. Touchez « Demander à SIGMA » quand vous avez besoin de moi.',true); return; }
       if(texte){ suiteTactile=true; repondre(texte); return; }
@@ -4305,7 +4306,7 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
           function dire2(){ micro(p.state==='granted'?'Micro : autorisé.':(p.state==='denied'?'Micro : bloqué. Autorisez-le dans les réglages du site (icône à gauche de l\'adresse, ou réglages de l\'application).':'Micro : l\'autorisation sera demandée au premier clic sur le visage de Sigma.')); }
           dire2(); p.onchange=dire2; },function(){ micro(''); }); }catch(e){ micro(''); } }
       /* hors connexion : un message clair, qui disparaît au retour du réseau */
-      function reseau(){ $('app-horsligne').hidden=navigator.onLine!==false; }
+      function reseau(){ var coupe=navigator.onLine===false; $('app-horsligne').hidden=!coupe; document.documentElement.toggleAttribute('data-coupe',coupe); }
       window.addEventListener('online',reseau); window.addEventListener('offline',reseau); reseau();
       /* cache de l'interface et mises à jour : la page est toujours prise sur le réseau quand il est là ;
          si une version plus récente est publiée pendant que l'écran reste ouvert, on le signale */
@@ -4602,10 +4603,10 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
     /* L'écran gardé sur l'appareil n'est montré qu'au compte pour lequel le serveur l'a confirmé : sinon, on attend sa réponse. */
     var profilDe=reel.email||'', relanceProfil=0, vuConnecte=false;
     function attendre(){
-      var s=session(), a=sortieEnCours||!!s&&profilDe!==s.email;
+      var s=session(), a=sortieEnCours||!!s&&profilDe!==s.email, couvert=masque();
       document.documentElement.toggleAttribute('data-attente',a); $('compte-attente-email').textContent=a&&s?s.email:'';
       /* sans connexion confirmée par le serveur depuis l'ouverture : rien n'est montré. Une connexion qui expire pendant le travail laisse la saisie, avec la bande. */
-      var hors=!s&&!!adresseServeur(), sorti=hors&&!vuConnecte&&!sortieEnCours; hors=hors&&vuConnecte; document.documentElement.toggleAttribute('data-sorti',sorti); $('compte-hors').hidden=!hors; if(a||sorti) couvrir();
+      var hors=!s&&!!adresseServeur(), sorti=hors&&!vuConnecte&&!sortieEnCours; hors=hors&&vuConnecte; document.documentElement.toggleAttribute('data-sorti',sorti); $('compte-hors').hidden=!hors; if(a||sorti) couvrir(); else if(couvert) demarrerVeille();
       if(hors!==document.documentElement.hasAttribute('data-hors')){ document.documentElement.toggleAttribute('data-hors',hors); echelle(); }
       return a;
     }
@@ -5268,7 +5269,7 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
     function chefLivraisons(c){ var a=auj(); return duChantier('livraisons',c).filter(function(x){ return x.statut!=='livree'&&(!x.date||x.date>=a||x.statut==='retard'); }).sort(function(x,y){ return String(x.date).localeCompare(String(y.date)); }); }
     function chefSyncHtml(){
       var e = !navigator.onLine ? ['nuage','Hors connexion','d'] : chefSync==='cours' ? ['sync','Synchronisation en cours','n'] : etatDonnees ? ['anomalie','Erreur de synchronisation','r'] : ['ok','Synchronisé','v'];
-      return '<span class="c-sync" style="--k:var(--c-'+e[2]+')" title="'+esc(etatDonnees||'')+'">'+ci(CI[e[0]])+'<span class="c-masque-tel">'+e[1]+'</span></span>';
+      return '<span class="c-sync'+(e[0]==='nuage'?' c-coupe':'')+'" style="--k:var(--c-'+e[2]+')" title="'+esc(etatDonnees||'')+'">'+ci(CI[e[0]])+'<span'+(e[0]==='nuage'?'':' class="c-masque-tel"')+'>'+e[1]+'</span></span>';
     }
 
     function chefDessiner(){
@@ -5448,7 +5449,7 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
       var fSans=fCtl.filter(function(f){ return (f.lignes||[]).some(function(l){ return !l.chantier; }); });
       if(reel.profil==='direction') h+='<div class="a-apercu"><span>Aperçu de l\'écran Secrétaire de direction — vos propres droits restent ceux de la Direction.</span><button type="button" data-adm="revenir">Revenir à Direction</button></div>';
       h+='<header class="a-tete"><img src="logo-signature.png" alt="SIGNATURE, entreprise générale du bâtiment"><span class="date">'+esc(n.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).replace(/^./,function(c){ return c.toUpperCase(); }))+'</span><b class="heure" id="adm-heure">'+p2(n.getHours())+':'+p2(n.getMinutes())+'</b>'
-        +'<span class="droite">'+(etatDonnees?'<span class="a-pastille" style="--k:var(--a-r)">'+esc(etatDonnees)+'</span>':'<span class="a-pastille" style="--k:var(--a-v)">'+ai('ok')+'Connecté</span>')
+        +'<span class="droite"><span class="a-pastille a-coupe" role="status" style="--k:var(--a-r)">Hors connexion</span>'+(etatDonnees?'<span class="a-pastille" style="--k:var(--a-r)">'+esc(etatDonnees)+'</span>':'<span class="a-pastille" style="--k:var(--a-v)">'+ai('ok')+'Connecté</span>')
         +'<button class="a-rond" type="button" data-adm="cloche" aria-label="Alertes et notifications'+((avis+alN)?', '+(avis+alN)+' nouvelles':'')+'">'+ai('cloche')+((avis+alN)?'<i>'+(avis+alN)+'</i>':'')+'</button></span></header>';
       /* menu : « Bientôt » = module à développer, « Fermé » = le compte n'a pas le droit, « Indisponible » = coupure passagère.
          Une entrée fermée ne s'ouvre pas : elle explique quoi faire. */

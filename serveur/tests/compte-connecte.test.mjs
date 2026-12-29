@@ -68,9 +68,9 @@ function accueilDe(session, garde) {
   const a = { session, rangement: {}, minuteries: [], appels: [], echelles: 0, serveur: "x", html: new Set(), elements: {}, applique: 0 };
   const element = (id) => (a.elements[id] ??= { textContent: "", hidden: false, addEventListener(_, f) { this.clic = f; }, click() { this.clique = (this.clique ?? 0) + 1; }, scrollIntoView() { this.vu = true; }, focus() { this.actif = true; } });
   const rien = () => {}, documentElement = { toggleAttribute: (k, v) => { a.html[v ? "add" : "delete"](k); }, hasAttribute: (k) => a.html.has(k), setAttribute: (k) => a.html.add(k) };
-  const contexte = { $: element, document: { documentElement }, NOMS: { chef: "Chef", conducteur: "Conducteur", direction: "Direction" }, CLE_PROFIL: "profil", CLE_VOIR: "voir", reel: garde, verifie: 0, confirme: false, sortieEnCours: false, veilleActive: false, couvrir: () => { a.couvert = (a.couvert ?? 0) + 1; },
+  const contexte = { $: element, document: { documentElement }, NOMS: { chef: "Chef", conducteur: "Conducteur", direction: "Direction" }, CLE_PROFIL: "profil", CLE_VOIR: "voir", reel: garde, verifie: 0, confirme: false, sortieEnCours: false, masque: () => a.html.has("data-attente") || a.html.has("data-sorti"), demarrerVeille: () => { a.ecoute = (a.ecoute ?? 0) + 1; }, couvrir: () => { a.couvert = (a.couvert ?? 0) + 1; },
     session: () => a.session, adresseServeur: () => a.serveur, ecrire: (k, v) => { a.rangement[k] = v; }, restaurerAvatar: rien, iaSelonSession: rien, appliquer: () => { a.applique++; }, afficherCompte: rien, echelle: () => { a.echelles++; }, chefActif: () => false, admActif: () => false, aller: (v) => { a.vue = v; }, location: { hash: "#accueil" }, window: { addEventListener: (nom, g) => { a[nom] = g; } },
-    appelServeur: () => new Promise((ok, ko) => a.appels.push({ ok, ko })), setTimeout: (f) => a.minuteries.push(f), clearTimeout: rien, Date, Object, JSON };
+    appelServeur: () => new Promise((ok, ko) => a.appels.push({ ok, ko })), setTimeout: (f, delai) => { a.delai = delai; return a.minuteries.push(f); }, clearTimeout: rien, Date, Object, JSON };
   runInNewContext(bloc + ";this.lancer=()=>{attendre();verifier();}; this.compte=()=>afficherCompte(); this.lu=()=>reel;", contexte);
   a.lancer = contexte.lancer; a.compte = contexte.compte; a.lu = contexte.lu; a.c = contexte; a.e = element;
   a.fini = async () => { for (let i = 0; i < 6; i++) await null; };
@@ -80,16 +80,16 @@ const chef = { jeton: "c", email: "chef@example.invalid" };
 let a = accueilDe(chef, { profil: "conducteur", email: "conducteur@example.invalid" });
 a.lancer(); assert.ok(a.html.has("data-attente"), "profil d'un autre compte : écran masqué"); assert.equal(a.e("compte-attente-email").textContent, chef.email);
 a.appels[0].ko(new Error("coupé")); await a.fini();
-assert.ok(a.html.has("data-attente")); assert.match(a.e("compte-attente-texte").textContent, /pas pu vérifier/); assert.equal(a.minuteries.length, 1, "nouvel essai prévu");
+assert.ok(a.html.has("data-attente")); assert.match(a.e("compte-attente-texte").textContent, /pas pu vérifier/); assert.equal(a.minuteries.length, 1, "nouvel essai prévu"); assert.equal(a.delai, 8000); assert.ok(a.couvert && !a.ecoute, "compte non confirmé : fenêtres et micro fermés");
 a.minuteries[0](); assert.equal(a.appels.length, 2, "nouvel essai automatique");
 a.appels[1].ok({ profil: "chef", nom: "C" }); await a.fini();
-assert.ok(!a.html.has("data-attente"), "compte confirmé : écran montré"); assert.equal(a.lu().profil, "chef");
+assert.ok(!a.html.has("data-attente"), "compte confirmé : écran montré"); assert.equal(a.ecoute, 1, "l'écoute permanente reprend sans toucher l'écran"); a.compte(); assert.equal(a.ecoute, 1); assert.equal(a.lu().profil, "chef");
 assert.equal(JSON.parse(a.rangement.profil).email, chef.email, "profil gardé avec son adresse"); assert.equal(a.rangement.voir, "", "« voir comme » ne passe pas d'un compte à l'autre");
 assert.equal(a.echelles, 0); assert.ok(!a.html.has("data-sorti")); a.session = null; a.compte(); assert.equal(a.echelles, 1, "la page est remesurée quand la bande paraît"); assert.ok(a.html.has("data-hors") && !a.e("compte-hors").hidden, "connexion expirée pendant le travail : bande, et la saisie reste"); assert.ok(!a.html.has("data-sorti")); assert.equal(a.applique, 2, "écran repeint");
 a.e("compte-hors").clic(); assert.equal(a.vue, "reglages"); a.e("a-compte").vu = false; a.hashchange(); assert.ok(a.e("a-compte").vu && a.e("a-compte").actif, "amené jusqu'à la connexion");
 a.session = chef; a.compte(); assert.ok(!a.html.has("data-hors") && a.e("compte-hors").hidden, "reconnecté : rappel retiré");
 for (const [avant, attendu] of [["autre@example.invalid", ""], [chef.email, undefined]]) { a = accueilDe(chef, { profil: "direction", email: avant }); a.lancer(); a.appels[0].ok({ profil: "direction" }); await a.fini(); assert.equal(a.rangement.voir, attendu, "« voir comme » entre deux comptes Direction"); }
-a = accueilDe(null, { profil: "direction", email: chef.email }); a.lancer(); assert.ok(a.html.has("data-sorti") && !a.html.has("data-hors") && a.e("compte-hors").hidden, "page ouverte sans connexion : écran de connexion seul");
+a = accueilDe(null, { profil: "direction", email: chef.email }); a.lancer(); assert.ok(a.html.has("data-sorti") && !a.html.has("data-hors") && a.e("compte-hors").hidden, "page ouverte sans connexion : écran de connexion seul"); assert.ok(a.couvert && !a.ecoute);
 a.session = chef; a.compte(); assert.ok(!a.html.has("data-sorti"), "connecté : l'écran revient");
 for (const nom of ["dire", "repondre"]) assert.match(accueil, new RegExp("function " + nom + "\\([a-z,]*\\)\\{\\r?\\n    if\\(masque\\(\\)\\) return;"), nom + " : rien n'est dit sans connexion");
 a = accueilDe(null, {}); a.serveur = ""; a.lancer(); assert.ok(!a.html.has("data-hors") && !a.html.has("data-sorti") && a.e("compte-hors").hidden, "sans serveur réglé : ni bande ni écran de connexion");
@@ -133,11 +133,37 @@ assert.match(accueil, /<p id="compte-sorti-msg" role="status">Un instant…<\/p>
 for (const regle of ["#compte-attente,#compte-sorti{position:fixed;inset:0;z-index:199;display:none;", "html[data-attente] body *,html[data-sorti] body *{visibility:hidden!important}html[data-attente] #compte-attente,html[data-sorti] #compte-sorti{display:grid}html[data-attente] #compte-attente,html[data-attente] #compte-attente *,html[data-sorti] #compte-sorti,html[data-sorti] #compte-sorti *,"]) assert.ok(accueil.includes(regle), "écran seul visible : " + regle.slice(0, 60));
 assert.match(accueil, /function demarrerVeille\(\)\{\s*clearTimeout\(relance\);\s*if\([^\n]*\|\|masque\(\)\) return;/, "micro fermé sans connexion");
 for (const [attribut, attendu] of [["data-sorti", true], ["data-attente", true], ["data-hors", false]]) {
-  const c = { fermees: 0, coupes: 0, veilleActive: true, arreterVeille: () => { c.coupes++; }, document: { documentElement: { hasAttribute: (k) => k === attribut }, querySelectorAll: (q) => (q === "dialog[open]" ? [{ close: () => { c.fermees++; } }] : []) } };
+  const c = { fermees: 0, coupes: 0, suiteTactile: true, enParole: true, tParole: 1, clearInterval: () => { c.minuterie = true; }, $: () => ({ classList: { remove: () => {} } }), reco: { abort: () => { c.micro = true; } }, window: { speechSynthesis: 1 }, speechSynthesis: { cancel: () => { c.voix = !c.enParole; } }, arreterVeille: () => { c.coupes++; }, document: { documentElement: { hasAttribute: (k) => k === attribut }, querySelectorAll: (q) => (q === "dialog[open]" ? [{ close: () => { c.fermees++; } }] : []) } };
   runInNewContext(extrait(/ {2}function masque\(\)\{[^\n]*\n {2}function couvrir\(\)\{[^\n]*/, "masque et couvrir") + ";this.m=masque();couvrir();", c); assert.equal(c.m, attendu, attribut); assert.deepEqual([c.fermees, c.coupes], [1, 1]);
+  assert.ok(c.micro && c.voix && c.minuterie && !c.suiteTactile, "micro et phrase en cours arrêtés");
 }
 assert.match(accueil, /appliquer\(\); attendre\(\); verifier\(\);/, "contrôle dès l'ouverture");
 assert.match(accueil, /'pf-profil-nom'\)\.textContent=session\(\)\?NOMS\[reel\.profil\]:'Non connecté'/);
 assert.match(accueil, /addEventListener\('storage',function\(e\)\{ if\(e\.key===CLE_SESSION\) afficherCompte\(\); \}\)/, "l'accueil suit la connexion des autres onglets");
 for (const page of ["sauvegarde.html", "voir-comme.html"]) assert.ok(readFileSync(new URL("../essai/" + page, import.meta.url), "utf8").includes('<script src="compte-connecte.js"></script>'), page);
+assert.match(accueil, /if\(ecoute\|\|!Reco\|\|sansMicro\|\|masque\(\)\) return;/); assert.match(accueil, /classList\.remove\('ecoute'\); if\(masque\(\)\) return;/, "rien de ce qui a été entendu n'est repris après la déconnexion");
+// réseau coupé à l'ouverture : les fenêtres du Chef attendent la réponse, au lieu de rester « Pas en service »
+const demande = extraitDe(readFileSync(new URL("../../session-lot-b.js", import.meta.url), "utf8"));
+function extraitDe(source) { const m = /const serveurLotB[\s\S]*?(?=\r?\n\/\/ Deux écritures)/.exec(source); assert.ok(m); return m[0]; }
+function terrain(reponses) {
+  const t = { appels: 0, attente: false, ecoutes: new Set(), session: { jeton: "c", expire: Date.now() + 1e6 } };
+  const window = { addEventListener: (_, f) => t.ecoutes.add(f), removeEventListener: (_, f) => t.ecoutes.delete(f) };
+  runInNewContext("let panneauxOuverts=false;const pageEssai=()=>true;" + demande + ";this.ouverts=()=>panneauxOuverts", t.c = { window, document: { documentElement: { setAttribute: () => { t.attente = true; }, removeAttribute: () => { t.attente = false; } } }, localStorage: { getItem: () => JSON.stringify(t.session) }, setTimeout: (f, d) => { t.relance = f; t.delai = d; }, clearTimeout() {}, Promise, Date, JSON,
+    fetch: async () => { t.appels++; const r = reponses.shift(); if (!r) throw new TypeError("Failed to fetch"); return { ok: r[0] < 300, status: r[0], json: async () => r[1] }; } });
+  t.demander = () => window.sigmaLotBWorker(); t.fini = async () => { for (let i = 0; i < 20; i++) await null; };
+  return t;
+}
+const config = [200, { lot_b: true, test: true }], profilChef = [200, { profil: "chef", email: "chef@example.invalid" }];
+let t = terrain([null, [502], config, null, config, profilChef]), recu = [];
+for (let i = 0; i < 2; i++) void t.demander().then((p) => recu.push(p?.profil)); await t.fini();
+assert.deepEqual([t.appels, t.attente, recu.length, t.delai], [1, true, 0, 8000], "coupé : on attend, une seule demande pour tous");
+t.relance(); await t.fini(); [...t.ecoutes][0](); await t.fini(); assert.equal(recu.length, 0); t.relance(); await t.fini();
+assert.deepEqual([recu, t.attente, t.ecoutes.size, t.c.ouverts()], [["chef", "chef"], false, 0, true], "réseau revenu : les boutons s'ouvrent sans recharger la page");
+t = terrain([config, [401]]); assert.equal(await t.demander(), null); assert.equal(t.appels, 2, "refus du serveur : pas de nouvel essai");
+t = terrain([[200, {}]]); assert.equal(await t.demander(), null); assert.equal(t.appels, 1, "modules non ouverts : pas de nouvel essai");
+t = terrain([null]); let ancien = "attend"; void t.demander().then((p) => { ancien = p; }); await t.fini(); t.session = { ...t.session, jeton: "autre" }; t.relance(); await t.fini(); assert.deepEqual([ancien, t.appels], [null, 1], "autre compte connecté : l'ancienne demande s'arrête");
+// coupure visible sur les accueils Chef et Secrétaire
+{ const e = { hidden: null }, poses = {}; const c = { navigator: { onLine: false }, $: () => e, document: { documentElement: { toggleAttribute: (k, v) => { poses[k] = v; } } } };
+  runInNewContext(extrait(/function reseau\(\)\{.*\}/, "reseau") + ";reseau()", c); assert.deepEqual([e.hidden, poses["data-coupe"]], [false, true]); c.navigator.onLine = true; c.reseau(); assert.deepEqual([e.hidden, poses["data-coupe"]], [true, false]); }
+for (const regle of ["html:not([data-coupe]) #adm .a-coupe,html[data-coupe] #adm .a-coupe+.a-pastille{display:none}", 'data-etat="Pas en service"]::after{content:"En attente du réseau"!important}', "(e[0]==='nuage'?'':' class=\"c-masque-tel\"')"]) assert.ok(accueil.includes(regle), regle);
 console.log("Compte connecté : changement, déconnexion, expiration et envois vérifiés");
