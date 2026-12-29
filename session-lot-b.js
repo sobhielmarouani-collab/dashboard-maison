@@ -21,7 +21,7 @@ window.sigmaLotBWorker = async () => {
   if (profilDemande?.jeton !== session.jeton) profilDemande = { jeton: session.jeton, reponse: demanderProfil(session.jeton) };
   const profil = await profilDemande.reponse;
   if (profil) panneauxOuverts = true;
-  else if (profilDemande.jeton === session.jeton) profilDemande = undefined;
+  else if (profilDemande?.jeton === session.jeton) profilDemande = undefined;
   return profil;
 };
 // Réseau coupé ou serveur en panne à l'ouverture : on redemande jusqu'à la réponse, sinon les boutons du Chef resteraient fermés.
@@ -29,7 +29,7 @@ window.sigmaLotBWorker = async () => {
 async function demanderProfil(jeton) {
   const page = document.documentElement;
   const demander = async (chemin, options) => {
-    const arret = new AbortController(), minuterie = setTimeout(() => arret.abort(), 20000); // réseau très faible : ni réponse ni erreur
+    const arret = new AbortController(), minuterie = setTimeout(() => arret.abort(), 45000); // réseau très faible : ni réponse ni erreur
     try {
       const r = await fetch(serveurLotB() + chemin, { ...options, signal: arret.signal });
       if (r.status >= 500) throw new Error("serveur indisponible");
@@ -50,7 +50,7 @@ async function demanderProfil(jeton) {
       }
     } while (encore());
     return null;
-  } finally { if (profilDemande.jeton === jeton) page.removeAttribute("data-attente-reseau"); }
+  } finally { if (profilDemande?.jeton === jeton) page.removeAttribute("data-attente-reseau"); }
 }
 // Même compte reconnecté dans un autre onglet pendant l'attente : les fenêtres de celui-ci repartent avec la nouvelle connexion.
 window.addEventListener("storage", e => {

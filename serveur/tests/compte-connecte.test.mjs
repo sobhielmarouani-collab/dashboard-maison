@@ -148,7 +148,7 @@ function extraitDe(source) { const m = /const serveurLotB[\s\S]*?(?=\r?\n\/\/ De
 function terrain(reponses) {
   const t = { appels: 0, attente: false, ecoutes: new Set(), session: { jeton: "c", expire: Date.now() + 1e6 } };
   const window = { addEventListener: (nom, f) => (nom === "storage" ? (t.stockage = f) : t.ecoutes.add(f)), removeEventListener: (_, f) => t.ecoutes.delete(f) };
-  runInNewContext("let panneauxOuverts=false;const pageEssai=()=>true;" + demande + ";this.ouverts=()=>panneauxOuverts", t.c = { window, AbortController, Event: class { constructor(nom) { this.nom = nom; } }, document: { dispatchEvent: (e) => { t.avis = (t.avis ?? 0) + (e.nom === "sigma-lot-b-connexion"); }, documentElement: { setAttribute: () => { t.attente = true; }, removeAttribute: () => { t.attente = false; } } }, localStorage: { getItem: () => JSON.stringify(t.session) }, setTimeout: (f, d) => { if (d === 20000) t.couper = f; else { t.relance = f; t.delai = d; } }, clearTimeout() {}, Promise, Date, JSON,
+  runInNewContext("let panneauxOuverts=false;const pageEssai=()=>true;" + demande + ";this.ouverts=()=>panneauxOuverts", t.c = { window, AbortController, Event: class { constructor(nom) { this.nom = nom; } }, document: { dispatchEvent: (e) => { t.avis = (t.avis ?? 0) + (e.nom === "sigma-lot-b-connexion"); }, documentElement: { setAttribute: () => { t.attente = true; }, removeAttribute: () => { t.attente = false; } } }, localStorage: { getItem: () => JSON.stringify(t.session) }, setTimeout: (f, d) => { if (d === 45000) t.couper = f; else { t.relance = f; t.delai = d; } }, clearTimeout() {}, Promise, Date, JSON,
     fetch: async (_, o) => { t.appels++; const r = reponses.shift(); if (r === "muet") return new Promise((_, ko) => o.signal.addEventListener("abort", () => ko(new Error("délai")))); if (!r) throw new TypeError("Failed to fetch"); return { ok: r[0] < 300, status: r[0], json: async () => r[1] }; } });
   t.demander = () => window.sigmaLotBWorker(); t.fini = async () => { for (let i = 0; i < 20; i++) await null; };
   return t;
@@ -162,6 +162,7 @@ assert.deepEqual([recu, t.attente, t.ecoutes.size, t.c.ouverts()], [["chef", "ch
 t = terrain([config, [401]]); assert.equal(await t.demander(), null); assert.equal(t.appels, 2, "refus du serveur : pas de nouvel essai");
 t = terrain([[200, {}]]); assert.equal(await t.demander(), null); assert.equal(t.appels, 1, "modules non ouverts : pas de nouvel essai");
 t = terrain([null]); let ancien = "attend"; void t.demander().then((p) => { ancien = p; }); await t.fini(); t.session = { ...t.session, jeton: "autre" }; t.relance(); await t.fini(); assert.deepEqual([ancien, t.appels], [null, 1], "autre compte connecté : l'ancienne demande s'arrête");
+t = terrain([config, [401]]); assert.deepEqual(await Promise.all([t.demander(), t.demander(), t.demander()]), [null, null, null], "refus reçu par plusieurs fenêtres à la fois : aucune erreur"); assert.equal(t.appels, 2);
 // serveur muet : la demande est abandonnée, puis refaite
 t = terrain(["muet", config, profilChef]); recu = []; void t.demander().then((p) => recu.push(p?.profil)); await t.fini(); assert.ok(!t.attente);
 t.couper(); await t.fini(); assert.ok(t.attente, "serveur muet : « En attente du réseau »"); t.relance(); await t.fini(); assert.deepEqual([recu, t.appels], [["chef"], 3]);

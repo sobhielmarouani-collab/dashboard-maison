@@ -224,6 +224,7 @@ const etapes = {
       await p.taille(l, h, m); await p.recharger(); await p.quand(avis + ".className==='non'"); assert.deepEqual(await p.caches("#fiche button, #menu button"), [], l + " px"); await p.image("message-" + l);
       const n = envois.length; await p.souris("#etat-serveur"); assert.equal(await p.texte("etat-serveur"), "", "refermé"); await attente(80); assert.equal(envois.length, n, "rien ne part dessous");
     }
+    await p.taille(1440, 900); await p.recharger(); await p.quand(avis + ".className==='non'"); assert.ok(await p.ev(avis + ".getBoundingClientRect().right<=document.getElementById('page').getBoundingClientRect().left"), "grand écran : sous le menu"); await p.ev("document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}))"); assert.equal(await p.texte("etat-serveur"), "", "refermé au clavier");
     assert.notEqual(await p.ev("getComputedStyle(" + avis + ").display"), "none", "zone annoncée par les lecteurs d'écran");
   },
   async "suivi : chantiers accessibles à toute largeur, messages et défilement"() {
@@ -235,7 +236,7 @@ const etapes = {
     if (!(await p.ev("document.querySelector('[data-piece]')"))) await p.clic("[data-ch]");
     for (const [l, h, m] of [[1440, 900], [1240, 800], [1000, 700], [390, 844, true]]) {
       await p.taille(l, h, m); coupure = (c) => (c.action === "liste" ? "" : "avant"); await p.clic("[data-piece]"); await p.taper("#f-piece [name=note]", "Essai " + l); await p.ev("document.getElementById('f-piece').requestSubmit()"); await p.quand(avis + ".className==='non'"); assert.deepEqual(await p.caches("#voile button"), [], l + " px, fiche"); await p.image("suivi-message-" + l);
-      await p.ev("document.querySelector('#voile [data-fermer]').click()"); assert.deepEqual(await p.caches("#page button, #rail-liste button"), [], l + " px, page"); const n = envois.length; await p.souris("#etat-serveur"); assert.equal(await p.texte("etat-serveur"), ""); assert.equal(envois.length, n);
+      await p.ev("document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}))"); assert.ok(await p.ev("!document.querySelector('#voile.ouvert')&&" + avis + ".textContent!==''"), "Échap ferme d'abord la fiche"); assert.deepEqual(await p.caches("#page button, #rail-liste button"), [], l + " px, page"); const n = envois.length; await p.souris("#etat-serveur"); assert.equal(await p.texte("etat-serveur"), ""); assert.equal(envois.length, n);
     }
   },
 };

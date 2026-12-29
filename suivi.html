@@ -291,7 +291,7 @@ html[data-essai] body{box-sizing:border-box;padding-top:26px}
     /* une modification n'envoie que les champs changés : ce qu'un autre poste a modifié entre-temps reste */
     if(id){ var m=champsModifies(f); Object.keys(corps).forEach(function(k){ if(k!=='action'&&!(k in m)) delete corps[k]; }); corps.id=id; } else { corps.chantier=vu; corps.type=v('type'); }
     agir(corps).then(function(){ if($('f-piece')===f) $('voile').classList.remove('ouvert'); },function(x){ if(id) sortInconnu(f,x,Object.keys(m)); if($('f-piece')!==f) return; $('f-msg').textContent=x.message; $('f-msg').style.color='var(--rouge)'; }); });
-  document.addEventListener('keydown',function(e){ if(e.key==='Escape') $('voile').classList.remove('ouvert'); });
+  document.addEventListener('keydown',function(e){ if(e.key!=='Escape') return; if($('voile').classList.contains('ouvert')) $('voile').classList.remove('ouvert'); else if($('etat-serveur').className) etat(''); });
 
   if(!adresse()||!session()){ erreur='Ouvrez d\'abord le tableau de bord SIGNATURE et connectez-vous : ce module utilise la même connexion.'; dessiner(); }
   else { dessiner(); appel('/suivi').then(recu,function(x){ erreur=x.statut===403?'Votre profil n\'a pas accès au suivi administratif des chantiers.':x.message; dessiner(); }); }
