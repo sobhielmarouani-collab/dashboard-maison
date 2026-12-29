@@ -1,8 +1,8 @@
 # État du projet
 
-Mis à jour le 2 décembre 2026. À tenir à jour à chaque livraison.
+Mis à jour le 29 décembre 2026. À tenir à jour à chaque livraison.
 
-## En production (branche `main`, version `4d3aba7`)
+## En production (branche `main`, version `11d860c`)
 
 - Dashboards Direction, Conducteur de travaux, Secrétaire de direction (accueil, menu, indicateurs) et Chef de chantier (étapes 1 et 2 : profil, chantiers affectés, écran dédié, instructions du conducteur).
 - Gestion analytique (import et lecture des factures, affectation, analyses, exports).

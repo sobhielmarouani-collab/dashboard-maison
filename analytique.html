@@ -193,9 +193,15 @@ html[data-essai] body{box-sizing:border-box;padding-top:26px}
   /* Fermer un formulaire où l'on a tapé : le premier geste prévient, le second ferme. Un double-clic ne compte que pour un. */
   function fermer(){ var v=$('voile'), change=[].some.call(v.querySelectorAll('input,textarea'),function(c){ return c.type==='checkbox'?c.checked!==c.defaultChecked:c.value!==c.defaultValue; }), t=+v.getAttribute('data-quitter');
     if(change&&!t){ v.setAttribute('data-quitter',Date.now()); var p=document.createElement('p'); p.id='voile-avis'; p.setAttribute('role','status'); p.style.color='var(--rouge)';
-      p.textContent=(Object.keys(enVol).length?'L\'envoi n\'est pas terminé.':'Ce que vous avez tapé n\'est pas enregistré.')+' Refaites ce geste pour abandonner cette saisie.'; [].slice.call(v.querySelectorAll('.rang')).pop().before(p); p.scrollIntoView({block:'nearest'}); return; }
+      p.textContent=(Object.keys(enVol).length?'L\'envoi n\'est pas terminé.':v.querySelector('[data-incertain]')?'On ne sait pas si c\'est enregistré.':'Ce que vous avez tapé n\'est pas enregistré.')+' Refaites ce geste pour abandonner cette saisie.'; [].slice.call(v.querySelectorAll('.rang')).pop().before(p); p.scrollIntoView({block:'nearest'}); return; }
     if(change&&Date.now()-t<600) return;
     oublierAvis(); v.classList.remove('ouvert'); v.innerHTML=''; }
+  /* les champs d'un envoi en route sont figés : ce qu'on y taperait serait perdu à la réponse. Rend la fonction qui les libère. */
+  function geler(f){ var a=document.activeElement, l=[].filter.call(f.querySelectorAll('input,select,textarea'),function(c){ return !c.disabled; }); l.forEach(function(c){ c.disabled=true; }); f.setAttribute('data-envoi','');
+    return function(){ l.forEach(function(c){ c.disabled=false; }); f.removeAttribute('data-envoi'); if(l.indexOf(a)>=0&&a.isConnected&&document.activeElement===document.body) a.focus({preventScroll:true}); }; }
+  /* un envoi depuis la fenêtre : elle ne se ferme à la réponse que si c'est encore elle qui est ouverte */
+  function envoyerFenetre(corps,ok){ var c=$('voile').firstElementChild; if(c.hasAttribute('data-envoi')) return; oublierAvis(); var p=agir(corps,ok), liberer=geler(c);
+    p.then(function(){ if($('voile').firstElementChild===c){ $('voile').classList.remove('ouvert'); $('voile').innerHTML=''; } },function(x){ liberer(); c.toggleAttribute('data-incertain',!x.statut||x.statut>=500||c.hasAttribute('data-incertain')); }); }
   function oublierAvis(){ $('voile').removeAttribute('data-quitter'); if($('voile-avis')) $('voile-avis').remove(); }
   function compris(){ var a=avantMessage; avantMessage=null; $('message').classList.remove('ouvert'); $('message').innerHTML=''; if(a&&a.isConnected) a.focus({preventScroll:true}); }
 
@@ -502,7 +508,7 @@ html[data-essai] body{box-sizing:border-box;padding-top:26px}
     if((t=e.target.closest('[data-abandon]'))){ abandonner(t.getAttribute('data-abandon')); return; }
     if(e.target.closest('#reprendre')&&brouillon){ circuit({action:'reprendre',id:brouillon.id},'Facture reprise.'); return; }
     if(e.target.closest('#retourner')&&brouillon){ if(saisieEnCours(brouillon.id)) return; $('voile').innerHTML='<div class="carte"><h2>Retourner pour correction</h2><label>Ce qui doit être corrigé<input id="retour-motif" maxlength="300" autocomplete="off"></label><div class="rang" style="margin-top:10px"><button class="b ok" type="button" id="retourner-oui">Retourner</button><button class="b" type="button" data-fermer>Annuler</button></div></div>'; $('voile').classList.add('ouvert'); $('retour-motif').focus(); return; }
-    if(e.target.closest('#retourner-oui')&&brouillon){ oublierAvis(); var m=$('retour-motif').value.trim(); if(!m){ $('retour-motif').focus(); return; } circuit({action:'retourner',id:brouillon.id,motif:m},'Facture retournée.',function(){ $('voile').classList.remove('ouvert'); $('voile').innerHTML=''; }); return; }
+    if(e.target.closest('#retourner-oui')&&brouillon){ oublierAvis(); var m=$('retour-motif').value.trim(); if(!m){ $('retour-motif').focus(); return; } envoyerFenetre(versionVue({action:'retourner',id:brouillon.id,motif:m}),'Facture retournée.'); return; }
     if(e.target.closest('#prop-envoyer')&&brouillon){ var pb=brouillon, pt=pb.propTexte, pl=[].map.call(document.querySelectorAll('[data-prop-ch]'),function(x){ var n=+x.getAttribute('data-prop-ch'), c=document.querySelector('[data-prop-cat="'+n+'"]'); return {n:n,chantier:x.value,categorie:c?c.value:''}; }); circuit({action:'proposer',id:brouillon.id,lignes:pl,texte:pt.trim()},'Proposition transmise.',function(){ pb.prop={}; pb.propPerdue=false; if(pb.propTexte===pt) pb.propTexte=''; }); return; }
     if(e.target.closest('#prop-appliquer')&&brouillon){ if(saisieEnCours(brouillon.id)) return; circuit({action:'appliquer',id:brouillon.id},'Proposition appliquée.'); return; }
     if(e.target.closest('#prop-ecarter')&&brouillon){ circuit({action:'ecarter',id:brouillon.id},'Proposition écartée.'); return; }
@@ -533,7 +539,7 @@ html[data-essai] body{box-sizing:border-box;padding-top:26px}
     majSaisie(); });
   document.addEventListener('submit',function(e){ var f=e.target; e.preventDefault();
     if(f.id==='form-chantier'){ oublierAvis(); var b={}; [].forEach.call(f.querySelectorAll('[data-budget]'),function(i){ b[i.getAttribute('data-budget')]=nombre(i.value); });
-      agir({action:'chantier',id:f.getAttribute('data-id'),nouveau:f.getAttribute('data-nouveau'),avant:ficheAvant,nom:f.nom.value,lieu:f.lieu.value,adresse:f.adresse.value,reference:f.reference.value,alias:f.alias.value,marche:nombre(f.marche.value),budgets:b,archive:!!(f.archive&&f.archive.checked)},'Chantier enregistré.').then(function(){ $('voile').classList.remove('ouvert'); },function(){}); }
+      envoyerFenetre({action:'chantier',id:f.getAttribute('data-id'),nouveau:f.getAttribute('data-nouveau'),avant:ficheAvant,nom:f.nom.value,lieu:f.lieu.value,adresse:f.adresse.value,reference:f.reference.value,alias:f.alias.value,marche:nombre(f.marche.value),budgets:b,archive:!!(f.archive&&f.archive.checked)},'Chantier enregistré.'); }
     else if(f.id==='form-param'){ agir({action:'parametres',categories:f.categories.value.split('\n'),auto:f.auto.checked},'Paramètres enregistrés.').then(null,function(){}); } });
   /* dépôt de fichiers par glisser-déposer, où que l'on soit dans la rubrique Factures */
   ['dragenter','dragover'].forEach(function(n){ document.addEventListener(n,function(e){ if(vue!=='factures') return; e.preventDefault(); if($('depot')) $('depot').classList.add('survol'); }); });

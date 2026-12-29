@@ -13,7 +13,7 @@ Complète `publication.md` (règles et commandes) et `retour-arriere.md`. « Vou
 ## Le jour J : la mise en ligne (dans cet ordre)
 
 - [ ] **Vous** : Sauvegarde : page « sauvegarde.html » de SIGMA, « Créer une sauvegarde », puis « Vérifier une sauvegarde » avec le fichier obtenu. Gardez le fichier et la phrase secrète à deux endroits différents.
-- [ ] **Vous** : Écrivez votre accord : « oui, mets en production la version [nom exact] de la branche accueils-quatre-profils ».
+- [ ] **Vous** : Écrivez votre accord : « oui, mets en production la version [nom exact] de la branche sigma-test ».
 - [ ] **Claude** : Point de retour créé sur la version en ligne, puis publication. Ne touchez à aucun compte avant mon signal.
 - [ ] **Claude** : Contrôle de la page et du serveur : même version des deux côtés, modules de chantier fermés, page d'urgence présente. Je vous donne le signal.
 
@@ -21,7 +21,7 @@ Complète `publication.md` (règles et commandes) et `retour-arriere.md`. « Vou
 
 - [ ] **Vous** : Fermez puis rouvrez SIGMA (ou touche F5). Vos chantiers, vos factures, votre agenda et vos mails sont là ; comparez trois montants que vous connaissez.
 - [ ] **Vous** : « Gérer les comptes » : ouvrez chaque conducteur et chaque secrétaire marqué « à configurer », choisissez ses droits et ses chantiers, enregistrez.
-- [ ] **Vous** : Une secrétaire puis un conducteur se connectent : chacun voit seulement ce qui le concerne, ouvre ses mails, et voit un brouillon arriver dans Gmail.
+- [ ] **Vous** : Une secrétaire puis un conducteur se connectent : chacun voit seulement les rubriques et les montants qui le concernent, ouvre ses mails, et voit un brouillon arriver dans Gmail. Un conducteur garde la liste commune des chantiers et des livraisons ; ses chantiers autorisés limitent les factures, les pièces et les alertes.
 - [ ] **Vous** : Connectez-vous sur un deuxième appareil, puis « Réglages », « Fermer mes autres connexions » : rechargez le deuxième, il doit redemander la connexion.
 - [ ] **Vous** : Ouvrez la page d'urgence (adresse du serveur suivie de /urgence), connectez-vous. Si la liste propose un compte « déjà désactivé, accès Google gardé », confirmez-le : son accès est effacé, sa fiche ne change pas. Ne choisissez aucun autre compte, puis déconnectez-vous.
 

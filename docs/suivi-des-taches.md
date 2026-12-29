@@ -1,6 +1,6 @@
 # Tableau de suivi des tâches
 
-Tableau permanent, mis à jour à chaque avancée. Dernière mise à jour : 3 décembre 2026 (indépendance de SIGMA TEST vérifiée et verrouillée ; remontée immédiate quand une alerte devient critique ; module Personnel précisé ; **aucun développement important avant les premiers résultats de SIGMA TEST**).
+Tableau permanent, mis à jour à chaque avancée. Dernière mise à jour : 29 décembre 2026 (préparation de la mise en production : version figée sauf défaut grave ou moyen ; bascule depuis `11d860c` répétée en local avec des données fictives : données identiques, sauvegarde relue et restaurée, retour arrière et remise en service sans perte). Non vérifiés avant le jour J : connexion Google, Gmail et ProGBat réels.
 
 **Statuts** : À faire · En cours · En test · En attente de validation · Validé · En production · Bloqué.
 
