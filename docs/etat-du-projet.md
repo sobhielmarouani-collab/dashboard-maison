@@ -30,7 +30,7 @@ Le détail tâche par tâche est dans `suivi-des-taches.md`. Consignes : pas de 
 | `administratif-interface` | Nouvel écran d'accueil de la secrétaire (maquette validée), filtres de la fenêtre analytique | En test, non fusionnée ; part de `administratif-analytique` |
 | `administratif-suivi-chantiers` | Suivi administratif des chantiers (fenêtre indépendante), rôle étendu du conducteur en gestion analytique | En test, non fusionnée ; part de `administratif-interface` |
 | `securite-chantiers-alertes` | Chantiers autorisés stricts du conducteur, PDF protégé, retenues de garantie, alertes et rappels | En test, non fusionnée ; part de `administratif-suivi-chantiers` |
-| `accueils-quatre-profils` | Correction de l'écran d'accueil des quatre profils (présentation et navigation), contrôle du pointage par le Conducteur, et suppression par le Chef de ses brouillons ; part de `refonte-visuelle` | Sur SIGMA TEST jusqu'à `9e05055` ; la suppression des brouillons est locale, à relire ; non fusionnée |
+| `accueils-quatre-profils` | Correction de l'écran d'accueil des quatre profils (présentation et navigation), contrôle du pointage par le Conducteur, et suppression par le Chef de ses brouillons ; part de `refonte-visuelle` | Sur SIGMA TEST jusqu'à `6c6f86c`, essai réel attendu ; ensuite, un test automatique ajouté en local ; non fusionnée |
 | `sauvegarde-avant-*` | Points de retour avant chaque grande publication | À conserver |
 
 ## En attente d'une décision du propriétaire

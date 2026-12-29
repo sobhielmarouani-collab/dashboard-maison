@@ -201,6 +201,15 @@ assert.deepEqual(await etatPointage("chef"),[["verifie",900]]);
   const rendu=await pose("chef","supprimer",2);
   assert.ok(!("auteur" in rendu));
   await pose("chef","supprimer",2); // réponse perdue, geste refait
+  // cette réponse passe avant le contrôle du chantier : elle n'est due qu'à l'auteur
+  const avantRefus=enBase();
+  assert.match((await pose("autre","supprimer",2,undefined,409)).message,/n'existe plus/);
+  const droitsAutre=coffre.lireCompte("autre@example.com").droits, fixerAutre=d=>coffre.sql.exec("UPDATE comptes SET droits=? WHERE email='autre@example.com'",d);
+  fixerAutre(JSON.stringify({_chantiers:[]}));
+  assert.deepEqual(await pose("autre","supprimer",2,undefined,403),{message:"Chantier non autorisé."});
+  fixerAutre(droitsAutre);
+  for(const role of ["conducteur","sec"]) await pose(role,"supprimer",2,undefined,403);
+  assert.equal(enBase(),avantRefus);
   for(const role of ["chef","autre","conducteur","sec"]) assert.deepEqual(await vues(role),[]);
   const trace=JSON.parse(enBase());
   assert.deepEqual(Object.keys(trace).sort(),["auteur","chantier","date","equipe","etat","lignes","supprimeLe","version"]);
