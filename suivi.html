@@ -249,15 +249,15 @@ html[data-essai] body{box-sizing:border-box;padding-top:26px}
   var ENVOYES={retenue:['rg-reception','rg-montant','rg-caution','rg-caution-date','rg-mainlevee'],restitution:['rg-r-date','rg-r-montant','rg-r-note'],relance:['rg-relance'],justificatif:['rg-j-nom','rg-j-lien']};
   /* La fiche se redessine avec ce qui n'est pas enregistré, sans déplacer le curseur. Un ajout dont on ignore le sort garde son numéro :
      refait, il ne compte qu'une fois. Un champ que la liste relue montre enregistré n'est plus incertain. */
-  function reprendre(p,m){ var f=$('f-piece'), i=f.incertains||{}, avant=numeros, a=document.activeElement, k0=f.contains(a)?a.id||a.name:'', d=null, z=null; try{ d=a.selectionStart; z=a.selectionEnd; }catch(e){}
+  function reprendre(p,m){ var f=$('f-piece'), i=f.incertains||{}, avant=numeros, haut=f.scrollTop, q=f.getAttribute('data-quitter'), a=document.activeElement, k0=f.contains(a)?a.id||a.name:'', d=null, z=null; try{ d=a.selectionStart; z=a.selectionEnd; }catch(e){}
     fiche(p); f=$('f-piece'); remettre(m); f.incertains={}; [].forEach.call(f.elements,function(c){ var k=c.id||c.name; if(k&&i[k]&&k in m&&champsModifies(f)[k]!==undefined) f.incertains[k]=true;
-      if(k0&&k===k0){ c.focus({preventScroll:true}); try{ if(d!==null) c.setSelectionRange(d,z); }catch(e){} } });
+      if(k0&&k===k0){ c.focus({preventScroll:true}); try{ if(d!==null) c.setSelectionRange(d,z); }catch(e){} } }); f.scrollTop=haut; if(q) f.setAttribute('data-quitter',q);
     ['modifier'].concat(Object.keys(ENVOYES)).forEach(function(g){ var n=g+' '+p.id, remplace=g==='modifier'||g==='retenue'; if(avant[n]&&avant[n].perdu&&(!remplace||Object.keys(f.incertains).some(function(k){ return g==='modifier'?k.slice(0,3)!=='rg-':ENVOYES[g].indexOf(k)>=0; }))) numeros[n]=avant[n]; }); }
   function rouvrir(id,avant,cles){ var p=D.pieces.filter(function(x){ return x.id===id; })[0], f=$('f-piece'); if(p&&f&&f.getAttribute('data-id')===id) reprendre(p,reste(f,avant,cles)); }
   function dire(x){ if($('f-msg')){ $('f-msg').textContent=x.message; $('f-msg').style.color='var(--rouge)'; } }
   /* refus pour cause de changement, ou réponse perdue : la liste est relue, puis la fiche se remet à jour en gardant la saisie */
   function apresRefus(f,x,id){ dire(x); if(x.perdu||x.statut===409||x.statut===404) x.relue.then(function(){ if($('f-piece')===f&&$('voile').classList.contains('ouvert')&&!enVol){ rouvrir(id,{},[]); dire(x); } }); }
-  function rg(corps,ok){ var b=$('bloc-retenue'), f=$('f-piece'); if(!b) return; var avant=champsModifies(f), cles=ENVOYES[corps.action]||[], id=corps.id=b.getAttribute('data-id');
+  function rg(corps,ok){ var b=$('bloc-retenue'), f=$('f-piece'); if(!b) return; var avant=champsModifies(f), cles=(ENVOYES[corps.action]||[]).filter(function(k){ return k in avant; }), id=corps.id=b.getAttribute('data-id');
     var envoi=agir(corps,ok), liberer=geler(f,ENVOYES[corps.action]||[]);
     envoi.then(function(){ liberer(); if($('f-piece')!==f) return; rouvrir(id,avant,cles); },
       function(x){ liberer(); sortInconnu(f,x,cles); if($('f-piece')===f) apresRefus(f,x,id); }); }
@@ -268,18 +268,18 @@ html[data-essai] body{box-sizing:border-box;padding-top:26px}
      le sort d'un envoi : en route, ou perdu sans que la liste ait été relue depuis.
      Ce qui remplace une valeur prend un numéro neuf dès que le contenu change : une correction doit toujours passer,
      mais le même envoi répété ne doit pas écraser ce qu'un autre poste a corrigé depuis. */
-  var numeros={}, aRelire=false, enVol=0, version=0;
+  var numeros={}, aRelire=false, enVol=0, version=0, refuse=false;
   function enCours(){ return Object.assign(new Error('Un enregistrement est déjà en cours : celui-ci n\'est pas parti. Votre saisie est gardée. Attendez la réponse, puis recommencez.'),{code:'en_cours'}); }
   function neufId(){ return Array.from(crypto.getRandomValues(new Uint8Array(6)),function(o){ return ('0'+o.toString(16)).slice(-2); }).join(''); }
   /* une lecture partie avant le dernier envoi est déjà dépassée quand elle arrive : on la refait */
   function relire(){ var n=version; return appel('/suivi').then(function(j){ if(n!==version) return relire(); if(!enVol) aRelire=false; recu(j); },function(){}); }
   /* un seul enregistrement à la fois : deux envois croisés ne se distinguent plus quand une réponse se perd */
-  function agir(corps,ok){ if(enVol){ var y=enCours(); etat(y.message,false); return Promise.reject(y); }
+  function agir(corps,ok){ if(enVol){ refuse=true; var y=enCours(); etat(y.message,false); return Promise.reject(y); }
     var geste=corps.action+' '+(corps.id||corps.chantier), n=version, contenu=corps.action==='modifier'||corps.action==='retenue'?JSON.stringify(corps):'';
-    if(!numeros[geste]||numeros[geste].contenu!==contenu) numeros[geste]={cle:neufId(),contenu:contenu}; corps.cle=numeros[geste].cle; enVol++; if($('f-piece')) $('f-piece').removeAttribute('data-quitter');
+    if(!numeros[geste]||numeros[geste].contenu!==contenu) numeros[geste]={cle:neufId(),contenu:contenu}; corps.cle=numeros[geste].cle; enVol++; refuse=false; if($('f-piece')) $('f-piece').removeAttribute('data-quitter');
     function oublier(){ if(numeros[geste]&&numeros[geste].cle===corps.cle) delete numeros[geste]; }
     etat('Enregistrement…'); return appel('/suivi',corps).then(function(j){ enVol--; oublier(); recu(j); if(n!==version) relire(); else if(!enVol) aRelire=false; version++;
-      var fait=j.deja?'C\'était déjà enregistré : rien n\'a été ajouté en double.':ok||'Enregistré.'; etat(fait); setTimeout(function(){ if($('etat-serveur').textContent===fait) etat(''); },2500); return j; },function(x){ enVol--;
+      var fait=j.deja?'C\'était déjà enregistré : rien n\'a été ajouté en double.':ok||'Enregistré.', autre=refuse; if(autre) fait+=' Votre autre demande, faite pendant l\'envoi, n\'est pas partie : recommencez-la.'; etat(fait,autre?false:undefined); setTimeout(function(){ if($('etat-serveur').textContent===fait) etat(''); },autre?10000:2500); return j; },function(x){ enVol--;
       if(x.code==='deja_recu') oublier();
       var perdu=!x.statut||x.statut>=500; if(perdu){ aRelire=true; version++; if(numeros[geste]) numeros[geste].perdu=true; }
       if(!x.statut) x=new Error('La connexion a été coupée : on ne sait pas si c\'est enregistré. Ce que vous avez tapé est gardé. Recommencez : rien ne sera créé en double.');
