@@ -59,7 +59,7 @@ ws.onmessage = async (e) => {
   if (panne === "avant") return rompre();
   try {
     const r = await mf.dispatchFetch(q.url, { method: q.method, headers: { Authorization: q.headers.Authorization || q.headers.authorization || "", "Content-Type": "application/json" }, body: corps }), rendu = await r.text();
-    await attente(retard(corps ? JSON.parse(corps) : { action: "liste" })); await (panne === "après" ? rompre() : panne === "milieu" ? rendre(200, rendu.slice(0, rendu.length >> 1), "application/json") : rendre(r.status, rendu, "application/json"));
+    const pause = retard(corps ? JSON.parse(corps) : { action: "liste" }); await (typeof pause === "number" ? attente(pause) : pause); await (panne === "après" ? rompre() : panne === "milieu" ? rendre(200, rendu.slice(0, rendu.length >> 1), "application/json") : rendre(r.status, rendu, "application/json"));
   } catch (x) { if (!ferme) throw x; }
 };
 async function poste(role) {
@@ -84,6 +84,8 @@ async function poste(role) {
     aller: (page) => cdp("Page.navigate", { url: O + page }, s),
     /* boutons de la zone qu'autre chose recouvre, une fois amenés au milieu de l'écran */
     caches: (zone) => ev(`[...document.querySelectorAll(${J(zone)})].filter(e=>e.getClientRects().length&&!e.disabled&&!e.closest('[inert]')).filter(e=>{e.scrollIntoView({block:'center'});const r=e.getBoundingClientRect(),v=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return !v||!e.contains(v)}).map(e=>e.textContent)`),
+    /* l'horloge de la page avance : pas d'attente réelle entre deux gestes */
+    plusTard: () => ev("(n=>{Date.now=()=>n()+650})(Date.now.bind(Date))"),
     frappe: (text) => cdp("Input.insertText", { text }, s),
     silence: async () => { await p.calme(); assert.equal(await p.texte("message"), "", "aucun message attendu"); },
     ouvrir: async (id) => { await p.clic(`#page [data-facture="${id}"]`); await p.quand(`document.querySelector('#fiche h2')?.textContent===${J(id + ".pdf")}`); },
@@ -125,8 +127,8 @@ const etapes = {
     await p.taper(TOTAL, "100"); await p.taper(NUMERO, "SECONDE"); await p.clic("#soumettre"); await p.quand("/Soumise à validation par/.test(document.getElementById('fiche').textContent)"); await p.silence(); const f = await lire("c1"); assert.deepEqual([f.numero, f.total_ht, !!f.suivi.soumise], ["SECONDE", 100, true]);
   },
   async "réseau lent : ce qui est tapé pendant un envoi reste"() {
-    await banc("poser", facture("d2")); const p = await avec("direction", "d1"); retard = (c) => (c.action === "facture" ? 700 : 0);
-    await p.taper(NUMERO, "UN"); await p.souris("#garder"); await p.souris("#valider"); await p.souris(NUMERO); await p.frappe("PERDU"); assert.equal(await p.valeur(NUMERO), "UN", "fiche figée pendant l'envoi : on voit que rien ne s'écrit"); await p.ouvrir("d2"); await p.taper(NUMERO, "DEUX"); await p.ev("document.querySelector('[data-champ=numero]').setSelectionRange(2,2)");
+    await banc("poser", facture("d2")); const p = await avec("direction", "d1"); let repondre; const tenue = new Promise((ok) => (repondre = ok)); retard = (c) => (c.action === "facture" ? tenue : 0);
+    await p.taper(NUMERO, "UN"); await p.souris("#garder"); await p.souris("#valider"); await p.souris(NUMERO); await p.frappe("PERDU"); assert.equal(await p.valeur(NUMERO), "UN", "fiche figée pendant l'envoi : on voit que rien ne s'écrit"); await p.ouvrir("d2"); await p.taper(NUMERO, "DEUX"); await p.ev("document.querySelector('[data-champ=numero]').setSelectionRange(2,2)"); repondre();
     await garde(p); retard = () => 0; assert.equal(envois.filter((c) => c.id === "d1" && c.action === "facture").length, 1, "un second geste ne part pas en douce"); await p.silence();
     assert.deepEqual([await p.valeur(NUMERO), await p.ev("document.activeElement.getAttribute('data-champ')+document.activeElement.selectionStart")], ["DEUX", "numero2"], "la frappe et le curseur restent en place");
     assert.match(await p.ev("document.querySelector('#page tr[data-facture=d2]').textContent"), /Non enregistrée/); await p.image("saisie-gardee");
@@ -227,8 +229,26 @@ const etapes = {
     await p.taille(1440, 900); await p.recharger(); await p.quand(avis + ".className==='non'"); assert.ok(await p.ev(avis + ".getBoundingClientRect().right<=document.getElementById('page').getBoundingClientRect().left"), "grand écran : sous le menu"); await p.ev("document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}))"); assert.equal(await p.texte("etat-serveur"), "", "refermé au clavier");
     assert.notEqual(await p.ev("getComputedStyle(" + avis + ").display"), "none", "zone annoncée par les lecteurs d'écran");
   },
+  async "fiche chantier et motif de retour : jamais fermés sans prévenir"() {
+    const p = await avec("direction", "x1", "soumise"), ouverte = () => p.ev("!!document.querySelector('#voile.ouvert')"), CH = '#form-chantier [name=reference]';
+    await p.clic("#retourner"); await p.taper("#retour-motif", "motif"); await p.ev("document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}))"); await p.ev("document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}))"); assert.ok(await ouverte()); assert.match(await p.texte("voile"), /pas enregistré/); await p.plusTard(); await p.ev("document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}))"); assert.ok(!(await ouverte()));
+    await p.clic('[data-vue="chantiers"]'); await p.clic('[data-fiche-chantier=""]'); await p.clic("#voile [data-fermer]"); assert.ok(!(await ouverte()), "sans saisie : fermée du premier coup");
+    await p.clic('[data-fiche-chantier=""]'); await p.taper(CH, "R1"); await p.clic("#voile [data-fermer]"); assert.equal(await p.valeur(CH), "R1"); await p.taper(CH, "R2"); assert.doesNotMatch(await p.texte("voile"), /pas enregistré/); await p.plusTard(); await p.clic("#voile [data-fermer]"); assert.ok(await ouverte(), "prévenu de nouveau après une frappe"); await p.plusTard(); await p.clic("#voile [data-fermer]"); assert.ok(!(await ouverte()));
+  },
+  async "suivi : une saisie n'est jamais perdue sans prévenir"() {
+    const p = await poste("direction"), NOTE = "#f-piece [name=note]", ouverte = () => p.ev("!!document.querySelector('#voile.ouvert')"), echap = (repeat = false) => p.ev(`document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',repeat:${repeat}}))`), piece = (nom) => p.ev(`[...document.querySelectorAll('[data-piece]')].find(e=>e.textContent.includes(${JSON.stringify(nom)})).click()`);
+    await p.aller("/suivi.html"); await p.quand("document.querySelector('#initialiser')"); if (!(await p.ev("document.querySelector('[data-piece]')?1:0"))) await p.clic("#initialiser"); await p.quand("document.querySelectorAll('[data-piece]').length>5"); await p.quand("document.getElementById('etat-serveur').textContent===''");
+    await piece("OPR"); await p.taper(NOTE, "double geste"); await echap(); await echap(); await echap(true); assert.ok(await ouverte(), "deux gestes collés n'en font qu'un"); assert.match(await p.texte("f-msg"), /pas enregistré/);
+    await p.plusTard(); await echap(true); assert.ok(await ouverte(), "touche maintenue"); await p.clic("[data-histo]"); assert.ok(!(await ouverte()) || (await p.quand("/Historique de la pièce/.test(document.getElementById('voile').textContent)"), true), "second geste : l'historique s'ouvre"); await p.clic("#voile [data-fermer]"); assert.ok(!(await ouverte()));
+    await piece("OPR"); await p.taper(NOTE, "historique"); await p.clic("[data-histo]"); await attente(150); assert.equal(await p.valeur(NOTE), "historique", "l'historique ne remplace pas une saisie sans prévenir");
+    coupure = (c) => (c.action === "liste" ? "" : "avant"); await p.ev("document.getElementById('f-piece').requestSubmit()"); await p.quand("/connexion a été coupée/.test(document.getElementById('f-msg').textContent)"); coupure = () => ""; await p.plusTard(); await echap(); assert.ok(await ouverte(), "avertissement remis après un refus"); await p.plusTard(); await echap(); assert.ok(!(await ouverte()));
+    retard = (c) => (c.action === "modifier" ? 500 : 0); await piece("DOE"); await p.taper(NOTE, "en route"); await p.ev("document.getElementById('f-piece').requestSubmit()"); await echap(); assert.match(await p.texte("f-msg"), /L'envoi n'est pas terminé/); await p.quand("!document.querySelector('#voile.ouvert')", "fermée une fois enregistrée"); retard = () => 0;
+    await piece("Retenue de garantie"); await p.taper(NOTE, "tapée à côté"); await p.taper("#rg-caution", "REF-1"); await p.taper("#rg-relance", "[ESSAI] appel"); await p.clic("#rg-relancer"); await p.quand("/\\[ESSAI\\] appel/.test(document.getElementById('bloc-retenue').textContent)"); assert.deepEqual([await p.valeur(NOTE), await p.valeur("#rg-caution"), await p.valeur("#rg-relance")], ["tapée à côté", "REF-1", ""], "une relance notée garde le reste de la saisie");
+    await p.ev("document.getElementById('f-piece').requestSubmit()"); await p.quand("/Le reste de votre saisie/.test(document.getElementById('f-msg').textContent)"); assert.deepEqual([await p.valeur("#rg-caution"), await p.ev(`document.querySelector(${JSON.stringify(NOTE)}).defaultValue`)], ["REF-1", "tapée à côté"]); await p.clic("#rg-enregistrer"); await p.quand("document.getElementById('rg-caution')?.defaultValue==='REF-1'"); await echap(); assert.ok(!(await ouverte()), "tout est enregistré : fermée du premier coup");
+    await p.quand("document.getElementById('etat-serveur').textContent===''"); await p.clic("#relance"); await echap(); assert.ok(!(await ouverte()), "texte non modifié"); await p.clic("#relance"); await p.taper("#relance-texte", "mon texte"); await echap(); assert.ok(await ouverte()); assert.match(await p.texte("etat-serveur"), /pas copié/); await p.plusTard(); await echap(); assert.ok(!(await ouverte()));
+  },
   async "suivi : chantiers accessibles à toute largeur, messages et défilement"() {
-    const p = await poste("direction"), avis = "document.getElementById('etat-serveur')"; await p.aller("/suivi.html"); await p.clic("#initialiser"); await p.quand("document.querySelectorAll('[data-piece]').length>5"); await p.quand(avis + ".textContent===''");
+    const p = await poste("direction"), avis = "document.getElementById('etat-serveur')"; await p.aller("/suivi.html"); await p.quand("document.querySelectorAll('[data-piece]').length>5"); await p.quand(avis + ".textContent===''");
     for (const [l, menu] of [[1440, true], [821, true], [820, false], [800, false], [761, false], [760, false], [390, false]]) {
       await p.taille(l, 800, l < 500); assert.deepEqual(await p.ev("[...document.querySelectorAll('#rail-liste,#choix-tel')].map(e=>e.getClientRects().length>0)"), [menu, !menu], l + " px : le menu ou la liste déroulante"); assert.ok(await p.ev("document.documentElement.scrollWidth<=innerWidth&&document.querySelector('.rail').scrollWidth<=document.querySelector('.rail').clientWidth"), l + " px : rien ne sort"); await p.image("suivi-" + l);
     }
@@ -236,7 +256,7 @@ const etapes = {
     if (!(await p.ev("document.querySelector('[data-piece]')"))) await p.clic("[data-ch]");
     for (const [l, h, m] of [[1440, 900], [1240, 800], [1000, 700], [390, 844, true]]) {
       await p.taille(l, h, m); coupure = (c) => (c.action === "liste" ? "" : "avant"); await p.clic("[data-piece]"); await p.taper("#f-piece [name=note]", "Essai " + l); await p.ev("document.getElementById('f-piece').requestSubmit()"); await p.quand(avis + ".className==='non'"); assert.deepEqual(await p.caches("#voile button"), [], l + " px, fiche"); await p.image("suivi-message-" + l);
-      await p.ev("document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}))"); assert.match(await p.texte("f-msg"), /pas enregistré/, "une saisie n'est pas jetée sans prévenir"); assert.equal(await p.valeur("#f-piece [name=note]"), "Essai " + l); await p.taper("#f-piece [name=note]", "Suite " + l); assert.equal(await p.texte("f-msg"), ""); await p.ev("document.querySelector('#voile [data-fermer]').click()"); assert.ok(await p.ev("!!document.querySelector('#voile.ouvert')"), "prévenu de nouveau après une frappe");
+      await p.ev("document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}))"); assert.match(await p.texte("f-msg"), /On ne sait pas si c'est enregistré/, "une saisie n'est pas jetée sans prévenir"); assert.equal(await p.valeur("#f-piece [name=note]"), "Essai " + l); await p.taper("#f-piece [name=note]", "Suite " + l); assert.equal(await p.texte("f-msg"), ""); await p.ev("document.querySelector('#voile [data-fermer]').click()"); assert.ok(await p.ev("!!document.querySelector('#voile.ouvert')"), "prévenu de nouveau après une frappe"); await p.plusTard();
       await p.ev("document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}))"); assert.ok(await p.ev("!document.querySelector('#voile.ouvert')&&" + avis + ".textContent!==''"), "Échap ferme d'abord la fiche"); assert.deepEqual(await p.caches("#page button, #rail-liste button"), [], l + " px, page"); const n = envois.length; await p.souris("#etat-serveur"); assert.equal(await p.texte("etat-serveur"), ""); assert.equal(envois.length, n);
     }
     await p.taille(1440, 900); await p.clic("#ajouter"); await p.quand("document.querySelector('#voile.ouvert #f-piece')"); await p.clic("#voile [data-fermer]"); assert.ok(await p.ev("!document.querySelector('#voile.ouvert')"), "fiche neuve sans saisie : fermée du premier coup");
@@ -250,7 +270,7 @@ const etapes = {
 async function relire(p) { const id = await p.ev("document.querySelector('#avis-envoyer')?1:0"); assert.ok(id); await p.clic("#avis-envoyer"); await p.message(/modifiée entre-temps|introuvable|corbeille|non autorisé/); await p.calme(); }
 async function avec(role, id, etat = "validee", plus) { if (etat) await banc("poser", facture(id, etat, plus)); const p = await poste(role); await p.ouvrir(id); return p; }
 
-const minuterie = setTimeout(() => { console.log("ÉCHEC  délai dépassé", exceptions); ch.kill(); process.exit(1); }, 100000);
+const minuterie = setTimeout(() => { console.log("ÉCHEC  délai dépassé", exceptions); ch.kill(); process.exit(1); }, 115000);
 let echecs = 0, faites = 0;
 for (const [nom, etape] of Object.entries(etapes)) {
   if (process.argv[2] && !nom.includes(process.argv[2])) continue;

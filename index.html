@@ -4603,8 +4603,8 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
       if(s.jeton===jetonVerifie&&Date.now()-verifie<30000) return; verifie=Date.now(); jetonVerifie=s.jeton;
       function remplacee(){ var n=session(); return !!n&&n.jeton!==s.jeton; }
       appelServeur('/session',{methode:'GET'}).then(function(j){
-        if(remplacee()||!session()){ verifier(); return; }
-        if(j&&j.email&&j.email!==s.email){ ecrire(CLE_SESSION,JSON.stringify({jeton:s.jeton,email:j.email,expire:s.expire})); location.reload(); return; }
+        if(remplacee()||!session()){ attendre(); verifier(); return; }
+        if(j&&j.email&&j.email!==s.email){ ecrire(CLE_SESSION,JSON.stringify({jeton:s.jeton,email:j.email,expire:s.expire})); if((session()||{}).email===j.email){ location.reload(); return; } }
         retenir(j,s.email); if(attendre()) echec(); },function(){ if(remplacee()) verifier(); else echec(); });
     }
     /* L'écran gardé sur l'appareil n'est montré qu'au compte pour lequel le serveur l'a confirmé : sinon, on attend sa réponse. */

@@ -13,7 +13,7 @@ Complète `publication.md` (règles et commandes) et `retour-arriere.md`. « Vou
 ## Le jour J : la mise en ligne (dans cet ordre)
 
 - [ ] **Vous** : Sauvegarde : page « sauvegarde.html » de SIGMA, « Créer une sauvegarde », puis « Vérifier une sauvegarde » avec le fichier obtenu. Gardez le fichier et la phrase secrète à deux endroits différents.
-- [ ] **Vous** : Écrivez votre accord : « oui, mets en production la version [nom exact] de la branche refonte-visuelle ».
+- [ ] **Vous** : Écrivez votre accord : « oui, mets en production la version [nom exact] de la branche accueils-quatre-profils ».
 - [ ] **Claude** : Point de retour créé sur la version en ligne, puis publication. Ne touchez à aucun compte avant mon signal.
 - [ ] **Claude** : Contrôle de la page et du serveur : même version des deux côtés, modules de chantier fermés, page d'urgence présente. Je vous donne le signal.
 

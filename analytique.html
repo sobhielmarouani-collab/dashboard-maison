@@ -190,6 +190,13 @@ html[data-essai] body{box-sizing:border-box;padding-top:26px}
     m.innerHTML='<div class="carte" role="alertdialog" aria-label="Message" aria-describedby="message-texte"><div id="message-texte" style="display:grid;gap:10px"><p>'+esc(t)+'</p></div><div><button class="b p" type="button" data-compris>Compris</button></div></div>'; m.classList.add('ouvert');
     /* pas de saut du curseur pendant une frappe : une espace fermerait le message sans qu'il soit lu */
     if(!a||!/^(INPUT|TEXTAREA)$/.test(a.tagName)){ avantMessage=a; m.querySelector('button').focus(); } }
+  /* Fermer un formulaire où l'on a tapé : le premier geste prévient, le second ferme. Un double-clic ne compte que pour un. */
+  function fermer(){ var v=$('voile'), change=[].some.call(v.querySelectorAll('input,textarea'),function(c){ return c.type==='checkbox'?c.checked!==c.defaultChecked:c.value!==c.defaultValue; }), t=+v.getAttribute('data-quitter');
+    if(change&&!t){ v.setAttribute('data-quitter',Date.now()); var p=document.createElement('p'); p.id='voile-avis'; p.setAttribute('role','status'); p.style.color='var(--rouge)';
+      p.textContent=(Object.keys(enVol).length?'L\'envoi n\'est pas terminé.':'Ce que vous avez tapé n\'est pas enregistré.')+' Refaites ce geste pour abandonner cette saisie.'; [].slice.call(v.querySelectorAll('.rang')).pop().before(p); p.scrollIntoView({block:'nearest'}); return; }
+    if(change&&Date.now()-t<600) return;
+    oublierAvis(); v.classList.remove('ouvert'); v.innerHTML=''; }
+  function oublierAvis(){ $('voile').removeAttribute('data-quitter'); if($('voile-avis')) $('voile-avis').remove(); }
   function compris(){ var a=avantMessage; avantMessage=null; $('message').classList.remove('ouvert'); $('message').innerHTML=''; if(a&&a.isConnected) a.focus({preventScroll:true}); }
 
   /* ---------- menu ---------- */
@@ -473,7 +480,7 @@ html[data-essai] body{box-sizing:border-box;padding-top:26px}
   document.addEventListener('click',function(e){ var t;
     if(e.target.id==='etat-serveur'){ etat(''); return; }
     if(e.target.closest('[data-compris]')||e.target===$('message')){ compris(); return; }
-    if((t=e.target.closest('[data-fermer]'))||e.target===$('voile')){ $('voile').classList.remove('ouvert'); $('voile').innerHTML=''; return; }
+    if((t=e.target.closest('[data-fermer]'))||e.target===$('voile')){ fermer(); return; }
     if((t=e.target.closest('[data-vue]'))){ if(t.getAttribute('data-filtre')) filtre=t.getAttribute('data-filtre'); aller(t.getAttribute('data-vue')); return; }
     if((t=e.target.closest('.filtres [data-filtre]'))){ filtre=t.getAttribute('data-filtre'); montrees=PAS; dessiner(); return; }
     if(e.target.closest('#plus')){ montrees+=PAS; dessiner(); return; }
@@ -495,7 +502,7 @@ html[data-essai] body{box-sizing:border-box;padding-top:26px}
     if((t=e.target.closest('[data-abandon]'))){ abandonner(t.getAttribute('data-abandon')); return; }
     if(e.target.closest('#reprendre')&&brouillon){ circuit({action:'reprendre',id:brouillon.id},'Facture reprise.'); return; }
     if(e.target.closest('#retourner')&&brouillon){ if(saisieEnCours(brouillon.id)) return; $('voile').innerHTML='<div class="carte"><h2>Retourner pour correction</h2><label>Ce qui doit être corrigé<input id="retour-motif" maxlength="300" autocomplete="off"></label><div class="rang" style="margin-top:10px"><button class="b ok" type="button" id="retourner-oui">Retourner</button><button class="b" type="button" data-fermer>Annuler</button></div></div>'; $('voile').classList.add('ouvert'); $('retour-motif').focus(); return; }
-    if(e.target.closest('#retourner-oui')&&brouillon){ var m=$('retour-motif').value.trim(); if(!m){ $('retour-motif').focus(); return; } circuit({action:'retourner',id:brouillon.id,motif:m},'Facture retournée.',function(){ $('voile').classList.remove('ouvert'); $('voile').innerHTML=''; }); return; }
+    if(e.target.closest('#retourner-oui')&&brouillon){ oublierAvis(); var m=$('retour-motif').value.trim(); if(!m){ $('retour-motif').focus(); return; } circuit({action:'retourner',id:brouillon.id,motif:m},'Facture retournée.',function(){ $('voile').classList.remove('ouvert'); $('voile').innerHTML=''; }); return; }
     if(e.target.closest('#prop-envoyer')&&brouillon){ var pb=brouillon, pt=pb.propTexte, pl=[].map.call(document.querySelectorAll('[data-prop-ch]'),function(x){ var n=+x.getAttribute('data-prop-ch'), c=document.querySelector('[data-prop-cat="'+n+'"]'); return {n:n,chantier:x.value,categorie:c?c.value:''}; }); circuit({action:'proposer',id:brouillon.id,lignes:pl,texte:pt.trim()},'Proposition transmise.',function(){ pb.prop={}; pb.propPerdue=false; if(pb.propTexte===pt) pb.propTexte=''; }); return; }
     if(e.target.closest('#prop-appliquer')&&brouillon){ if(saisieEnCours(brouillon.id)) return; circuit({action:'appliquer',id:brouillon.id},'Proposition appliquée.'); return; }
     if(e.target.closest('#prop-ecarter')&&brouillon){ circuit({action:'ecarter',id:brouillon.id},'Proposition écartée.'); return; }
@@ -525,13 +532,14 @@ html[data-essai] body{box-sizing:border-box;padding-top:26px}
     if(c.id==='avis-sens') brouillon.sens=c.value; if(c.id==='memoriser') brouillon.memoriser=c.checked;
     majSaisie(); });
   document.addEventListener('submit',function(e){ var f=e.target; e.preventDefault();
-    if(f.id==='form-chantier'){ var b={}; [].forEach.call(f.querySelectorAll('[data-budget]'),function(i){ b[i.getAttribute('data-budget')]=nombre(i.value); });
+    if(f.id==='form-chantier'){ oublierAvis(); var b={}; [].forEach.call(f.querySelectorAll('[data-budget]'),function(i){ b[i.getAttribute('data-budget')]=nombre(i.value); });
       agir({action:'chantier',id:f.getAttribute('data-id'),nouveau:f.getAttribute('data-nouveau'),avant:ficheAvant,nom:f.nom.value,lieu:f.lieu.value,adresse:f.adresse.value,reference:f.reference.value,alias:f.alias.value,marche:nombre(f.marche.value),budgets:b,archive:!!(f.archive&&f.archive.checked)},'Chantier enregistré.').then(function(){ $('voile').classList.remove('ouvert'); },function(){}); }
     else if(f.id==='form-param'){ agir({action:'parametres',categories:f.categories.value.split('\n'),auto:f.auto.checked},'Paramètres enregistrés.').then(null,function(){}); } });
   /* dépôt de fichiers par glisser-déposer, où que l'on soit dans la rubrique Factures */
   ['dragenter','dragover'].forEach(function(n){ document.addEventListener(n,function(e){ if(vue!=='factures') return; e.preventDefault(); if($('depot')) $('depot').classList.add('survol'); }); });
   ['dragleave','drop'].forEach(function(n){ document.addEventListener(n,function(e){ if(vue!=='factures') return; e.preventDefault(); if($('depot')) $('depot').classList.remove('survol'); if(n==='drop'&&e.dataTransfer&&e.dataTransfer.files.length) ajouter(e.dataTransfer.files); }); });
-  document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&$('message').classList.contains('ouvert')){ compris(); return; } if(e.key==='Escape'&&$('voile').classList.contains('ouvert')){ $('voile').classList.remove('ouvert'); $('voile').innerHTML=''; return; } if(e.key==='Escape'&&$('etat-serveur').className) etat(''); });
+  $('voile').addEventListener('input',oublierAvis);
+  document.addEventListener('keydown',function(e){ if(e.repeat) return; if(e.key==='Escape'&&$('message').classList.contains('ouvert')){ compris(); return; } if(e.key==='Escape'&&$('voile').classList.contains('ouvert')){ fermer(); return; } if(e.key==='Escape'&&$('etat-serveur').className) etat(''); });
   window.addEventListener('beforeunload',function(e){ if(enCours||Object.keys(saisies).some(function(k){ return commencee(saisies[k]); })){ e.preventDefault(); e.returnValue=''; } });
   window.addEventListener('storage',function(e){ if(e.key==='dashboard-theme'){ if(e.newValue!=='sombre') document.documentElement.setAttribute('data-theme','clair'); else document.documentElement.removeAttribute('data-theme'); } });
   /* facture demandée depuis le tableau de bord (#facture=…) : ouverte ici sans recharger la page, donc sans perdre une saisie */
