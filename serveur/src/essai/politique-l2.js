@@ -1,4 +1,5 @@
 import { lotBActif } from "../lot-b/stockage.js";
+import { SuiviRefuse } from "../suivi.js";
 import { facturesFictives } from "./factures-fictives.js";
 import { CLE_SIMULEE } from "./simulateur-ia.js";
 
@@ -35,7 +36,7 @@ export const INVENTAIRE_L2 = Object.freeze(Object.fromEntries([
   ["POST /essai/p3/comptes", "inscription-p3"],
 ]));
 
-// Écritures des lots A et B, du compte prorata et de la facturation : refusées par l'inventaire, ouvertes dans la seule base « recette-lot-b »,
+// Écritures des lots A et B, du compte prorata, de la facturation et du suivi : refusées par l'inventaire, ouvertes dans la seule base « recette-lot-b »,
 // chacune limitée aux méthodes du Coffre dont elle a besoin.
 const AVERTIR = ["creerAvis", "noter"];
 export const ECRITURES_AB = Object.freeze({
@@ -49,7 +50,12 @@ export const ECRITURES_AB = Object.freeze({
   "POST /equipes-lot-b": [],
   "POST /prorata": ["prorataEcrire", "prorataSupprimer", "prorataNoter", "noter"],
   "POST /facturation": ["facturationEcrire", "creerTache", ...AVERTIR],
+  "POST /suivi": ["suiviEcrire", "suiviNoter"],
 });
+// Suivi : deux gestes, sur le seul chantier [ESSAI] Résidence Alpha. Chaque écriture est vérifiée, les droits restent ceux du code commun.
+const SUIVI_OUVERT = { gestes: ["initialiser", "modifier"], chantier: "essaiaaa0001" };
+const chantierEcrit = { suiviEcrire: ([piece]) => piece?.chantier, suiviNoter: ([, chantier]) => chantier };
+const ecritureSuivi = (action, methode, valeurs) => SUIVI_OUVERT.gestes.includes(action) && chantierEcrit[methode]?.(valeurs) === SUIVI_OUVERT.chantier;
 export const ecritureOuverte = (env, geste) => lotBActif(env) && Object.hasOwn(ECRITURES_AB, geste);
 
 const methodesLecture = new Set([
@@ -70,9 +76,15 @@ const technique = {
   assistant: ["compterDemande"],
 };
 
-// « regle » : une règle de l'inventaire ou, pour une écriture ouverte, le geste lui-même (« POST /taches »).
-export function environnementLecture(env, regle) {
+// « regle » : une règle de l'inventaire ou, pour une écriture ouverte, le geste lui-même (« POST /taches »). « action » : celle du corps, pour le suivi.
+export function environnementLecture(env, regle, action) {
   const ecritures = ecritureOuverte(env, regle) ? ECRITURES_AB[regle] : [];
+  const suivi = regle === "POST /suivi";
+  const admise = (methode, valeurs) => ecritures.includes(methode) && (!suivi || ecritureSuivi(action, methode, valeurs));
+  const refuser = () => {
+    if (suivi) throw new SuiviRefuse("Action indisponible en recette. Dans Suivi, seules la liste de départ et la modification des fiches de [ESSAI] Résidence Alpha sont ouvertes.", 403);
+    throw new Error("Écriture ou méthode non autorisée en recette.");
+  };
   const namespace = env.COFFRE;
   const coffre = {
     idFromName: (nom) => namespace.idFromName(nom),
@@ -93,14 +105,15 @@ export function environnementLecture(env, regle) {
           // Un lot n'est admis que si chacune de ses écritures l'est pour ce geste.
           if (methode === "ecrireLot") {
             return (auteur, envoi, lot) => {
-              if (lot.length && lot.every(([m]) => ecritures.includes(m))) return base.ecrireLot(auteur, envoi, lot);
-              throw new Error("Écriture ou méthode non autorisée en recette.");
+              if (lot.length && lot.every(([m, valeurs]) => admise(m, valeurs))) return base.ecrireLot(auteur, envoi, lot);
+              refuser();
             };
           }
-          if (methodesLecture.has(methode) || ecritures.includes(methode) || technique[regle]?.includes(methode)) {
+          if (ecritures.includes(methode)) return (...args) => (admise(methode, args) ? base[methode](...args) : refuser());
+          if (methodesLecture.has(methode) || technique[regle]?.includes(methode)) {
             return (...args) => base[methode](...args);
           }
-          if (methode !== "then") throw new Error("Écriture ou méthode non autorisée en recette.");
+          if (methode !== "then") refuser();
         },
       });
     },

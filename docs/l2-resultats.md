@@ -13,7 +13,7 @@ Le point d’entrée L2 refuse tout couple méthode/route inconnu et les opérat
 | Écritures existantes dans le code commun | Traitement L2 |
 |---|---|
 | Comptes, préférences, partage et photos | Éditions, imports et suppressions interdits. Les lectures continuent selon les droits. |
-| Tâches, avis, idées, alertes et suivi administratif | Actions, imports et écritures dérivées interdits. La lecture des alertes utilise les alertes stockées et ne recalcule rien. Les notifications ne sont pas marquées lues. |
+| Tâches, avis, idées, alertes et suivi administratif | Actions, imports et écritures dérivées interdits. La lecture des alertes utilise les alertes stockées et ne recalcule rien. Les notifications ne sont pas marquées lues. Exception du 30 décembre 2026, dans la seule base `recette-lot-b` : Suivi admet la liste de départ et la modification des fiches du chantier `[ESSAI] Résidence Alpha`. Autres chantiers, ajout ou suppression d'une pièce, retenues de garantie et modèle restent refusés. |
 | Analytique, PDF, règles, historiques et journal | Toute action d’écriture et tout import PDF sont refusés. Les lectures soumises aux droits restent disponibles. |
 | Sources d’actualités et réglages de consommation | POST interdits. Actualités simulées héritées de L1. Les réglages affichent le programme arrêté. |
 | Agenda et Gmail | Les mutations, confirmations, suppressions et liaisons sont bloquées. Gmail est bloqué aussi en lecture, car son chemin peut supprimer un jeton. L’agenda reste non configuré par le verrou d’essai existant. |

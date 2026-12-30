@@ -53,6 +53,18 @@ export class Coffre extends CoffreCommun {
 
 const TAILLE_MAX_ASSISTANT = 64 * 1024;
 
+// Suivi : l'action demandée est lue ici pour borner les écritures ; le corps est transmis tel quel au routeur commun.
+async function demandeSuivi(requete, env, ctx) {
+  const brut = await lireCorpsAssistant(requete.body);
+  if (brut === null) return refuserRequeteL2(requete, env, 413, "Corps de la demande trop volumineux.");
+  let action;
+  try { action = String(JSON.parse(brut)?.action || ""); } catch { action = ""; }
+  const entetes = new Headers(requete.headers);
+  entetes.delete("content-length");
+  return worker.fetch(new Request(requete.url, { method: "POST", headers: entetes, body: brut }),
+    environnementLecture(env, "POST /suivi", action), ctx, rubriqueSimulee, true);
+}
+
 async function lireCorpsAssistant(corps) {
   if (!corps) return "";
   const lecteur = corps.getReader();
@@ -109,6 +121,7 @@ export default {
     if (requete.method === "OPTIONS" && Object.keys(INVENTAIRE_L2).some((cle) => cle.endsWith(` ${chemin}`))) {
       return worker.fetch(requete, environnementLecture(env, "lecture"), ctx, rubriqueSimulee, true);
     }
+    if (geste === "POST /suivi" && ecritureOuverte(env, geste)) return demandeSuivi(requete, env, ctx);
     if (regle === "refus" && ecritureOuverte(env, geste)) {
       return worker.fetch(requete, environnementLecture(env, geste), ctx, rubriqueSimulee, true);
     }

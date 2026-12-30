@@ -53,6 +53,22 @@ for (const geste of Object.keys(ECRITURES_AB)) {
     assert.equal(ecritureOuverte(env, geste), false, `${geste} : ${JSON.stringify(env)}`);
   }
 }
+// Suivi : même par appel direct au Coffre, rien ne s'écrit hors des deux gestes et du chantier ouverts.
+const ecritsSuivi = [], base = new Proxy({}, { get: (_, methode) => (...valeurs) => { ecritsSuivi.push([methode, ...valeurs]); } });
+const coffreSuivi = (action, nom = "recette-lot-b") => environnementLecture({ MODE_TEST: "1", BASE_ESSAI: nom, COFFRE: { idFromName: (n) => n, get: () => base } }, "POST /suivi", action).COFFRE.get("base");
+const alpha = { id: "p", chantier: "essaiaaa0001" }, beta = { id: "p", chantier: "essaiaaa0002" };
+coffreSuivi("modifier").suiviEcrire(alpha); coffreSuivi("initialiser").ecrireLot("a", {}, [["suiviEcrire", [alpha]], ["suiviNoter", ["p", alpha.chantier]]]);
+assert.equal(ecritsSuivi.length, 2);
+for (const interdit of [
+  () => coffreSuivi("modifier").suiviEcrire(beta), () => coffreSuivi("modifier").suiviEcrire(), () => coffreSuivi("modifier").suiviNoter("p", beta.chantier),
+  ...["creer", "supprimer", "modele", "retenue", "restitution", "", undefined].map((action) => () => coffreSuivi(action).suiviEcrire(alpha)),
+  () => coffreSuivi("modifier").ecrireLot("a", {}, [["suiviEcrire", [alpha]], ["suiviNoter", ["p", beta.chantier]]]), () => coffreSuivi("modifier").ecrireLot("a", {}, []),
+  () => coffreSuivi("modifier").ecrireLot("a", {}, [["suiviEcrire", [alpha]], ["suiviRetenue", ["p", "{}"]]]),
+  ...["suiviSupprimer", "suiviRetenue", "ecrireReglage", "ecrirePartage", "noter", "ecrireCompte"].map((methode) => () => coffreSuivi("modifier")[methode]("p")),
+  () => coffreSuivi("modifier", "recette-validation").suiviEcrire(alpha),
+]) assert.throws(interdit, /indisponible en recette/, String(interdit));
+assert.equal(ecritsSuivi.length, 2);
+console.log("L2 — Suivi : deux gestes sur le chantier Alpha ; tout autre appel direct refusé.");
 const appelsLotB = [];
 const vueLecture = environnementLecture({ COFFRE: { idFromName: (nom) => nom, get: () => ({ lotB: (...args) => appelsLotB.push(args) }) } }, "lecture").COFFRE.get("base");
 vueLecture.lotB("compte", "/rapports-lot-b", "GET", "corps ignoré");

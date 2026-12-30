@@ -76,6 +76,11 @@ Chaque refus doit venir du serveur : l'essayer aussi en ouvrant l'adresse direct
 | F5 | Deux restitutions partielles, caution, mainlevée, relance, justificatif | Restant juste ; totaux par chantier et général justes |
 | F6 | S sans le droit « montants » | Dates visibles, montants absents |
 | F7 | Texte de relance | Préparé, à copier ; rien n'est envoyé |
+| F8 | Double-clic sur « Enregistrer » | Un seul enregistrement dans l'historique |
+| F9 | Réseau coupé pendant l'enregistrement, puis nouvel essai | Texte gardé, enregistré une seule fois |
+| F10 | Même fiche ouverte sur deux postes, un champ différent modifié sur chacun | Les deux changements sont gardés |
+
+Sur SIGMA TEST, seuls F1, F2 et F8 à F10 sont possibles, sur `[ESSAI] Résidence Alpha`, et avec le compte Direction : les comptes d'essai n'ont pas le droit Suivi. Ces essais n'ont été faits qu'en local.
 
 ## G. Communication interne
 

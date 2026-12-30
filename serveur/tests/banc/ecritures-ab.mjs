@@ -21,6 +21,8 @@ const profils = {
   autreChef: ["chef", { _chantiers: [beta] }],
   secretaire: ["secretaire", {}],
   gestionnaire: ["secretaire", { prorata: true, montants: true, _revu: true }],
+  suiviBureau: ["secretaire", { suivi_admin: true, _revu: true }],
+  suiviAlpha: ["conducteur", { suivi_admin: true, _revu: true, _tous_chantiers: false, _chantiers_an: [alpha] }],
 };
 const emailDe = (role) => `${role.toLowerCase()}@example.invalid`;
 const jetonDe = (role) => `session-fictive-${role}`.padEnd(32, "0");
@@ -40,6 +42,8 @@ const script = construit.replace(/\b(Coffre\d*) as Coffre\b/, "$1 as originalCof
       this.ecrirePartage("chantiers", JSON.stringify([
         { id: "${alpha}", nom: "[ESSAI] Alpha" }, { id: "${beta}", nom: "[ESSAI] Bêta" },
       ]), "${emailDe("direction")}");
+      for (const [id, chantier] of [["pieceautre01", "${beta}"], ["pieceperdue1", "essaiaaa0009"]]) this.suiviEcrire({ id, chantier, type: "retenue", libelle: "[ESSAI] Retenue",
+        tiers: "", etat: "manquant", date: "", echeance: "", prevue: "", effective: "", lien: "", drive_id: "", note: "", cree: 1, modifie: 1, par: "" });
     }
     mesurer() {
       const tables = this.sql.exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE '\\\\_cf\\\\_%' ESCAPE '\\\\' ORDER BY name").toArray();
@@ -225,6 +229,49 @@ try {
   assert.equal((await facture("direction")).suite.relances, 1);
   console.log("Facturation — Relance notée une fois ; montants cachés sans le droit, Gmail fermé, conducteur et chef refusés.");
 
+  // Suivi administratif : liste de départ et modification des fiches du seul chantier Alpha ; tout autre geste refusé sans écriture.
+  const su = "/suivi", cle = () => numero(++envois), fiches = async (role = "direction") => (await appel(role, su)).pieces.filter((p) => p.chantier === alpha);
+  const liste = { action: "initialiser", chantier: alpha, cle: cle() };
+  await sansEcriture("suivi, profils sans le droit", async () => {
+    for (const role of ["chef", "aConfirmer", "conducteur", "secretaire", "gestionnaire"]) await appel(role, su, { ...liste, cle: cle() }, 403);
+  });
+  const creee = await appel("direction", su, liste);
+  assert.equal(creee.ajoutees, 10);
+  assert.equal(creee.chantiers.length, 2, "la réponse montre toujours tous les chantiers");
+  await sansEcriture("suivi, liste renvoyée", async () => {
+    assert.equal((await appel("direction", su, liste)).deja, true);
+    assert.equal((await appel("direction", su, { ...liste, cle: cle() })).ajoutees, 0);
+  });
+  assert.equal((await fiches()).length, 10);
+  const { id: piece } = (await fiches()).find((p) => p.type === "marche"), { id: retenue } = (await fiches()).find((p) => p.type === "retenue");
+  const note = { action: "modifier", id: piece, note: "[ESSAI] Poste A", cle: cle() };
+  const [un, deux] = await Promise.all([appel("direction", su, note), appel("direction", su, note)]);
+  assert.equal([un, deux].filter((x) => x.deja).length, 1, "double-clic : un seul enregistrement");
+  await appel("suiviBureau", su, { action: "modifier", id: piece, tiers: "[ESSAI] Poste B", cle: cle() });
+  await appel("suiviAlpha", su, { action: "modifier", id: piece, etat: "demande" }); // sans numéro, comme une ancienne page
+  const vue = (await fiches()).find((p) => p.id === piece);
+  assert.deepEqual([vue.note, vue.tiers, vue.etat], ["[ESSAI] Poste A", "[ESSAI] Poste B", "demande"], "deux postes : aucun changement perdu");
+  assert.equal((await appel("direction", su + "/historique?id=" + piece)).historique.filter((h) => h.action === "Pièce modifiée").length, 3);
+  const drive = "https://drive.google.com/file/d/1QwErTyUiOpAsDfGh/view";
+  await sansEcriture("suivi, gestes fermés", async () => {
+    for (const [corps, statut] of [
+      [{ action: "initialiser", chantier: beta }, 403], [{ action: "initialiser", chantier: "inconnu" }, 404],
+      [{ action: "modifier", id: "pieceautre01", note: "x" }, 403], [{ action: "modifier", id: "pieceautre01", chantier: alpha, note: "x" }, 403], [{ action: "modifier", id: "pieceperdue1", note: "x" }, 404],
+      [{ action: "creer", chantier: alpha, type: "autre", libelle: "x" }, 403], [{ action: "creer", chantier: beta, type: "autre", libelle: "x" }, 403],
+      [{ action: "supprimer", id: piece }, 403], [{ action: "supprimer", id: "pieceautre01" }, 403],
+      [{ action: "modele", modele: [{ type: "autre", libelle: "x" }] }, 403],
+      [{ action: "retenue", id: retenue, montant: 100 }, 403], [{ action: "relance", id: retenue, note: "x" }, 403], [{ action: "justificatif", id: retenue, lien: drive }, 403],
+      [{ action: "importer", cle: "chantiers", valeur: [] }, 400], [{}, 400], [{ action: ["creer"], chantier: alpha, type: "autre" }, 403],
+    ]) for (const numerote of [false, true]) await appel("direction", su, { ...corps, ...(numerote && { cle: cle() }) }, statut);
+    await appel("suiviAlpha", su, { action: "initialiser", chantier: beta }, 404);
+    await appel("suiviAlpha", su, { action: "modifier", id: "pieceautre01", note: "x" }, 404);
+    await appel("direction", su, { action: "modifier", id: piece, note: "x".repeat(70000) }, 413);
+    const illisible = await banc.dispatchFetch(origine + su, { method: "POST", headers: { Origin: origine, Authorization: `Bearer ${jetonDe("direction")}` }, body: "{" });
+    assert.equal(illisible.status, 400);
+    await illisible.body?.cancel();
+  });
+  console.log("Suivi — Liste de départ et fiches d'Alpha ouvertes, double envoi compté une fois, deux postes gardés ; autres chantiers, ajouts, suppressions, retenues, modèle et imports refusés.");
+
   // Tout le reste demeure fermé, même pour la Direction ; seules les tables prévues ont changé.
   await sansEcriture("gestes fermés", async () => {
     for (const [geste, regle] of Object.entries(INVENTAIRE_L2)) {
@@ -246,7 +293,7 @@ try {
   });
   const fin = await mesurer();
   assert.deepEqual(Object.keys(fin.contenu).filter((t) => fin.contenu[t] !== depart.contenu[t]).sort(),
-    ["avis", "envois", "facturation", "journal", "lot_b_documents", "partage", "prorata", "prorata_historique", "taches"]);
+    ["adm_historique", "adm_pieces", "avis", "envois", "facturation", "journal", "lot_b_documents", "partage", "prorata", "prorata_historique", "taches"]);
   const chantiers = (mesure) => JSON.parse(JSON.parse(mesure.contenu.partage)[0].valeur);
   assert.deepEqual(chantiers(fin), chantiers(depart).map((c) => c.id === alpha ? { ...c, avancement: 35 } : c));
   assert.equal(sorties, 0);
