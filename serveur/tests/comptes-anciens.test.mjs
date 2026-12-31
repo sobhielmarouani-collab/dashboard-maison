@@ -298,8 +298,12 @@ const unique = () => assert.equal(new Set(ouvertes()).size, ouvertes().length, "
   for (const action of ["importer", "retourner", "comptable", "paiement", "supprimer", "avis", "proposer", "chantier", "parametres"]) assert.equal((await appel("/analytique", "sec@example.com", { action, id: "fa1entiere", sens: "favorable" })).statut, 403, `affectation seule : ${action} refusée`);
   assert.notEqual((await appel("/analytique", "sec@example.com", { action: "soumettre", id: "fa1entiere" })).statut, 403, "affectation : soumettre est permis");
 
-  // validation analytique, validation comptable, autorisation de paiement : trois permissions distinctes
-  for (const [droit, permise, refusees] of [["an_validation", "retourner", ["importer", "comptable", "paiement", "supprimer"]], ["an_comptable", "comptable", ["importer", "soumettre", "retourner", "paiement", "supprimer"]], ["an_paiement", "paiement", ["importer", "soumettre", "retourner", "comptable", "supprimer"]]]) {
+  // l'autorisation de paiement est à la direction : cochée ou déjà écrite dans une fiche, elle ne donne rien
+  d = await sec({ an_paiement: true });
+  assert.deepEqual(NOUVEAUX.filter((k) => d[k]), []); assert.ok(!("an_paiement" in fiche("sec@example.com")));
+  assert.equal(droitsDe("secretaire", { _revu: true, an_paiement: true }).an_paiement, false); assert.equal(droitsDe("direction").an_paiement, true);
+  // validation analytique et validation comptable : deux permissions distinctes
+  for (const [droit, permise, refusees] of [["an_validation", "retourner", ["importer", "comptable", "paiement", "supprimer"]], ["an_comptable", "comptable", ["importer", "soumettre", "retourner", "paiement", "supprimer"]]]) {
     d = await sec({ [droit]: true });
     assert.deepEqual(NOUVEAUX.filter((k) => d[k]), [droit]);
     for (const action of refusees) assert.equal((await appel("/analytique", "sec@example.com", { action, id: "fa1entiere" })).statut, 403, `${droit} seul : ${action} refusée`);

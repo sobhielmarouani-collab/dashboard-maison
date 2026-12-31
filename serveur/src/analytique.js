@@ -661,7 +661,7 @@ async function circuit(env, coffre, compte, action, corps) {
     await ecrire({ ...suivi, comptable: retirer ? null : moi });
     await coffre.anNoter(f.id, compte.email, retirer ? "Validation comptable retirée" : "Validation comptable", "");
   } else if (action === "paiement") {
-    exiger(compte, "an_paiement");
+    if (!estDirection(compte)) throw new AnalytiqueRefuse("Seule la direction autorise un paiement.", 403);
     const retirer = corps.retirer === true;
     if (!retirer && (f.etat !== "validee" || !suivi.comptable)) throw new AnalytiqueRefuse("L'autorisation de paiement vient après la validation analytique et la validation comptable.", 409);
     if (!retirer) await exigerVisas(coffre, f, suivi);

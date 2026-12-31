@@ -154,7 +154,7 @@ assert.equal(avis().filter((t) => /L'IA n'a pas répondu/.test(t)).length, 1, "d
 
 /* ---------- droits, corbeille et circuit de validation ensemble ---------- */
 const profil = (email, p, droitsP, plus = {}) => ({ email: email + "@example.com", profil: p, droits: droitsP, chantiers: null, ...plus });
-const saisie = profil("saisie", "secretaire", { an_saisie: true }), comptable = profil("comptable", "secretaire", { an_comptable: true, an_paiement: true });
+const saisie = profil("saisie", "secretaire", { an_saisie: true }), comptable = profil("comptable", "secretaire", { an_comptable: true });
 const conduc = profil("conduc", "conducteur", { an_avis: true, chantiers: true }, { portee: { tous: false, a_confirmer: false, chantiers: [vue.id] }, chantiers: [vue.id] });
 const toutes = async (c) => { const l = []; let lot = await lireFactures(coffre, c); l.push(...lot.factures); while (lot.suite) { lot = await lireFactures(coffre, c, lot.suite); l.push(...lot.factures); } return l; };
 const autreChantier = (await chantiers()).find((c) => c.id !== vue.id).id;
@@ -177,14 +177,14 @@ const p3 = () => vrai.anLireFacture("f3"), circuitDe = (id) => JSON.parse(vrai.a
 await agirAnalytique({}, coffre, comptable, { action: "comptable", id: "f3" });
 const affichee = p3().maj;
 await agirAnalytique({}, coffre, direction, { action: "facture", id: "f3", maj: affichee, total_ht: 100, numero: "CORRIGE", lignes: JSON.parse(p3().lignes) });
-await assert.rejects(agirAnalytique({}, coffre, comptable, { action: "paiement", id: "f3", maj: affichee }), refus(409, /modifiée entre-temps/), "pas de paiement sur un contenu qui a changé depuis l'affichage");
+await assert.rejects(agirAnalytique({}, coffre, direction, { action: "paiement", id: "f3", maj: affichee }), refus(409, /modifiée entre-temps/), "pas de paiement sur un contenu qui a changé depuis l'affichage");
 assert.ok(!circuitDe("f3").paiement);
 // la seconde demande part à tous les moments possibles de la première
 const decaler = (n, un, deux) => Promise.allSettled([un(), (async () => { for (let k = 0; k < n; k++) await null; return deux(); })()]);
 for (let i = 10; i < 30; i++) {
   await agirAnalytique({}, coffre, comptable, { action: "comptable", id: "f" + i });
   const { maj } = vrai.anLireFacture("f" + i);
-  await decaler(i - 10, () => agirAnalytique({}, coffre, direction, { action: "facture", id: "f" + i, maj, total_ht: 999 }), () => agirAnalytique({}, coffre, comptable, { action: "paiement", id: "f" + i, maj }));
+  await decaler(i - 10, () => agirAnalytique({}, coffre, direction, { action: "facture", id: "f" + i, maj, total_ht: 999 }), () => agirAnalytique({}, coffre, direction, { action: "paiement", id: "f" + i, maj }));
   const f = vrai.anLireFacture("f" + i);
   assert.ok(!(f.total_ht === 999 && circuitDe("f" + i).paiement), "jamais un paiement autorisé sur un montant modifié au même moment");
 }
@@ -217,16 +217,16 @@ const avis5 = () => circuitDe("f5").avis.at(-1).quand;
 await agirAnalytique({}, coffre, conduc, { action: "avis", id: "f5", sens: "contestation", texte: "Non livré" });
 await assert.rejects(agirAnalytique({}, coffre, comptable, { action: "comptable", id: "f5", dernier_avis: 0 }), refus(409, /avis a été ajouté/));
 await agirAnalytique({}, coffre, comptable, { action: "comptable", id: "f5", dernier_avis: avis5() });
-await assert.rejects(agirAnalytique({}, coffre, comptable, { action: "paiement", id: "f5", dernier_avis: 0 }), refus(409, /avis a été ajouté/), "pas de paiement sans avoir vu une contestation");
-await agirAnalytique({}, coffre, comptable, { action: "paiement", id: "f5", dernier_avis: avis5() });
-await agirAnalytique({}, coffre, comptable, { action: "paiement", id: "f5", retirer: true, dernier_avis: 0 });
+await assert.rejects(agirAnalytique({}, coffre, direction, { action: "paiement", id: "f5", dernier_avis: 0 }), refus(409, /avis a été ajouté/), "pas de paiement sans avoir vu une contestation");
+await agirAnalytique({}, coffre, direction, { action: "paiement", id: "f5", dernier_avis: avis5() });
+await agirAnalytique({}, coffre, direction, { action: "paiement", id: "f5", retirer: true, dernier_avis: 0 });
 
 await agirAnalytique({}, coffre, direction, { action: "facture", id: "f5", maj: vrai.anLireFacture("f5").maj, lignes: [{ libelle: "Essai", ht: 100, chantier: "", categorie: "Béton" }] });
 assert.deepEqual([vrai.anLireFacture("f5").etat, circuitDe("f5").comptable, circuitDe("f5").validee], ["a_valider", null, null], "une facture qui n'est plus validée perd ses validations");
 
 // un accord ne vaut que pour le contenu approuvé
 // (dès que le contenu a changé, l'accord du conducteur passe avant la comptabilité : la direction le donne ici à sa place)
-const signer = async (id) => { const s = circuitDe(id); if (s.circuit === 2 && !Object.keys(s.visas || {}).length) await agirAnalytique({}, coffre, direction, { action: "visa", id, motif: "Essai" }); for (const action of ["comptable", "paiement"]) if (!circuitDe(id)[action]) await agirAnalytique({}, coffre, comptable, { action, id }); };
+const signer = async (id) => { const s = circuitDe(id); if (s.circuit === 2 && !Object.keys(s.visas || {}).length) await agirAnalytique({}, coffre, direction, { action: "visa", id, motif: "Essai" }); for (const action of ["comptable", "paiement"]) if (!circuitDe(id)[action]) await agirAnalytique({}, coffre, action === "paiement" ? direction : comptable, { action, id }); };
 const enregistrer = (id, plus) => agirAnalytique({}, coffre, direction, { action: "facture", id, maj: vrai.anLireFacture(id).maj, ...plus });
 const ligne6 = { ...JSON.parse(lignes(100))[0], confiance: "manuel" };
 await signer("f6");
@@ -243,7 +243,7 @@ for (const plus of [{ fournisseur: "[ESSAI] Autre" }, { numero: "F6B" }, { date:
     if (valider) assert.equal(circuitDe("f6").validee.qui, direction.email);
   }
 }
-await assert.rejects(agirAnalytique({}, coffre, comptable, { action: "paiement", id: "f6" }), refus(409, /vient après/), "le paiement attend une nouvelle validation comptable");
+await assert.rejects(agirAnalytique({}, coffre, direction, { action: "paiement", id: "f6" }), refus(409, /vient après/), "le paiement attend une nouvelle validation comptable");
 assert.ok(vrai.anLireHistorique("f6").some((h) => h.action === "Validations annulées"));
 
 // contre-validation sur le vrai coffre : demandes simultanées
@@ -254,7 +254,7 @@ assert.ok(vrai.anLireHistorique("f6").some((h) => h.action === "Validations annu
     await decaler(i, () => agirAnalytique({}, coffre, direction, { action: "facture", id, maj, total_ht: 999, lignes: JSON.parse(lignes(999)) }), () => agirAnalytique({}, coffre, conduc, { action: "visa", id, maj }));
     assert.ok(!(vrai.anLireFacture(id).total_ht === 999 && Object.keys(etat(id).visas || {}).length), "jamais un accord du conducteur sur un montant modifié au même moment");
     const r = "cr" + i; vrai.anEcrireFacture(facture(r)); suivi2(r, { visas: { [vue.id]: { qui: "x", quand: 1 } }, comptable: { qui: "x", quand: 1 } }); const m = vrai.anLireFacture(r).maj;
-    await decaler(i, () => agirAnalytique({}, coffre, conduc, { action: "refuser", id: r, maj: m, motif: "Non livré", suite: "avoir", montant: 10 }), () => agirAnalytique({}, coffre, comptable, { action: "paiement", id: r, maj: m }));
+    await decaler(i, () => agirAnalytique({}, coffre, conduc, { action: "refuser", id: r, maj: m, motif: "Non livré", suite: "avoir", montant: 10 }), () => agirAnalytique({}, coffre, direction, { action: "paiement", id: r, maj: m }));
     assert.ok(!(etat(r).litige && etat(r).paiement), "jamais un paiement autorisé sur une facture refusée au même moment");
   }
   // le même avoir relié à deux factures au même moment : une seule l'obtient, et aucun lien à moitié écrit
@@ -315,7 +315,7 @@ assert.deepEqual([vrai.anLireFacture("perdue").etat, JSON.parse(vrai.anLireFactu
 await assert.rejects(enregistrer("perdue", { lignes: perdue, valider: true }), perdu);
 await assert.rejects(enregistrer("f6", { lignes: perdue, valider: true }), /sans chantier/, "un chantier inconnu ne s'ajoute pas à une autre facture");
 vrai.anSuivi("perdue", JSON.stringify({ comptable: { qui: "x", quand: 1 } }));
-await assert.rejects(agirAnalytique({}, coffre, comptable, { action: "paiement", id: "perdue" }), perdu);
+await assert.rejects(agirAnalytique({}, coffre, direction, { action: "paiement", id: "perdue" }), perdu);
 assert.deepEqual((await agirAnalytique({}, coffre, direction, { action: "etat", id: "perdue", etat: "a_valider" })).annulees, ["comptable"], "la réponse dit les accords annulés");
 await assert.rejects(agirAnalytique({}, coffre, saisie, { action: "soumettre", id: "perdue" }), perdu);
 

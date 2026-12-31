@@ -277,7 +277,7 @@ assert.equal(F[fFG.id].etat, "corbeille");
   await assert.rejects(agir(dir, { action: "visa", id: d }), refuse(400), "à la place du conducteur : motif obligatoire");
   await assert.rejects(agir(secDeleguee, { action: "visa", id: d }), refuse(403));
   await agir(dir, { action: "visa", id: d, motif: "Conducteur en congé" }); assert.equal(suivi(d).visas.c2aaaaaa.remplace, "Conducteur en congé"); assert.ok(H.some((h) => h.facture === d && h.action === "Accord donné par la direction" && /Opération B : Conducteur en congé/.test(h.detail)));
-  await agir(dir, { action: "comptable", id: d }); await agir(dir, { action: "paiement", id: d });
+  await agir(dir, { action: "comptable", id: d }); await assert.rejects(agir({ ...secDeleguee, droits: { ...secDeleguee.droits, an_paiement: true } }, { action: "paiement", id: d }), refuse(403), "la direction seule"); await agir(dir, { action: "paiement", id: d });
   await assert.rejects(agir(condA, { action: "refuser", id: d, motif: "Trop tard", suite: "corriger" }), refuse(409), "paiement déjà autorisé");
   assert.deepEqual((await agir(dir, { action: "facture", id: d, total_ht: 301, lignes: [{ libelle: "Essai", ht: 301, chantier: "c1aaaaaa", categorie: "Béton" }] })).annulees, ["conducteur", "comptable", "paiement"], "un contenu modifié annule tous les accords");
   assert.deepEqual([suivi(d).visas, suivi(d).comptable, suivi(d).paiement], [{}, null, null]);

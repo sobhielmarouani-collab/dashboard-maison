@@ -45,7 +45,7 @@ Chaque refus doit venir du serveur : l'essayer aussi en ouvrant l'adresse direct
 | D3 | C avec un chantier coché | Ce chantier seulement, partout |
 | D4 | C avec « tous les chantiers » | Tous, sans les marges ni les paiements |
 | D5 | S sans le droit « finances » | Ni chiffre d'affaires, ni trésorerie, ni marges, ni budgets |
-| D6 | S tente de valider, de supprimer une facture, d'autoriser un paiement | Refus, sauf droit accordé par D |
+| D6 | S tente de valider, de supprimer une facture, d'autoriser un paiement | Refus, sauf droit accordé par D pour les deux premiers ; le paiement est toujours refusé |
 | D7 | D accorde puis retire un droit à S | Effet dès la demande suivante au serveur ; inscrit au journal |
 | D8 | Compte désactivé | Plus aucun accès |
 | D9 | Facture sur deux chantiers, C autorisé sur un seul : ouvrir le PDF, coller l'adresse directe du PDF, demander à Sigma par écrit et à la voix le montant ou le contenu | Refus partout ; à l'écran, ses lignes seulement, sans total |
