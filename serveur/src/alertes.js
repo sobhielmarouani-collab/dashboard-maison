@@ -127,11 +127,15 @@ async function evenements(env, coffre, aujourdhui, maintenant) {
     try { s = JSON.parse(f.suivi || "{}") || {}; if (s.circuit && !s.paiement) lignes = JSON.parse(f.lignes || "[]"); } catch {}
     const nom = `${f.fournisseur || "Fournisseur non lu"}${f.numero ? ` ${f.numero}` : ""}`;
     if (s.litige) {
+      const avoir = (s.litige.avoirs || []).at(-1);
+      if (avoir) { l.push({ cle: `analytique:${f.id}:ecart:${avoir.quand}`, categorie: "litige_fournisseur", source: "analytique", objet: f.id, chantier: "", echeance: jourParis(avoir.quand), titre: `Facture ${nom} : avoir reçu avec un écart, à trancher`, detail: "Litige ouvert, paiement bloqué", direction: true }); continue; }
       const quoi = s.litige.sens === "avoir" ? "avoir" : "facture corrigée", quand = dateLitige(s.litige);
       l.push({ cle: `analytique:${f.id}:litige:${quand}`, categorie: "litige_fournisseur", source: "analytique", objet: f.id, chantier: "", echeance: jourParis(quand), titre: `Facture ${nom} : ${{ a_demander: `${quoi} à demander`, attente: `relancer le fournisseur, ${quoi} attendu${s.litige.sens === "avoir" ? "" : "e"}`, repondu: "réponse du fournisseur à traiter" }[etapeLitige(s.litige)]}`, detail: "Litige ouvert, paiement bloqué" });
       continue;
     }
-    const depuis = s.soumise?.quand || (f.etat === "validee" && s.validee?.quand);
+    const prete = s.soumise?.quand || (f.etat === "validee" && s.validee?.quand);
+    // un accord annulé, retiré, ou à redonner après un litige est une nouvelle demande : l'ancienne alerte est close
+    const depuis = prete && Math.max(prete, s.a_viser_depuis || 0);
     if (depuis && !s.paiement) for (const c of visasManquants({ ...f, lignes }, s)) if (nomCh.has(c)) l.push({ cle: `analytique:${f.id}:visa:${c}:${depuis}`, categorie: "facture_a_viser", source: "analytique", objet: f.id, chantier: c, echeance: jourParis(depuis), titre: `Facture ${nom} : accord du conducteur attendu`, detail: nomCh.get(c) });
     if (f.etat !== "a_valider") continue;
     if (s.soumise?.quand) l.push({ cle: `analytique:${f.id}:soumise:${s.soumise.quand}`, categorie: "facture_a_valider", source: "analytique", objet: f.id, chantier: "", echeance: jourParis(s.soumise.quand), titre: `Facture ${nom} à valider`, detail: "Soumise à validation" });
@@ -169,6 +173,7 @@ async function evenements(env, coffre, aujourdhui, maintenant) {
 /* Qui reçoit : les personnes qui ont le droit de la catégorie (hors direction, qui reçoit les remontées), sur leurs chantiers. */
 function destinataires(evenement, comptes) {
   if (evenement.pour) return evenement.pour.filter((e) => comptes.some((c) => c.email === e && c.actif));
+  if (evenement.direction) return comptes.filter((c) => c.profil === "direction" && c.actif).map((c) => c.email);
   const droit = CATEGORIES[evenement.categorie].droit;
   const ok = (c) => c.actif && c.droits[droit] && (!evenement.chantier || !chantiersPermis(c) || chantiersPermis(c).has(evenement.chantier));
   const l = comptes.filter((c) => c.profil !== "direction" && ok(c));

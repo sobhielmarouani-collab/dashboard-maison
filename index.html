@@ -5681,7 +5681,11 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
     /* contre-validation : mêmes règles que serveur/src/contre-validation.js, pour l'affichage seulement */
     function viManque(f){ var S=f.suivi||{}; return S.circuit!==2||(f.type==='avoir'&&f.total_ht<=0)?[]:(f.lignes||[]).filter(function(l){ return l.chantier&&l.chantier!=='fg'&&!(S.visas||{})[l.chantier]; }); }
     function viLitige(l){ var s=l.suites||[], d=s[s.length-1], a=l.sens==='avoir'; return (l.avoirs||[]).length?'Écart à trancher':!d?(a?'Avoir à demander':'À faire refaire'):d.genre==='reponse'?'Réponse à traiter':a?'Avoir attendu':'Facture attendue'; }
-    function viAttendues(){ return reel.profil==='conducteur'&&VI&&VI.factures?VI.factures.filter(function(f){ var S=f.suivi||{}; return !S.litige&&(f.etat==='validee'||(f.etat==='a_valider'&&S.soumise))&&viManque(f).length; }):[]; }
+    /* le conducteur qui a seulement la consultation ne signe rien : on ne lui réclame pas d'accord */
+    function viSigne(){ return reel.profil==='conducteur'&&!!VI&&!!VI.droits&&VI.droits.avis===true; }
+    /* ce qui reste à payer une fois les avoirs reçus déduits */
+    function viReste(f){ var S=f.suivi||{}; return (f.total_ht||0)-[S.litige].concat(S.litiges||[]).reduce(function(t,l){ return t+((l||{}).avoirs||[]).reduce(function(s,x){ return s+x.ht; },0); },0); }
+    function viAttendues(){ return viSigne()&&VI.factures?VI.factures.filter(function(f){ var S=f.suivi||{}; return !S.litige&&(f.etat==='validee'||(f.etat==='a_valider'&&S.soumise))&&viManque(f).length; }):[]; }
     /* rang de la case à signer : 0 affectation, 1 conducteur, 2 comptabilité, 3 direction ; 4 : écart d'avoir à trancher */
     function visaEtape(f){ var S=f.suivi||{}, d=VI.droits; if(S.litige) return (f.etat==='a_valider'||f.etat==='validee')&&(S.litige.avoirs||[]).length&&d.paiement===true?4:-1; if(f.etat==='a_valider') return !S.retour&&d.validation===true?0:-1; if(f.etat!=='validee'||viManque(f).length) return -1; return !S.comptable?(d.comptable===true?2:-1):(!S.paiement&&d.paiement===true?3:-1); }
     function visaListe(){ return reel.profil==='direction'&&VI&&VI.factures?VI.factures.filter(function(f){ return visaEtape(f)>=0; }):[]; }
@@ -5699,7 +5703,7 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
       l.sort(function(a,b){ return visaEtape(b)-visaEtape(a)||String(a.date||'9').localeCompare(String(b.date||'9')); });
       return (VI.retard?'<div class="fv-titre">Liste non mise à jour ('+esc(VI.retard)+').</div>':'')+l.slice(0,20).map(function(f){
         var ch=[]; (f.lignes||[]).forEach(function(x){ var n=x.chantier==='fg'?'Frais généraux':noms[x.chantier]||'Sans chantier'; if(ch.indexOf(n)<0) ch.push(n); });
-        return '<div class="fv"><span><b>'+esc(f.fournisseur||f.fichier||'Facture')+'</b><small>'+esc([f.numero,ch.length>2?ch.length+' chantiers':ch.join(', ')].filter(Boolean).join(', '))+'</small>'+visaAvis(f)+'</span><span class="m">'+viEur.format(f.total_ht||0)+'</span>'+visaBoite(f)+'<button class="bouton" type="button" data-visa="'+esc(f.id)+'">'+['Vérifier','','Contrôler','Viser','Trancher'][visaEtape(f)]+'</button></div>'; }).join('')
+        return '<div class="fv"><span><b>'+esc(f.fournisseur||f.fichier||'Facture')+'</b><small>'+esc([f.numero,ch.length>2?ch.length+' chantiers':ch.join(', ')].filter(Boolean).join(', '))+'</small>'+visaAvis(f)+'</span><span class="m">'+viEur.format(viReste(f))+'</span>'+visaBoite(f)+'<button class="bouton" type="button" data-visa="'+esc(f.id)+'">'+['Vérifier','','Contrôler','Viser','Trancher'][visaEtape(f)]+'</button></div>'; }).join('')
         +(l.length>20?'<div class="fv-titre">Et '+(l.length-20)+' autres dans la gestion analytique.</div>':''); }
     document.addEventListener('click',function(e){ var b=e.target.closest('[data-visa]'); if(b){ viQuand=0; admOuvrirAn(b.getAttribute('data-visa')); } });
     /* centre de validation de la Direction : à valider, tâches reçues, dernières notifications */
@@ -5723,7 +5727,7 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
     function sxAcces(){
       var n=sxAValider().length, nv=(T.avis||[]).length;
       /* conducteur : les factures de ses chantiers qui ne peuvent pas être payées sans son accord */
-      var nf=viAttendues().length, fa=reel.profil==='conducteur'&&admDroitAn()?'<button type="button" data-visa=":viser"'+(nf?' class="sx-chaud"':'')+'>Factures à valider · '+(VI&&VI.factures?nf:'–')+'</button>':'';
+      var nf=viAttendues().length, fa=reel.profil==='conducteur'&&admDroitAn()&&(!VI||!VI.droits||viSigne())?'<button type="button" data-visa=":viser"'+(nf?' class="sx-chaud"':'')+'>Factures à valider · '+(VI&&VI.factures?nf:'–')+'</button>':'';
       return '<div class="sx-barre sx-acces">'+fa+'<button type="button" data-sx="validations"'+(n?' class="sx-chaud"':'')+'>À valider · '+n+'</button><button type="button" data-sx="notifications">Notifications · '+nv+'</button></div>';
     }
     function sxPeindre(){

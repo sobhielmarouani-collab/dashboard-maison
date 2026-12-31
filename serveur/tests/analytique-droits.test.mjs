@@ -290,6 +290,13 @@ assert.equal(F[fFG.id].etat, "corbeille");
   // refus, à corriger chez nous
   await assert.rejects(agir(condA, { action: "refuser", id: "cv5", suite: "corriger" }), refuse(400), "motif obligatoire"); await assert.rejects(agir(condA, { action: "refuser", id: "cv5", motif: "x" }), refuse(400), "suite obligatoire");
   await agir(condA, { action: "refuser", id: "cv5", motif: "Mauvais poste", suite: "corriger" }); assert.deepEqual([F.cv5.etat, suivi("cv5").retour.motif, suivi("cv5").soumise], ["a_valider", "Mauvais poste", null]);
+  // le refus reste lisible par qui signe ensuite, même si la facture quitte les chantiers
+  await agir(dir, { action: "facture", id: "cv5", valider: true, lignes: [{ libelle: "Essai", ht: 300, chantier: "fg", categorie: "Béton" }] }); assert.deepEqual([suivi("cv5").retour, suivi("cv5").refus.map((x) => x.motif)], [null, ["Mauvais poste"]]);
+  // un conducteur borné n'apprend pas que l'autre avait signé, et sait seulement si la comptabilité et la direction ont signé
+  const z = poser("cvz", { lignes: L([100, "c1aaaaaa"], [200, "c2aaaaaa"]) }); await agir(condB, { action: "visa", id: z }); assert.equal((await agir(condA, { action: "refuser", id: z, motif: "x", suite: "corriger" })).annulees, undefined);
+  assert.ok(!(await lireHistorique(coffre, condA, z)).historique.some((h) => /Accord/.test(h.action)));
+  const y = poser("cvy"); await agir(condA, { action: "visa", id: y }); await agir(dir, { action: "comptable", id: y }); await agir(dir, { action: "paiement", id: y }); const vy = (await lireAnalytique(coffre, condA)).factures.find((f) => f.id === y).suivi; assert.deepEqual([vy.comptable, vy.paiement], [{}, {}]);
+  await assert.rejects(agir({ ...condB, droits: { ...condB.droits, finances: true } }, { action: "refuser", id: poser("cvx"), motif: "x", suite: "corriger" }), refuse(403), "aucun de ses chantiers");
   // refus avec avoir : tout est bloqué, la secrétaire suit, même si la facture était validée
   const e = poser("cv6"); await agir(condA, { action: "visa", id: e }); await agir(dir, { action: "comptable", id: e });
   await assert.rejects(agir(condA, { action: "refuser", id: e, motif: "Deux jours en trop", suite: "avoir", montant: 400 }), refuse(400), "plus que la facture"); await assert.rejects(agir(condA, { action: "refuser", id: e, motif: "x", suite: "avoir" }), refuse(400));
@@ -300,6 +307,7 @@ assert.equal(F[fFG.id].etat, "corbeille");
   assert.equal((await vu(sec)).suivi.litige.motif, "Deux jours en trop"); assert.deepEqual([(await vu(condA)).suivi.litige.motif, (await vu(cond)).suivi.litige.attendu], ["Deux jours en trop", 120.5]);
   const autre = (await lireAnalytique(coffre, { ...condA, email: "autre@x.test" })).factures.find((f) => f.id === e).suivi.litige; assert.ok(!("motif" in autre) && !("attendu" in autre) && !("qui" in autre), "un autre conducteur ne lit ni le motif ni le montant");
   const note = (corps) => agir(sec, { action: "litige_note", id: e, litige: lit().id, ...corps });
+  for (const corps of [{ action: "etat", etat: "rejetee" }, { action: "etat", etat: "doublon" }, { action: "corbeille" }]) await assert.rejects(agir(dir, { ...corps, id: e }), refuse(409), "un litige ouvert ne quitte pas le suivi");
   await assert.rejects(note({ genre: "relance" }), refuse(409), "relancer avant d'avoir demandé"); await assert.rejects(note({ genre: "demande", le: "2999-01-01" }), refuse(400)); await assert.rejects(agir(condA, { action: "litige_note", id: e, litige: lit().id, genre: "demande" }), refuse(403));
   await note({ genre: "demande", le: "2026-12-02", texte: "Mail au service facturation" }); await note({ genre: "relance" }); await assert.rejects(note({ genre: "reponse" }), refuse(400)); await note({ genre: "reponse", texte: "Avoir envoyé" }); assert.deepEqual(lit().suites.map((s) => s.genre), ["demande", "relance", "reponse"]);
   await assert.rejects(agir(sec, { action: "litige_note", id: e, litige: "ancien", genre: "relance" }), refuse(409));
@@ -308,6 +316,7 @@ assert.equal(F[fFG.id].etat, "corbeille");
   const avoir = (id, ht, plus = {}) => poser(id, { type: "avoir", etat: "a_valider", total_ht: ht, lignes: L([ht, "c1aaaaaa"]), fournisseur: "Béton Essai SAS", ...plus }, { circuit: 2 }), relier = (lie, c = sec) => agir(c, { action: "litige_avoir", id: e, litige: lit().id, lie });
   await assert.rejects(relier(avoir("av0", -120.5, { fournisseur: "Autre" })), refuse(400)); await assert.rejects(relier(avoir("av9", 120.5)), refuse(400)); await assert.rejects(relier(e), refuse(400)); await assert.rejects(relier(poser("cv7")), refuse(403), "facture validée d'un autre : fermée à la secrétaire");
   await relier(avoir("av1", -100)); assert.equal(lit().avoirs[0].ht, 100); assert.equal(suivi("av1").avoir_de.id, e); await assert.rejects(relier("av1"), refuse(409), "relié une seule fois");
+  await assert.rejects(relier(avoir("av3", -20.5, { etat: "doublon" })), refuse(409), "doublon possible"); await assert.rejects(relier(avoir("av4", -20.5, { numero: "av1" })), refuse(409), "même numéro qu'un avoir déjà relié");
   await assert.rejects(agir(dir, { action: "facture", id: "av1", total_ht: -90 }), refuse(409), "un avoir relié ne change plus de montant"); await assert.rejects(agir(dir, { action: "corbeille", id: "av1" }), refuse(409)); await assert.rejects(agir(dir, { action: "etat", id: e, etat: "rejetee" }), refuse(409)); await assert.rejects(agir(dir, { action: "corbeille", id: e }), refuse(409));
   assert.deepEqual(await relier(avoir("av2", -20.5)), { supprimee: e }, "litige clos : la facture validée se referme pour la secrétaire"); assert.equal(suivi(e).litige, null); assert.equal(suivi(e).litiges[0].avoirs.length, 2);
   await assert.rejects(agir(dir, { action: "comptable", id: e }), refuse(409), "après l'avoir, le conducteur signe de nouveau"); await agir(condA, { action: "visa", id: e }); await agir(dir, { action: "comptable", id: e }); await agir(dir, { action: "paiement", id: e });
@@ -321,6 +330,12 @@ assert.equal(F[fFG.id].etat, "corbeille");
   await assert.rejects(agir(sec, { action: "litige_avoir", id: r, litige: lr, lie: "av2" }), refuse(409)); await agir(sec, { action: "litige_remplacer", id: r, litige: lr, lie: "cv9" });
   assert.deepEqual([F[r].etat, suivi(r).remplacee_par.id, F.cv9.etat, suivi("cv9").remplace.motif], ["rejetee", "cv9", "a_valider", "TVA fausse"]); await assert.rejects(agir(dir, { action: "etat", id: r, etat: "a_valider" }), refuse(409)); await assert.rejects(agir(dir, { action: "corbeille", id: "cv9" }), refuse(409));
   await agir(dir, { action: "litige_delier", id: r, lie: "cv9" }); assert.deepEqual([F[r].etat, suivi(r).litige.id, suivi(r).remplacee_par, suivi("cv9").remplace], ["a_valider", lr, undefined, undefined]);
+  // le fournisseur annule tout par un avoir au lieu de refaire la facture ; le lien retiré, on attend de nouveau la facture refaite
+  await agir(sec, { action: "litige_avoir", id: r, litige: lr, lie: avoir("avt", -300) }); assert.deepEqual([suivi(r).litige, suivi(r).litiges.at(-1).attendu], [null, 300]); assert.ok(suivi(r).a_viser_depuis > 1);
+  await agir(dir, { action: "litige_delier", id: r, lie: "avt" }); assert.deepEqual([suivi(r).litige.sens, suivi(r).litige.attendu, suivi(r).litige.converti], ["refaire", 0, undefined]);
+  // un avoir de trop retiré : si le reste fait le compte, le litige se clôt
+  const q = poser("cvq"); await agir(dir, { action: "refuser", id: q, motif: "x", suite: "avoir", montant: 100 }); for (const [id, ht] of [["aq1", -60], ["aq2", -100]]) await agir(dir, { action: "litige_avoir", id: q, litige: suivi(q).litige.id, lie: avoir(id, ht) });
+  await agir(dir, { action: "litige_delier", id: q, lie: "aq1" }); assert.deepEqual([suivi(q).litige, suivi(q).litiges.at(-1).avoirs.map((x) => x.id)], [null, ["aq2"]]);
   // un avoir se corrige, il ne donne pas lieu à un autre avoir ; le chef n'a aucun de ces gestes
   await assert.rejects(agir(dir, { action: "refuser", id: "cv3", motif: "x", suite: "avoir", montant: 1 }), refuse(409)); poser("cva", { type: "avoir", total_ht: -5, lignes: L([-5, "c1aaaaaa"]) }); await assert.rejects(agir(dir, { action: "refuser", id: "cva", motif: "x", suite: "avoir", montant: 1 }), refuse(400));
   for (const action of ["visa", "refuser", "litige_note", "litige_avoir", "litige_remplacer", "litige_delier", "litige_clore"]) await assert.rejects(agir(chef, { action, id: e }), refuse(403), "chef : " + action);

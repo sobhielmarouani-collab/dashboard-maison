@@ -136,6 +136,10 @@ assert.ok(de("cond@x.test").every((a) => a.etat === "cloturee"));
   assert.deepEqual(de("sec@x.test").map((a) => [a.categorie, a.titre]), [["litige_fournisseur", "Facture E N-5 : relancer le fournisseur, avoir attendu"]]); assert.ok(AVIS.every((x) => !/1400|1000/.test(x.texte)), "aucun montant");
   FACTURES[0].suivi = JSON.stringify({ circuit: 2, validee, visas: { c1aaaaaa: { quand: 1 }, c2aaaaaa: { quand: 1 } } }); FACTURES[2].suivi = JSON.stringify({ circuit: 2, validee, paiement: { quand: 1 } });
   assert.equal((await evaluerAlertes(env, coffre, jour("2027-03-03"))).cloturees, 3);
+  // accord à redonner après un litige : nouvelle alerte ; avoir reçu avec un écart : la direction seule
+  FACTURES[0].suivi = JSON.stringify({ circuit: 2, validee, visas: {}, a_viser_depuis: jour("2027-03-04") }); FACTURES[2].suivi = JSON.stringify({ circuit: 2, validee, litige: { id: "l", sens: "avoir", quand: 1, suites: [], avoirs: [{ id: "x", ht: 5, quand: jour("2027-03-01") }] } });
+  await evaluerAlertes(env, coffre, jour("2027-03-04")); const ouvertes = (q) => de(q).filter((a) => a.etat === "nouvelle").map((a) => a.categorie).sort();
+  assert.deepEqual([ouvertes("cond@x.test"), ouvertes("dir@x.test"), ouvertes("sec@x.test")], [["facture_a_viser"], ["facture_a_viser", "litige_fournisseur"], []]);
 }
 
 // --- remontée selon le niveau : critique tout de suite, urgent à J+1, information jamais ; réglable par catégorie

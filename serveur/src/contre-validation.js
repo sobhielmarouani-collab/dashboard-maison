@@ -6,6 +6,8 @@
  *   circuit   2 = l'accord du conducteur est exigé. Absent = facture validée avant cette règle : elle garde l'ancien circuit ;
  *   visas     { chantier: { qui, quand, remplace? } } — remplace : motif de la direction qui valide à la place du conducteur ;
  *   litige    refus en cours : { id, sens, motif, attendu, qui, quand, suites, avoirs } ; litiges : les refus clos ;
+ *             converti : un avoir total est arrivé à la place de la facture refaite ;
+ *   refus     refus « à corriger chez nous », gardés pour qui signe ensuite ; a_viser_depuis : l'accord du conducteur est redevenu dû ;
  *   avoir_de, remplace, remplacee_par : liens entre une facture, son avoir et la facture qui la remplace.
  */
 export const HORS_CHANTIER = "fg";
@@ -34,7 +36,7 @@ export const avoirsLies = (suivi) => [suivi?.litige, ...(suivi?.litiges || [])].
 export function circuitBorne(suivi, email, chantiers) {
   const litige = (l) => {
     const sien = l.qui === email;
-    return { id: l.id, sens: l.sens, quand: l.quand, etape: etapeLitige(l), sien, ...(sien ? { qui: l.qui, motif: l.motif, attendu: l.attendu, retirable: !(l.suites || []).length && !(l.avoirs || []).length } : {}), ...(l.clos ? { clos: { quand: l.clos.quand } } : {}) };
+    return { id: l.id, sens: l.sens, quand: l.quand, etape: etapeLitige(l), sien, ...(sien ? { qui: l.qui, motif: l.motif, attendu: l.converti ? 0 : l.attendu, retirable: !(l.suites || []).length && !(l.avoirs || []).length } : {}), ...(l.clos ? { clos: { quand: l.clos.quand } } : {}) };
   };
   return {
     circuit: suivi.circuit || 0,
@@ -42,5 +44,9 @@ export function circuitBorne(suivi, email, chantiers) {
     litige: suivi.litige ? litige(suivi.litige) : null,
     litiges: (suivi.litiges || []).map(litige),
     retour: suivi.retour?.qui === email ? suivi.retour : null,
+    refus: (suivi.refus || []).filter((r) => r.qui === email),
+    // faites ou non, sans dire par qui ni quand
+    comptable: suivi.comptable ? {} : null,
+    paiement: suivi.paiement ? {} : null,
   };
 }

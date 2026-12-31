@@ -320,7 +320,7 @@ export async function lireOriginal(coffre, compte, id) {
   return { nom: f.fichier, pdf };
 }
 
-const ETAPES_BORNEES = ["Accord du conducteur", "Accord du conducteur retiré", "Accord donné par la direction", "Refusée", "Litige clos", "Importée", "Modifiée", "Soumise à validation", "Reprise pour correction", "Validée", "Remise à valider", "Marquée comme doublon", "Écartée"];
+const ETAPES_BORNEES = ["Refusée", "Litige clos", "Importée", "Modifiée", "Soumise à validation", "Reprise pour correction", "Validée", "Remise à valider", "Marquée comme doublon", "Écartée"];
 export async function lireHistorique(coffre, compte, id) {
   const f = await factureVisible(coffre, compte, id);
   const h = await coffre.anLireHistorique(f.id);
@@ -375,11 +375,12 @@ async function importer(env, coffre, compte, corps) {
   // le motif ne nomme pas l'autre facture : la personne qui importe n'a pas forcément le droit de la voir
   if (doublon) motifs.unshift("même fournisseur, même numéro et même montant qu'une facture déjà importée");
   await coffre.anEcrireFichier(hash, pdf);
-  await coffre.anEcrireFacture({ ...f, cle, etat, auto: etat === "validee" ? 1 : 0, motifs: JSON.stringify(motifs), lignes: JSON.stringify(f.lignes), par: compte.email });
   // qui a importé : gardé avec le suivi de la facture (la colonne « par » change à chaque correction), pour qu'une
   // personne qui n'a que l'importation retrouve ses propres importations, et elles seules
   const importee = { qui: compte.email, quand: Date.now() };
-  await coffre.anSuivi(f.id, JSON.stringify({ importee, circuit: CIRCUIT, ...(etat === "validee" ? { validee: { ...importee, auto: true } } : {}) }));
+  // facture et suivi dans le même geste : sans son suivi, elle passerait pour une facture d'avant l'accord du conducteur
+  const neuf = JSON.stringify({ importee, circuit: CIRCUIT, ...(etat === "validee" ? { validee: { ...importee, auto: true } } : {}) });
+  await coffre.anEcrireFacture({ ...f, cle, etat, auto: etat === "validee" ? 1 : 0, motifs: JSON.stringify(motifs), lignes: JSON.stringify(f.lignes), par: compte.email }, null, { vu: null, neuf });
   await coffre.anNoter(f.id, compte.email, "Importée", etat === "validee" ? "affectation validée automatiquement" : motifs.join(" ; "));
   return { facture: presenter(await coffre.anLireFacture(f.id)) };
 }
@@ -395,11 +396,17 @@ const refuserDisparu = (chantiers, lignes) => {
 };
 /* Les accords qu'une action retire : la page l'annonce, même si l'accord a été donné sur un autre poste après l'affichage. */
 const accords = (suivi) => [...(aDesVisas(suivi) ? ["conducteur"] : []), ...["comptable", "paiement"].filter((k) => suivi[k])];
-const SANS_ACCORDS = { visas: {}, comptable: null, paiement: null };
+// a_viser_depuis : date à laquelle l'accord du conducteur est redevenu dû ; elle rouvre son alerte (alertes.js)
+const sansAccords = () => ({ visas: {}, comptable: null, paiement: null, a_viser_depuis: Date.now() });
 const estConducteur = (compte) => compte?.profil === "conducteur" && a(compte, "an_avis");
 const estDirection = (compte) => compte?.profil === "direction" && a(compte, "an_paiement");
 const refuserLitige = (suivi) => {
   if (suivi.litige) throw new AnalytiqueRefuse("Cette facture est refusée et son litige n'est pas clos : rien ne peut être validé ni payé avant.", 409);
+};
+/* Un litige se clôt avec son motif : écarter la facture le ferait disparaître du suivi. */
+const refuserSortie = (suivi, etat) => {
+  if (suivi.litige && etat !== "a_valider") throw new AnalytiqueRefuse("Un litige est ouvert sur cette facture : il doit d'abord être clos.", 409);
+  refuserLiee(suivi, etat);
 };
 /* Un avoir, une facture remplacée ou celle qui la remplace ne se défont pas d'un côté seulement : le lien se retire d'abord. */
 const refuserLiee = (suivi, etat) => {
@@ -458,7 +465,7 @@ async function modifierFacture(coffre, compte, corps) {
   if (suivi.circuit !== CIRCUIT && (modifiee || (corps.valider && f.etat !== "validee"))) suite = { ...suite, circuit: CIRCUIT };
   if (corps.valider) suite = { ...suite, soumise: null, retour: null, validee: { qui: compte.email, quand: Date.now() } };
   if (devalidee) suite = { ...suite, validee: null };
-  if (annulees) suite = { ...suite, ...SANS_ACCORDS };
+  if (annulees) suite = { ...suite, ...sansAccords() };
   if (!(await coffre.anEcrireFacture({ ...n, etat, auto: 0, motifs: JSON.stringify(motifs), lignes: JSON.stringify(n.lignes), par: compte.email }, corps.maj, { vu: f.suivi, neuf: suite === suivi ? f.suivi : JSON.stringify(suite) }))) {
     throw new AnalytiqueRefuse(MODIFIEE_AILLEURS, 409);
   }
@@ -623,7 +630,7 @@ async function circuit(env, coffre, compte, action, corps) {
       const motifs = controler({ ...f, lignes });
       // une affectation modifiée n'est plus une affectation validée
       const etat = f.etat === "validee" ? "a_valider" : f.etat;
-      const suite = { ...suivi, proposition: null, ...(n ? SANS_ACCORDS : {}), ...(etat !== f.etat ? { validee: null, ...SANS_ACCORDS } : {}) };
+      const suite = { ...suivi, proposition: null, ...(n ? sansAccords() : {}), ...(etat !== f.etat ? { validee: null, ...sansAccords() } : {}) };
       if (!(await coffre.anEcrireFacture({ ...f, lignes: JSON.stringify(lignes), motifs: JSON.stringify(motifs), etat, auto: 0, par: compte.email }, f.maj, { vu: f.suivi, neuf: JSON.stringify(suite) }))) throw new AnalytiqueRefuse(MODIFIEE_AILLEURS, 409);
       await coffre.anNoter(f.id, compte.email, "Proposition appliquée", `${n} ligne${n > 1 ? "s" : ""} réaffectée${n > 1 ? "s" : ""}, proposée${n > 1 ? "s" : ""} par ${suivi.proposition.qui}`);
       if ((n || etat !== f.etat) && accords(suivi).length) {
@@ -682,14 +689,14 @@ async function viser(coffre, compte, f, suivi, corps, { moi, ecrire }) {
     if (suivi.comptable || suivi.paiement) throw new AnalytiqueRefuse("La comptabilité a déjà validé cette facture : pour l'arrêter, refusez-la avec un motif.", 409);
     const retires = Object.keys(suivi.visas || {}).filter((c) => direction || suivi.visas[c].qui === compte.email);
     if (!retires.length) throw new AnalytiqueRefuse("Vous n'avez pas donné d'accord sur cette facture.", 409);
-    await ecrire({ ...suivi, visas: Object.fromEntries(Object.entries(suivi.visas).filter(([c]) => !retires.includes(c))) });
+    await ecrire({ ...suivi, a_viser_depuis: moi.quand, visas: Object.fromEntries(Object.entries(suivi.visas).filter(([c]) => !retires.includes(c))) });
     await coffre.anNoter(f.id, compte.email, "Accord du conducteur retiré", await nomsChantiers(coffre, retires));
     return [];
   }
   refuserLitige(suivi);
   if (!jugeable(f, suivi)) throw new AnalytiqueRefuse("Cette facture n'est pas encore soumise à validation.", 409);
-  const cibles = visasManquants(facture, suivi).filter((c) => !portee || portee.has(c));
-  if (!cibles.length) throw new AnalytiqueRefuse(chantiersAViser(facture, suivi).length ? "L'accord est déjà donné pour cette facture." : "Cette facture ne demande pas l'accord d'un conducteur.", 409);
+  const siens = (l) => l.filter((c) => !portee || portee.has(c)), cibles = siens(visasManquants(facture, suivi)), tous = chantiersAViser(facture, suivi);
+  if (!cibles.length) throw new AnalytiqueRefuse(tous.length ? (siens(tous).length ? "L'accord est déjà donné pour cette facture." : "Aucun de vos chantiers n'est sur cette facture.") : "Cette facture ne demande pas l'accord d'un conducteur.", 409);
   const motif = propre(corps.motif, 300);
   if (direction && !motif) throw new AnalytiqueRefuse("Indiquez pourquoi vous validez à la place du conducteur.");
   avisLus(corps, f, compte);
@@ -702,6 +709,8 @@ async function viser(coffre, compte, f, suivi, corps, { moi, ecrire }) {
 async function refuserFacture(env, coffre, compte, f, suivi, corps, { moi, ecrire }) {
   const conducteur = estConducteur(compte);
   if (!conducteur && !a(compte, "an_comptable") && !a(compte, "an_paiement")) throw new AnalytiqueRefuse(REFUS, 403);
+  const portee = porteeAvis(compte);
+  if (conducteur && portee && !presenter(f).lignes.some((l) => portee.has(l.chantier))) throw new AnalytiqueRefuse("Aucun de vos chantiers n'est sur cette facture.", 403);
   refuserLitige(suivi);
   if (suivi.paiement) throw new AnalytiqueRefuse("Le paiement est déjà autorisé : la direction doit d'abord retirer cette autorisation.", 409);
   if (!jugeable(f, suivi)) throw new AnalytiqueRefuse("Cette facture n'est pas encore soumise à validation.", 409);
@@ -710,9 +719,11 @@ async function refuserFacture(env, coffre, compte, f, suivi, corps, { moi, ecrir
   const motif = propre(corps.motif, 300);
   if (!motif) throw new AnalytiqueRefuse("Indiquez le motif du refus.");
   avisLus(corps, f, compte);
-  const nom = `${f.fournisseur} ${f.numero}`.trim(), retires = accords(suivi);
+  const nom = `${f.fournisseur} ${f.numero}`.trim(), 
+    // un conducteur borné n'apprend pas qu'un autre avait signé
+    retires = accords(suivi).filter((k) => k !== "conducteur" || !borne(compte) || Object.values(suivi.visas).some((v) => v.qui === compte.email));
   if (corps.suite === "corriger") {
-    const suite = { ...suivi, circuit: CIRCUIT, ...SANS_ACCORDS, soumise: null, validee: null, retour: { ...moi, motif, refus: true } };
+    const suite = { ...suivi, circuit: CIRCUIT, ...sansAccords(), soumise: null, validee: null, retour: { ...moi, motif, refus: true }, refus: [...(suivi.refus || []), { ...moi, motif }].slice(-10) };
     if (!(await coffre.anEtat(f.id, "a_valider", f, JSON.stringify(suite)))) throw new AnalytiqueRefuse(MODIFIEE_AILLEURS, 409);
     await coffre.anNoter(f.id, compte.email, "Refusée", `à corriger chez nous : ${motif}`);
     return retires;
@@ -721,7 +732,7 @@ async function refuserFacture(env, coffre, compte, f, suivi, corps, { moi, ecrir
   const plafond = Math.abs(visibles(compte, [presenter(f)])[0].total_ht), attendu = corps.suite === "avoir" ? montant(corps.montant) : 0;
   if (corps.suite === "avoir" && !(attendu > 0)) throw new AnalytiqueRefuse("Indiquez le montant HT de l'avoir attendu.");
   if (attendu > plafond + 0.02) throw new AnalytiqueRefuse("L'avoir attendu dépasse le montant de la facture.");
-  await ecrire({ ...suivi, circuit: CIRCUIT, ...SANS_ACCORDS, litige: { id: nouvelId(), sens: corps.suite, motif, attendu, ...moi, suites: [], avoirs: [] } });
+  await ecrire({ ...suivi, circuit: CIRCUIT, ...sansAccords(), litige: { id: nouvelId(), sens: corps.suite, motif, attendu, ...moi, suites: [], avoirs: [] } });
   const quoi = corps.suite === "avoir" ? `avoir de ${enEuros(attendu)} HT à demander` : "facture à faire refaire";
   await coffre.anNoter(f.id, compte.email, "Refusée", `${quoi} : ${motif}`);
   await prevenir(env, coffre, compte, `Facture ${nom} refusée, ${quoi} — ${motif}`);
@@ -744,15 +755,19 @@ async function suivreLitige(coffre, compte, action, f, suivi, corps, { moi, ecri
     if (!enCours && suivi.litige) throw new AnalytiqueRefuse("Un autre litige est ouvert sur cette facture : terminez-le d'abord.", 409);
     const { clos: _clos, remplacante: _r, ...l } = enCours ? suivi.litige : clos[rang];
     const { remplacee_par: _p, ...reste } = suivi;
-    const suite = { ...reste, ...SANS_ACCORDS, litige: { ...l, avoirs: (l.avoirs || []).filter((x) => x.id !== id) }, litiges: enCours ? clos : clos.filter((_, i) => i !== rang) };
+    let rouvert = { ...l, avoirs: (l.avoirs || []).filter((x) => x.id !== id) };
+    // l'avoir total reçu à la place d'une facture refaite est retiré : on attend de nouveau cette facture
+    if (rouvert.converti && !rouvert.avoirs.length) { const { converti: _x, ...av } = rouvert; rouvert = { ...av, sens: "refaire", attendu: 0 }; }
+    const juste = enCours && rouvert.avoirs.length > 0 && Math.abs(recuLitige(rouvert) - rouvert.attendu) <= 0.02, base = { ...reste, ...sansAccords() };
+    const suite = juste ? clore(base, rouvert, { ...moi, motif: "avoir reçu, montant conforme" }) : { ...base, litige: rouvert, litiges: enCours ? clos : clos.filter((_, i) => i !== rang) };
     const lie = await coffre.anLireFacture(id), mots = [[f, f.etat === "rejetee" ? "a_valider" : f.etat, suite]];
     if (lie && lireSuivi(lie).paiement) throw new AnalytiqueRefuse("Le paiement du document relié est déjà autorisé : retirez d'abord cette autorisation.", 409);
     if (lie) { const { avoir_de: _a, remplace: _b, ...s } = lireSuivi(lie); mots.push([lie, lie.etat, s]); }
     await lier(...mots);
-    await coffre.anNoter(f.id, compte.email, "Lien retiré", `${lie ? `${lie.type} ${lie.numero}` : "document supprimé"} : le litige est rouvert`);
+    await coffre.anNoter(f.id, compte.email, "Lien retiré", `${lie ? `${lie.type} ${lie.numero}` : "document supprimé"} : ${juste ? "litige clos, les avoirs restants font le compte" : "le litige reste ouvert"}`);
     return accords(suivi);
   }
-  const litige = suivi.litige;
+  let litige = suivi.litige;
   if (!litige) throw new AnalytiqueRefuse("Aucun litige n'est ouvert sur cette facture.", 409);
   // une page qui montre un litige clos entre-temps ne doit pas agir sur le suivant
   if (corps.litige !== litige.id) throw new AnalytiqueRefuse(MODIFIEE_AILLEURS, 409);
@@ -770,24 +785,28 @@ async function suivreLitige(coffre, compte, action, f, suivi, corps, { moi, ecri
   }
   if (action === "litige_avoir" || action === "litige_remplacer") {
     const avoir = action === "litige_avoir";
-    if (litige.sens !== (avoir ? "avoir" : "refaire")) throw new AnalytiqueRefuse(avoir ? "Ce litige attend une facture refaite, pas un avoir." : "Ce litige attend un avoir, pas une facture refaite.", 409);
+    if (!avoir && litige.sens !== "refaire") throw new AnalytiqueRefuse("Ce litige attend un avoir, pas une facture refaite.", 409);
+    // le fournisseur annule souvent la facture fausse par un avoir total, puis en envoie une nouvelle
+    if (avoir && litige.sens === "refaire") litige = { ...litige, sens: "avoir", attendu: f.total_ht, converti: true };
     const x = await factureVisible(coffre, compte, corps.lie), s = lireSuivi(x);
     if (x.id === f.id) throw new AnalytiqueRefuse("Choisissez un autre document que cette facture.");
+    if (avoir && (x.etat === "doublon" || (net(x.numero) && avoirsLies(suivi).some((y) => net(y.numero).toLowerCase() === net(x.numero).toLowerCase())))) throw new AnalytiqueRefuse("Cet avoir semble importé deux fois : vérifiez-le avant de le relier.", 409);
     if (["corbeille", "rejetee"].includes(x.etat)) throw new AnalytiqueRefuse("Ce document est écarté ou à la corbeille.", 409);
     if (avoir ? x.type !== "avoir" || x.total_ht >= 0 : x.type !== "facture") throw new AnalytiqueRefuse(avoir ? "Ce document n'est pas un avoir : son montant doit être négatif." : "Ce document n'est pas une facture.");
     if (!cleDe(f.fournisseur) || cleDe(x.fournisseur) !== cleDe(f.fournisseur)) throw new AnalytiqueRefuse("Ce document vient d'un autre fournisseur.");
     if (s.avoir_de || s.remplace || s.remplacee_par || s.litige || avoirsLies(s).length) throw new AnalytiqueRefuse("Ce document est déjà relié à une autre facture, ou lui-même en litige.", 409);
+    if (litige.converti && Math.abs(x.total_ht + f.total_ht) > 0.02) throw new AnalytiqueRefuse("Ce litige attend une facture refaite : seul un avoir qui annule toute la facture peut la remplacer.", 409);
     if (s.paiement) throw new AnalytiqueRefuse("Le paiement de ce document est déjà autorisé.", 409);
     const etatX = x.etat === "doublon" ? "a_valider" : x.etat;
     if (!avoir) {
-      await lier([f, "rejetee", { ...clore(suivi, { ...litige, remplacante: nommer(x) }, { ...moi, motif: "facture refaite reçue" }), soumise: null, validee: null, ...SANS_ACCORDS, remplacee_par: nommer(x) }],
+      await lier([f, "rejetee", { ...clore(suivi, { ...litige, remplacante: nommer(x) }, { ...moi, motif: "facture refaite reçue" }), soumise: null, validee: null, ...sansAccords(), remplacee_par: nommer(x) }],
         [x, etatX, { ...s, circuit: CIRCUIT, remplace: { ...nommer(f), motif: litige.motif } }]);
       await coffre.anNoter(f.id, compte.email, "Litige clos", `remplacée par la facture ${x.numero}`);
       await coffre.anNoter(x.id, compte.email, "Remplace une facture refusée", `${f.numero} : ${litige.motif}`);
       return [];
     }
     const suite = { ...litige, avoirs: [...(litige.avoirs || []), { ...nommer(x), ht: -x.total_ht, ...moi }] }, ecart = Math.round((recuLitige(suite) - litige.attendu) * 100) / 100, juste = Math.abs(ecart) <= 0.02;
-    await lier([f, f.etat, juste ? clore(suivi, suite, { ...moi, motif: "avoir reçu, montant conforme" }) : { ...suivi, litige: suite }], [x, etatX, { ...s, avoir_de: nommer(f) }]);
+    await lier([f, f.etat, juste ? { ...clore(suivi, suite, { ...moi, motif: "avoir reçu, montant conforme" }), a_viser_depuis: moi.quand } : { ...suivi, litige: suite }], [x, etatX, { ...s, avoir_de: nommer(f) }]);
     await coffre.anNoter(f.id, compte.email, juste ? "Litige clos" : "Avoir relié", `avoir ${x.numero} de ${enEuros(-x.total_ht)} HT${juste ? ", montant conforme" : `, écart de ${enEuros(ecart)} avec l'avoir attendu`}`);
     await coffre.anNoter(x.id, compte.email, "Relié à une facture refusée", f.numero);
     return [];
@@ -797,7 +816,7 @@ async function suivreLitige(coffre, compte, action, f, suivi, corps, { moi, ecri
   if (!estDirection(compte) && !retrait) throw new AnalytiqueRefuse("Seule la direction peut clore ce litige.", 403);
   const motif = propre(corps.motif, 300);
   if (!motif) throw new AnalytiqueRefuse("Indiquez pourquoi le litige est clos.");
-  await ecrire(clore(suivi, litige, { ...moi, motif }));
+  await ecrire({ ...clore(suivi, litige, { ...moi, motif }), a_viser_depuis: moi.quand });
   await coffre.anNoter(f.id, compte.email, "Litige clos", motif);
   return [];
 }
@@ -831,8 +850,8 @@ export async function agirAnalytique(env, coffre, compte, corps) {
     if (f.etat === corps.etat) return relire(f.id); // double clic : c'est déjà fait
     memeVersion(corps, f, true);
     const suivi = lireSuivi(f);
-    refuserLiee(suivi, corps.etat);
-    if (!(await coffre.anEtat(f.id, corps.etat, f, JSON.stringify({ ...suivi, soumise: null, validee: null, ...SANS_ACCORDS })))) {
+    refuserSortie(suivi, corps.etat);
+    if (!(await coffre.anEtat(f.id, corps.etat, f, JSON.stringify({ ...suivi, soumise: null, validee: null, ...sansAccords() })))) {
       if ((await coffre.anLireFacture(f.id))?.etat === corps.etat) return relire(f.id);
       throw new AnalytiqueRefuse(MODIFIEE_AILLEURS, 409);
     }
@@ -846,7 +865,7 @@ export async function agirAnalytique(env, coffre, compte, corps) {
     const f = await factureVisible(coffre, compte, corps.id);
     if (f.etat !== "corbeille") {
       memeVersion(corps, f, true);
-      refuserLiee(lireSuivi(f), "corbeille");
+      refuserSortie(lireSuivi(f), "corbeille");
       if (!(await coffre.anEtat(f.id, "corbeille", f, f.suivi))) throw new AnalytiqueRefuse(MODIFIEE_AILLEURS, 409);
       await coffre.anNoter(f.id, compte.email, "Mise à la corbeille", "");
       await coffre.noter(compte.email, "Facture mise à la corbeille (analytique)", `${f.fournisseur} ${f.numero}`.trim());

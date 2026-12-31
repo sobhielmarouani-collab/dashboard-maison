@@ -452,7 +452,7 @@ export class Coffre extends DurableObject {
   /* suivi : { vu, neuf } écrit le circuit dans le même geste, seulement s'il est encore celui qui a été lu. */
   anEcrireFacture(f, majAttendue = null, suivi = null) {
     const ligne = this.anLireFacture(f.id), actuelle = ligne?.maj ?? 0;
-    if (suivi && ligne?.suivi !== suivi.vu) return false;
+    if (suivi && (ligne?.suivi ?? null) !== suivi.vu) return false;
     if (majAttendue !== null && actuelle !== majAttendue) return false;
     const m = Math.max(Date.now(), actuelle + 1);
     this.sql.exec(
