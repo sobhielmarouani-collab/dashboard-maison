@@ -5703,7 +5703,7 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
       l.sort(function(a,b){ return visaEtape(b)-visaEtape(a)||String(a.date||'9').localeCompare(String(b.date||'9')); });
       return (VI.retard?'<div class="fv-titre">Liste non mise à jour ('+esc(VI.retard)+').</div>':'')+l.slice(0,20).map(function(f){
         var ch=[]; (f.lignes||[]).forEach(function(x){ var n=x.chantier==='fg'?'Frais généraux':noms[x.chantier]||'Sans chantier'; if(ch.indexOf(n)<0) ch.push(n); });
-        return '<div class="fv"><span><b>'+esc(f.fournisseur||f.fichier||'Facture')+'</b><small>'+esc([f.numero,ch.length>2?ch.length+' chantiers':ch.join(', ')].filter(Boolean).join(', '))+'</small>'+visaAvis(f)+'</span><span class="m">'+viEur.format(viReste(f))+'</span>'+visaBoite(f)+'<button class="bouton" type="button" data-visa="'+esc(f.id)+'">'+['Vérifier','','Contrôler','Viser','Trancher'][visaEtape(f)]+'</button></div>'; }).join('')
+        return '<div class="fv"><span><b>'+esc(f.fournisseur||f.fichier||'Facture')+'</b><small>'+esc([f.numero,(f.suivi||{}).avoir_de?'déduit de '+(f.suivi.avoir_de.numero||'sa facture'):ch.length>2?ch.length+' chantiers':ch.join(', ')].filter(Boolean).join(', '))+'</small>'+visaAvis(f)+'</span><span class="m">'+viEur.format(viReste(f))+'</span>'+visaBoite(f)+'<button class="bouton" type="button" data-visa="'+esc(f.id)+'">'+['Vérifier','','Contrôler','Viser','Trancher'][visaEtape(f)]+'</button></div>'; }).join('')
         +(l.length>20?'<div class="fv-titre">Et '+(l.length-20)+' autres dans la gestion analytique.</div>':''); }
     document.addEventListener('click',function(e){ var b=e.target.closest('[data-visa]'); if(b){ viQuand=0; admOuvrirAn(b.getAttribute('data-visa')); } });
     /* centre de validation de la Direction : à valider, tâches reçues, dernières notifications */
@@ -5714,7 +5714,7 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
     function sxCentreHtml(){
       var vue=sxDecVue(), lf=visaListe(), nt=sxAValider().length, recues=(T.taches||[]).filter(function(t){ return t.pour===T.moi&&t.auteur!==T.moi&&!t.fait; });
       function choix(v,nb,titre,detail){ return '<button type="button" data-sx="decider" data-v="'+v+'" aria-pressed="'+(vue===v)+'"><b'+(nb>0?' class="oui"':'')+'>'+nb+'</b><span>'+titre+'<small>'+esc(detail)+'</small></span></button>'; }
-      var h='<div class="dec">'+(sxFactures()?choix('factures',VI&&VI.factures?lf.length:'–','Factures à traiter',!VI?'Lecture…':VI.erreur?'Lecture impossible':lf.length?viEur.format(lf.reduce(function(t,f){ return t+(f.total_ht||0); },0))+' HT':'Rien en attente'):'')
+      var h='<div class="dec">'+(sxFactures()?choix('factures',VI&&VI.factures?lf.length:'–','Factures à traiter',!VI?'Lecture…':VI.erreur?'Lecture impossible':lf.length?viEur.format(lf.reduce(function(t,f){ return t+((f.suivi||{}).avoir_de?0:viReste(f)); },0))+' HT':'Rien en attente'):'')
         +choix('taches',T.taches?nt:'–','Tâches à valider',!T.taches?'Lecture…':recues.length?recues.length+' tâche'+(recues.length>1?'s':'')+' reçue'+(recues.length>1?'s':''):nt?'En attente de votre accord':'Rien en attente')+'</div>';
       if(vue==='factures') return h+visaHtml();
       h+=sxValHtml('acc',20);
