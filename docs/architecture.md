@@ -109,7 +109,7 @@ Source : `serveur/src/comptes.js`. Tout est vérifié par le serveur, et l'assis
 | `an_consultation` — analytique : consulter les factures, sans rien modifier | oui | sur décision, ses chantiers autorisés | sur décision | jamais |
 | `an_import` — analytique : importer des factures | oui | jamais (\*) | sur décision | jamais |
 | `an_saisie` — analytique : contrôler, corriger, affecter, soumettre | oui | jamais (\*) | sur décision | jamais |
-| `an_avis` — analytique : avis technique, signalement, proposition d'affectation | oui | sur décision, ses chantiers autorisés | jamais | jamais |
+| `an_avis` — analytique : accord ou refus avant paiement, remarque, signalement, proposition d'affectation | oui | sur décision, ses chantiers autorisés | jamais | jamais |
 | `an_validation` — validation analytique définitive, correction, retour | oui | jamais (\*) | sur décision | jamais |
 | `an_comptable` — validation comptable | oui | jamais | sur décision | jamais |
 | `an_paiement` — autorisation de paiement | oui | jamais | sur décision | jamais |
@@ -130,7 +130,11 @@ Les dix dernières lignes sont les **permissions nouvelles** (branche `droits-an
 
 Gestion analytique — qui voit quoi (`visibles()` dans `analytique.js`, seule porte de lecture ; le droit de l'action est vérifié avant toute lecture, `DROIT_ACTION`) :
 
-- Trois décisions distinctes, dans cet ordre, chacune avec son droit et son auteur : validation analytique, validation comptable, autorisation de paiement. SIGMA n'exécute aucun règlement : l'autorisation est une décision consignée.
+- Quatre décisions distinctes, chacune avec son droit et son auteur : affectation (validation analytique), accord du conducteur, validation comptable, autorisation de paiement par la direction. Les deux premières se donnent dans n'importe quel ordre ; les deux autres exigent les précédentes. SIGMA n'exécute aucun règlement : l'autorisation est une décision consignée.
+- **Contre-validation** (`contre-validation.js` ; état dans la colonne `suivi`, aucune migration) : un accord par chantier de la facture, donné par un conducteur de ce chantier, ou par la direction avec un motif gardé dans l'historique. Rien à donner pour les frais généraux ni pour un avoir. Un contenu modifié annule tous les accords. `suivi.circuit = 2` marque les factures soumises à cette règle : une facture validée avant garde l'ancien circuit tant que son contenu ne change pas.
+- **Refus** (conducteur, comptabilité, direction ; motif et suite obligatoires) : « à corriger chez nous » remet la facture à la saisie ; « avoir » ou « facture à refaire » ouvre un **litige** qui bloque toute la facture. La saisie, qui voit alors la facture même validée, note demande, relances et réponse, puis relie le document reçu (même fournisseur). L'avoir au montant attendu, au total de plusieurs si besoin, clôt le litige ; un écart ne s'accepte que par la direction, avec un motif. Après clôture, conducteur, comptabilité et direction signent de nouveau.
+- Deux factures reliées changent dans le même geste (`Coffre.anLier`) : ni l'une ni l'autre ne peut être écartée ou jetée tant que le lien n'est pas retiré.
+- SIGMA TEST refuse toute écriture de `/analytique` (`essai/politique-l2.js`) : y essayer ce circuit demande une ouverture décidée à part.
 - Circuit : en cours de contrôle → soumise à validation → validée, ou retournée pour correction avec un motif. Le suivi est gardé dans la colonne `suivi` de `an_factures` (dont `importee` : qui a importé) ; chaque étape est inscrite dans `an_historique`.
 - **Lecture de toutes les factures** : `finances`, ou — pour une personne non bornée aux chantiers — consultation, validation, validation comptable, autorisation de paiement ou suppression.
 - **Importer ou affecter n'ouvre pas tout** : importation seule → ses propres importations ; affectation seule → les factures à traiter (pas celles déjà validées).

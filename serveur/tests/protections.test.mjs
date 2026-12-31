@@ -19,7 +19,7 @@ const base = baseMemoire(), vrai = new Coffre(base.ctx, {});
 const coffre = new Proxy(vrai, { get: (o, k) => (typeof o[k] === "function" ? async (...a) => o[k](...a) : o[k]) });
 // comme la page : la version et le dernier avis affichés partent avec la demande, sauf si l'essai les fixe lui-même
 const agirAnalytique = (env, c, compte, corps) => {
-  const f = ["etat", "corbeille", "supprimer", "comptable", "paiement"].includes(corps.action) && vrai.anLireFacture(corps.id);
+  const f = ["etat", "corbeille", "supprimer", "comptable", "paiement", "visa", "refuser"].includes(corps.action) && vrai.anLireFacture(corps.id);
   return agirBrut(env, c, compte, f ? { maj: f.maj, dernier_avis: JSON.parse(f.suivi || "{}").avis?.at(-1).quand || 0, ...corps } : corps);
 };
 const sql = (q, ...v) => base.sql.exec(q, ...v).toArray();
@@ -225,7 +225,8 @@ await agirAnalytique({}, coffre, direction, { action: "facture", id: "f5", maj: 
 assert.deepEqual([vrai.anLireFacture("f5").etat, circuitDe("f5").comptable, circuitDe("f5").validee], ["a_valider", null, null], "une facture qui n'est plus validée perd ses validations");
 
 // un accord ne vaut que pour le contenu approuvé
-const signer = async (id) => { for (const action of ["comptable", "paiement"]) if (!circuitDe(id)[action]) await agirAnalytique({}, coffre, comptable, { action, id }); };
+// (dès que le contenu a changé, l'accord du conducteur passe avant la comptabilité : la direction le donne ici à sa place)
+const signer = async (id) => { const s = circuitDe(id); if (s.circuit === 2 && !Object.keys(s.visas || {}).length) await agirAnalytique({}, coffre, direction, { action: "visa", id, motif: "Essai" }); for (const action of ["comptable", "paiement"]) if (!circuitDe(id)[action]) await agirAnalytique({}, coffre, comptable, { action, id }); };
 const enregistrer = (id, plus) => agirAnalytique({}, coffre, direction, { action: "facture", id, maj: vrai.anLireFacture(id).maj, ...plus });
 const ligne6 = { ...JSON.parse(lignes(100))[0], confiance: "manuel" };
 await signer("f6");
@@ -244,6 +245,27 @@ for (const plus of [{ fournisseur: "[ESSAI] Autre" }, { numero: "F6B" }, { date:
 }
 await assert.rejects(agirAnalytique({}, coffre, comptable, { action: "paiement", id: "f6" }), refus(409, /vient après/), "le paiement attend une nouvelle validation comptable");
 assert.ok(vrai.anLireHistorique("f6").some((h) => h.action === "Validations annulées"));
+
+// contre-validation sur le vrai coffre : demandes simultanées
+{
+  const suivi2 = (id, plus = {}) => vrai.anSuivi(id, JSON.stringify({ circuit: 2, validee: { qui: "x", quand: 1 }, ...plus })), etat = (id) => circuitDe(id);
+  for (let i = 0; i < 20; i++) {
+    const id = "cv" + i; vrai.anEcrireFacture(facture(id)); suivi2(id); const { maj } = vrai.anLireFacture(id);
+    await decaler(i, () => agirAnalytique({}, coffre, direction, { action: "facture", id, maj, total_ht: 999, lignes: JSON.parse(lignes(999)) }), () => agirAnalytique({}, coffre, conduc, { action: "visa", id, maj }));
+    assert.ok(!(vrai.anLireFacture(id).total_ht === 999 && Object.keys(etat(id).visas || {}).length), "jamais un accord du conducteur sur un montant modifié au même moment");
+    const r = "cr" + i; vrai.anEcrireFacture(facture(r)); suivi2(r, { visas: { [vue.id]: { qui: "x", quand: 1 } }, comptable: { qui: "x", quand: 1 } }); const m = vrai.anLireFacture(r).maj;
+    await decaler(i, () => agirAnalytique({}, coffre, conduc, { action: "refuser", id: r, maj: m, motif: "Non livré", suite: "avoir", montant: 10 }), () => agirAnalytique({}, coffre, comptable, { action: "paiement", id: r, maj: m }));
+    assert.ok(!(etat(r).litige && etat(r).paiement), "jamais un paiement autorisé sur une facture refusée au même moment");
+  }
+  // le même avoir relié à deux factures au même moment : une seule l'obtient, et aucun lien à moitié écrit
+  for (let i = 0; i < 20; i++) {
+    const [un, deux, av] = ["lu" + i, "ld" + i, "la" + i]; for (const id of [un, deux]) { vrai.anEcrireFacture(facture(id)); suivi2(id, { litige: { id: "l" + id, sens: "avoir", motif: "x", attendu: 100, qui: "x", quand: 1, suites: [], avoirs: [] } }); }
+    vrai.anEcrireFacture({ ...facture(av, "a_valider"), type: "avoir", total_ht: -100, lignes: lignes(-100) });
+    const relier = (id) => agirAnalytique({}, coffre, saisie, { action: "litige_avoir", id, litige: "l" + id, lie: av }), r = await decaler(i, () => relier(un), () => relier(deux));
+    assert.equal(r.filter((x) => x.status === "fulfilled").length, 1); const gagnante = r[0].status === "fulfilled" ? un : deux, autre = gagnante === un ? deux : un;
+    assert.deepEqual([etat(av).avoir_de.id, etat(gagnante).litige, etat(autre).litige.avoirs.length], [gagnante, null, 0]);
+  }
+}
 
 // réenregistrer une facture dont la catégorie n'est plus dans les réglages, ou n'a jamais existé, ou dont un texte finit par une espace
 for (const [id, l] of [["f7", { ...ligne6, categorie: "Ancienne" }], ["f8", { libelle: "Essai", ht: 100, chantier: vue.id }], ["f9", { ...ligne6, libelle: "x".repeat(159) + " " }]]) {

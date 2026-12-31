@@ -563,6 +563,13 @@ export class Coffre extends DurableObject {
     return true;
   }
 
+  /* Une facture et son avoir, ou sa remplaçante, changent dans le même geste : toutes si aucune n'a bougé depuis la lecture, sinon aucune. */
+  anLier(l) {
+    if (l.some((x) => { const f = this.anLireFacture(x.id); return !f || f.maj !== x.maj || f.suivi !== x.vu; })) return false;
+    for (const x of l) this.sql.exec("UPDATE an_factures SET etat = ?, suivi = ?, maj = MAX(?, maj + 1) WHERE id = ?", x.etat, x.suivi, Date.now(), x.id);
+    return true;
+  }
+
   /* Suppression définitive, seulement depuis la corbeille. L'historique de la facture est gardé. */
   anSupprimerFacture(id) {
     const f = this.sql.exec("SELECT hash FROM an_factures WHERE id = ? AND etat = 'corbeille'", id).toArray()[0];

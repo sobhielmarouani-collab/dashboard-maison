@@ -44,7 +44,7 @@ export const DROITS = {
   an_consultation: { court: "consultation des factures", nom: "Analytique : consulter les factures fournisseurs, sans rien modifier (conducteur : seulement ses chantiers autorisés)", par_defaut: [], nouveau: true },
   an_import: { court: "importation de factures", nom: "Analytique : importer des factures (ne donne à voir que ses propres importations)", par_defaut: [], nouveau: true },
   an_saisie: { court: "contrôle et affectation des factures", nom: "Analytique : contrôler, corriger, affecter aux chantiers et soumettre les factures à traiter (pas celles déjà validées)", par_defaut: [], nouveau: true },
-  an_avis: { court: "avis technique", nom: "Analytique : avis technique, signalement d'erreur et proposition d'affectation sur ses chantiers autorisés", par_defaut: [], nouveau: true },
+  an_avis: { court: "avis technique", nom: "Analytique : donner ou refuser son accord avant paiement, signaler une erreur et proposer une affectation, sur ses chantiers autorisés", par_defaut: [], nouveau: true },
   an_validation: { court: "validation analytique", nom: "Analytique : valider définitivement, corriger ou retourner une facture (donne la lecture de toutes les factures)", par_defaut: [], nouveau: true },
   an_comptable: { court: "validation comptable", nom: "Analytique : validation comptable d'une facture déjà validée (donne la lecture de toutes les factures)", par_defaut: [], nouveau: true },
   an_paiement: { court: "autorisation de paiement", nom: "Analytique : autorisation de paiement (donne la lecture de toutes les factures)", par_defaut: [], nouveau: true },
