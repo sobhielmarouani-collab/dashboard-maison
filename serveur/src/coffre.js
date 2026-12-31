@@ -448,6 +448,11 @@ export class Coffre extends DurableObject {
     return this.sql.exec("SELECT id, fichier FROM an_factures WHERE cle = ? AND numero = ? AND ABS(total_ht - ?) < 0.02 AND etat NOT IN ('rejetee', 'corbeille') LIMIT 1", cle, numero, total).toArray()[0] || null;
   }
 
+  /* Un autre exemplaire de cet avoir est-il déjà relié à une facture ? */
+  anAvoirRelie(cle, numero, id) {
+    return this.sql.exec("SELECT id FROM an_factures WHERE cle = ? AND LOWER(TRIM(numero)) = LOWER(?) AND id <> ? AND suivi LIKE '%\"avoir_de\":{%' AND etat <> 'corbeille' LIMIT 1", cle, numero, id).toArray().length > 0;
+  }
+
   /* majAttendue : date de la version affichée à l'écran. Si la facture a changé depuis, rien n'est écrit (renvoie false). */
   /* suivi : { vu, neuf } écrit le circuit dans le même geste, seulement s'il est encore celui qui a été lu. */
   anEcrireFacture(f, majAttendue = null, suivi = null) {

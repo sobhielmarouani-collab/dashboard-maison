@@ -7,7 +7,8 @@
  *   visas     { chantier: { qui, quand, remplace? } } — remplace : motif de la direction qui valide à la place du conducteur ;
  *   litige    refus en cours : { id, sens, motif, attendu, qui, quand, suites, avoirs } ; litiges : les refus clos ;
  *             converti : un avoir total est arrivé à la place de la facture refaite ;
- *   refus     refus « à corriger chez nous », gardés pour qui signe ensuite ; a_viser_depuis : l'accord du conducteur est redevenu dû ;
+ *   refus     refus « à corriger chez nous », gardés pour qui signe ensuite ; a_viser_depuis { chantier: date } : accord redevenu dû ;
+ *   demandee  date de la soumission, gardée après la validation : le conducteur n'a pas été sollicité deux fois ;
  *   avoir_de, remplace, remplacee_par : liens entre une facture, son avoir et la facture qui la remplace.
  */
 export const HORS_CHANTIER = "fg";
@@ -15,9 +16,13 @@ export const CIRCUIT = 2;
 export const SUITES = ["corriger", "refaire", "avoir"];
 export const GENRES = ["demande", "relance", "reponse"];
 
-/* Les chantiers dont le conducteur doit donner son accord. Ni les frais généraux, ni un avoir, qui ne fait rien payer. */
+/* Entièrement annulée par ses avoirs : il ne reste rien à accorder ni à payer. */
+export const resteFacture = (f, suivi) => Math.round((f.total_ht - avoirsLies(suivi).reduce((t, x) => t + x.ht, 0)) * 100) / 100;
+export const annulee = (f, suivi) => f.type !== "avoir" && !suivi?.litige && avoirsLies(suivi).length > 0 && resteFacture(f, suivi) <= 0.02;
+
+/* Les chantiers dont le conducteur doit donner son accord. Ni les frais généraux, ni un avoir ou une facture annulée, qui ne font rien payer. */
 export function chantiersAViser(f, suivi) {
-  if (suivi?.circuit !== CIRCUIT || (f.type === "avoir" && f.total_ht <= 0)) return [];
+  if (suivi?.circuit !== CIRCUIT || (f.type === "avoir" && f.total_ht <= 0) || annulee(f, suivi)) return [];
   return [...new Set((f.lignes || []).map((l) => l.chantier).filter((c) => c && c !== HORS_CHANTIER))];
 }
 export const visasManquants = (f, suivi) => chantiersAViser(f, suivi).filter((c) => !suivi?.visas?.[c]);
@@ -40,6 +45,7 @@ export function circuitBorne(suivi, email, chantiers) {
   };
   return {
     circuit: suivi.circuit || 0,
+    ...(suivi.annulee ? { annulee: true } : {}),
     visas: Object.fromEntries(Object.entries(suivi.visas || {}).filter(([c]) => chantiers.has(c)).map(([c, v]) => [c, { quand: v.quand, qui: v.qui === email ? email : "", ...(v.remplace ? { remplace: true } : {}) }])),
     litige: suivi.litige ? litige(suivi.litige) : null,
     litiges: (suivi.litiges || []).map(litige),

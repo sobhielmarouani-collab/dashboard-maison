@@ -5674,20 +5674,20 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
         if(!Array.isArray(j.factures)) throw new Error('réponse incomplète');
         /* les droits et les noms de chantiers ne sont que dans le premier lot */
         un=un||j; if(!un.droits||!Array.isArray(un.chantiers)) throw new Error('réponse incomplète');
-        l=l.concat(j.factures); if(j.suite&&j.suite===avant) throw new Error('liste incomplète'); return j.suite?lire(j.suite,l,un):{factures:l,chantiers:un.chantiers,droits:un.droits}; }); })('',[])
+        l=l.concat(j.factures); if(j.suite&&j.suite===avant) throw new Error('liste incomplète'); return j.suite?lire(j.suite,l,un):{factures:l,chantiers:un.chantiers,droits:un.droits,siens:un.circuit&&un.circuit.chantiers||null}; }); })('',[])
         .then(function(v){ VI=v; sxPeindre(); },function(x){ if(VI&&VI.factures) VI.retard=x.message||'erreur'; else VI={erreur:x.message||'erreur'}; viQuand=Date.now()-270000; sxPeindre(); });
     }
     window.addEventListener('focus',function(){ if(vu()==='direction'||vu()==='conducteur') visaCharger(true); });
     /* contre-validation : mêmes règles que serveur/src/contre-validation.js, pour l'affichage seulement */
-    function viManque(f){ var S=f.suivi||{}; return S.circuit!==2||(f.type==='avoir'&&f.total_ht<=0)?[]:(f.lignes||[]).filter(function(l){ return l.chantier&&l.chantier!=='fg'&&!(S.visas||{})[l.chantier]; }); }
+    function viManque(f){ var S=f.suivi||{}; return S.circuit!==2||S.annulee||(f.type==='avoir'&&f.total_ht<=0)?[]:(f.lignes||[]).filter(function(l){ return l.chantier&&l.chantier!=='fg'&&!(S.visas||{})[l.chantier]; }); }
     function viLitige(l){ var s=l.suites||[], d=s[s.length-1], a=l.sens==='avoir'; return (l.avoirs||[]).length?'Écart à trancher':!d?(a?'Avoir à demander':'À faire refaire'):d.genre==='reponse'?'Réponse à traiter':a?'Avoir attendu':'Facture attendue'; }
     /* le conducteur qui a seulement la consultation ne signe rien : on ne lui réclame pas d'accord */
     function viSigne(){ return reel.profil==='conducteur'&&!!VI&&!!VI.droits&&VI.droits.avis===true; }
     /* ce qui reste à payer une fois les avoirs reçus déduits */
     function viReste(f){ var S=f.suivi||{}; return (f.total_ht||0)-[S.litige].concat(S.litiges||[]).reduce(function(t,l){ return t+((l||{}).avoirs||[]).reduce(function(s,x){ return s+x.ht; },0); },0); }
-    function viAttendues(){ return viSigne()&&VI.factures?VI.factures.filter(function(f){ var S=f.suivi||{}; return !S.litige&&(f.etat==='validee'||(f.etat==='a_valider'&&S.soumise))&&viManque(f).length; }):[]; }
+    function viAttendues(){ return viSigne()&&VI.factures?VI.factures.filter(function(f){ var S=f.suivi||{}; return !S.litige&&(f.etat==='validee'||(f.etat==='a_valider'&&S.soumise))&&viManque(f).some(function(l){ return !VI.siens||VI.siens.indexOf(l.chantier)>=0; }); }):[]; }
     /* rang de la case à signer : 0 affectation, 1 conducteur, 2 comptabilité, 3 direction ; 4 : écart d'avoir à trancher */
-    function visaEtape(f){ var S=f.suivi||{}, d=VI.droits; if(S.litige) return (f.etat==='a_valider'||f.etat==='validee')&&(S.litige.avoirs||[]).length&&d.paiement===true?4:-1; if(f.etat==='a_valider') return !S.retour&&d.validation===true?0:-1; if(f.etat!=='validee'||viManque(f).length) return -1; return !S.comptable?(d.comptable===true?2:-1):(!S.paiement&&d.paiement===true?3:-1); }
+    function visaEtape(f){ var S=f.suivi||{}, d=VI.droits; if(S.litige) return (f.etat==='a_valider'||f.etat==='validee')&&(S.litige.avoirs||[]).length&&d.paiement===true?4:-1; if(f.etat==='a_valider') return !S.retour&&d.validation===true?0:-1; if(f.etat!=='validee'||S.annulee||viManque(f).length) return -1; return !S.comptable?(d.comptable===true?2:-1):(!S.paiement&&d.paiement===true?3:-1); }
     function visaListe(){ return reel.profil==='direction'&&VI&&VI.factures?VI.factures.filter(function(f){ return visaEtape(f)>=0; }):[]; }
     function visaBoite(f){ var S=f.suivi||{}, k=visaEtape(f), V=S.visas||{}, c=Object.keys(V).map(function(x){ return V[x]; });
       return '<span class="visa">'+[['Affectation',f.etat==='validee'?S.validee||{}:null],['Conducteur',viManque(f).length?null:c[0]||{objet:'Sans objet'}],['Comptabilité',S.comptable],['Direction',S.paiement]].map(function(v,i){ var n=v[1]&&v[1].objet||v[1]&&(v[1].qui?String(v[1].qui).split('@')[0].split(/[._-]/).map(function(x){ return x.length===1?x.toUpperCase()+'.':maj(x); }).join(' '):'Visé')+(v[1]&&v[1].auto?' (auto)':''), le=v[1]&&v[1].quand?new Date(v[1].quand).toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit'}):'';

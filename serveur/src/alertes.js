@@ -133,10 +133,10 @@ async function evenements(env, coffre, aujourdhui, maintenant) {
       l.push({ cle: `analytique:${f.id}:litige:${quand}`, categorie: "litige_fournisseur", source: "analytique", objet: f.id, chantier: "", echeance: jourParis(quand), titre: `Facture ${nom} : ${{ a_demander: `${quoi} à demander`, attente: `relancer le fournisseur, ${quoi} attendu${s.litige.sens === "avoir" ? "" : "e"}`, repondu: "réponse du fournisseur à traiter" }[etapeLitige(s.litige)]}`, detail: "Litige ouvert, paiement bloqué" });
       continue;
     }
-    const prete = s.soumise?.quand || (f.etat === "validee" && s.validee?.quand);
+    const prete = s.soumise?.quand || (f.etat === "validee" && (s.demandee || s.validee?.quand));
     // un accord annulé, retiré, ou à redonner après un litige est une nouvelle demande : l'ancienne alerte est close
-    const depuis = prete && Math.max(prete, s.a_viser_depuis || 0);
-    if (depuis && !s.paiement) for (const c of visasManquants({ ...f, lignes }, s)) if (nomCh.has(c)) l.push({ cle: `analytique:${f.id}:visa:${c}:${depuis}`, categorie: "facture_a_viser", source: "analytique", objet: f.id, chantier: c, echeance: jourParis(depuis), titre: `Facture ${nom} : accord du conducteur attendu`, detail: nomCh.get(c) });
+    const depuis = (c) => Math.max(prete, s.a_viser_depuis?.[c] || 0);
+    if (prete && !s.paiement) for (const c of visasManquants({ ...f, lignes }, s)) if (nomCh.has(c)) l.push({ cle: `analytique:${f.id}:visa:${c}:${depuis(c)}`, categorie: "facture_a_viser", source: "analytique", objet: f.id, chantier: c, echeance: jourParis(depuis(c)), titre: `Facture ${nom} : accord du conducteur attendu`, detail: nomCh.get(c) });
     if (f.etat !== "a_valider") continue;
     if (s.soumise?.quand) l.push({ cle: `analytique:${f.id}:soumise:${s.soumise.quand}`, categorie: "facture_a_valider", source: "analytique", objet: f.id, chantier: "", echeance: jourParis(s.soumise.quand), titre: `Facture ${nom} à valider`, detail: "Soumise à validation" });
     else if (s.retour?.quand) l.push({ cle: `analytique:${f.id}:retour:${s.retour.quand}`, categorie: "facture_retournee", source: "analytique", objet: f.id, chantier: "", echeance: jourParis(s.retour.quand), titre: `Facture ${nom} à corriger`, detail: "Retournée pour correction", seulement: s.soumise_par || null });
