@@ -396,7 +396,7 @@ html[data-essai] body{box-sizing:border-box;padding-top:26px}
     /* correction d'affectation proposée par le conducteur : elle attend la décision de la saisie ou de la validation */
     if(S.proposition&&(S.proposition.lignes||[]).length) l.push('<div class="controle" style="--k:var(--violet);display:block"><b>Affectation proposée</b> par '+esc(qui(S.proposition))+', le '+quand(S.proposition)+(S.proposition.texte?' : '+esc(S.proposition.texte):'')+'<ul style="margin:6px 0 0;padding-left:18px">'+S.proposition.lignes.map(function(x){ var li=(f.lignes||[]).filter(function(y,i){ return (y.n==null?i:y.n)===x.n; })[0]; return '<li>'+esc(li?li.libelle:'Ligne '+(x.n+1))+' → <b>'+esc(nomChantier(x.chantier))+'</b>'+(x.categorie?' · '+esc(x.categorie):'')+'</li>'; }).join('')+'</ul>'
       +(peut('saisie')||peut('validation')?'<div class="rang" style="margin-top:8px"><button class="b ok" type="button" id="prop-appliquer">Appliquer cette proposition</button><button class="b" type="button" id="prop-ecarter">Écarter</button></div>':'')+'</div>');
-    if(S.annulee) l.push('<div class="controle" style="--k:var(--discret)"><b>Annulée par avoir</b> : il n\'y a plus rien à accorder ni à payer.</div>');
+    if(S.annulee) l.push('<div class="controle" style="--k:var(--discret)"><b>Annulée par avoir</b> : '+(f.etat==='validee'?'il n\'y a plus rien à accorder ni à payer.':'rien à payer. Il reste seulement à valider l\'affectation, pour les comptes du chantier.')+'</div>');
     else if(f.etat==='validee'||f.etat==='a_valider') l.push(visas(f));
     return l.join(''); }
   /* valider ou refuser la dépense : le conducteur pour ses chantiers, la direction à sa place, la comptabilité pour refuser */

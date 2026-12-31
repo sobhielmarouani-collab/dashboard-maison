@@ -342,6 +342,11 @@ assert.equal(F[fFG.id].etat, "corbeille");
   // un second refus « à refaire » tient compte de l'avoir déjà reçu ; le même avoir ne sert pas à deux factures
   await agir(dir, { action: "refuser", id: q, motif: "y", suite: "refaire" }); const annuler = (id, ht, plus) => agir(dir, { action: "litige_avoir", id: q, litige: suivi(q).litige.id, lie: avoir(id, ht, plus) });
   await assert.rejects(annuler("aq3", -300), refuse(409)); await assert.rejects(annuler("aq4", -200, { numero: "AV1" }), refuse(409), "avoir relié à une autre facture"); await annuler("aq5", -200); assert.equal(suivi(q).litige, null);
+  // un chantier qui revient sur la facture est une nouvelle demande, même si personne n'avait signé ; celui qui reste garde sa date
+  const m = poser("cvm", { etat: "a_valider" }, { circuit: 2, soumise: { qui: "s", quand: 1 } }), vers = (c) => agir(dir, { action: "facture", id: m, lignes: [{ libelle: "Essai", ht: 300, chantier: c, categorie: "Béton" }] });
+  await vers("c2aaaaaa"); assert.deepEqual(Object.keys(suivi(m).a_viser_depuis), ["c2aaaaaa"]); await vers("c1aaaaaa"); assert.ok(suivi(m).a_viser_depuis.c1aaaaaa > 1);
+  // le conducteur ne demande pas plus que ce qu'il reste après les avoirs reçus
+  const o = poser("cvo", {}, { circuit: 2, validee: { qui: "d", quand: 1 }, litiges: [{ id: "x", avoirs: [{ id: "y", ht: 200 }] }] }); await assert.rejects(agir(condA, { action: "refuser", id: o, motif: "x", suite: "avoir", montant: 300 }), refuse(400));
   // un avoir se corrige, il ne donne pas lieu à un autre avoir ; le chef n'a aucun de ces gestes
   await assert.rejects(agir(dir, { action: "refuser", id: "cv3", motif: "x", suite: "avoir", montant: 1 }), refuse(409)); poser("cva", { type: "avoir", total_ht: -5, lignes: L([-5, "c1aaaaaa"]) }); await assert.rejects(agir(dir, { action: "refuser", id: "cva", motif: "x", suite: "avoir", montant: 1 }), refuse(400));
   for (const action of ["visa", "refuser", "litige_note", "litige_avoir", "litige_remplacer", "litige_delier", "litige_clore"]) await assert.rejects(agir(chef, { action, id: e }), refuse(403), "chef : " + action);

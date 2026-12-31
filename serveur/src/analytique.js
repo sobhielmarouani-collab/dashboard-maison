@@ -401,6 +401,11 @@ const accords = (suivi) => [...(aDesVisas(suivi) ? ["conducteur"] : []), ...["co
 // a_viser_depuis : quand chaque accord est redevenu dû ; seule l'alerte de ce chantier se rouvre (alertes.js)
 const redonner = (suivi, chantiers) => ({ ...suivi.a_viser_depuis, ...Object.fromEntries(chantiers.map((c) => [c, Date.now()])) });
 const sansAccords = (suivi) => ({ visas: {}, comptable: null, paiement: null, a_viser_depuis: redonner(suivi, Object.keys(suivi.visas || {})) });
+/* un chantier qui arrive, ou revient, sur la facture : son conducteur n'est sollicité qu'à partir de maintenant */
+const chantiersVenus = (suivi, avant, apres) => {
+  const venus = [...new Set(apres.map((l) => l.chantier))].filter((c) => c && c !== FG && !avant.some((l) => l.chantier === c));
+  return venus.length ? { ...suivi, a_viser_depuis: redonner(suivi, venus) } : suivi;
+};
 /* après un litige, tous les chantiers signent de nouveau */
 const tousRedonnent = (f, suivi) => ({ a_viser_depuis: redonner(suivi, presenter(f).lignes.map((l) => l.chantier).filter((c) => c && c !== FG)) });
 const estConducteur = (compte) => compte?.profil === "conducteur" && a(compte, "an_avis");
@@ -471,6 +476,7 @@ async function modifierFacture(coffre, compte, corps) {
   if (corps.valider) suite = { ...suite, demandee: suivi.soumise?.quand || (f.etat === "validee" ? suivi.demandee : undefined), soumise: null, retour: null, validee: { qui: compte.email, quand: Date.now() } };
   if (devalidee) suite = { ...suite, validee: null };
   if (annulees) suite = { ...suite, ...sansAccords(suivi) };
+  suite = chantiersVenus(suite, avant, n.lignes);
   if (!(await coffre.anEcrireFacture({ ...n, etat, auto: 0, motifs: JSON.stringify(motifs), lignes: JSON.stringify(n.lignes), par: compte.email }, corps.maj, { vu: f.suivi, neuf: suite === suivi ? f.suivi : JSON.stringify(suite) }))) {
     throw new AnalytiqueRefuse(MODIFIEE_AILLEURS, 409);
   }
@@ -625,8 +631,7 @@ async function circuit(env, coffre, compte, action, corps) {
       if (f.etat === "validee" && !a(compte, "an_validation")) throw new AnalytiqueRefuse("Cette facture est validée : seule une personne habilitée à valider peut la modifier.", 409);
       if (suivi.soumise && !a(compte, "an_validation")) throw new AnalytiqueRefuse("Cette facture est soumise à validation. Reprenez-la d'abord pour la corriger.", 409);
       const tous = await listeChantiers(coffre);
-      let lignes = [];
-      try { lignes = JSON.parse(f.lignes || "[]"); } catch {}
+      const avant = presenter(f).lignes, lignes = presenter(f).lignes;
       let n = 0;
       for (const x of suivi.proposition.lignes || []) {
         if (!lignes[x.n] || !tous.some((c) => c.id === x.chantier)) continue;
@@ -636,7 +641,7 @@ async function circuit(env, coffre, compte, action, corps) {
       const motifs = controler({ ...f, lignes });
       // une affectation modifiée n'est plus une affectation validée
       const etat = f.etat === "validee" ? "a_valider" : f.etat;
-      const suite = { ...suivi, proposition: null, ...(n ? sansAccords(suivi) : {}), ...(etat !== f.etat ? { validee: null, ...sansAccords(suivi) } : {}) };
+      const suite = chantiersVenus({ ...suivi, proposition: null, ...(n ? sansAccords(suivi) : {}), ...(etat !== f.etat ? { validee: null, ...sansAccords(suivi) } : {}) }, avant, lignes);
       if (!(await coffre.anEcrireFacture({ ...f, lignes: JSON.stringify(lignes), motifs: JSON.stringify(motifs), etat, auto: 0, par: compte.email }, f.maj, { vu: f.suivi, neuf: JSON.stringify(suite) }))) throw new AnalytiqueRefuse(MODIFIEE_AILLEURS, 409);
       await coffre.anNoter(f.id, compte.email, "Proposition appliquée", `${n} ligne${n > 1 ? "s" : ""} réaffectée${n > 1 ? "s" : ""}, proposée${n > 1 ? "s" : ""} par ${suivi.proposition.qui}`);
       if ((n || etat !== f.etat) && accords(suivi).length) {
@@ -735,9 +740,9 @@ async function refuserFacture(env, coffre, compte, f, suivi, corps, { moi, ecrir
     return retires;
   }
   // le montant attendu porte sur ce que la personne voit : un conducteur ne juge que les lignes de ses chantiers
-  const plafond = borne(compte) ? Math.abs(visibles(compte, [presenter(f)])[0].total_ht) : resteFacture(f, suivi), attendu = corps.suite === "avoir" ? montant(corps.montant) : 0;
+  const plafond = Math.min(Math.abs(visibles(compte, [presenter(f)])[0].total_ht), resteFacture(f, suivi)), attendu = corps.suite === "avoir" ? montant(corps.montant) : 0;
   if (corps.suite === "avoir" && !(attendu > 0)) throw new AnalytiqueRefuse("Indiquez le montant HT de l'avoir attendu.");
-  if (attendu > plafond + 0.02) throw new AnalytiqueRefuse("L'avoir attendu dépasse ce qu'il reste à payer sur la facture.");
+  if (attendu > plafond + 0.02) throw new AnalytiqueRefuse("L'avoir attendu est trop élevé pour cette facture, compte tenu de son montant et des avoirs déjà reçus.");
   await ecrire({ ...suivi, circuit: CIRCUIT, ...sansAccords(suivi), litige: { id: nouvelId(), sens: corps.suite, motif, attendu, ...moi, suites: [], avoirs: [] } });
   const quoi = corps.suite === "avoir" ? `avoir de ${enEuros(attendu)} HT à demander` : "facture à faire refaire";
   await coffre.anNoter(f.id, compte.email, "Refusée", `${quoi} : ${motif}`);
