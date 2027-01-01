@@ -11,6 +11,7 @@ export const COLONNES_R5 = Object.freeze({
   an_fichiers: ["hash", "n", "donnee"],
   an_historique: ["id", "facture", "quand", "qui", "action", "detail"],
   an_regles: ["cle", "fournisseur", "chantier", "categorie"],
+  appels_offres: ["id", "donnees", "version", "modifie", "par"],
   avis: ["id", "pour", "quand", "texte", "lu"],
   briefings: ["pour", "jour", "texte", "auteur", "indisponibles", "depuis", "cree", "lu", "versions"],
   comptes: ["email", "nom", "profil", "actif", "droits", "cree", "modifie"],
@@ -39,10 +40,10 @@ const COUVERTES = new Set([
   "comptes", "preferences", "partage", "taches", "idees", "photos", "avis", "journal", "briefings",
   "an_fiches", "an_factures", "an_fichiers", "an_regles", "an_historique",
   "adm_pieces", "adm_historique", "alertes", "alertes_historique", "agenda_commun",
-  "prorata", "prorata_historique", "facturation",
+  "prorata", "prorata_historique", "facturation", "appels_offres",
 ]);
 // Nées après l'approbation du jeu fictif : vides, elles n'en changent pas l'empreinte ; une seule ligne la change.
-const TUES_SI_VIDES = new Set(["prorata", "prorata_historique", "facturation"]);
+const TUES_SI_VIDES = new Set(["prorata", "prorata_historique", "facturation", "appels_offres"]);
 const EXCLUES = new Set(["sessions", "demandes", "conso", "propositions",
   "l5_seances", "l5_attentes", "l5_morceaux",
   "envois", "lignes_supprimees"]); // des numéros seulement, aucun contenu saisi
