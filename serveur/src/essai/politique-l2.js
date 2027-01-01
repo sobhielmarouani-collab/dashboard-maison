@@ -8,7 +8,7 @@ const LECTURES = {
   GET: [
     "/config", "/session", "/agenda/etat", "/agenda/evenements", "/actualites",
     "/progbat", "/actualites/sources", "/preferences", "/taches", "/partage", "/photos",
-    "/idees", "/suivi", "/alertes", "/alertes/historique", "/suivi/historique", "/prorata", "/facturation",
+    "/idees", "/suivi", "/alertes", "/alertes/historique", "/suivi/historique", "/prorata", "/facturation", "/appels-offres",
     "/briefing", "/analytique", "/analytique/pdf", "/analytique/historique",
     "/comptes", "/journal", "/conso", "/essai/etat", "/essai/export",
     "/agenda-commun", "/rapports-lot-b", "/pointages-lot-b", "/signalements-lot-b", "/avancement-lot-c", "/equipes-lot-b",
@@ -21,7 +21,7 @@ const REFUS = {
     "/agenda/relier", "/agenda/delier", "/agenda/creer",
     "/agenda/supprimer", "/agenda/modifier", "/agenda/confirmer", "/agenda/annuler",
     "/urgence/desactiver", "/voix", "/actualites/sources", "/preferences", "/taches", "/partage", "/photos",
-    "/idees", "/suivi", "/prorata", "/facturation", "/alertes", "/briefing", "/analytique", "/comptes",
+    "/idees", "/suivi", "/prorata", "/facturation", "/appels-offres", "/alertes", "/briefing", "/analytique", "/comptes",
     "/conso", "/essai", "/essai/jeu-ancien",
     "/agenda-commun", "/rapports-lot-b", "/pointages-lot-b", "/signalements-lot-b", "/avancement-lot-c", "/equipes-lot-b",
   ],
@@ -50,6 +50,7 @@ export const ECRITURES_AB = Object.freeze({
   "POST /equipes-lot-b": [],
   "POST /prorata": ["prorataEcrire", "prorataSupprimer", "prorataNoter", "noter"],
   "POST /facturation": ["facturationEcrire", "creerTache", ...AVERTIR],
+  "POST /appels-offres": ["offresEcrire", "offresSupprimer", "noter"],
   "POST /suivi": ["suiviEcrire", "suiviNoter"],
 });
 // Suivi : deux gestes, sur le seul chantier [ESSAI] Résidence Alpha. Chaque écriture est vérifiée, les droits restent ceux du code commun.
@@ -62,7 +63,7 @@ const methodesLecture = new Set([
   "lireSession", "lireCompte", "listerComptes", "lirePreferences", "lirePartage",
   "anLireFiches", "anListerFactures", "anTotaux", "anLireFacture", "anFactureParHash", "anDoublon",
   "alertesLister", "alerteLire", "alertesHistorique", "suiviLister", "suiviLire", "suiviHistorique",
-  "prorataLister", "prorataLire", "prorataHistorique", "facturationLister", "facturationLire",
+  "prorataLister", "prorataLire", "prorataHistorique", "facturationLister", "facturationLire", "offresLister", "offresLire",
   "anLireFichier", "anListerRegles", "anLireRegle", "anLireHistorique", "lireBriefing",
   "dernierBriefing", "lireConso", "totalConso", "dernierJourConso", "tailleBase", "listerIdees", "lireIdee", "lirePhotos",
   "listerTaches", "lireTache", "lireAvis", "lireAvisRecents", "lireJournal", "lireReglage",

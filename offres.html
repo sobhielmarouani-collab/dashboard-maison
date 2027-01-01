@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#15342E">
+<title>Appels d'offres – SIGNATURE</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icones/icone-192.png">
+<!--
+  Fenêtre « Appels d'offres » du tableau de bord SIGNATURE, réservée à la direction.
+  Une page de la même application, ouverte dans sa propre fenêtre : même connexion, même serveur, mêmes droits.
+  Les dossiers sont saisis à la main et contrôlés par le serveur (serveur/src/offres.js). SIGMA ne dépose rien.
+-->
+<style>
+@font-face{font-family:Archivo;src:url(polices/archivo.woff2) format("woff2");font-weight:400 700;font-display:swap}
+:root{color-scheme:dark;--sapin:#0d211d;--sapin2:#1d463d;--action:#5cc4a4;--sur-action:#08201a;--signal:#ffc928;--feuille:#182824;--marge:#1c2e29;--sol:#0f1a18;--texte:#edf3f0;--discret:#a9bab4;--trait:#30443e;--creux:#20332e;--teinte:#294a41;--bord:#5f756e;--rouge:#ff8b7e}
+html[data-theme="clair"]{color-scheme:light;--sapin:#15342e;--sapin2:#1f4a41;--action:#17614f;--sur-action:#fff;--feuille:#fff;--marge:#f7f9f8;--sol:#e9edeb;--texte:#17211e;--discret:#566460;--trait:#d5dbd8;--creux:#f0f3f2;--teinte:#d9e6e1;--bord:#a9b5b0;--rouge:#b4231a}
+*{box-sizing:border-box}
+::selection{background:var(--signal);color:#17211e}
+body{margin:0;background:var(--sol);color:var(--texte);font:15px/1.45 Archivo,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums;scrollbar-color:var(--bord) transparent}
+html[data-essai] body{padding-top:26px}
+#essai-bandeau{background:#8c1a12!important}
+h1,h2,h3,p,dl,dd,ul{margin:0;padding:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:var(--action)}
+:focus-visible{outline:3px solid var(--action);outline-offset:2px}
+.app{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100vh}
+.rail{background:var(--sapin);color:#d5e2dd;padding:18px 11px}
+.rail img{width:150px;display:block;margin:0 6px 20px}
+.rail h2{font-size:14px;font-weight:400;margin:0 0 6px;padding:0 13px;color:#a9c2b9}
+.rail button:hover{background:rgba(255,255,255,.07)}
+.rail button[aria-current=true]{background:var(--sapin2);color:#fff;font-weight:700}
+.rail :focus-visible{outline-color:var(--signal);outline-offset:-3px}
+.zone{padding:20px 24px 28px;min-width:0}
+.tete{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-bottom:16px}
+.tete h1{font-size:22px;line-height:1.2;margin-right:auto;overflow-wrap:anywhere;min-width:0}
+.tete h1 small{display:block;font-size:14px;font-weight:400;color:var(--discret)}
+.feuille{background:var(--feuille);border:1px solid var(--trait);border-radius:8px;overflow:hidden}
+.cote{background:var(--marge);border-left:1px solid var(--trait);padding:20px}
+.cote li b{display:block}.cote li span{color:var(--discret);font-size:14px}
+h2{font-size:18px;line-height:1.25}
+h2+.note{margin-top:4px}
+.note{color:var(--discret);max-width:72ch}
+.defile{overflow-x:auto;margin-top:14px}
+table{width:100%;border-collapse:collapse}
+th{font-size:13.5px;font-weight:600;color:var(--discret);text-align:left;padding:8px 9px;border-bottom:1px solid var(--bord);vertical-align:bottom;line-height:1.2}
+td{padding:10px 9px;border-bottom:1px solid var(--trait);vertical-align:top}
+.n{text-align:right;white-space:nowrap}
+td small{display:block;color:var(--discret);font-size:13.5px}
+.du{background:var(--signal);color:#17211e;font-weight:700;padding:2px 7px;border-radius:3px;display:inline-block}
+.etat{display:inline-block;background:var(--teinte);font-weight:600;font-size:13.5px;border-radius:3px;padding:2px 7px;white-space:nowrap}
+.etat.non{background:var(--signal);color:#17211e}.etat.hors{background:var(--creux);color:var(--discret)}
+.b{min-height:42px;padding:0 15px;border-radius:6px;border:1px solid var(--bord);background:var(--feuille);font-weight:700}
+.b:hover{background:var(--creux)}
+.b.p{background:var(--action);border-color:var(--action);color:var(--sur-action)}.b.p:hover{filter:brightness(.92)}
+.b:disabled{background:var(--creux);border-color:var(--trait);color:var(--discret);cursor:not-allowed;filter:none}
+.b.petit{min-height:34px;padding:0 10px;font-size:14px}
+.lien{border:0;background:none;padding:2px 0;color:var(--action);text-decoration:underline;font-size:14px}
+.ligne{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.ligne.g{justify-content:flex-start;margin-top:14px}
+.vide{padding:44px 20px;max-width:640px}
+.vide .b{margin-top:16px}
+dialog{border:1px solid var(--trait);border-radius:8px;background:var(--feuille);color:var(--texte);padding:22px;width:min(620px,calc(100vw - 24px));max-height:calc(100vh - 40px);overflow:auto;box-shadow:0 18px 50px rgba(10,25,20,.35)}
+dialog::backdrop{background:rgba(9,22,18,.55)}
+dialog form{display:grid;gap:14px}
+.champs{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.champs label{display:grid;gap:4px;font-weight:600;font-size:14px;align-content:start}
+.champs .large{grid-column:1/-1}
+.champs small{font-weight:400;color:var(--discret);font-size:13.5px}
+input,dialog select,textarea,#choix-tel{min-height:42px;border:1px solid var(--bord);border-radius:5px;background:var(--feuille);padding:0 10px;width:100%;min-width:0}
+input:disabled{background:var(--creux);color:var(--discret)}
+#msg:empty{display:none}
+#msg{border-radius:5px;background:var(--creux);padding:10px 12px;font-weight:600}
+#msg.non{color:var(--rouge)}
+#dit{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#17211e;color:#fff;padding:11px 18px;border-radius:6px;box-shadow:0 8px 22px rgba(10,25,20,.28);width:max-content;max-width:92vw;z-index:5}
+#dit:empty{display:none}
+[hidden]{display:none!important}
+@media(max-width:1180px){.deux{grid-template-columns:minmax(0,1fr)}.cote{border-left:0;border-top:1px solid var(--trait)}}
+.rail button{display:flex;justify-content:space-between;gap:10px;align-items:center;width:100%;min-height:43px;padding:8px 13px;border:0;border-radius:6px;background:none;text-align:left;font-weight:600}
+.rail button span{font-size:14px;color:#b9cec6}.rail button span.att{background:var(--signal);color:#17211e;border-radius:3px;padding:0 7px}
+.rail hr{border:0;border-top:1px solid #2a5349;margin:16px 13px}
+.rail p{color:#a9c2b9;font-size:13.5px;padding:0 13px}
+.deux{display:grid;grid-template-columns:minmax(0,1fr) 356px}
+.barre{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:14px 20px;border-bottom:1px solid var(--trait)}
+.barre p{margin-right:auto;max-width:78ch}.barre b.g{font-size:21px}.barre input{width:250px}
+.alerte{padding:12px 20px;border-bottom:1px solid var(--trait);font-weight:600}
+.corps{padding:6px 10px 20px;min-width:0}
+.corps h2{padding:26px 10px 0}.corps h2+.note{padding:0 10px}
+th:first-child,td:first-child{padding-left:10px}th:last-child,td:last-child{padding-right:10px}
+tbody th{font-size:15px;color:var(--texte);padding:20px 9px 7px}
+tr[data-f]{cursor:pointer}tr[data-f]:hover td{background:var(--marge)}tr[data-f].vu td{background:var(--teinte)}
+td .lien.nom{color:var(--texte);text-decoration:none;font-size:15px;font-weight:700;text-align:left;padding:0}
+.cote dl{display:grid;grid-template-columns:1fr auto;gap:5px 10px;margin:12px 0 0}.cote dt{color:var(--discret)}.cote dd{text-align:right}
+.cote .t{font-weight:700;color:var(--texte);border-top:1px solid var(--trait);padding-top:7px;margin-top:3px}
+.suite{border:1px solid var(--bord);background:var(--feuille);border-radius:6px;padding:12px 14px;margin:16px 0 8px}.suite b{display:block}.suite span{color:var(--discret);font-size:14px}
+.cote .b{width:100%;margin-top:8px}.paire{display:grid;grid-template-columns:1fr 1fr;gap:8px}.paire .b{padding:0 4px;font-size:14px}
+.cote h3{font-size:15px;margin:22px 0 8px}
+.cote li{list-style:none;padding:9px 0;border-top:1px solid var(--trait);overflow-wrap:anywhere}
+.cote li s{color:var(--discret)}
+textarea{min-height:84px;padding:10px;line-height:1.45}textarea.haut{min-height:270px}
+@media(max-width:1180px){.deux{grid-template-columns:minmax(0,1fr)}}
+@media screen and (max-width:760px){.app{grid-template-columns:minmax(0,1fr)}.zone{padding:14px 12px 40px}.champs{grid-template-columns:1fr}.barre input{width:100%}}
+/* appels d'offres */
+.tete a.b,.cote a.b{display:grid;place-items:center;text-decoration:none;color:inherit}
+.chiffres{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--trait)}
+.chiffres div{padding:13px 20px;border-left:1px solid var(--trait)}.chiffres div:first-child{border:0}
+.chiffres span,.chiffres small{display:block;color:var(--discret);font-size:13.5px}.chiffres b{font-size:23px;line-height:1.25}
+.corps td{vertical-align:middle}.date,.du{white-space:nowrap}.du.tard{background:var(--rouge);color:var(--feuille)}tr[data-l]{cursor:pointer}tr[data-l]:hover td{background:var(--marge)}tr[data-l].vu td{background:var(--teinte)}
+.visa{display:inline-grid;grid-template-columns:repeat(5,66px);border:1px solid var(--bord)}
+.visa i{font-style:normal;font-size:12.5px;text-align:center;padding:5px 0;border-left:1px solid var(--bord);color:var(--discret);background:var(--feuille)}
+.visa i:first-child{border:0}.visa .ok{background:var(--teinte);color:var(--texte);font-weight:600}.visa .ici{background:var(--signal);color:#17211e;font-weight:700}
+.court{display:none}.manque{color:var(--rouge);font-weight:600}.absent{color:var(--discret)}.texte{white-space:pre-wrap;overflow-wrap:anywhere}
+.cote li{display:flex;justify-content:space-between;gap:10px}.cote li b{font-weight:500;min-width:0}.cote li .lien{flex:none}.gestes{margin-top:18px}
+.cote dd{overflow-wrap:anywhere}#fiche.grand{width:min(760px,calc(100vw - 24px))}
+@media(max-width:1500px){.visa{display:none}.court{display:inline-block}.deux{grid-template-columns:minmax(0,1fr) 320px}}
+@media(max-width:1000px){.deux{grid-template-columns:minmax(0,1fr)}.chiffres{grid-template-columns:1fr 1fr}}
+</style>
+<script src="compte-connecte.js"></script>
+<script>document.documentElement.setAttribute('data-theme','clair'); try{ if(localStorage.getItem('dashboard-theme')==='sombre') document.documentElement.removeAttribute('data-theme'); }catch(e){}</script>
+</head>
+<body>
+<script>/* SIGMA TEST seulement : bandeau permanent, aussi sur les fenêtres secondaires. Sans effet ailleurs. */
+(function(){ if(!/^sigma-test[.-]/.test(location.hostname)) return; var b=document.createElement('div'); b.id='essai-bandeau'; b.setAttribute('role','status'); b.textContent='SIGMA TEST — ENVIRONNEMENT DE DÉVELOPPEMENT';
+  b.style.cssText='position:fixed;left:0;right:0;top:0;z-index:2000;height:26px;background:#FF5267;color:#fff;font:700 14px/26px system-ui,sans-serif;text-align:center;letter-spacing:.08em;pointer-events:none';
+  document.documentElement.setAttribute('data-essai',''); document.body.appendChild(b); document.title='SIGMA TEST — '+document.title; })();</script>
+<div class="app">
+<aside class="rail"><img src="logo-signature.png" alt="SIGNATURE"><h2>Appels d'offres</h2><nav id="menu" aria-label="Appels d'offres"></nav><hr><p>Réservé à la direction. La remise la plus proche est en haut de la liste.</p></aside>
+<main class="zone"><div class="tete"><h1>Appels d'offres</h1><button type="button" class="b p" id="ajouter" data-fiche="creer" hidden>Ajouter un dossier</button></div><section class="feuille" id="feuille"></section></main>
+</div>
+<dialog id="fiche" aria-labelledby="fiche-titre"></dialog>
+<div id="dit" role="status"></div>
+<script>
+(function(){
+  'use strict';
+  /* ---------- connexion : celle du tableau de bord (même navigateur, même jeton, même serveur) ---------- */
+  function lire(c){ try{ return localStorage.getItem(c)||''; }catch(e){ return ''; } }
+  function adresse(){ return lire('dashboard-maison-assistant').replace(/\/+$/,'').replace(/\/assistant$/,''); }
+  function session(){ try{ var s=JSON.parse(lire('dashboard-maison-session')||'null'); if(s&&s.jeton&&s.expire>Date.now()) return s; }catch(e){} return null; }
+  function appel(chemin,corps){ var refus=window.sigmaRefusCompte&&window.sigmaRefusCompte(); if(refus) return Promise.reject(refus); var s=session(), h=s?{Authorization:'Bearer '+s.jeton}:{}; if(corps) h['Content-Type']='application/json';
+    /* sans réponse au bout du délai, l'envoi est abandonné ; une réponse coupée en route n'est jamais une réussite */
+    var ctrl=new AbortController(), minuterie=setTimeout(function(){ ctrl.abort(); },45000), fin=function(){ clearTimeout(minuterie); };
+    var p=fetch(adresse()+chemin,{method:corps?'POST':'GET',headers:h,body:corps?JSON.stringify(corps):undefined,signal:ctrl.signal}).then(function(r){ return r.json().catch(function(){ if(r.ok) throw new Error('Réponse du serveur incomplète.'); return {}; }).then(function(j){ if(!r.ok) throw Object.assign(new Error(j.erreur||('Erreur '+r.status)),{statut:r.status,code:j.code}); return j; }); },function(){ throw new Error(ctrl.signal.aborted?'Le serveur ne répond pas.':'Serveur injoignable.'); });
+    p.then(fin,fin); return p; }
+
+  function $(id){ return document.getElementById(id); }
+  function esc(t){ return String(t==null?'':t).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function eu(c){ return (c/100).toLocaleString('fr-FR',{minimumFractionDigits:c%100?2:0,maximumFractionDigits:2})+'\u00a0€'; }
+  function jr(d){ return d?d.split('-').reverse().join('/'):''; }
+  function pl(n,t){ return n+' '+t+(n>1?'s':''); }
+  function dans(x){ return Math.round((Date.parse(x.remise)-Date.parse(D.aujourdhui))/864e5); }
+  function manques(x){ return (x.visite==='a_faire'?['Visite du site']:[]).concat(x.manque); }
+  function trouver(id){ return D.dossiers.filter(function(x){ return x.id===id; })[0]; }
+
+  var D=null, vue='cours', choisi='', erreur='', demande=0, enVol=0, F=null;
+  var VUES={cours:['En cours',function(x){ return x.statut==='cours'; }],
+    sept:['Sous 7 jours',function(x){ return x.statut==='cours'&&dans(x)<=7; }],
+    incomplets:['Incomplets',function(x){ return x.statut==='cours'&&manques(x).length>0; }],
+    attente:['Réponse attendue',function(x){ return x.statut==='attente'; }],
+    finis:['Terminés',function(x){ return ['gagne','perdu','sans_suite'].indexOf(x.statut)>=0; }]};
+  var ETATS={attente:['Réponse attendue','non'],gagne:['Gagné',''],perdu:['Perdu','hors'],sans_suite:['Sans suite','hors']};
+  /* en cours : la remise la plus proche d'abord ; déposés : le plus ancien dépôt d'abord ; terminés : le plus récent d'abord */
+  function liste(v){ return D.dossiers.filter(VUES[v][1]).sort(function(a,b){ return v==='finis'?(b.decide_le||b.remise).localeCompare(a.decide_le||a.remise):v==='attente'?a.depose_le.localeCompare(b.depose_le):(a.remise+(a.heure||'24')).localeCompare(b.remise+(b.heure||'24')); }); }
+  function somme(l){ return l.reduce(function(t,x){ return t+(x.montant||0); },0); }
+  function total(l){ var s=l.filter(function(x){ return x.montant===null; }).length; return !l.length?'Aucun dossier':(s<l.length?eu(somme(l))+' HT':'')+(s?(s<l.length?', ':'')+pl(s,'montant')+' à renseigner':''); }
+  function delai(x){ var j=dans(x), t=j<0?'dépassée de '+pl(-j,'jour'):j===0?'aujourd\'hui':j===1?'demain':'dans '+j+' jours'; return j<=7?'<span class="du'+(j<0?' tard':'')+'">'+t+'</span>':'<small>'+t+'</small>'; }
+
+  function dessiner(){
+    $('ajouter').hidden=!D||!!erreur;
+    if(erreur||!D){ $('menu').innerHTML=''; $('feuille').innerHTML='<div class="vide"><h2>'+(erreur?'Appels d\'offres non disponibles':'Lecture des dossiers…')+'</h2>'+(erreur?'<p class="note">'+esc(erreur)+'</p><button type="button" class="b p" data-relire>Réessayer</button>':'')+'</div>'; return; }
+    var L={}; Object.keys(VUES).forEach(function(k){ L[k]=liste(k); });
+    $('menu').innerHTML=Object.keys(VUES).map(function(k){ return '<button type="button" data-v="'+k+'" aria-current="'+(vue===k)+'">'+VUES[k][0]+'<span'+(k==='sept'&&L[k].length?' class="att"':'')+'>'+L[k].length+'</span></button>'; }).join('');
+    var l=L[vue], g=L.finis.filter(function(x){ return x.statut==='gagne'; }).length, r=g+L.finis.filter(function(x){ return x.statut==='perdu'; }).length;
+    if(!l.some(function(x){ return x.id===choisi; })) choisi=l.length?l[0].id:'';
+    var tard=L.sept.filter(function(x){ return dans(x)<0; }).length;
+    var cases=[['En cours',L.cours.length,total(L.cours)],['À remettre sous 7 jours',L.sept.length,tard?'<span class="manque">Dont '+pl(tard,'date')+' dépassée'+(tard>1?'s':'')+'</span>':L.sept.length?'Le prochain : '+jr(L.sept[0].remise):'Rien cette semaine'],['Dossiers incomplets',L.incomplets.length,'Il manque une pièce ou une visite'],['En attente de réponse',L.attente.length,total(L.attente)]];
+    var fini=vue==='attente'||vue==='finis';
+    $('feuille').innerHTML='<div class="chiffres">'+cases.map(function(c){ return '<div><span>'+c[0]+'</span><b>'+c[1]+'</b><small>'+c[2]+'</small></div>'; }).join('')+'</div>'
+      +(vue==='finis'&&r?'<div class="barre"><p>'+(g?pl(g,'dossier')+' gagné'+(g>1?'s':''):'Aucun dossier gagné')+' sur '+pl(r,'réponse')+' reçue'+(r>1?'s':'')+'.</p></div>':'')
+      +(l.length?'<div class="deux"><div class="corps"><table><thead><tr><th>Dossier</th><th>'+(fini?'Déposé':'Remise')+'</th><th class="n">Montant HT</th><th>'+(fini?'Résultat':'Avancement')+'</th>'+(fini?'':'<th>Il manque</th>')+'</tr></thead><tbody>'+l.map(ligne).join('')+'</tbody></table></div>'+cote(trouver(choisi))+'</div>'
+        :'<div class="vide"><h2>'+(D.dossiers.length?'Aucun dossier dans cette liste':'Aucun appel d\'offres pour le moment')+'</h2>'+(D.dossiers.length?'':'<p class="note">Ajoutez un dossier avec son nom et sa date de remise. Le reste se complète au fur et à mesure.</p><button type="button" class="b p" data-fiche="creer">Ajouter un dossier</button>')+'</div>'); }
+  function ligne(x){ var m=manques(x), cours=x.statut==='cours', e=ETATS[x.statut];
+    return '<tr data-l="'+x.id+'"'+(x.id===choisi?' class="vu"':'')+'><td><button type="button" class="lien nom" aria-pressed="'+(x.id===choisi)+'">'+esc(x.nom)+'</button><small>'+esc([x.lot,x.client].filter(Boolean).join(', '))+'</small></td><td class="date">'+(cours?jr(x.remise)+(x.heure?' à '+esc(x.heure.replace(':',' h ')):'')+'<div>'+delai(x)+'</div>':x.depose_le?jr(x.depose_le):'Non déposé')+'</td><td class="n">'+(x.montant===null?'Non renseigné':'<b>'+eu(x.montant)+'</b>')+'</td><td>'
+      +(cours?'<span class="visa" aria-hidden="true">'+D.etapes.map(function(t,i){ return '<i class="'+(i<x.etape?'ok':i===x.etape?'ici':'')+'">'+t+'</i>'; }).join('')+'</span><span class="court"><span class="etat non">'+D.etapes[x.etape]+'</span><small>étape '+(x.etape+1)+' sur '+D.etapes.length+'</small></span>':'<span class="etat '+e[1]+'">'+e[0]+'</span>'+(x.decide_le?'<small>le '+jr(x.decide_le)+'</small>':''))+'</td>'
+      +(cours?'<td>'+(m.length?'<span class="manque">'+m.slice(0,3).map(esc).join('<br>')+'</span>'+(m.length>3?'<small>et '+pl(m.length-3,'autre')+'</small>':''):'Rien')+'</td>':'')+'</tr>'; }
+
+  function b(texte,fiche,p){ return '<button type="button" class="b'+(p?' p':'')+'" data-fiche="'+fiche+'">'+texte+'</button>'; }
+  function cote(x){ var cours=x.statut==='cours', m=manques(x), vide='<span class="absent">Non renseigné</span>';
+    function cle(t,v){ return '<dt>'+t+'</dt><dd>'+(v?esc(v):vide)+'</dd>'; }
+    var visite={'':'',non:'Non demandée',a_faire:'À faire'+(x.visite_le?' le '+jr(x.visite_le):''),faite:'Faite'+(x.visite_le?' le '+jr(x.visite_le):'')}[x.visite];
+    return '<aside class="cote" aria-label="Dossier choisi"><h2>'+esc(x.nom)+'</h2><p class="note">'+esc([x.lot,x.client].filter(Boolean).join(', '))+'</p>'
+      +(cours?'<div class="suite"><span>À faire maintenant</span><b>'+(x.action?esc(x.action):'Rien de noté')+'</b>'+(x.qui?'<span>'+esc(x.qui)+'</span>':'')+'</div>':'<div class="suite"><b>'+ETATS[x.statut][0]+'</b>'+(x.motif?'<span>'+esc(x.motif)+'</span>':x.statut==='attente'?'<span>Déposé le '+jr(x.depose_le)+'</span>':'')+'</div>')
+      +'<dl>'+cle('Montant estimé HT',x.montant===null?'':eu(x.montant))+cle('Visite du site',visite)+cle('Délai des travaux',x.delai)+cle('Pénalités de retard',x.penalites)+cle('Retenue de garantie',x.retenue)+cle('Variantes',{oui:'Autorisées',non:'Interdites'}[x.variantes])+'</dl>'
+      +(x.note?'<h3>Note</h3><p class="texte">'+esc(x.note)+'</p>':'')
+      +(cours?'<h3>Il manque</h3><ul>'+(m.length?(x.visite==='a_faire'?'<li><b>Visite du site</b><button type="button" class="lien" data-geste="visite">Noter faite</button></li>':'')+x.manque.map(function(t,i){ return '<li><b>'+esc(t)+'</b><button type="button" class="lien" data-geste="recu" data-i="'+i+'" aria-label="Noter reçu : '+esc(t)+'">Noter reçu</button></li>'; }).join(''):'<li><span>Rien</span></li>')+'</ul>':'')
+      +'<div class="gestes">'+(cours?(x.etape<D.etapes.length-1?'<button type="button" class="b p" data-geste="etape">Passer à l\'étape '+D.etapes[x.etape+1]+'</button>':b('Noter le dépôt','deposer',true)):x.statut==='attente'?'<div class="paire">'+b('Gagné','gagner',true)+b('Perdu','perdre')+'</div>':'')
+      +(x.lien?'<a class="b" href="'+esc(x.lien)+'" target="_blank" rel="noopener noreferrer">Ouvrir le dossier Drive</a>':'')+b('Modifier la fiche','modifier')
+      +'<div class="paire">'+(cours?b('Ne pas répondre','sans_suite'):x.statut==='attente'||x.statut==='sans_suite'?b('Remettre en cours','reprendre'):b('Corriger le résultat','attendre'))+b('Supprimer','supprimer')+'</div></div></aside>'; }
+
+  /* ---------- fiches de saisie ---------- */
+  function champ(t,n,type,v,plus){ return '<label>'+t+'<input name="'+n+'" type="'+type+'" value="'+esc(v)+'" '+(plus||'')+'></label>'; }
+  function choix(t,n,l,v){ return '<label>'+t+'<select name="'+n+'">'+l.map(function(o){ return '<option value="'+o[0]+'"'+(String(o[0])===String(v)?' selected':'')+'>'+o[1]+'</option>'; }).join('')+'</select></label>'; }
+  function zone(t,n,v,max,aide){ return '<label class="large">'+t+'<textarea name="'+n+'" maxlength="'+max+'">'+esc(v)+'</textarea>'+(aide?'<small>'+aide+'</small>':'')+'</label>'; }
+  function fiche(x){ x=x||{etape:0,manque:[],montant:null};
+    return champ('Nom du dossier','nom','text',x.nom,'required maxlength="120"').replace('<label>','<label class="large">')+champ('Lot','lot','text',x.lot,'maxlength="80"')+champ('Maître d\'ouvrage','client','text',x.client,'maxlength="120"')
+      +champ('Date de remise','remise','date',x.remise,'required')+champ('Heure limite','heure','time',x.heure)
+      +champ('Montant estimé HT, en euros','montant','text',x.montant===null?'':(x.montant/100).toLocaleString('fr-FR',{maximumFractionDigits:2}).replace(/[\u00a0\u202f]/g,' '),'inputmode="decimal" maxlength="20"')+choix('Étape en cours','etape',D.etapes.map(function(t,i){ return [i,t]; }),x.etape)
+      +champ('À faire maintenant','action','text',x.action,'maxlength="200"')+champ('Par qui','qui','text',x.qui,'maxlength="60"')
+      +zone('Ce qui manque','manque',x.manque.join('\n'),1600,'Une ligne par pièce : attestation URSSAF, mémoire technique…')
+      +choix('Visite du site','visite',[['','Non renseigné'],['non','Non demandée'],['a_faire','À faire'],['faite','Faite']],x.visite||'')+champ('Date de la visite','visite_le','date',x.visite_le)
+      +champ('Délai des travaux','delai','text',x.delai,'maxlength="60" placeholder="10 mois"')+champ('Pénalités de retard','penalites','text',x.penalites,'maxlength="80" placeholder="500 € par jour"')
+      +champ('Retenue de garantie','retenue','text',x.retenue,'maxlength="40" placeholder="5 %"')+choix('Variantes','variantes',[['','Non renseigné'],['oui','Autorisées'],['non','Interdites']],x.variantes||'')
+      +champ('Lien du dossier Google Drive','lien','url',x.lien,'maxlength="400"').replace('<label>','<label class="large">')+zone('Note','note',x.note,1000); }
+  function corpsFiche(v){ var t=v.montant.replace(/[\s\u00a0\u202f€]/g,'').replace(',','.'); if(t&&!/^\d+(\.\d{1,2})?$/.test(t)) throw new Error('Montant estimé à vérifier : écrivez par exemple 850 000.');
+    var m=v.manque.split('\n').map(function(x){ return x.trim(); }).filter(Boolean); if(m.length>15) throw new Error('Ce qui manque : 15 lignes au plus.'); if(m.some(function(x){ return x.length>100; })) throw new Error('Ce qui manque : 100 caractères au plus par ligne.');
+    return {fiche:Object.assign({},v,{montant:t?Math.round(+t*100):null,etape:+v.etape,manque:m})}; }
+  var motif=function(t){ return function(){ return zone(t,'motif','',200); }; };
+  var FICHES={
+    creer:{titre:'Ajouter un dossier',note:'Seuls le nom et la date de remise sont obligatoires.',form:function(){ return fiche(); },corps:corpsFiche,ok:'Ajouter',fait:'Dossier ajouté.',grand:true},
+    modifier:{titre:'Modifier la fiche',form:fiche,corps:corpsFiche,ok:'Enregistrer',fait:'Fiche enregistrée.',grand:true},
+    deposer:{titre:'Noter le dépôt',note:function(x){ var m=manques(x); return 'SIGMA ne dépose rien : vous notez que l\'offre est remise.'+(m.length?' Attention, il manque encore : '+m.join(', ')+'.':''); },form:function(){ return champ('Date du dépôt','date','date',D.aujourdhui,'required max="'+D.aujourdhui+'"'); },ok:'Noter le dépôt',fait:'Dépôt noté.'},
+    gagner:{titre:'Dossier gagné',note:'Le dossier passe dans « Terminés ».',ok:'Confirmer',fait:'Dossier gagné.'},
+    perdre:{titre:'Dossier perdu',note:'Le dossier passe dans « Terminés ».',form:motif('Raison, si vous la connaissez'),ok:'Confirmer',fait:'Dossier noté perdu.'},
+    sans_suite:{titre:'Ne pas répondre',note:'Le dossier passe dans « Terminés ». Il pourra être remis en cours.',form:motif('Raison, si besoin'),ok:'Confirmer',fait:'Dossier noté sans suite.'},
+    reprendre:{titre:'Remettre en cours',note:'Le dossier revient dans « En cours », à la même étape. La date du dépôt ou la raison notée est effacée.',ok:'Remettre en cours',fait:'Dossier remis en cours.'},
+    attendre:{titre:'Corriger le résultat',note:'Le dossier revient dans « Réponse attendue ». Vous pourrez ensuite noter le bon résultat. La raison notée est effacée.',ok:'Confirmer',fait:'Dossier remis en attente de réponse.'},
+    supprimer:{titre:'Supprimer ce dossier',note:'La fiche est effacée définitivement. Pour garder une trace, utilisez plutôt « Ne pas répondre ». Le dossier Google Drive n\'est pas touché.',ok:'Supprimer définitivement',fait:'Dossier supprimé.'}
+  };
+  function val(x,o){ return typeof x==='function'?x(o):x||''; }
+  function neufId(){ return Array.from(crypto.getRandomValues(new Uint8Array(6)),function(o){ return ('0'+o.toString(16)).slice(-2); }).join(''); }
+  function dire(t){ $('dit').textContent=t; clearTimeout(dire.m); dire.m=setTimeout(function(){ $('dit').textContent=''; },5000); }
+  function message(t,non){ var m=$('msg'); if(m){ m.textContent=t; m.className=non?'non':''; if(t) m.scrollIntoView({block:'nearest'}); } }
+  function ouvrir(type){ var d=FICHES[type], x=type==='creer'?null:trouver(choisi); if(type!=='creer'&&!x) return;
+    F={type:type,id:x?x.id:'',rev:x?x.rev:0,cle:neufId()};
+    $('fiche').className=d.grand?'grand':'';
+    $('fiche').innerHTML='<form id="f"><div><h2 id="fiche-titre">'+esc(d.titre)+'</h2>'+(x&&!d.grand?'<p><b>'+esc(x.nom)+'</b></p>':'')+(d.note?'<p class="note">'+esc(val(d.note,x))+'</p>':'')+'</div>'+(d.form?'<div class="champs">'+d.form(x)+'</div>':'')+'<p id="msg" role="status"></p><div class="ligne g" style="margin:0"><button type="submit" class="b p" id="envoyer">'+esc(d.ok)+'</button><button type="button" class="b" data-fermer>Annuler</button></div></form>';
+    F.depart=saisie($('f')); $('fiche').showModal(); }
+  function saisie(f){ return Object.fromEntries(new FormData(f)); }
+  /* un autre poste a changé la fiche : ce qu'on n'a pas touché prend la nouvelle valeur, ce qu'on a tapé reste et le désaccord est montré */
+  function reprendre(f,x,deja){ var neuf=document.createElement('form'), suivis=[], gardes=[]; neuf.innerHTML=fiche(x); var n=saisie(neuf), v=saisie($('f'));
+    Object.keys(n).forEach(function(k){ if(n[k]===f.depart[k]||n[k]===v[k]) return; var c=$('f').elements[k], t=c.closest('label').firstChild.textContent;
+      if(v[k]===f.depart[k]){ c.value=n[k]; suivis.push(t); } else gardes.push(t+(deja?' (déjà enregistré : ':' (sur l\'autre poste : ')+(c.options?neuf.elements[k].selectedOptions[0].text:n[k].split('\n').join(', ')||'vide')+')'); });
+    f.depart=n; f.rev=x.rev;
+    message((deja?'Votre premier envoi a bien été enregistré. Ce que vous avez changé depuis ne l\'est pas encore.':'Ce dossier a changé sur un autre poste. Rien n\'a été enregistré.')+(suivis.length?' Mis à jour ici : '+suivis.join(', ')+'.':'')+(gardes.length?' Votre saisie est gardée pour : '+gardes.join(' ; ')+'.':'')+' Vérifiez, puis enregistrez.',true); }
+  /* tant qu'un envoi est en route ou que son sort est inconnu, la fiche ne se ferme pas sans le dire */
+  function retenue(){ return !!F&&(F.envoi||F.incertain&&!F.abandon); }
+  function fermer(){ if(!retenue()) return $('fiche').close();
+    if(F.envoi) return message('Enregistrement en cours : attendez la réponse.',true);
+    F.abandon=true; message('On ne sait pas si c\'est enregistré. Recommencez, ou fermez encore une fois pour abandonner et vérifier dans la liste.',true); }
+  function suivre(j){ recevoir(j); if(j.id){ choisi=j.id; var x=trouver(j.id); if(x&&!VUES[vue][1](x)) vue=x.statut==='cours'?'cours':x.statut==='attente'?'attente':'finis'; dessiner(); }
+    /* la feuille vient d'être redessinée : le clavier repart du dossier choisi */
+    if(document.activeElement===document.body) (document.querySelector('tr.vu button')||document.querySelector('#menu [aria-current=true]')).focus({preventScroll:true}); }
+  function envoyer(){ var f=F, d=FICHES[f.type], v, corps; if(!f||f.envoi||!$('f').reportValidity()) return;
+    v=saisie($('f'));
+    try{ corps=Object.assign({action:f.type},d.corps?d.corps(v):v,f.type==='creer'?{}:{id:f.id,rev:f.rev},{cle:f.cle}); }catch(x){ return message(x.message,true); }
+    /* sort inconnu : le même envoi repart à l'identique, le serveur le reconnaît */
+    if(f.incertain&&JSON.stringify(v)===f.valeurs) corps=f.corps;
+    f.corps=corps; f.valeurs=JSON.stringify(v); f.envoi=true; f.abandon=false; enVol++; demande++; $('envoyer').disabled=true; message('Enregistrement…');
+    function libre(){ f.envoi=false; enVol--; $('envoyer').disabled=false; }
+    appel('/appels-offres',corps).then(function(j){ libre(); f.incertain=false; $('fiche').close(); demande++; suivre(j); dire(j.deja?'C\'était déjà enregistré : rien n\'a été ajouté en double.':d.fait); },function(x){ libre();
+      var inconnu=!x.statut||x.statut>=500; f.incertain=inconnu||!!f.incertain&&[401,403,429].indexOf(x.statut)>=0; var deja=x.code==='deja_recu'; if(deja){ f.cle=neufId(); f.depart=f.premier||f.depart; }
+      /* valeurs du premier envoi au sort inconnu : s'il était arrivé, tout ce qui en diffère a été tapé ensuite */
+      f.premier=f.incertain?f.premier||v:null;
+      message(inconnu?'La connexion a été coupée : on ne sait pas si c\'est enregistré. Ce que vous avez tapé est gardé. Recommencez : rien ne sera créé en double.':x.message,true);
+      if(x.statut===409||x.statut===404) charger().then(function(ok){ var o=ok&&F===f&&!f.envoi&&trouver(f.id); if(!o) return;
+        if(f.type==='modifier') reprendre(f,o,deja); else if(f.type==='supprimer'&&o.rev!==f.rev){ $('fiche').close(); dire('Ce dossier a changé sur un autre poste. Il n\'est pas supprimé : vérifiez-le d\'abord.'); } else f.rev=o.rev; }); }); }
+  /* un clic suffit : le numéro de version empêche qu'il compte deux fois */
+  function geste(bouton){ var g=bouton.getAttribute('data-geste'), x=trouver(choisi), corps={action:g,id:x.id,rev:x.rev,cle:neufId()}; if(enVol) return;
+    if(g==='etape') corps.etape=x.etape+1; if(g==='recu') corps.objet=x.manque[+bouton.getAttribute('data-i')];
+    enVol++; demande++; bouton.disabled=true;
+    appel('/appels-offres',corps).then(function(j){ enVol--; demande++; suivre(j); dire(g==='etape'?'Étape : '+D.etapes[corps.etape]+'.':g==='visite'?'Visite notée.':'Noté comme reçu.'); },function(e){ enVol--; bouton.disabled=false; dire(!e.statut||e.statut>=500?'La connexion a été coupée. La liste est relue : vérifiez avant de recommencer.':e.message); charger(); }); }
+
+  /* ---------- lecture ---------- */
+  function recevoir(j){ D=j; erreur=''; dessiner(); return true; }
+  function charger(){ var d=++demande; charger.quand=Date.now();
+    return appel('/appels-offres').then(function(j){ return d===demande&&recevoir(j); },function(x){ if(d!==demande) return false; if(D&&x.statut!==401&&x.statut!==403){ dire(x.message); return false; }
+      if(F&&$('fiche').open&&!retenue()) $('fiche').close();
+      D=null; erreur=x.statut===403?'Les appels d\'offres sont réservés à la direction.':x.statut===401?'Votre connexion a expiré. Reconnectez-vous dans le tableau de bord, puis réessayez.':x.message; dessiner(); return false; }); }
+
+  document.addEventListener('click',function(e){ var t=e.target.closest('tr[data-l]'), b=e.target.closest('button'), a;
+    if(t){ if(!String(getSelection())){ choisi=t.getAttribute('data-l'); dessiner(); if(b&&e.detail===0) document.querySelector('tr[data-l="'+choisi+'"] button').focus(); } return; }
+    if(!b) return;
+    if((a=b.getAttribute('data-v'))){ vue=a; choisi=''; dessiner(); document.querySelector('[data-v="'+a+'"]').focus(); return; }
+    if((a=b.getAttribute('data-fiche'))) return ouvrir(a);
+    if(b.hasAttribute('data-geste')) return geste(b);
+    if(b.hasAttribute('data-fermer')) return fermer();
+    if(b.hasAttribute('data-relire')){ erreur=''; dessiner(); charger(); } });
+  document.addEventListener('submit',function(e){ e.preventDefault(); if(F) envoyer(); });
+  $('fiche').addEventListener('close',function(){ if($('fiche').open||!F) return; if(retenue()){ $('fiche').showModal(); return fermer(); } F=null; });
+  window.addEventListener('beforeunload',function(e){ if(retenue()) e.preventDefault(); });
+  window.addEventListener('focus',function(){ if(D&&!enVol&&!F&&Date.now()-charger.quand>60000) charger(); });
+
+  if(!adresse()||!session()){ erreur='Ouvrez d\'abord le tableau de bord SIGNATURE et connectez-vous : cette fenêtre utilise la même connexion.'; dessiner(); }
+  else { dessiner(); charger(); }
+})();
+</script>
+</body>
+</html>

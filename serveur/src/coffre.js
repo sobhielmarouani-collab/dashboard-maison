@@ -248,6 +248,13 @@ export class Coffre extends DurableObject {
         modifie INTEGER NOT NULL,
         par     TEXT NOT NULL
       );
+      CREATE TABLE IF NOT EXISTS appels_offres (
+        id      TEXT PRIMARY KEY,
+        donnees TEXT NOT NULL,
+        version INTEGER NOT NULL,
+        modifie INTEGER NOT NULL,
+        par     TEXT NOT NULL
+      );
       CREATE TABLE IF NOT EXISTS alertes (
         cle       TEXT NOT NULL,
         pour      TEXT NOT NULL,
@@ -761,6 +768,27 @@ export class Coffre extends DurableObject {
   facturationEcrire(cle, donnees, version, par) {
     if ((this.facturationLire(cle)?.version || 0) !== version) return false;
     this.sql.exec("INSERT INTO facturation (cle, donnees, version, modifie, par) VALUES (?, ?, ?, ?, ?) ON CONFLICT(cle) DO UPDATE SET donnees = excluded.donnees, version = excluded.version, modifie = excluded.modifie, par = excluded.par", cle, donnees, version + 1, Date.now(), par);
+  }
+
+  /* ---------- appels d'offres (droits et règles dans offres.js) ---------- */
+
+  offresLister() {
+    return this.sql.exec("SELECT * FROM appels_offres").toArray();
+  }
+
+  offresLire(id) {
+    return this.sql.exec("SELECT * FROM appels_offres WHERE id = ?", id).toArray()[0] || null;
+  }
+
+  /* version : celle qui a été lue (0 : nouveau dossier). Si le dossier a changé depuis, rien n'est écrit (renvoie false). */
+  offresEcrire(id, donnees, version, par) {
+    if ((this.offresLire(id)?.version || 0) !== version) return false;
+    this.sql.exec("INSERT INTO appels_offres (id, donnees, version, modifie, par) VALUES (?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET donnees = excluded.donnees, version = excluded.version, modifie = excluded.modifie, par = excluded.par", id, donnees, version + 1, Date.now(), par);
+  }
+
+  offresSupprimer(id, version) {
+    if (this.offresLire(id)?.version !== version) return false;
+    this.sql.exec("DELETE FROM appels_offres WHERE id = ?", id);
   }
 
   /* ---------- gestes envoyés deux fois (voir envois.js) ---------- */

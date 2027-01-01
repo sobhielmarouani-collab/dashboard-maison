@@ -56,7 +56,7 @@ assert.equal(voile(ouverte, de("conducteur"), "x"), "data-attente", "profil d'un
 assert.equal(voile(ouverte, null, "x"), "data-attente", "aucun profil confirmé : écran masqué");
 for (const fermee of ['"sortie"', null, JSON.stringify({ ...JSON.parse(ouverte), expire: 1 })]) assert.equal(voile(fermee, de("chef"), "x"), "data-sorti", "page ouverte sans connexion : rien n'est montré, avant même l'affichage");
 assert.equal(voile(null, null), undefined, "aucun serveur réglé : usage local");
-for (const page of ["index.html", "analytique.html", "suivi.html", "prorata.html", "facturation.html"]) {
+for (const page of ["index.html", "analytique.html", "suivi.html", "prorata.html", "facturation.html", "offres.html"]) {
   const html = readFileSync(new URL("../../" + page, import.meta.url), "utf8");
   assert.ok(html.includes('<script src="compte-connecte.js"></script>'), `${page} : suivi du compte chargé`);
   assert.match(html, /refus=window\.sigmaRefusCompte&&window\.sigmaRefusCompte\(\); if\(refus\) return Promise\.reject\(refus\);/, `${page} : envois protégés`);

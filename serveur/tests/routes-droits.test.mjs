@@ -26,7 +26,7 @@ async function appel(chemin, email, methode = "GET") {
   return r.status;
 }
 
-const RESERVEES = { "/comptes": "administration", "/journal": "administration", "/conso": "administration", "/progbat": "finances" };
+const RESERVEES = { "/comptes": "administration", "/journal": "administration", "/conso": "administration", "/appels-offres": "administration", "/progbat": "finances" };
 for (const chemin of Object.keys(RESERVEES)) {
   for (const email of Object.keys(COMPTES)) assert.equal(await appel(chemin, email), 403, `${chemin} doit refuser ${email}`);
 }
