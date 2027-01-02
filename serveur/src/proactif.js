@@ -272,7 +272,7 @@ const texteFaits = (faits) => faits.map((f) => `${f.rubrique} :\n${f.lignes.map(
 
 /* Briefing de secours, rédigé par règles : mêmes faits, sans mise en forme fine. */
 function redigerSansIA(nom, c, depuis) {
-  const p = [`Bonjour${nom ? ` ${nom}` : ""}, voici votre briefing du ${enClair(c.jour)}.`];
+  const p = [`Bonjour${nom ? ` ${nom}` : ""}, voici le point du ${enClair(c.jour)}.`];
   if (depuis.length) p.push(`Depuis le dernier briefing : ${depuis.join(" ; ")}.`);
   for (const f of c.faits) p.push(`${f.rubrique} : ${f.lignes.slice(0, 4).join(" ; ")}.`);
   const urgences = c.faits.flatMap((f) => f.lignes.filter((l) => /EN RETARD|BLOQUANT|NON CONFIRMÉE|PAS ENCORE PRISE|À L'ARRÊT|pluie forte|rafales|gel/.test(l)).map((l) => `${f.rubrique.toLowerCase()} — ${l}`)).slice(0, 3);

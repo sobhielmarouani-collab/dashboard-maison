@@ -32,7 +32,7 @@ Comptes nécessaires : le propriétaire (Direction) et au moins un second compte
 | C2 | C | Accueil, chantiers, planning, tâches | Inchangés ; entrée « Analytique » présente |
 | C3 | S | Nouvel écran d'accueil en 1920 × 1080, 1366 × 768 | Huit fenêtres, aucun défilement général ; Personnel : « Données non disponibles » ; Prorata : comptes à traiter si la Direction a accordé le droit, sinon « Accès non ouvert pour ce compte » |
 | C4 | CH | Écran du chef sur tablette | Ses chantiers seulement ; aucun montant, aucun salaire |
-| C5 | Tous | Parler à Sigma, briefing | Réponse dans les droits du profil |
+| C5 | Tous | Demander à SIGMA, « fais-moi le point » | Réponse dans les droits du profil |
 
 ## D. Permissions et accès interdits
 
@@ -113,7 +113,7 @@ Le calcul se fait à l'ouverture de SIGMA tant qu'il n'est pas raccordé au mote
 | N° | Essai | Résultat attendu |
 |---|---|---|
 | I1 | Tests automatiques sur la branche `sigma-test` | 17 sur 17 |
-| I2 | Briefings programmés du matin dans SIGMA TEST, trois jours | À l'heure, sans doublon |
+| I2 | Passage du déclencheur du matin dans SIGMA TEST (décision 138) | Aucun briefing préparé, aucun appel à l'IA |
 | I3 | Agenda et mails | Désactivés dans SIGMA TEST (voulu) ; à revérifier en production après fusion |
 | I4 | Écrans Direction et Conducteur comparés à la production | Identiques, hors entrée « Analytique » du conducteur |
 | I5 | Consommation Cloudflare et IA sur la durée de la recette | Dans l'offre gratuite ; relevée dans le bilan |
