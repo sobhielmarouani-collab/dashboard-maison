@@ -2,13 +2,13 @@
  * Étape 3 : actions sur le dashboard.
  *
  * La page envoie, avec chaque phrase, un état résumé du dashboard (tâches, chantiers,
- * rendez-vous, minuteur, onglet, lumières…). Le modèle peut appeler l'outil
+ * rendez-vous, onglet, lumières…). Le modèle peut appeler l'outil
  * `action_dashboard`. Le serveur ne touche à rien : il vérifie chaque action sur une
  * copie de cet état, répond au modèle « fait » ou « erreur », et renvoie à la page la
  * liste des actions validées, que la page exécute elle-même.
  */
 
-export const ONGLETS = ["accueil", "maison", "chantiers", "gestion", "agenda", "taches", "meteo", "reglages", "actualites", "personnel", "minuteur"];
+export const ONGLETS = ["accueil", "maison", "chantiers", "gestion", "agenda", "taches", "meteo", "reglages", "actualites", "personnel"];
 export const PIECES = ["salon", "cuisine", "bureau", "chambres", "exterieur"];
 const COULEURS = ["bleu", "violet", "vert"];
 
@@ -22,8 +22,6 @@ export const TYPES = [
   "supprimer_chantier",
   "ajouter_rendez_vous",
   "supprimer_rendez_vous",
-  "lancer_minuteur",
-  "arreter_minuteur",
   "changer_onglet",
   "lumiere",
   "volets",
@@ -32,9 +30,6 @@ export const TYPES = [
   "actualiser_meteo",
   "changer_ville",
   "afficher_actualites",
-  "jouer_radio",
-  "arreter_musique",
-  "volume_musique",
 ];
 
 /** @type {import("@anthropic-ai/sdk").Anthropic.Beta.BetaTool} */
@@ -50,21 +45,16 @@ export const OUTIL_DASHBOARD = {
     "- supprimer_taches_terminees : {}",
     "- ajouter_chantier : { nom, avancement (0 à 100, 0 par défaut) }",
     "- modifier_chantier : { chantier, avancement (0 à 100) }",
-    "- supprimer_chantier : { chantier }",
+    "- supprimer_chantier : { chantier } — affiche seulement une demande de confirmation à toucher ; ne dis jamais que c'est fait",
     "- ajouter_rendez_vous : { heure (HH:MM), titre, detail (facultatif), couleur (bleu, violet ou vert, facultatif) } — rendez-vous du jour, gardés sur l'appareil",
     "- supprimer_rendez_vous : { rendez_vous (titre), heure (facultatif, pour départager) }",
-    "- lancer_minuteur : { minutes (nombre, décimales permises : 0.5 pour 30 secondes ; de 0.1 à 720) }",
-    "- arreter_minuteur : {}",
-    "- changer_onglet : { onglet : accueil, maison, chantiers, gestion (chiffres de gestion ProGBat), agenda, taches, meteo, reglages, actualites, personnel (salariés : sur chantier, au bureau, absents) ou minuteur (page du minuteur) }. « Finances » désigne l'onglet gestion ; « les salariés », « l'équipe » ou « le personnel » désignent l'onglet personnel",
+    "- changer_onglet : { onglet : accueil, maison, chantiers, gestion (chiffres de gestion ProGBat), agenda, taches, meteo, reglages, actualites ou personnel (salariés : sur chantier, au bureau, absents) }. « Finances » désigne l'onglet gestion ; « les salariés », « l'équipe » ou « le personnel » désignent l'onglet personnel",
     "- lumiere : { piece : salon, cuisine, bureau, chambres, exterieur ou toutes ; allume (booléen) ; intensite (0 à 100, facultatif) }",
     "- volets : { ouverts (booléen) }",
     "- chauffage : { consigne (degrés, de 15 à 25, par pas de 0.5) }",
     "- presence : { personne, a_la_maison (booléen) } — les personnes sont les salariés de l'entreprise ; a_la_maison vrai signifie « présent », faux « absent »",
     "- actualiser_meteo : {}",
     "- changer_ville : { ville, pays (facultatif) } — change la ville dont la météo est affichée, partout dans le monde",
-    "- jouer_radio : { recherche } — lance une radio en ligne : nom de station (« RTL2 », « FIP », « France Info ») ou genre (« jazz », « rock », « classique »). Pour « mets de la musique » sans précision, reprends la dernière station du bloc musique ou choisis « FIP »",
-    "- arreter_musique : {} — arrête la radio",
-    "- volume_musique : { niveau (0 à 100) } — règle le volume de la radio ; pour « plus fort » ou « moins fort », pars du volume du bloc musique et change-le de 20",
     "- afficher_actualites : { rubrique (identifiant donné par rubriques_actualites, facultatif) } — affiche à l'écran les titres de cette rubrique, avec source, heure et lien",
   ].join("\n"),
   input_schema: {
@@ -93,7 +83,6 @@ function tableau(v, max) {
 export function nettoyerEtat(brut) {
   const e = brut && typeof brut === "object" ? brut : {};
   const lum = e.lumieres && typeof e.lumieres === "object" ? e.lumieres : {};
-  const m = e.minuteur && typeof e.minuteur === "object" ? e.minuteur : {};
   return {
     onglet: ONGLETS.includes(e.onglet) ? e.onglet : "accueil",
     taches: tableau(e.taches, 100)
@@ -105,16 +94,6 @@ export function nettoyerEtat(brut) {
     agenda: tableau(e.agenda, 50)
       .map((r) => ({ heure: /^\d{2}:\d{2}$/.test(r?.heure) ? r.heure : "", titre: texte(r?.titre), detail: texte(r?.detail) }))
       .filter((r) => r.titre),
-    musique: {
-      en_cours: e.musique?.en_cours === true,
-      station: texte(e.musique?.station, 80),
-      volume: Math.round(nombre(e.musique?.volume, 0, 100, 60)),
-    },
-    minuteur: {
-      actif: m.actif === true,
-      reste_secondes: Math.round(nombre(m.reste_secondes, 0, 720 * 60, 0)),
-      sonne: m.sonne === true,
-    },
     lumieres: Object.fromEntries(PIECES.map((p) => [p, Math.round(nombre(lum[p], 0, 100, 0))])),
     volets_ouverts: e.volets_ouverts === true,
     chauffage: nombre(e.chauffage, 15, 25, 21),
@@ -226,8 +205,8 @@ export function verifierAction(etat, entree) {
     }
     case "supprimer_chantier": {
       const c = trouver(etat.chantiers, "nom", d.chantier, "le chantier");
-      etat.chantiers.splice(etat.chantiers.indexOf(c), 1);
-      return { action: { type, donnees: { nom: c.nom } }, compte_rendu: `Chantier « ${c.nom} » supprimé.` };
+      // la liste est commune à toute l'entreprise : la page ne fait qu'ouvrir une demande de confirmation
+      return { action: { type, donnees: { nom: c.nom } }, compte_rendu: `RIEN N'EST SUPPRIMÉ : une confirmation pour le chantier « ${c.nom} » s'affiche à l'écran. Dis à l'utilisateur de la toucher s'il veut vraiment le supprimer ; sa voix ne suffit pas.` };
     }
     case "ajouter_rendez_vous": {
       const m = /^(\d{1,2})[:h](\d{2})?$/.exec(texte(d.heure, 10));
@@ -246,17 +225,8 @@ export function verifierAction(etat, entree) {
       etat.agenda.splice(etat.agenda.indexOf(r), 1);
       return { action: { type, donnees: { heure: r.heure, titre: r.titre } }, compte_rendu: `Rendez-vous « ${r.titre} » de ${r.heure} supprimé.` };
     }
-    case "lancer_minuteur": {
-      const minutes = Math.round(nombreRequis(d.minutes, 0.1, 720, "minutes") * 60) / 60;
-      etat.minuteur = { actif: true, reste_secondes: Math.round(minutes * 60), sonne: false };
-      return { action: { type, donnees: { minutes } }, compte_rendu: `Minuteur lancé pour ${Math.round(minutes * 60)} secondes.` };
-    }
-    case "arreter_minuteur": {
-      etat.minuteur = { actif: false, reste_secondes: 0, sonne: false };
-      return { action: { type, donnees: {} }, compte_rendu: "Minuteur arrêté." };
-    }
     case "changer_onglet": {
-      const onglet = simplifier(d.onglet).replace(/s$/, "").replace(/^tache$/, "taches").replace(/^reglage$/, "reglages").replace(/^chantier$/, "chantiers").replace(/^(actualite|info|nouvelle)$/, "actualites").replace(/^(finance|chiffre)$/, "gestion").replace(/^(salarie|equipe|effectif)$/, "personnel").replace(/^(chrono|chronometre|timer)$/, "minuteur");
+      const onglet = simplifier(d.onglet).replace(/s$/, "").replace(/^tache$/, "taches").replace(/^reglage$/, "reglages").replace(/^chantier$/, "chantiers").replace(/^(actualite|info|nouvelle)$/, "actualites").replace(/^(finance|chiffre)$/, "gestion").replace(/^(salarie|equipe|effectif)$/, "personnel");
       if (!ONGLETS.includes(onglet)) throw new Error(`Onglet inconnu. Onglets : ${ONGLETS.join(", ")}.`);
       etat.onglet = onglet;
       return { action: { type, donnees: { onglet } }, compte_rendu: `Onglet ${onglet} affiché.` };
@@ -289,17 +259,6 @@ export function verifierAction(etat, entree) {
       const ici = booleen(d.a_la_maison);
       p.a_la_maison = ici;
       return { action: { type, donnees: { nom: p.nom, a_la_maison: ici } }, compte_rendu: `${p.nom} : ${ici ? "présent" : "absent"}.` };
-    }
-    case "jouer_radio": {
-      const recherche = texte(d.recherche, 60);
-      if (!recherche) throw new Error("Indique la station ou le genre.");
-      return { action: { type, donnees: { recherche } }, compte_rendu: `Recherche de la radio « ${recherche} » lancée : l'écran la joue si une station est trouvée. Ne dis pas qu'elle joue déjà, dis que tu la lances.` };
-    }
-    case "arreter_musique":
-      return { action: { type, donnees: {} }, compte_rendu: "Radio arrêtée." };
-    case "volume_musique": {
-      const niveau = Math.round(nombreRequis(d.niveau, 0, 100, "le niveau"));
-      return { action: { type, donnees: { niveau } }, compte_rendu: `Volume de la radio réglé à ${niveau} %.` };
     }
     case "actualiser_meteo":
       return { action: { type, donnees: {} }, compte_rendu: "Météo en cours d'actualisation." };

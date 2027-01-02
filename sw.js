@@ -10,8 +10,8 @@
  * Mise à jour : la page est toujours demandée au réseau d'abord, le cache ne sert que de
  * secours hors connexion. Une nouvelle version est donc prise au prochain chargement.
  */
-const CACHE = "signature-interface-v4";
-const INTERFACE = ["./", "index.html", "analytique.html", "manifest.webmanifest", "logo-signature.png", "sigma-5.jpg", "icones/icone-192.png", "icones/icone-512.png", "icones/apple-touch-icon.png"];
+const CACHE = "signature-interface-v6";
+const INTERFACE = ["./", "index.html", "analytique.html", "suivi.html", "prorata.html", "facturation.html", "charte-fenetres.css", "compte-connecte.js", "polices/archivo.woff2", "manifest.webmanifest", "logo-signature.png", "sigma-5.jpg", "icones/icone-192.png", "icones/icone-512.png", "icones/apple-touch-icon.png"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(INTERFACE)).then(() => self.skipWaiting()));
@@ -28,8 +28,8 @@ self.addEventListener("fetch", (e) => {
   if (r.method !== "GET") return;
   const url = new URL(r.url);
   if (url.origin !== self.location.origin) return; // serveur, Google, radios, météo : jamais interceptés
-  // la page et le manifeste (nom, icônes de l'application) doivent toujours être à jour
-  const page = r.mode === "navigate" || url.pathname.endsWith("/") || url.pathname.endsWith(".html") || url.pathname.endsWith(".webmanifest");
+  // la page, ses scripts et ses styles, le manifeste (nom, icônes de l'application) doivent toujours être à jour, et du même jour
+  const page = r.mode === "navigate" || url.pathname.endsWith("/") || url.pathname.endsWith(".html") || /\.(?:webmanifest|js|css)$/.test(url.pathname);
   if (page) {
     // la page : réseau d'abord (toujours la dernière version), cache en secours hors connexion
     e.respondWith(
@@ -42,7 +42,7 @@ self.addEventListener("fetch", (e) => {
           }
           return rep;
         })
-        .catch(() => caches.match(r, { ignoreSearch: true }).then((m) => m || caches.match("index.html"))),
+        .catch(() => caches.match(r, { ignoreSearch: true }).then((m) => m || (r.mode === "navigate" ? caches.match("index.html") : Response.error()))),
     );
     return;
   }

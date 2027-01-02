@@ -1,3 +1,4 @@
+/.donnees-locales/
 node_modules/
 .wrangler/
 *.sauvegarde

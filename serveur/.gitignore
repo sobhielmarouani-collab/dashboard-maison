@@ -2,3 +2,6 @@ node_modules/
 .wrangler/
 .dev.vars
 .env
+essai/public
+essai/empreintes-csp.json
+/.wrangler-local/

@@ -1,0 +1,15 @@
+{
+  "nom": "l5-r5-direction-taches",
+  "empreinteMetier": "5c4cd8061baf220f65a09980d6ed8028caec81a8562592967f05879304fc1896",
+  "direction": "direction@example.invalid",
+  "chef": {
+    "email": "chef@example.invalid",
+    "nom": "Chef fictif"
+  },
+  "tache": {
+    "texte": "TRACEUR-METIER",
+    "cree": 0,
+    "modifie": 0
+  },
+  "traceurTechnique": "TRACEUR-TECHNIQUE"
+}

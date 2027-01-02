@@ -11,7 +11,7 @@ Il est hébergé gratuitement chez **Cloudflare Workers** sous le nom `assistant
 
 > **Règle absolue : aucune valeur privée dans ce dépôt.** Il est public. La clé d'API, l'identifiant client Google et la liste des adresses se mettent uniquement dans le tableau de bord Cloudflare, sous forme de « secrets » chiffrés (type **Secret**, jamais **Texte** ni **Variable**).
 >
-> Les quatre secrets sont `ANTHROPIC_API_KEY`, `GOOGLE_CLIENT_ID`, `ADRESSES_AUTORISEES` et, depuis l'étape 4, `GOOGLE_CLIENT_SECRET`. Ne les ajoutez jamais à la section `vars` de `wrangler.jsonc` : ils deviendraient publics, et Cloudflare refuserait le déploiement à cause du doublon de nom. Les seules valeurs de `vars` sont des réglages non privés : `ORIGINES_AUTORISEES`, `MODELE`, `LIMITE_PAR_HEURE` et `JOURS_SESSION`.
+> Les quatre secrets sont `ANTHROPIC_API_KEY`, `GOOGLE_CLIENT_ID`, `ADRESSES_AUTORISEES` et, depuis l'étape 4, `GOOGLE_CLIENT_SECRET`. Ne les ajoutez jamais à la section `vars` de `wrangler.jsonc` : ils deviendraient publics, et Cloudflare refuserait le déploiement à cause du doublon de nom. Les seules valeurs de `vars` sont des réglages non privés : `ORIGINES_AUTORISEES`, `MODELE`, `LIMITE_PAR_HEURE`, `PLAFOND_VOIX_MOIS`, `PLAFOND_FACTURES_MOIS` et `JOURS_SESSION`.
 
 ## Fonctionnement
 
@@ -95,7 +95,7 @@ Dans Cloudflare, Worker `assistant-dashboard-travail`, **Paramètres › Variabl
 | Nom | Valeur |
 |---|---|
 | `GOOGLE_CLIENT_ID` | l'ID client copié au point D.6 |
-| `ADRESSES_AUTORISEES` | les adresses autorisées, séparées par des virgules, par exemple `vous@gmail.com, conjoint@gmail.com` |
+| `ADRESSES_AUTORISEES` | les adresses autorisées, séparées par des virgules, par exemple `direction@example.com, secretariat@example.com` |
 
 Cliquez sur **Déployer**. On utilise le type « Secret » pour que vos adresses ne soient pas publiées dans le dépôt, et pour qu'un redéploiement depuis GitHub ne les efface pas.
 
@@ -277,6 +277,15 @@ Si toutes les sources d'une rubrique sont en échec, Sigma le dit au lieu d'inve
 - **Retirer une personne :** retirez son adresse de `ADRESSES_AUTORISEES` et cliquez sur **Déployer**. Ses sessions sont refusées dès sa question suivante, même sur un appareil encore connecté.
 - **Appareil perdu :** retirez temporairement l'adresse concernée, puis remettez-la et reconnectez vos autres appareils.
 - **Changer la limite :** `LIMITE_PAR_HEURE` (60 questions par heure et par adresse) et `JOURS_SESSION` (30 jours) se modifient dans `wrangler.jsonc`.
+- **Plafonds du mois :** `PLAFOND_VOIX_MOIS` (900 000 caractères lus par la voix) et `PLAFOND_FACTURES_MOIS` (2 000 factures lues par l'IA) valent pour toute l'entreprise. Une fois le plafond de voix atteint, le navigateur lit les réponses avec sa propre voix. La page de consommation prévient à partir de 80 %.
+
+## Modifications à plusieurs et suppressions
+
+- **Deux personnes modifient la même liste :** leurs changements s'ajoutent. S'ils touchent la même information, le second envoi est refusé avec un message, et la saisie reste à l'écran.
+- **Supprimer un chantier** demande toujours une confirmation à l'écran, même quand la demande est faite à Sigma. La ligne supprimée est recopiée dans le journal du serveur.
+- **Supprimer une facture** la met à la corbeille, d'où elle peut être restaurée. Seul le propriétaire peut la supprimer définitivement.
+- **Briefings arrêtés ou IA muette :** la direction reçoit une alerte dans la cloche, une fois par jour au plus. L'arrêt des briefings n'est vu qu'à l'ouverture de SIGMA par la direction, après 11 h.
+- **Après une mise en ligne**, une page restée ouverte doit être rechargée : le serveur refuse ses anciens envois (listes, factures, fiches de chantier) au lieu d'écraser le travail des autres.
 
 ## Sauvegarder la base
 
@@ -305,7 +314,7 @@ Contrôler ou restaurer sur un ordinateur : `node outils/restaurer-sauvegarde.mj
 
 - **Cloudflare Workers, offre gratuite** : largement suffisante pour un usage familial. Le stockage des sessions (Durable Object SQLite) est inclus dans l'offre gratuite.
 - **Google** : la connexion « Se connecter avec Google » et la lecture de l'agenda (API Google Calendar) sont gratuites pour cet usage.
-- **API Anthropic**, facturée à l'usage. Le serveur utilise **Claude Opus 5.5** (`claude-opus-5-5`), à 4 $ par million de jetons en entrée et 20 $ en sortie. Une question courte coûte de l'ordre d'un centime. Pour dépenser moins, changez `MODELE` dans `wrangler.jsonc` : `claude-sonnet-5-5` ou `claude-haiku-5-5`.
+- **API Anthropic**, facturée à l'usage. Le modèle est réglé par `MODELE` dans `wrangler.jsonc` (aujourd'hui `claude-haiku-5-5`). Les tarifs servant aux estimations sont écrits dans `src/conso.js` et affichés dans la rubrique « Consommation et coûts SIGMA ». Attention : sans le réglage `MODELE`, le code se replie sur un modèle beaucoup plus cher.
 
 ## Pour un développeur
 

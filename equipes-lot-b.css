@@ -1,0 +1,25 @@
+#sigma-equipes {
+  box-sizing: border-box; width: min(42rem, calc(100% - 1.5rem)); max-height: 90vh; overflow: auto;
+  padding: 1.2rem; margin: auto; background: var(--feuille); color: var(--texte);
+  border: 1px solid var(--trait); border-radius: 8px;
+}
+#sigma-equipes::backdrop { background: rgba(9,22,18,.55); }
+#sigma-equipes header { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+#sigma-equipes :is(button, input) {
+  box-sizing: border-box; min-height: 40px; padding: .45rem .75rem; font: inherit; color: var(--texte);
+  background: var(--feuille); border: 1px solid var(--discret); border-radius: 6px;
+}
+#sigma-equipes button { cursor: pointer; }
+#sigma-equipes ul { display: grid; gap: .45rem; padding: 0; margin: .65rem 0; list-style: none; }
+#sigma-equipes [data-chantier] { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem 1rem; width: 100%; text-align: left; }
+#sigma-equipes [data-chantier] span { color: var(--discret); }
+#sigma-equipes h3 { margin-block: .8rem .4rem; }
+#sigma-equipes fieldset { min-width: 0; margin: 0 0 1rem; padding: .8rem 1rem; border: 1px solid var(--trait); border-radius: 6px; }
+#sigma-equipes legend { padding-inline: .35rem; font-weight: 700; }
+#sigma-equipes fieldset p { margin: 0; color: var(--discret); }
+#sigma-equipes [data-lignes] li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .45rem; }
+#sigma-equipes fieldset > button { margin-right: .45rem; }
+#sigma-equipes form > button { background: var(--action); border-color: var(--action); color: var(--sur-action); }
+#sigma-equipes fieldset [data-proches]:empty { display: none; }
+#sigma-equipes fieldset p[data-proches][role=status] { position: static; margin-block: .45rem; color: var(--texte); }
+#sigma-equipes [role=status]:not(:empty) { position: sticky; top: 0; z-index: 1; padding: .5rem .7rem; border-radius: 4px; background: color-mix(in srgb, var(--signal) 22%, var(--feuille)); }

@@ -35,6 +35,16 @@ export class AgendaNonRelie extends Error {
 const enc = new TextEncoder();
 const dec = new TextDecoder();
 
+/* Google muet : on n'attend pas indéfiniment. L'action a pu aboutir quand même, d'où le conseil. */
+async function appelGoogle(url, options = {}) {
+  try {
+    return await fetch(url, { ...options, signal: AbortSignal.timeout(12000) });
+  } catch (e) {
+    if (e?.name === "TimeoutError") throw new Error("Google n'a pas répondu à temps. Vérifiez votre agenda avant de recommencer.");
+    throw e;
+  }
+}
+
 async function cleDeChiffrement(env) {
   const base = await crypto.subtle.importKey("raw", enc.encode(env.GOOGLE_CLIENT_SECRET), "HKDF", false, ["deriveKey"]);
   return crypto.subtle.deriveKey(
@@ -76,7 +86,7 @@ async function dechiffrer(env, chiffre, email) {
 /* ---------- échanges avec Google ---------- */
 
 async function appelJeton(parametres) {
-  const r = await fetch(URL_JETON, {
+  const r = await appelGoogle(URL_JETON, {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams(parametres),
@@ -99,7 +109,7 @@ function emailDuJetonIdentite(jeton) {
 const jetonsAcces = new Map(); // email → { jeton, expire } (mémoire de l'instance seulement)
 
 /* Échange le code d'autorisation, vérifie le compte et le périmètre, garde le jeton chiffré. */
-export async function relierAgenda(env, coffre, emailSession, code) {
+export async function relierAgenda(env, coffre, emailSession, code, proprietaire = false) {
   const { ok, j } = await appelJeton({
     code,
     client_id: env.GOOGLE_CLIENT_ID,
@@ -122,8 +132,14 @@ export async function relierAgenda(env, coffre, emailSession, code) {
   if (!j.refresh_token) {
     throw new Error("Google n'a pas fourni d'accès durable. Réessayez.");
   }
-  await coffre.enregistrerAgenda(email, await chiffrer(env, j.refresh_token, email), accordes.filter((p) => PERIMETRES_LECTURE.includes(p) || PERIMETRES_MAIL.includes(p)).join(" "));
+  const chiffre = await chiffrer(env, j.refresh_token, email);
+  const garde = await coffre.enregistrerAgenda(email, chiffre, accordes.filter((p) => PERIMETRES_LECTURE.includes(p) || PERIMETRES_MAIL.includes(p)).join(" "), proprietaire);
+  if (garde === false) { // compte désactivé pendant l'échange : rien n'a été gardé, l'accès tout juste donné est rendu à Google
+    await revoquerAccesGoogle(env, chiffre, email);
+    return false;
+  }
   jetonsAcces.set(email, { jeton: j.access_token, expire: Date.now() + (j.expires_in - 60) * 1000 });
+  return true;
 }
 
 export async function agendaRelie(coffre, email) {
@@ -174,17 +190,30 @@ export async function delierAgenda(env, coffre, email) {
   const chiffre = await coffre.lireAgenda(email);
   jetonsAcces.delete(email);
   await coffre.supprimerAgenda(email);
-  if (!chiffre) return;
+  await revoquerAccesGoogle(env, chiffre, email);
+}
+
+/*
+ * Retire chez Google l'accès donné à SIGMA (jeton chiffré déjà effacé du coffre, ou sur le point de l'être).
+ * Renvoie "aucun" (rien n'était relié), "retire" (Google l'a confirmé, ou ne connaissait déjà plus ce jeton) ou
+ * "non_confirme" (Google n'a pas répondu, ou jeton illisible) : SIGMA n'a plus l'accès, mais Google le liste peut-être encore.
+ */
+export async function revoquerAccesGoogle(env, chiffre, email) {
+  jetonsAcces.delete(email);
+  if (!chiffre) return "aucun";
   try {
     const jeton = await dechiffrer(env, chiffre, email);
-    await fetch(URL_REVOCATION, {
+    const r = await appelGoogle(URL_REVOCATION, {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams({ token: jeton }),
     });
+    if (r.ok || (r.status === 400 && (await r.json().catch(() => ({}))).error === "invalid_token")) return "retire";
+    console.warn("Révocation Google refusée :", r.status);
   } catch (e) {
     console.warn("Révocation Google impossible :", e?.message);
   }
+  return "non_confirme";
 }
 
 /* ---------- dates à l'heure de Paris ---------- */
@@ -274,7 +303,7 @@ export async function lireEvenements(env, coffre, email, debut, fin) {
     maxResults: "250",
     fields: "items(id,status,summary,location,start,end,transparency,eventType,colorId,recurringEventId,extendedProperties/private)",
   }).toString();
-  const r = await fetch(url, { headers: { Authorization: `Bearer ${jeton}` } });
+  const r = await appelGoogle(url, { headers: { Authorization: `Bearer ${jeton}` } });
   if (r.status === 401) {
     jetonsAcces.delete(email);
     throw new Error("Jeton Google refusé, réessayez.");
@@ -337,7 +366,7 @@ export async function modifierEvenement(env, coffre, email, id, p) {
     colorId: TYPES_RDV[p.type] || undefined,
     extendedProperties: { private: { type: p.type } },
   };
-  const r = await fetch(`https://www.googleapis.com/calendar/v3/calendars/primary/events/${encodeURIComponent(id)}?fields=id`, {
+  const r = await appelGoogle(`https://www.googleapis.com/calendar/v3/calendars/primary/events/${encodeURIComponent(id)}?fields=id`, {
     method: "PATCH",
     headers: { Authorization: `Bearer ${jeton}`, "Content-Type": "application/json" },
     body: JSON.stringify(corps),
@@ -358,11 +387,11 @@ export async function supprimerEvenement(env, coffre, email, id, options = {}) {
   const jeton = await jetonAcces(env, coffre, email);
   // toute la série : on retrouve le rendez-vous d'origine dont celui-ci est une répétition
   if (options.serie) {
-    const o = await fetch(`https://www.googleapis.com/calendar/v3/calendars/primary/events/${encodeURIComponent(id)}?fields=recurringEventId`, { headers: { Authorization: `Bearer ${jeton}` } });
+    const o = await appelGoogle(`https://www.googleapis.com/calendar/v3/calendars/primary/events/${encodeURIComponent(id)}?fields=recurringEventId`, { headers: { Authorization: `Bearer ${jeton}` } });
     const j = o.ok ? await o.json().catch(() => ({})) : {};
     if (typeof j.recurringEventId === "string" && j.recurringEventId) id = idValide(j.recurringEventId);
   }
-  const r = await fetch(`https://www.googleapis.com/calendar/v3/calendars/primary/events/${encodeURIComponent(id)}`, { method: "DELETE", headers: { Authorization: `Bearer ${jeton}` } });
+  const r = await appelGoogle(`https://www.googleapis.com/calendar/v3/calendars/primary/events/${encodeURIComponent(id)}`, { method: "DELETE", headers: { Authorization: `Bearer ${jeton}` } });
   if (r.status === 401) {
     jetonsAcces.delete(email);
     throw new Error("Jeton Google refusé, réessayez.");
@@ -486,7 +515,7 @@ export async function creerEvenement(env, coffre, email, p) {
     extendedProperties: { private: { source: "assistant-dashboard", ...(p.type ? { type: p.type } : {}) } },
     recurrence: p.repeter ? [regleDeRepetition(p)] : undefined,
   };
-  const r = await fetch(`${URL_CREATION}?fields=id,htmlLink`, {
+  const r = await appelGoogle(`${URL_CREATION}?fields=id,htmlLink`, {
     method: "POST",
     headers: { Authorization: `Bearer ${jeton}`, "Content-Type": "application/json" },
     body: JSON.stringify(corps),

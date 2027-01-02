@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#15342E">
+<title>SIGNATURE · Suivi administratif des chantiers</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icones/icone-192.png">
+<!--
+  Module « Suivi administratif des chantiers » du tableau de bord SIGNATURE (maquette n° 5 validée le 3 décembre 2026).
+  Comme la gestion analytique, ce n'est pas une seconde application : c'est une page de la même application, ouverte
+  dans sa propre fenêtre, avec la connexion du tableau de bord, le même serveur, les mêmes droits et la même base.
+  Les documents restent dans Google Drive : SIGMA ne garde que leur lien et leur identifiant, et n'envoie aucune relance.
+-->
+<style>
+:root{--fond:#060E1F;--carte:#0D1B36;--creux:#0A1730;--trait:#1E3358;--texte:#EAF2FF;--discret:#9FB4CE;--neon:#00BFFF;--sur-neon:#06101F;--vert:#33E6B0;--orange:#FFC552;--rouge:#FF8095;--violet:#B9ADFF;--piste:#152849;--ligne:#13244A}
+html[data-theme="clair"]{--fond:#EEF3FA;--carte:#FFFFFF;--creux:#F4F7FC;--trait:#C9D6E8;--texte:#0B1B33;--discret:#4A5D78;--neon:#0077B6;--sur-neon:#FFFFFF;--vert:#0B7A5A;--orange:#8A5A00;--rouge:#B3243A;--violet:#5B46C9;--piste:#DCE5F2;--ligne:#E3EEFB}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--fond);color:var(--texte);font-family:Inter,"Segoe UI",system-ui,sans-serif;font-size:15px;line-height:1.4;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:14px;padding:10px 18px;background:var(--creux);border-bottom:1px solid var(--trait);flex:none}
+header img{height:30px;width:auto}
+header b{letter-spacing:.14em;font-size:14px}
+header span{color:var(--discret);font-size:14px}
+#etat-serveur{margin-left:auto;font-size:13px;color:var(--discret)}
+.corps{flex:1;min-height:0;display:flex}
+nav{flex:none;width:218px;padding:14px 10px;background:var(--creux);border-right:1px solid var(--trait);display:flex;flex-direction:column;gap:6px;overflow:auto}
+nav button{display:flex;align-items:center;gap:11px;width:100%;padding:11px 12px;border-radius:12px;border:0;background:none;color:var(--texte);font:inherit;font-weight:600;text-align:left;cursor:pointer;min-height:44px}
+nav button svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+nav button[aria-current="page"]{background:var(--neon);color:var(--sur-neon)}
+nav button em{margin-left:auto;font-style:normal;font-size:12.5px;padding:1px 8px;border-radius:999px;background:var(--orange);color:#1B1400}
+nav p{margin:auto 0 0;padding:11px;border-radius:12px;border:1px solid var(--trait);background:var(--carte);font-size:13px;color:var(--discret)}
+main{flex:1;min-width:0;overflow:auto;padding:20px 24px;display:flex;flex-direction:column;gap:16px}
+h1{margin:0;font-size:24px}
+h2{margin:0;font-size:17px}
+p{margin:0}
+.info{color:var(--discret);font-size:14px}
+.carte{background:var(--carte);border:1px solid var(--trait);border-radius:16px;padding:16px}
+.rang{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start}
+.kpi{flex:1 1 190px}
+.kpi small{display:block;font-size:13px;font-weight:600;color:var(--discret)}
+.kpi b{display:block;font-size:30px;margin-top:4px}
+.kpi span{font-size:13px;color:var(--discret)}
+table{border-collapse:collapse;width:100%}
+th{text-align:left;font-size:12px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--discret);padding:9px 10px;border-bottom:1px solid var(--trait);white-space:nowrap}
+td{padding:10px;border-bottom:1px solid var(--trait);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+td.n,th.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+tr.choix{cursor:pointer}
+tr.choix:hover td,tr.actif td{background:var(--ligne)}
+.defile{overflow:auto}
+.barre{display:flex;align-items:center;gap:8px;min-width:150px}
+.barre>span{flex:1;height:8px;border-radius:4px;background:var(--piste);overflow:hidden}
+.barre i{display:block;height:100%;border-radius:4px;background:var(--neon)}
+.barre em{font-style:normal;font-size:13px;width:44px;text-align:right}
+.etq{display:inline-block;padding:2px 9px;border-radius:999px;border:1px solid var(--k);color:var(--k);font-size:12.5px;font-weight:600;white-space:nowrap}
+button.b,a.b{font:inherit;font-weight:600;min-height:44px;padding:0 15px;border-radius:12px;border:1px solid var(--trait);background:var(--creux);color:var(--texte);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+button.b.p{background:var(--neon);border-color:var(--neon);color:var(--sur-neon)}
+button.b.ok{background:var(--vert);border-color:var(--vert);color:#06101F}
+button.b.d{border-color:var(--rouge);color:var(--rouge)}
+button.b:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--neon);outline-offset:1px}
+input,select,textarea{font:inherit;color:var(--texte);background:var(--creux);border:1px solid var(--trait);border-radius:10px;padding:0 10px;min-height:40px;min-width:0}
+textarea{padding:10px;min-height:120px;width:100%}
+label{display:grid;gap:4px;font-size:13px;color:var(--discret)}
+.filtres{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.filtres button{font:inherit;font-weight:600;font-size:14px;min-height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--trait);background:var(--carte);color:var(--texte);cursor:pointer}
+.filtres button[aria-pressed="true"]{background:var(--neon);border-color:var(--neon);color:var(--sur-neon)}
+#depot{flex:2 1 420px;border:2px dashed var(--neon);border-radius:16px;background:var(--creux);padding:16px 20px;display:flex;align-items:center;gap:16px}
+#depot.survol{background:var(--ligne)}
+#depot svg{width:40px;height:40px;fill:none;stroke:var(--neon);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.ligne{display:grid;grid-template-columns:minmax(0,1fr) 110px 36px;gap:6px 8px;padding:10px;border-radius:12px;background:var(--creux);border:1px solid var(--trait)}
+.ligne .choix2{grid-column:1/4;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;gap:8px;align-items:center}
+.ligne input.ht{text-align:right}
+.ligne button.x{width:36px;min-height:40px;border-radius:10px;border:1px solid var(--trait);background:none;color:var(--discret);cursor:pointer;font-size:16px}
+.controle{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;font-size:14px;border:1px solid var(--k);color:var(--texte)}
+.controle::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--k);flex:none}
+.grille2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.voile{position:fixed;inset:0;background:rgba(2,6,16,.72);display:none;place-items:center;padding:20px;z-index:20}
+.voile.ouvert{display:grid}
+.voile>form,.voile>div{width:min(760px,100%);max-height:92vh;overflow:auto;display:grid;gap:12px}
+.vide{padding:26px;text-align:center;color:var(--discret)}
+@media (max-width:820px){.corps{flex-direction:column}nav{width:auto;flex-direction:row;flex-wrap:wrap}nav button{width:auto}nav p{display:none}.grille2{grid-template-columns:1fr}}
+
+/* propre à ce module */
+.app{flex:1;min-height:0;display:grid;grid-template-columns:232px minmax(0,1fr)}
+.rail{background:var(--sapin);padding:18px 11px;overflow:auto;display:flex;flex-direction:column}
+.rail p{margin-top:auto;padding:16px 13px 0;font-size:13.5px;color:#a9c2b9}
+.rail img{width:150px;align-self:flex-start;margin:0 6px 20px}
+.rail h2{font-size:14px;font-weight:400;margin:0 0 6px;padding:0 13px;color:#a9c2b9}
+.rail nav{width:auto;padding:0;overflow:visible}
+.rail button{display:block;font-weight:600;line-height:1.25;overflow-wrap:anywhere}
+.rail small{display:flex;justify-content:space-between;gap:10px;font-weight:400;font-size:13.5px;color:#b9cec6}.rail small.att{color:var(--signal)}
+.zone{padding:20px 24px 28px;gap:0}
+.tete{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-bottom:16px}
+.tete h1{margin-right:auto;min-width:0;overflow-wrap:anywhere}.tete h1 small{display:block;font-size:14px;font-weight:400;color:var(--discret)}
+.feuille{flex:1 0 auto;display:grid;grid-template:auto 1fr/minmax(0,1fr) 356px;background:var(--carte);border:1px solid var(--trait);border-radius:8px;overflow:hidden}
+.feuille .bande{grid-column:1/-1;border:0;border-bottom:1px solid var(--trait);border-radius:0}
+.pieces,.cote{grid-row:2}
+.pieces{padding:16px 20px 20px;min-width:0}
+.cote{background:var(--creux);border-left:1px solid var(--trait);padding:20px;min-width:0}.cote section+section{margin-top:26px}
+.pieces .vide{text-align:left;padding:28px 0}
+#choix-tel{display:none}
+.at{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--trait)}
+.at:first-of-type{border-top:0}
+.at>span:first-child{flex:1;min-width:0}
+.at b{display:block;font-size:14.5px}
+.at i{display:block;font-style:normal;font-size:13px;color:var(--discret)}
+td a{color:var(--neon)}
+@media (max-width:1180px){.feuille{grid-template:auto/minmax(0,1fr)}.pieces,.cote{grid-row:auto}.cote{border-left:0;border-top:1px solid var(--trait)}}
+@media (max-width:820px){html,body{height:auto}.app{display:block}.rail{padding:10px 14px}.rail img{margin:0;width:120px}.rail h2,.rail nav,.rail p{display:none}#choix-tel{display:block;width:100%;font-weight:700}.zone{padding:14px 12px 80px}.pieces,.cote{padding:16px 14px}}
+html[data-essai] body{box-sizing:border-box;padding-top:26px}
+</style>
+<link rel="stylesheet" href="charte-fenetres.css">
+<script src="compte-connecte.js"></script>
+<script>document.documentElement.setAttribute('data-theme','clair'); try{ if(localStorage.getItem('dashboard-theme')==='sombre') document.documentElement.removeAttribute('data-theme'); }catch(e){}</script>
+</head>
+<body>
+<script>/* SIGMA TEST seulement : bandeau permanent, aussi sur les fenêtres secondaires. Sans effet ailleurs. */
+(function(){ if(!/^sigma-test[.-]/.test(location.hostname)) return; var b=document.createElement('div'); b.id='essai-bandeau'; b.setAttribute('role','status'); b.textContent='SIGMA TEST — ENVIRONNEMENT DE DÉVELOPPEMENT';
+  b.style.cssText='position:fixed;left:0;right:0;top:0;z-index:2000;height:26px;background:#FF5267;color:#fff;font:700 14px/26px system-ui,sans-serif;text-align:center;letter-spacing:.08em;pointer-events:none';
+  document.documentElement.setAttribute('data-essai',''); document.body.appendChild(b); document.title='SIGMA TEST — '+document.title; })();</script>
+<div class="app">
+<aside class="rail"><img src="logo-signature.png" alt="SIGNATURE"><h2>Suivi administratif</h2><nav id="rail-liste" aria-label="Chantiers"></nav><p>Les documents restent dans Google Drive.</p></aside>
+<main class="zone" id="page"></main>
+</div>
+<div id="etat-serveur" role="status"></div>
+<div class="voile" id="voile"></div>
+<script>
+(function(){
+  'use strict';
+  /* ---------- connexion : celle du tableau de bord (même navigateur, même jeton, même serveur) ---------- */
+  var CLE_ADRESSE='dashboard-maison-assistant', CLE_SESSION='dashboard-maison-session';
+  function lire(c){ try{ return localStorage.getItem(c)||''; }catch(e){ return ''; } }
+  function adresse(){ return lire(CLE_ADRESSE).replace(/\/+$/,'').replace(/\/assistant$/,''); }
+  function session(){ try{ var s=JSON.parse(lire(CLE_SESSION)||'null'); if(s&&s.jeton&&s.expire>Date.now()) return s; }catch(e){} return null; }
+  function appel(chemin,corps){ var refus=window.sigmaRefusCompte&&window.sigmaRefusCompte(); if(refus) return Promise.reject(refus); var s=session(), h=s?{Authorization:'Bearer '+s.jeton}:{}; if(corps) h['Content-Type']='application/json';
+    /* sans réponse au bout du délai, l'envoi est abandonné ; une réponse coupée en route n'est jamais une réussite */
+    var ctrl=new AbortController(), minuterie=setTimeout(function(){ ctrl.abort(); },45000), fin=function(){ clearTimeout(minuterie); };
+    var p=fetch(adresse()+chemin,{method:corps?'POST':'GET',headers:h,body:corps?JSON.stringify(corps):undefined,signal:ctrl.signal}).then(function(r){ return r.json().catch(function(){ if(r.ok) throw new Error('réponse du serveur incomplète'); return {}; }).then(function(j){ if(!r.ok) throw Object.assign(new Error(j.erreur||('erreur '+r.status)),{statut:r.status,code:j.code}); return j; }); },function(){ throw new Error(ctrl.signal.aborted?'le serveur ne répond pas':'serveur injoignable'); });
+    p.then(fin,fin); return p; }
+  function $(id){ return document.getElementById(id); }
+  function esc(t){ return String(t==null?'':t).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function jour(j){ return j?j.slice(8,10)+'/'+j.slice(5,7)+'/'+j.slice(0,4):'—'; }
+  function euros(v){ return (Math.round((+v||0)*100)/100||0).toLocaleString('fr-FR',{minimumFractionDigits:Math.round((+v||0)*100)%100?2:0,maximumFractionDigits:2})+' €'; }
+
+  var D=null, vu='', famille='', erreur='';
+  var SIT={recu:['Reçu','var(--vert)'],manquant:['Manquant','var(--rouge)'],demande:['Demandé','var(--neon)'],a_signer:['À signer','var(--orange)'],expire:['Expiré','var(--rouge)'],bientot:['','var(--orange)'],sans_objet:['Sans objet','var(--discret)']};
+  var NIV={critique:['Critique','var(--rouge)'],important:['Important','var(--orange)'],information:['À suivre','var(--neon)']};
+  function etq(t,c){ return '<span class="etq" style="--k:'+c+'">'+esc(t)+'</span>'; }
+  function sit(p){ var s=p.situation||{}, k=SIT[s.cle]||SIT.manquant; if(s.cle==='bientot') return etq(s.jours+' jour'+(s.jours>1?'s':''),k[1]); if(s.cle==='expire'&&p.type==='retenue') return etq('À récupérer',k[1]); if(s.cle==='recu'&&p.type==='retenue') return etq('Restituée',k[1]); return etq(k[0],k[1]); }
+  function etat(msg,ok){ $('etat-serveur').textContent=msg||''; $('etat-serveur').className=ok===false?'non':''; }
+  function chantier(){ return D&&D.chantiers.filter(function(c){ return c.id===vu; })[0]||null; }
+  function pieces(){ return D.pieces.filter(function(p){ return p.chantier===vu&&(!famille||p.famille===famille); }); }
+
+  function dessiner(){
+    var page=$('page'), actif=document.activeElement, cle=['data-ch','data-fam','id'].filter(function(k){ return actif&&actif!==document.body&&!actif.closest('#voile')&&actif.hasAttribute(k); })[0], val=cle&&actif.getAttribute(cle);
+    function message(t,m){ page.innerHTML='<div class="tete"><h1>'+t+'</h1></div>'+(m?'<p class="info">'+m+'</p>':''); $('rail-liste').innerHTML=''; }
+    if(erreur) return message('Suivi administratif indisponible',esc(erreur));
+    if(!D) return message('Chargement…');
+    if(!D.chantiers.length) return message('Aucun chantier','Les chantiers se créent dans le tableau de bord. Ils apparaîtront ici.');
+    if(!chantier()) vu=D.chantiers[0].id;
+    var c=chantier(), l=pieces(), tous=D.pieces.filter(function(p){ return p.chantier===vu; }), at=D.a_traiter.filter(function(x){ return x.chantier===vu; }), h='';
+    function pl(n,un){ return n+' '+un+(n>1?'s':''); }
+    $('rail-liste').innerHTML=D.chantiers.map(function(x){ var pc=x.completude;
+      var sous=pc==null?'Liste de pièces non créée':x.expirees?pl(x.expirees,'pièce')+(x.expirees>1?' expirées':' expirée'):x.manquantes?pl(x.manquantes,'pièce')+(x.manquantes>1?' manquantes':' manquante'):pc>=100?'Complet':'En cours';
+      return '<button type="button" data-ch="'+esc(x.id)+'"'+(x.id===vu?' aria-current="page"':'')+'>'+esc(x.nom)+'<small'+(pc!=null&&(x.expirees||x.manquantes)?' class="att"':'')+'><span>'+sous+'</span>'+(pc==null?'':'<span>'+pc+' %</span>')+'</small></button>'; }).join('');
+    h+='<div class="tete"><h1>'+esc(c.nom)+'<small>'+esc([c.lieu,c.attendues?pl(c.attendues,'pièce')+(c.attendues>1?' attendues':' attendue'):''].filter(Boolean).join(', '))+'</small></h1>'
+      +(c.dossier?'<a class="b" href="'+esc(c.dossier)+'" target="_blank" rel="noopener">Ouvrir le dossier Drive</a>':'<span class="info">Dossier Drive du chantier non relié</span>')
+      +'<select id="choix-tel" aria-label="Chantier">'+D.chantiers.map(function(x){ return '<option value="'+esc(x.id)+'"'+(x.id===vu?' selected':'')+'>'+esc(x.nom)+'</option>'; }).join('')+'</select></div><div class="feuille">';
+    /* une couleur seulement quand il y a quelque chose à faire ; pas de chiffres tant que la liste n'existe pas */
+    if(c.completude!=null) h+='<div class="bande">'+[['Complétude',c.completude+' %'],['Reçues',c.recues],['Manquantes',c.manquantes,'mal'],['À signer',c.a_signer,'du'],['Expirées',c.expirees,'mal']].map(function(k){ return '<div><small>'+k[0]+'</small><b'+(k[2]==='mal'&&k[1]?' class="mal"':'')+'>'+(k[2]==='du'&&k[1]?'<mark>'+k[1]+'</mark>':k[1])+'</b></div>'; }).join('')+'</div>';
+    h+='<section class="pieces"><div class="rang" style="align-items:center;margin-bottom:8px"><h2>Pièces du chantier</h2>'+(tous.length?'<div class="filtres" style="margin-left:auto">'+[['','Toutes']].concat(Object.keys(D.familles).map(function(k){ return [k,D.familles[k]]; })).map(function(f){ return '<button type="button" data-fam="'+f[0]+'" aria-pressed="'+(famille===f[0])+'">'+esc(f[1])+'</button>'; }).join('')+'</div>':'')+'</div>';
+    if(!tous.length) h+='<div class="vide">La liste de pièces de ce chantier n\'est pas encore créée.<div style="margin-top:14px"><button class="b p" type="button" id="initialiser">Créer la liste de départ ('+D.modele.length+' pièces)</button></div></div>';
+    else h+='<div class="defile"><table><thead><tr><th>Pièce</th><th>Entreprise ou origine</th><th>Date</th><th>État</th><th></th></tr></thead><tbody>'+(l.length?l.map(function(p){
+        var d=p.type==='retenue'?(p.effective?'Restituée le '+jour(p.effective):p.prevue?'Prévue le '+jour(p.prevue):'—'):p.echeance?(p.situation.cle==='expire'?'Dépassée ('+jour(p.echeance)+')':'Expire le '+jour(p.echeance)):jour(p.date);
+        return '<tr class="choix" data-piece="'+esc(p.id)+'"'+(p.etat==='sans_objet'?' style="opacity:.55"':'')+'><td><b>'+esc(p.libelle)+'</b>'+(p.note?'<div class="info">'+esc(p.note)+'</div>':'')+'</td><td>'+esc(p.tiers||'—')+'</td><td style="white-space:nowrap">'+esc(d)+'</td><td>'+sit(p)+'</td><td>'+(p.lien?'<a href="'+esc(p.lien)+'" target="_blank" rel="noopener" data-lien>Drive</a>':'')+'</td></tr>'; }).join(''):'<tr><td colspan="5" class="vide">Aucune pièce dans cette famille.</td></tr>')+'</tbody></table></div>'
+      +'<div class="rang" style="margin-top:10px"><button class="b p" type="button" id="ajouter">Ajouter une pièce</button><button class="b" type="button" id="initialiser" title="Ajoute les pièces du modèle qui manquent à ce chantier, sans rien remplacer">Compléter avec le modèle</button></div>';
+    h+='</section>';
+    /* à traiter, fin de chantier */
+    var fin=tous.filter(function(p){ return p.famille==='cloture'&&p.etat!=='sans_objet'; });
+    h+='<aside class="cote"><section><div class="rang" style="align-items:center"><h2>À traiter</h2><span class="info" style="margin-left:auto">'+(at.length||'')+'</span></div>'+(at.length?at.slice(0,8).map(function(x){ var n=NIV[x.niveau]; return '<div class="at"><span><b>'+esc(x.texte)+'</b><i>'+esc(x.detail)+'</i></span>'+etq(n[0],n[1])+'</div>'; }).join('')+'<div style="margin-top:10px"><button class="b p" type="button" id="relance">Préparer un texte de relance</button></div>':'<p class="info" style="margin-top:8px">Rien à traiter pour ce chantier.</p>')+'</section>'
+      +'<section><h2>Fin de chantier</h2>'+(fin.length?fin.map(function(p){ var s=p.situation.cle, t=s==='recu'?['Fait','var(--vert)']:s==='manquant'?['À venir','var(--discret)']:null; return '<div class="at"><span><b>'+esc(p.libelle)+'</b><i>'+esc(p.type==='retenue'?(p.effective?'Restituée le '+jour(p.effective):p.prevue?'Restitution prévue le '+jour(p.prevue):'Date de restitution à renseigner'):p.date?'Daté du '+jour(p.date):p.situation.cle==='recu'?'Date non notée':'Non commencé')+'</i></span>'+(t?etq(t[0],t[1]):sit(p))+'</div>'; }).join(''):'<p class="info" style="margin-top:8px">Aucune pièce de clôture suivie.</p>')+'</section>'
+      +(D.retenues?(function(){ var t=D.retenues.total, pc=D.retenues.par_chantier.filter(function(x){ return x.chantier===vu; })[0];
+          function li(n,v,c){ return '<div class="at"><span><b>'+n+'</b></span><b style="font-size:15px;color:'+(c||'inherit')+';white-space:nowrap">'+euros(v)+'</b></div>'; }
+          return '<section><h2>Retenues de garantie</h2><p class="info" style="margin:4px 0 2px">'+esc(chantier().nom)+'</p>'+(pc?li('Reste à restituer',pc.restant)+li('Échu non réglé',pc.echu,pc.echu?'var(--rouge)':'')+li('À réclamer sous 30 jours',pc.prochain,pc.prochain?'var(--orange)':''):'<p class="info">Aucune retenue suivie sur ce chantier.</p>')
+            +'<p class="info" style="margin:10px 0 2px">Total SIGNATURE</p>'+li('Retenues initiales',t.initial)+li('Reste à restituer',t.restant)+li('Échu non réglé',t.echu,t.echu?'var(--rouge)':'')+li('À réclamer sous 30 jours',t.prochain,t.prochain?'var(--orange)':'')+'</section>'; })():'')
+      +(D.a_traiter.length>at.length?'<section><h2>Autres chantiers</h2><p class="info" style="margin-top:6px">'+pl(D.a_traiter.length-at.length,'point')+' à traiter sur les autres chantiers.</p></section>':'')+'</aside></div>';
+    var haut=dessiner.vu===vu?page.scrollTop:0; dessiner.vu=vu; page.innerHTML=h; page.scrollTop=haut;
+    if(cle){ var q=[].filter.call(document.querySelectorAll('['+cle+']'),function(b){ return b.getAttribute(cle)===val; })[0]; if(q&&q!==document.activeElement) q.focus({preventScroll:true}); }
+  }
+
+  /* ---------- fiche d'une pièce ---------- */
+  function fiche(p){ if(aRelire) relire(); else if(!enVol) numeros={}; var neuf=!p; p=p||{type:'autre',etat:'manquant',libelle:'',tiers:'',date:'',echeance:'',prevue:'',effective:'',lien:'',note:''};
+    var t=D.types[p.type]||{};
+    $('voile').innerHTML='<form class="carte" id="f-piece" data-id="'+esc(p.id||'')+'"><h2>'+(neuf?'Ajouter une pièce':'Pièce suivie')+'</h2>'
+      +'<div class="grille2"><label>Type<select name="type"'+(neuf?'':' disabled')+'>'+Object.keys(D.types).map(function(k){ return '<option value="'+k+'"'+(k===p.type?' selected':'')+'>'+esc(D.types[k].nom)+' ('+esc(D.familles[D.types[k].famille])+')</option>'; }).join('')+'</select></label>'
+      +'<label>Intitulé<input name="libelle" maxlength="80" value="'+esc(p.libelle)+'" placeholder="Laisser vide pour l\'intitulé du type"></label>'
+      +'<label>Entreprise ou origine<input name="tiers" maxlength="60" value="'+esc(p.tiers)+'"></label>'
+      +'<label>État<select name="etat">'+Object.keys(D.etats).map(function(k){ return '<option value="'+k+'"'+(k===p.etat?' selected':'')+'>'+esc(D.etats[k])+'</option>'; }).join('')+'</select></label>'
+      +'<label>Date du document<input type="date" name="date" value="'+esc(p.date)+'"></label>'
+      +'<label>Échéance ou fin de validité<input type="date" name="echeance" value="'+esc(p.echeance)+'"></label>'
+      +'<label data-ret>Restitution prévue<input type="date" name="prevue" value="'+esc(p.prevue)+'"></label>'
+      +'<label data-ret>Restitution effective<input type="date" name="effective" value="'+esc(p.effective)+'"></label></div>'
+      +'<label>Lien Google Drive du document<input name="lien" maxlength="400" value="'+esc(p.lien)+'" placeholder="https://drive.google.com/…"></label>'
+      +(p.drive_id?'<p class="info">Identifiant Drive conservé : '+esc(p.drive_id)+'</p>':'')
+      +'<label>Note<input name="note" maxlength="300" value="'+esc(p.note)+'"></label>'
+      +(!neuf&&p.type==='retenue'&&p.retenue?blocRetenue(p):'')
+      +'<p class="info" id="f-msg" role="status"></p><div class="rang"><button class="b p" type="submit">Enregistrer</button>'+(neuf?'':'<button class="b" type="button" data-histo="'+esc(p.id)+'">Historique</button>')+(!neuf&&D.droits.supprimer?'<button class="b d" type="button" id="supprimer">Supprimer</button>':'')+'<button class="b" type="button" data-fermer>Fermer</button></div></form>';
+    $('voile').classList.add('ouvert'); retenue(); }
+  /* Retenue de garantie : réception, caution, montants (si le droit est donné), restitutions partielles, relances, justificatifs. */
+  function blocRetenue(p){ var r=p.retenue, m=D.droits.montants, marche=D.retenues&&D.retenues.marches&&D.retenues.marches[p.chantier];
+    var h='<div class="carte" style="background:var(--creux);display:grid;gap:10px" id="bloc-retenue" data-id="'+esc(p.id)+'"><h2 style="font-size:15px">Retenue de garantie</h2>';
+    h+='<div class="grille2"><label>Date de réception<input type="date" id="rg-reception" value="'+esc(r.reception)+'"></label>'
+      +(m?'<label>Montant initial de la retenue (€)<input id="rg-montant" inputmode="decimal" value="'+(r.montant||'')+'"></label>':'<p class="info" style="align-self:end">Les montants sont réservés aux personnes habilitées par la Direction.</p>')
+      +'<label>Caution bancaire : référence<input id="rg-caution" maxlength="60" value="'+esc(r.caution.reference)+'"></label><label>Caution : date<input type="date" id="rg-caution-date" value="'+esc(r.caution.date)+'"></label>'
+      +'<label>Mainlevée de la caution<input type="date" id="rg-mainlevee" value="'+esc(r.caution.mainlevee)+'"></label><div style="align-self:end"><button class="b" type="button" id="rg-enregistrer">Enregistrer la retenue</button></div></div>';
+    if(r.prevue_suggeree) h+='<p class="info">Suggestion à contrôler : restitution prévue le '+jour(r.prevue_suggeree)+' (réception + un an). Vérifiez le marché, puis saisissez vous-même la date prévue ci-dessus.</p>';
+    if(m&&marche&&!r.montant) h+='<p class="info">Pour contrôle : marché enregistré du chantier '+euros(marche)+', soit '+euros(marche*0.05)+' à 5 %. À vérifier sur le marché avant de saisir.</p>';
+    if(m) h+='<p><b>'+euros(r.restant||0)+'</b> restant à restituer sur '+euros(r.montant||0)+(r.soldee?' · <span style="color:var(--vert)">soldée</span>':'')+'</p>';
+    h+='<div><b style="font-size:14px">Restitutions</b>'+(r.restitutions.length?'<table><tbody>'+r.restitutions.map(function(x,i){ return '<tr><td style="white-space:nowrap">'+jour(x.date)+'</td><td class="n">'+(m?euros(x.montant):'')+'</td><td>'+esc(x.note||'')+'</td><td>'+(D.droits.supprimer?'<button class="b" type="button" data-rg-retirer="'+i+'" data-vue="'+esc(JSON.stringify(x))+'" style="min-height:32px">Retirer</button>':'')+'</td></tr>'; }).join('')+'</tbody></table>':'<p class="info">Aucune restitution enregistrée.</p>')
+      +(m&&!r.soldee&&r.montant?'<div class="rang" style="align-items:flex-end;margin-top:6px"><label style="flex:0 1 150px">Date<input type="date" id="rg-r-date"></label><label style="flex:0 1 150px">Montant (€)<input id="rg-r-montant" inputmode="decimal"></label><label style="flex:1 1 160px">Note<input id="rg-r-note" maxlength="120"></label><button class="b" type="button" id="rg-restituer">Ajouter la restitution</button></div>':'')+'</div>';
+    h+='<div><b style="font-size:14px">Relances</b>'+(r.relances.length?'<table><tbody>'+r.relances.map(function(x){ return '<tr><td style="white-space:nowrap">'+jour(x.date)+'</td><td>'+esc(String(x.qui).split('@')[0])+'</td><td>'+esc(x.note||'')+'</td></tr>'; }).join('')+'</tbody></table>':'<p class="info">Aucune relance notée.</p>')
+      +'<div class="rang" style="align-items:flex-end;margin-top:6px"><label style="flex:1 1 220px">Relance faite (courrier, appel, mail)<input id="rg-relance" maxlength="200"></label><button class="b" type="button" id="rg-relancer">Noter la relance</button></div></div>';
+    h+='<div><b style="font-size:14px">Justificatifs et correspondances</b>'+(r.justificatifs.length?r.justificatifs.map(function(x,i){ return '<div class="at"><span><a href="'+esc(x.lien)+'" target="_blank" rel="noopener" data-lien style="color:var(--neon)">'+esc(x.libelle)+'</a></span><button class="b" type="button" data-rg-justif="'+i+'" data-vue="'+esc(JSON.stringify(x))+'" style="min-height:32px">Retirer</button></div>'; }).join(''):'<p class="info">Aucun justificatif relié.</p>')
+      +'<div class="rang" style="align-items:flex-end;margin-top:6px"><label style="flex:1 1 140px">Intitulé<input id="rg-j-nom" maxlength="80"></label><label style="flex:2 1 220px">Lien Google Drive<input id="rg-j-lien" maxlength="400" placeholder="https://drive.google.com/…"></label><button class="b" type="button" id="rg-joindre">Relier</button></div></div>';
+    return h+'</div>'; }
+  /* ce que la personne a changé dans la fiche depuis son affichage. Un champ dont l'envoi s'est perdu compte toujours :
+     le serveur l'a peut-être déjà, et remettre l'ancienne valeur est alors un vrai changement. */
+  /* Un geste qui ferait perdre une saisie prévient d'abord, et n'agit qu'au second. Un double-clic ne compte que pour un. */
+  function tenir(){ var f=$('voile').classList.contains('ouvert')&&($('f-piece')||$('relance-texte')), fiche=f&&f.id==='f-piece';
+    if(!f||!(fiche?Object.keys(champsModifies(f)).length:f.value!==f.defaultValue)) return false;
+    var t=+f.getAttribute('data-quitter'); if(t) return Date.now()-t<600; f.setAttribute('data-quitter',Date.now());
+    var m=(!fiche?'Votre texte modifié n\'est pas copié.':enVol?'L\'envoi n\'est pas terminé.':f.incertains&&Object.keys(f.incertains).length?'On ne sait pas si c\'est enregistré.':'Ce que vous avez tapé n\'est pas enregistré.')+' Refaites ce geste pour abandonner cette saisie.';
+    if(!fiche) etat(m,false); else { $('f-msg').textContent=m; $('f-msg').style.color='var(--rouge)'; $('f-msg').scrollIntoView({block:'nearest'}); }
+    return true; }
+  function fermer(){ if(tenir()) return; var r=$('relance-texte'); if(r&&r.hasAttribute('data-quitter')){ r.removeAttribute('data-quitter'); etat(''); } $('voile').classList.remove('ouvert'); }
+  /* les champs d'un envoi en route sont figés : ce qu'on y taperait serait perdu à la réponse. Rend la fonction qui les libère. */
+  function geler(f,cles){ var a=document.activeElement, l=[].filter.call(f.querySelectorAll('input,select,textarea'),function(c){ return !c.disabled&&(!cles||cles.indexOf(c.id)>=0); }); l.forEach(function(c){ c.disabled=true; }); if(!cles) f.setAttribute('data-envoi','');
+    return function(){ l.forEach(function(c){ c.disabled=false; }); f.removeAttribute('data-envoi'); if(l.indexOf(a)>=0&&a.isConnected&&document.activeElement===document.body) a.focus({preventScroll:true}); }; }
+  /* ce qui reste à enregistrer une fois l'envoi reçu : tout, sauf les champs partis et inchangés depuis */
+  function reste(f,avant,cles){ var m=champsModifies(f); cles.forEach(function(k){ if(m[k]===avant[k]) delete m[k]; }); return m; }
+  function remettre(m){ [].forEach.call($('f-piece').elements,function(c){ var k=c.id||c.name; if(k in m) c.value=m[k]; }); }
+  function champsModifies(f){ var m={}; [].forEach.call(f.elements,function(c){ var k=c.id||c.name; if(!k||c.type==='button'||c.type==='submit') return;
+    var avant=c.options?([].filter.call(c.options,function(o){ return o.defaultSelected; })[0]||c.options[0]||{}).value:c.defaultValue; if(c.value!==avant||(f.incertains||{})[k]) m[k]=c.value; }); return m; }
+  function sortInconnu(f,x,cles){ if(x.perdu){ f.incertains=f.incertains||{}; cles.forEach(function(k){ f.incertains[k]=true; }); } }
+  /* une action sur la retenue, puis la fiche se rouvre à jour */
+  var ENVOYES={retenue:['rg-reception','rg-montant','rg-caution','rg-caution-date','rg-mainlevee'],restitution:['rg-r-date','rg-r-montant','rg-r-note'],relance:['rg-relance'],justificatif:['rg-j-nom','rg-j-lien']};
+  /* La fiche se redessine avec ce qui n'est pas enregistré, sans déplacer le curseur. Un ajout dont on ignore le sort garde son numéro :
+     refait, il ne compte qu'une fois. Un champ que la liste relue montre enregistré n'est plus incertain. Un avertissement de fermeture déjà donné reste affiché. */
+  function reprendre(p,m){ var f=$('f-piece'), i=f.incertains||{}, avant=numeros, haut=f.scrollTop, q=f.getAttribute('data-quitter'), a=document.activeElement, k0=f.contains(a)?a.id||a.name:'', d=null, z=null; try{ d=a.selectionStart; z=a.selectionEnd; }catch(e){}
+    fiche(p); f=$('f-piece'); remettre(m); f.incertains={}; [].forEach.call(f.elements,function(c){ var k=c.id||c.name; if(k&&i[k]&&k in m&&(aRelire||champsModifies(f)[k]!==undefined)) f.incertains[k]=true;
+      if(k0&&k===k0){ c.focus({preventScroll:true}); try{ if(d!==null) c.setSelectionRange(d,z); }catch(e){} } }); f.scrollTop=haut; if(q&&Object.keys(m).length){ f.setAttribute('data-quitter',q); dire({message:'Une partie de votre saisie n\'est pas enregistrée.'}); }
+    ['modifier'].concat(Object.keys(ENVOYES)).forEach(function(g){ var n=g+' '+p.id, remplace=g==='modifier'||g==='retenue'; if(avant[n]&&avant[n].perdu&&(!remplace||Object.keys(f.incertains).some(function(k){ return g==='modifier'?k.slice(0,3)!=='rg-':ENVOYES[g].indexOf(k)>=0; }))) numeros[n]=avant[n]; }); }
+  function rouvrir(id,avant,cles){ var p=D.pieces.filter(function(x){ return x.id===id; })[0], f=$('f-piece'); if(p&&f&&f.getAttribute('data-id')===id) reprendre(p,reste(f,avant,cles)); }
+  function dire(x){ if($('f-msg')){ $('f-msg').textContent=x.message+($('f-piece').hasAttribute('data-quitter')?' Si vous fermez maintenant, ce que vous avez tapé sera perdu.':''); $('f-msg').style.color='var(--rouge)'; } }
+  /* refus pour cause de changement, ou réponse perdue : la liste est relue, puis la fiche se remet à jour en gardant la saisie */
+  function apresRefus(f,x,id){ dire(x); if(x.perdu||x.statut===409||x.statut===404) x.relue.then(function(){ if($('f-piece')===f&&$('voile').classList.contains('ouvert')&&!enVol){ rouvrir(id,{},[]); dire(x); } }); }
+  function rg(corps,ok){ var b=$('bloc-retenue'), f=$('f-piece'); if(!b) return; var avant=champsModifies(f), cles=(ENVOYES[corps.action]||[]).filter(function(k){ return k in avant; }), id=corps.id=b.getAttribute('data-id');
+    var envoi=agir(corps,ok), liberer=geler(f,ENVOYES[corps.action]||[]);
+    envoi.then(function(){ liberer(); if($('f-piece')!==f) return; rouvrir(id,avant,cles); },
+      function(x){ liberer(); sortInconnu(f,x,cles); if($('f-piece')===f) apresRefus(f,x,id); }); }
+  function retenue(){ var f=$('f-piece'); if(!f) return; var r=!!(D.types[f.elements.type.value]||{}).restitution; [].forEach.call(f.querySelectorAll('[data-ret]'),function(x){ x.style.display=r?'':'none'; }); }
+  function recu(j){ D=j; erreur=''; dessiner(); }
+  /* Un numéro par geste, gardé tant que le serveur n'a pas répondu : renvoyé après une coupure, il ne compte qu'une fois.
+     Une fiche rouverte repart de numéros neufs (retirer aussi la ligne suivante est alors voulu), sauf si l'on ignore encore
+     le sort d'un envoi : en route, ou perdu sans que la liste ait été relue depuis.
+     Ce qui remplace une valeur prend un numéro neuf dès que le contenu change : une correction doit toujours passer,
+     mais le même envoi répété ne doit pas écraser ce qu'un autre poste a corrigé depuis. */
+  var numeros={}, aRelire=false, enVol=0, version=0, refuse=false, enRoute='';
+  function enCours(){ return Object.assign(new Error('Un enregistrement est déjà en cours : celui-ci n\'est pas parti. Votre saisie est gardée. Attendez la réponse, puis recommencez.'),{code:'en_cours'}); }
+  function neufId(){ return Array.from(crypto.getRandomValues(new Uint8Array(6)),function(o){ return ('0'+o.toString(16)).slice(-2); }).join(''); }
+  /* une lecture partie avant le dernier envoi est déjà dépassée quand elle arrive : on la refait */
+  function relire(){ var n=version; return appel('/suivi').then(function(j){ if(n!==version) return relire(); if(!enVol) aRelire=false; recu(j); },function(){}); }
+  /* un seul enregistrement à la fois : deux envois croisés ne se distinguent plus quand une réponse se perd */
+  function agir(corps,ok){ var texte=JSON.stringify(corps); if(enVol){ if(texte!==enRoute) refuse=true; var y=enCours(); etat(y.message,false); return Promise.reject(y); }
+    var geste=corps.action+' '+(corps.id||corps.chantier), n=version, contenu=corps.action==='modifier'||corps.action==='retenue'?JSON.stringify(corps):'';
+    if(!numeros[geste]||numeros[geste].contenu!==contenu) numeros[geste]={cle:neufId(),contenu:contenu}; corps.cle=numeros[geste].cle; enVol++; refuse=false; enRoute=texte; if($('f-piece')) $('f-piece').removeAttribute('data-quitter');
+    function oublier(){ if(numeros[geste]&&numeros[geste].cle===corps.cle) delete numeros[geste]; }
+    etat('Enregistrement…'); return appel('/suivi',corps).then(function(j){ enVol--; oublier(); recu(j); if(n!==version) relire(); else if(!enVol) aRelire=false; version++;
+      var fait=j.deja?'C\'était déjà enregistré : rien n\'a été ajouté en double.':ok||'Enregistré.', autre=refuse; if(autre) fait+=' Votre autre demande, faite pendant l\'envoi, n\'est pas partie : recommencez-la.'; etat(fait,autre?false:undefined); setTimeout(function(){ if($('etat-serveur').textContent===fait) etat(''); },autre?10000:2500); return j; },function(x){ enVol--;
+      if(x.code==='deja_recu') oublier();
+      var perdu=!x.statut||x.statut>=500; if(perdu){ aRelire=true; version++; if(numeros[geste]) numeros[geste].perdu=true; }
+      if(!x.statut) x=new Error('La connexion a été coupée : on ne sait pas si c\'est enregistré. Ce que vous avez tapé est gardé. Recommencez : rien ne sera créé en double.');
+      x.perdu=perdu; x.relue=relire(); etat(x.message,false); setTimeout(function(){ if($('etat-serveur').textContent===x.message) etat(''); },10000); throw x; }); }
+
+  document.addEventListener('click',function(e){ var t;
+    if(e.target.id==='etat-serveur'){ etat(''); return; }
+    if(e.target.closest('[data-lien]')) return;
+    if((t=e.target.closest('[data-ch]'))){ vu=t.getAttribute('data-ch'); famille=''; dessiner(); return; }
+    if((t=e.target.closest('[data-fam]'))){ famille=t.getAttribute('data-fam'); dessiner(); return; }
+    if(e.target.closest('#initialiser')){ agir({action:'initialiser',chantier:vu},'Liste créée.').then(null,function(){}); return; }
+    if(e.target.closest('#ajouter')){ fiche(null); return; }
+    if((t=e.target.closest('[data-piece]'))){ var id=t.getAttribute('data-piece'); fiche(D.pieces.filter(function(p){ return p.id===id; })[0]); return; }
+    if(e.target.closest('[data-fermer]')||e.target.id==='voile'){ fermer(); return; }
+    if(e.target.closest('#rg-enregistrer')){ var m=champsModifies($('f-piece')), c={action:'retenue',caution:{}};
+      /* seuls les champs changés partent : la caution ou le montant saisi entre-temps sur un autre poste reste */
+      if('rg-reception' in m) c.reception=m['rg-reception']; if('rg-caution' in m) c.caution.reference=m['rg-caution'].trim(); if('rg-caution-date' in m) c.caution.date=m['rg-caution-date']; if('rg-mainlevee' in m) c.caution.mainlevee=m['rg-mainlevee'];
+      if('rg-montant' in m) c.montant=m['rg-montant'].trim().replace(/\s/g,'').replace(',','.'); rg(c,'Retenue enregistrée.'); return; }
+    if(e.target.closest('#rg-restituer')){ rg({action:'restitution',date:$('rg-r-date').value,montant:$('rg-r-montant').value.trim().replace(/\s/g,'').replace(',','.'),note:$('rg-r-note').value.trim()},'Restitution enregistrée.'); return; }
+    if((t=e.target.closest('[data-rg-retirer]'))){ rg({action:'restitution_retirer',rang:+t.getAttribute('data-rg-retirer'),vue:JSON.parse(t.getAttribute('data-vue'))},'Restitution retirée.'); return; }
+    if(e.target.closest('#rg-relancer')){ rg({action:'relance',note:$('rg-relance').value.trim()},'Relance notée.'); return; }
+    if(e.target.closest('#rg-joindre')){ rg({action:'justificatif',libelle:$('rg-j-nom').value.trim(),lien:$('rg-j-lien').value.trim()},'Justificatif relié.'); return; }
+    if((t=e.target.closest('[data-rg-justif]'))){ rg({action:'justificatif_retirer',rang:+t.getAttribute('data-rg-justif'),vue:JSON.parse(t.getAttribute('data-vue'))},'Justificatif retiré.'); return; }
+    if(e.target.closest('#supprimer')){ var f=$('f-piece'); if(f.getAttribute('data-sur')!=='1'){ f.setAttribute('data-sur','1'); e.target.closest('#supprimer').textContent='Confirmer la suppression'; return; } agir({action:'supprimer',id:f.getAttribute('data-id')},'Pièce supprimée.').then(function(){ if($('f-piece')===f) $('voile').classList.remove('ouvert'); },function(x){ if($('f-piece')===f) $('f-msg').textContent=x.message; }); return; }
+    if((t=e.target.closest('[data-histo]'))){ if(tenir()) return; var fh=$('f-piece'), vh=JSON.stringify(champsModifies(fh)); appel('/suivi/historique?id='+encodeURIComponent(t.getAttribute('data-histo'))).then(function(j){
+      /* réponse tardive : ni une autre fiche ouverte depuis, ni ce qu'on vient de taper ne sont remplacés */
+      if($('f-piece')!==fh||!$('voile').classList.contains('ouvert')) return;
+      if(JSON.stringify(champsModifies(fh))!==vh){ $('f-msg').textContent='Historique non ouvert : il aurait remplacé ce que vous venez de taper.'; $('f-msg').style.color='var(--rouge)'; return; }
+      $('voile').innerHTML='<div class="carte"><h2>Historique de la pièce</h2>'+((j.historique||[]).length?'<table><tbody>'+j.historique.map(function(x){ var d=new Date(x.quand); return '<tr><td style="white-space:nowrap">'+d.toLocaleDateString('fr-FR')+' '+d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})+'</td><td>'+esc(String(x.qui).split('@')[0])+'</td><td><b>'+esc(x.action)+'</b><div class="info">'+esc(x.detail)+'</div></td></tr>'; }).join('')+'</tbody></table>':'<p class="info">Aucune modification enregistrée.</p>')+'<div class="rang"><button class="b" type="button" data-fermer>Fermer</button></div></div>'; },function(x){ etat(x.message,false); }); return; }
+    /* relance : un texte préparé, à relire et à envoyer soi-même ; SIGMA n'envoie rien */
+    if(e.target.closest('#relance')){ var c=chantier(), at=D.a_traiter.filter(function(x){ return x.chantier===vu&&x.niveau!=='information'; });
+      var txt='Bonjour,\n\nDans le cadre du chantier « '+c.nom+' », nous restons dans l\'attente des éléments suivants :\n\n'+at.map(function(x){ return '- '+x.texte+(x.detail?' ('+x.detail.toLowerCase()+')':''); }).join('\n')+'\n\nMerci de nous les transmettre dans les meilleurs délais.\n\nCordialement,';
+      $('voile').innerHTML='<div class="carte"><h2>Texte de relance à relire</h2><p class="info">SIGMA n\'envoie rien : copiez ce texte dans votre mail, adaptez-le au destinataire, puis envoyez-le vous-même.</p><textarea id="relance-texte" style="min-height:240px">'+esc(txt)+'</textarea><div class="rang"><button class="b p" type="button" id="copier">Copier le texte</button><button class="b" type="button" data-fermer>Fermer</button></div></div>'; $('voile').classList.add('ouvert'); return; }
+    if(e.target.closest('#copier')){ var z=$('relance-texte'), txtc=z.value; z.select();
+      var copie=function(ok){ if(ok){ z.defaultValue=txtc; z.removeAttribute('data-quitter'); etat('Texte copié.'); } else etat('Copie impossible : sélectionnez le texte, puis Ctrl+C.',false); }, secours=function(){ var ok=false; if(z.isConnected){ z.select(); try{ ok=document.execCommand('copy'); }catch(y){} } copie(ok); };
+      try{ navigator.clipboard.writeText(txtc).then(function(){ copie(true); },secours); }catch(x){ secours(); } return; }
+  });
+  document.addEventListener('input',function(e){ var f=e.target.closest('[data-quitter]'); if(f){ f.removeAttribute('data-quitter'); if($('f-msg')) $('f-msg').textContent=''; else etat(''); } });
+  document.addEventListener('change',function(e){ if(e.target.name==='type') retenue(); else if(e.target.id==='choix-tel'){ vu=e.target.value; famille=''; dessiner(); } });
+  document.addEventListener('submit',function(e){ var f=e.target; if(f.id!=='f-piece') return; e.preventDefault(); if(f.hasAttribute('data-envoi')) return;
+    var v=function(n){ return f.elements[n].value.trim(); }, id=f.getAttribute('data-id');
+    var corps={action:id?'modifier':'creer',libelle:v('libelle'),tiers:v('tiers'),etat:v('etat'),date:v('date'),echeance:v('echeance'),prevue:v('prevue'),effective:v('effective'),lien:v('lien'),note:v('note')};
+    /* une modification n'envoie que les champs changés : ce qu'un autre poste a modifié entre-temps reste */
+    if(id){ var m=champsModifies(f); Object.keys(corps).forEach(function(k){ if(k!=='action'&&!(k in m)) delete corps[k]; }); corps.id=id; } else { corps.chantier=vu; corps.type=v('type'); }
+    var avant=champsModifies(f);
+    var envoi=agir(corps), liberer=id?function(){}:geler(f);
+    envoi.then(function(){ if($('f-piece')!==f) return; if(f.incertains) Object.keys(avant).forEach(function(k){ if(k.slice(0,3)!=='rg-') delete f.incertains[k]; }); var suite=id?reste(f,avant,Object.keys(avant).filter(function(k){ return k.slice(0,3)!=='rg-'; })):{}, p=D.pieces.filter(function(x){ return x.id===id; })[0];
+      if(!p||!Object.keys(suite).length){ $('voile').classList.remove('ouvert'); return; }
+      reprendre(p,suite); dire({message:'La pièce est enregistrée. Le reste de votre saisie ne l\'est pas encore.'}); $('f-msg').style.color=''; },function(x){ liberer(); sortInconnu(f,x,Object.keys(avant).filter(function(k){ return k.slice(0,3)!=='rg-'; })); if($('f-piece')!==f) return; if(id) apresRefus(f,x,id); else dire(x); }); });
+  document.addEventListener('keydown',function(e){ if(e.key!=='Escape'||e.repeat) return; if($('voile').classList.contains('ouvert')) fermer(); else if($('etat-serveur').className) etat(''); });
+
+  if(!adresse()||!session()){ erreur='Ouvrez d\'abord le tableau de bord SIGNATURE et connectez-vous : ce module utilise la même connexion.'; dessiner(); }
+  else { dessiner(); appel('/suivi').then(recu,function(x){ erreur=x.statut===403?'Votre profil n\'a pas accès au suivi administratif des chantiers.':x.message; dessiner(); }); }
+})();
+</script>
+</body>
+</html>

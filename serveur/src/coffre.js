@@ -161,6 +161,33 @@ export class Coffre extends DurableObject {
         modifie  INTEGER NOT NULL
       );
       CREATE INDEX IF NOT EXISTS taches_pour ON taches (pour);
+      CREATE TABLE IF NOT EXISTS envois (
+        auteur  TEXT NOT NULL,
+        cle     TEXT NOT NULL,
+        contenu TEXT NOT NULL,
+        quand   INTEGER NOT NULL,
+        PRIMARY KEY (auteur, cle)
+      );
+      CREATE TABLE IF NOT EXISTS lignes_supprimees (
+        liste TEXT NOT NULL,
+        id    TEXT NOT NULL,
+        quand INTEGER NOT NULL,
+        PRIMARY KEY (liste, id)
+      );
+      CREATE TABLE IF NOT EXISTS agenda_commun (
+        id           INTEGER PRIMARY KEY AUTOINCREMENT,
+        titre        TEXT NOT NULL,
+        genre        TEXT NOT NULL,
+        chantier     TEXT NOT NULL DEFAULT '',
+        debut        TEXT NOT NULL,
+        fin          TEXT NOT NULL,
+        lieu         TEXT NOT NULL DEFAULT '',
+        participants TEXT NOT NULL DEFAULT '[]',
+        auteur       TEXT NOT NULL,
+        cree         INTEGER NOT NULL,
+        modifie      INTEGER NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS agenda_commun_debut ON agenda_commun (debut);
       CREATE TABLE IF NOT EXISTS avis (
         id    INTEGER PRIMARY KEY AUTOINCREMENT,
         pour  TEXT NOT NULL,
@@ -168,6 +195,90 @@ export class Coffre extends DurableObject {
         texte TEXT NOT NULL,
         lu    INTEGER NOT NULL DEFAULT 0
       );
+      CREATE TABLE IF NOT EXISTS adm_pieces (
+        id        TEXT PRIMARY KEY,
+        chantier  TEXT NOT NULL,
+        type      TEXT NOT NULL,
+        libelle   TEXT NOT NULL DEFAULT '',
+        tiers     TEXT NOT NULL DEFAULT '',
+        etat      TEXT NOT NULL DEFAULT 'manquant',
+        date      TEXT NOT NULL DEFAULT '',
+        echeance  TEXT NOT NULL DEFAULT '',
+        prevue    TEXT NOT NULL DEFAULT '',
+        effective TEXT NOT NULL DEFAULT '',
+        lien      TEXT NOT NULL DEFAULT '',
+        drive_id  TEXT NOT NULL DEFAULT '',
+        note      TEXT NOT NULL DEFAULT '',
+        cree      INTEGER NOT NULL DEFAULT 0,
+        modifie   INTEGER NOT NULL DEFAULT 0,
+        par       TEXT NOT NULL DEFAULT ''
+      );
+      CREATE INDEX IF NOT EXISTS adm_pieces_chantier ON adm_pieces (chantier);
+      CREATE TABLE IF NOT EXISTS adm_historique (
+        id       INTEGER PRIMARY KEY AUTOINCREMENT,
+        piece    TEXT NOT NULL,
+        chantier TEXT NOT NULL DEFAULT '',
+        quand    INTEGER NOT NULL,
+        qui      TEXT NOT NULL,
+        action   TEXT NOT NULL,
+        detail   TEXT NOT NULL DEFAULT ''
+      );
+      CREATE INDEX IF NOT EXISTS adm_historique_piece ON adm_historique (piece);
+      CREATE TABLE IF NOT EXISTS prorata (
+        chantier TEXT PRIMARY KEY,
+        nom      TEXT NOT NULL DEFAULT '',
+        donnees  TEXT NOT NULL,
+        version  INTEGER NOT NULL,
+        modifie  INTEGER NOT NULL,
+        par      TEXT NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS prorata_historique (
+        id       INTEGER PRIMARY KEY AUTOINCREMENT,
+        chantier TEXT NOT NULL,
+        quand    INTEGER NOT NULL,
+        qui      TEXT NOT NULL,
+        action   TEXT NOT NULL,
+        detail   TEXT NOT NULL DEFAULT ''
+      );
+      CREATE INDEX IF NOT EXISTS prorata_historique_chantier ON prorata_historique (chantier);
+      CREATE TABLE IF NOT EXISTS facturation (
+        cle     TEXT PRIMARY KEY,
+        donnees TEXT NOT NULL,
+        version INTEGER NOT NULL,
+        modifie INTEGER NOT NULL,
+        par     TEXT NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS alertes (
+        cle       TEXT NOT NULL,
+        pour      TEXT NOT NULL,
+        categorie TEXT NOT NULL,
+        source    TEXT NOT NULL DEFAULT '',
+        objet     TEXT NOT NULL DEFAULT '',
+        chantier  TEXT NOT NULL DEFAULT '',
+        niveau    TEXT NOT NULL DEFAULT 'information',
+        titre     TEXT NOT NULL DEFAULT '',
+        detail    TEXT NOT NULL DEFAULT '',
+        echeance  TEXT NOT NULL DEFAULT '',
+        etat      TEXT NOT NULL DEFAULT 'nouvelle',
+        jalon     TEXT NOT NULL DEFAULT '',
+        reporte   TEXT NOT NULL DEFAULT '',
+        remontee  INTEGER NOT NULL DEFAULT 0,
+        depuis    INTEGER NOT NULL DEFAULT 0,
+        cree      INTEGER NOT NULL DEFAULT 0,
+        modifie   INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (cle, pour)
+      );
+      CREATE INDEX IF NOT EXISTS alertes_pour ON alertes (pour, etat);
+      CREATE TABLE IF NOT EXISTS alertes_historique (
+        id     INTEGER PRIMARY KEY AUTOINCREMENT,
+        cle    TEXT NOT NULL,
+        pour   TEXT NOT NULL,
+        quand  INTEGER NOT NULL,
+        qui    TEXT NOT NULL,
+        action TEXT NOT NULL,
+        detail TEXT NOT NULL DEFAULT ''
+      );
+      CREATE INDEX IF NOT EXISTS alertes_historique_cle ON alertes_historique (cle, pour);
       CREATE TABLE IF NOT EXISTS journal (
         id     INTEGER PRIMARY KEY AUTOINCREMENT,
         quand  INTEGER NOT NULL,
@@ -183,6 +294,18 @@ export class Coffre extends DurableObject {
     const colT = this.sql.exec("PRAGMA table_info(taches)").toArray().map((c) => c.name);
     if (!colT.includes("pris")) this.sql.exec("ALTER TABLE taches ADD COLUMN pris INTEGER NOT NULL DEFAULT 0");
     if (!colT.includes("note")) this.sql.exec("ALTER TABLE taches ADD COLUMN note TEXT NOT NULL DEFAULT ''");
+    // nature de l'envoi : tâche, message ou demande de document (les lignes d'avant sont des tâches)
+    if (!colT.includes("genre")) this.sql.exec("ALTER TABLE taches ADD COLUMN genre TEXT NOT NULL DEFAULT 'tache'");
+    // lot A : une tâche donnée par quelqu'un d'autre est terminée « à valider » ; celui qui l'a donnée la valide ou la renvoie avec un motif
+    if (!colT.includes("a_valider")) this.sql.exec("ALTER TABLE taches ADD COLUMN a_valider INTEGER NOT NULL DEFAULT 0");
+    if (!colT.includes("renvoi")) this.sql.exec("ALTER TABLE taches ADD COLUMN renvoi TEXT NOT NULL DEFAULT ''");
+    if (!colT.includes("valide_par")) this.sql.exec("ALTER TABLE taches ADD COLUMN valide_par TEXT NOT NULL DEFAULT ''");
+    // circuit de validation d'une facture : soumission, retour, avis technique, validation comptable, autorisation de paiement
+    const colF = this.sql.exec("PRAGMA table_info(an_factures)").toArray().map((c) => c.name);
+    if (!colF.includes("suivi")) this.sql.exec("ALTER TABLE an_factures ADD COLUMN suivi TEXT NOT NULL DEFAULT '{}'");
+    // retenue de garantie : montant, réception, restitutions partielles, caution, relances, justificatifs
+    const colP = this.sql.exec("PRAGMA table_info(adm_pieces)").toArray().map((c) => c.name);
+    if (!colP.includes("retenue")) this.sql.exec("ALTER TABLE adm_pieces ADD COLUMN retenue TEXT NOT NULL DEFAULT '{}'");
   }
 
   creerSession(empreinte, email, expire) {
@@ -212,14 +335,28 @@ export class Coffre extends DurableObject {
     return this.sql.exec("SELECT email, nom, profil, actif, droits, modifie FROM comptes ORDER BY profil, email").toArray();
   }
 
-  /* Crée ou met à jour un compte. Un compte désactivé perd aussitôt ses sessions ouvertes. */
-  ecrireCompte(email, nom, profil, actif, droits) {
-    const maintenant = Date.now();
+  /*
+   * Crée ou met à jour un compte. Un compte désactivé perd aussitôt ses sessions ouvertes et son accès Google gardé ici.
+   * « attendu » (facultatif) : la date de modification de la fiche sur laquelle la décision a été prise (null = la
+   * fiche ne doit pas exister). La vérification et l'écriture se font ici, dans le même appel, sans aucune attente
+   * entre les deux : deux enregistrements simultanés ne peuvent pas passer tous les deux. Renvoie false sans rien
+   * écrire si la fiche a changé entre-temps.
+   */
+  ecrireCompte(email, nom, profil, actif, droits, attendu) {
+    if (attendu !== undefined) {
+      const l = this.sql.exec("SELECT modifie FROM comptes WHERE email = ?", email).toArray()[0];
+      if ((l ? l.modifie : null) !== attendu) return false;
+    }
+    let maintenant = Date.now();
+    // jamais deux fois la même date de modification pour une fiche : c'est elle qui identifie la version affichée
+    const avant = this.sql.exec("SELECT modifie FROM comptes WHERE email = ?", email).toArray()[0];
+    if (avant && maintenant <= avant.modifie) maintenant = avant.modifie + 1;
     this.sql.exec(
       "INSERT INTO comptes (email, nom, profil, actif, droits, cree, modifie) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(email) DO UPDATE SET nom = excluded.nom, profil = excluded.profil, actif = excluded.actif, droits = excluded.droits, modifie = excluded.modifie",
       email, nom, profil, actif ? 1 : 0, droits, maintenant, maintenant,
     );
-    if (!actif) this.sql.exec("DELETE FROM sessions WHERE email = ?", email);
+    if (!actif) this.couperAcces(email);
+    return true;
   }
 
   /* ---------- préférences d'affichage de chaque personne (avatar…) : aucun lien avec les droits ---------- */
@@ -238,6 +375,26 @@ export class Coffre extends DurableObject {
     return this.sql.exec("SELECT valeur, modifie FROM partage WHERE cle = ?", cle).toArray()[0] || null;
   }
 
+  /*
+   * N'écrit que si la liste est encore celle qui a été lue (attendue : son texte, ou null si elle n'existait pas).
+   * Une ligne supprimée ne revient jamais sous le même identifiant : { supprimee } si la nouvelle liste en contient une.
+   * suites : écritures liées ([méthode, valeurs]), gardées avec la liste ou pas du tout.
+   */
+  remplacerPartage(cle, attendue, valeur, auteur, suites = []) {
+    if ((this.lirePartage(cle)?.valeur ?? null) !== attendue) return false;
+    const avant = JSON.parse(attendue ?? "[]"), apres = JSON.parse(valeur);
+    const ids = (l) => new Set(l.map((x) => x?.id).filter(Boolean));
+    const anciens = ids(avant), nouveaux = ids(apres);
+    const revenue = apres.find((x) => x?.id && !anciens.has(x.id) && this.sql.exec("SELECT 1 FROM lignes_supprimees WHERE liste = ? AND id = ?", cle, x.id).toArray().length);
+    if (revenue) return { supprimee: revenue.id };
+    this.ctx.storage.transactionSync(() => {
+      for (const id of anciens) if (!nouveaux.has(id)) this.sql.exec("INSERT OR IGNORE INTO lignes_supprimees (liste, id, quand) VALUES (?, ?, ?)", cle, id, Date.now());
+      this.ecrirePartage(cle, valeur, auteur);
+      for (const [methode, valeurs] of suites) this[methode](...valeurs);
+    });
+    return true;
+  }
+
   ecrirePartage(cle, valeur, auteur) {
     this.sql.exec("INSERT INTO partage (cle, valeur, modifie, auteur) VALUES (?, ?, ?, ?) ON CONFLICT(cle) DO UPDATE SET valeur = excluded.valeur, modifie = excluded.modifie, auteur = excluded.auteur", cle, valeur, Date.now(), auteur);
   }
@@ -252,8 +409,30 @@ export class Coffre extends DurableObject {
     this.sql.exec("INSERT INTO an_fiches (id, adresse, reference, alias, marche, budgets, archive) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET adresse = excluded.adresse, reference = excluded.reference, alias = excluded.alias, marche = excluded.marche, budgets = excluded.budgets, archive = excluded.archive", id, adresse, reference, alias, marche, budgets, archive);
   }
 
-  anListerFactures() {
-    return this.sql.exec("SELECT * FROM an_factures ORDER BY date DESC, cree DESC LIMIT 2000").toArray();
+  /*
+   * Factures par lots, de la dernière importée à la première. « avant » : le rang renvoyé dans « suite » par le lot précédent.
+   * « suite » vaut null au dernier lot : tant qu'il en reste, aucun total ne doit être présenté comme complet.
+   */
+  anListerFactures(avant = null, nombre = 2000, tailleMax = 8_000_000) {
+    const factures = [];
+    let taille = 0, rang = null;
+    for (const { _rang, ...f } of this.sql.exec("SELECT rowid AS _rang, * FROM an_factures WHERE rowid < ? ORDER BY rowid DESC LIMIT ?", avant ?? Number.MAX_SAFE_INTEGER, nombre + 1)) {
+      if (factures.length && (factures.length >= nombre || taille >= tailleMax)) return { factures, suite: rang };
+      factures.push(f);
+      rang = _rang;
+      taille += f.lignes.length;
+    }
+    return { factures, suite: null };
+  }
+
+  /* Totaux des affectations validées, calculés sur toutes les factures sans les sortir de la base. */
+  anTotaux() {
+    return {
+      validees: this.sql.exec("SELECT COUNT(*) AS n, COALESCE(SUM(total_ht), 0) AS total FROM an_factures WHERE etat = 'validee'").one(),
+      attente: this.sql.exec("SELECT COUNT(*) AS n FROM an_factures WHERE etat IN ('a_valider', 'doublon')").one().n,
+      fournisseurs: this.sql.exec("SELECT fournisseur, SUM(total_ht) AS total FROM an_factures WHERE etat = 'validee' GROUP BY fournisseur ORDER BY total DESC LIMIT 6").toArray(),
+      affectations: this.sql.exec("SELECT json_extract(l.value, '$.chantier') AS chantier, json_extract(l.value, '$.categorie') AS categorie, SUM(json_extract(l.value, '$.ht')) AS total FROM an_factures f, json_each(f.lignes) l WHERE f.etat = 'validee' GROUP BY 1, 2").toArray(),
+    };
   }
 
   anLireFacture(id) {
@@ -261,30 +440,136 @@ export class Coffre extends DurableObject {
   }
 
   anFactureParHash(hash) {
-    return this.sql.exec("SELECT id, fournisseur, numero FROM an_factures WHERE hash = ?", hash).toArray()[0] || null;
+    return this.sql.exec("SELECT id, fournisseur, numero, etat FROM an_factures WHERE hash = ?", hash).toArray()[0] || null;
   }
 
   /* même fournisseur, même numéro, même montant : sans doute la même facture envoyée deux fois */
   anDoublon(cle, numero, total) {
-    return this.sql.exec("SELECT id, fichier FROM an_factures WHERE cle = ? AND numero = ? AND ABS(total_ht - ?) < 0.02 AND etat != 'rejetee' LIMIT 1", cle, numero, total).toArray()[0] || null;
+    return this.sql.exec("SELECT id, fichier FROM an_factures WHERE cle = ? AND numero = ? AND ABS(total_ht - ?) < 0.02 AND etat NOT IN ('rejetee', 'corbeille') LIMIT 1", cle, numero, total).toArray()[0] || null;
   }
 
-  anEcrireFacture(f) {
-    const m = Date.now();
+  /* majAttendue : date de la version affichée à l'écran. Si la facture a changé depuis, rien n'est écrit (renvoie false). */
+  /* suivi : { vu, neuf } écrit le circuit dans le même geste, seulement s'il est encore celui qui a été lu. */
+  anEcrireFacture(f, majAttendue = null, suivi = null) {
+    const ligne = this.anLireFacture(f.id), actuelle = ligne?.maj ?? 0;
+    if (suivi && ligne?.suivi !== suivi.vu) return false;
+    if (majAttendue !== null && actuelle !== majAttendue) return false;
+    const m = Math.max(Date.now(), actuelle + 1);
     this.sql.exec(
       "INSERT INTO an_factures (id, hash, fichier, taille, fournisseur, cle, numero, date, type, total_ht, total_ttc, etat, auto, motifs, lignes, remarque, cree, maj, par) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET fournisseur = excluded.fournisseur, cle = excluded.cle, numero = excluded.numero, date = excluded.date, type = excluded.type, total_ht = excluded.total_ht, etat = excluded.etat, auto = excluded.auto, motifs = excluded.motifs, lignes = excluded.lignes, maj = excluded.maj, par = excluded.par",
       f.id, f.hash, f.fichier, f.taille || 0, f.fournisseur, f.cle || "", f.numero, f.date, f.type, f.total_ht, f.total_ttc || 0, f.etat, f.auto ? 1 : 0, f.motifs, f.lignes, f.remarque || "", m, m, f.par,
     );
+    if (suivi) this.sql.exec("UPDATE an_factures SET suivi = ? WHERE id = ?", suivi.neuf, f.id);
+    return true;
   }
 
-  anEtat(id, etat) {
-    this.sql.exec("UPDATE an_factures SET etat = ?, auto = 0, maj = ? WHERE id = ?", etat, Date.now(), id);
+  /* L'état et le circuit changent dans le même geste, seulement si la facture est encore celle qui a été lue (sinon renvoie false). */
+  anEtat(id, etat, vue, suivi) {
+    const f = this.anLireFacture(id);
+    if (!f || f.maj !== vue.maj || f.suivi !== vue.suivi) return false;
+    this.sql.exec("UPDATE an_factures SET etat = ?, suivi = ?, auto = 0, maj = MAX(?, maj + 1) WHERE id = ?", etat, suivi, Date.now(), id);
+    return true;
   }
 
-  anSupprimerFacture(id, hash) {
+  /* ---------- alertes et rappels ---------- */
+  alertesLister(pour) {
+    // les alertes closes depuis plus de 90 jours ne sont plus relues (elles restent dans l'historique)
+    const depuis = Date.now() - 90 * 24 * 60 * 60 * 1000;
+    return pour
+      ? this.sql.exec("SELECT * FROM alertes WHERE pour = ? AND (etat IN ('nouvelle','lue','reportee') OR modifie > ?)", pour, depuis).toArray()
+      : this.sql.exec("SELECT * FROM alertes WHERE etat IN ('nouvelle','lue','reportee') OR modifie > ?", depuis).toArray();
+  }
+
+  alerteLire(cle, pour) {
+    return this.sql.exec("SELECT * FROM alertes WHERE cle = ? AND pour = ?", cle, pour).toArray()[0] || null;
+  }
+
+  alerteEcrire(a) {
+    this.sql.exec(
+      `INSERT INTO alertes (cle, pour, categorie, source, objet, chantier, niveau, titre, detail, echeance, etat, jalon, reporte, remontee, depuis, cree, modifie)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(cle, pour) DO UPDATE SET niveau = excluded.niveau, titre = excluded.titre, detail = excluded.detail, echeance = excluded.echeance,
+         etat = excluded.etat, jalon = excluded.jalon, reporte = excluded.reporte, remontee = excluded.remontee, depuis = excluded.depuis, modifie = excluded.modifie`,
+      a.cle, a.pour, a.categorie, a.source, a.objet, a.chantier, a.niveau, a.titre, a.detail, a.echeance, a.etat, a.jalon, a.reporte, a.remontee ? 1 : 0, a.depuis || a.cree || 0, a.cree, a.modifie,
+    );
+  }
+
+  alerteNoter(cle, pour, qui, action, detail = "") {
+    this.sql.exec("INSERT INTO alertes_historique (cle, pour, quand, qui, action, detail) VALUES (?, ?, ?, ?, ?, ?)", cle, pour, Date.now(), qui, action, String(detail).slice(0, 300));
+  }
+
+  alertesHistorique(cle, pour) {
+    return this.sql.exec("SELECT quand, qui, action, detail FROM alertes_historique WHERE cle = ? AND pour = ? ORDER BY id DESC LIMIT 60", cle, pour).toArray();
+  }
+
+  /* ---------- suivi administratif des chantiers ---------- */
+  suiviLister() {
+    return this.sql.exec("SELECT * FROM adm_pieces ORDER BY chantier, cree, id").toArray();
+  }
+
+  suiviLire(id) {
+    return this.sql.exec("SELECT * FROM adm_pieces WHERE id = ?", id).toArray()[0] || null;
+  }
+
+  /* vue : la pièce telle qu'elle a été lue. Si elle a changé depuis, rien n'est écrit (renvoie false). */
+  suiviEcrire(p, vue = null) {
+    if (vue && !this.suiviInchangee(p.id, vue)) return false;
+    this.sql.exec(
+      `INSERT INTO adm_pieces (id, chantier, type, libelle, tiers, etat, date, echeance, prevue, effective, lien, drive_id, note, cree, modifie, par)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(id) DO UPDATE SET type = excluded.type, libelle = excluded.libelle, tiers = excluded.tiers, etat = excluded.etat, date = excluded.date,
+         echeance = excluded.echeance, prevue = excluded.prevue, effective = excluded.effective, lien = excluded.lien, drive_id = excluded.drive_id,
+         note = excluded.note, modifie = excluded.modifie, par = excluded.par`,
+      p.id, p.chantier, p.type, p.libelle, p.tiers, p.etat, p.date, p.echeance, p.prevue, p.effective, p.lien, p.drive_id, p.note, p.cree, p.modifie, p.par,
+    );
+  }
+
+  suiviInchangee(id, vue) {
+    const p = this.suiviLire(id);
+    return !!p && Object.keys(p).every((k) => p[k] === vue[k]);
+  }
+
+  /*
+   * Le détail d'une retenue de garantie est écrit à part : une modification de la pièce ne l'efface jamais.
+   * vue : la pièce telle qu'elle a été lue. Si elle a changé depuis, rien n'est écrit (renvoie false).
+   */
+  suiviRetenue(id, retenue, vue = null) {
+    if (vue && !this.suiviInchangee(id, vue)) return false;
+    this.sql.exec("UPDATE adm_pieces SET retenue = ?, modifie = ? WHERE id = ?", retenue, Date.now(), id);
+  }
+
+  /* Seule la pièce est retirée : son historique reste. */
+  suiviSupprimer(id) {
+    this.sql.exec("DELETE FROM adm_pieces WHERE id = ?", id);
+  }
+
+  suiviNoter(piece, chantier, qui, action, detail = "") {
+    this.sql.exec("INSERT INTO adm_historique (piece, chantier, quand, qui, action, detail) VALUES (?, ?, ?, ?, ?, ?)", piece, chantier, Date.now(), qui, action, String(detail).slice(0, 400));
+  }
+
+  suiviHistorique(piece) {
+    return this.sql.exec("SELECT quand, qui, action, detail FROM adm_historique WHERE piece = ? ORDER BY id DESC LIMIT 100", piece).toArray();
+  }
+
+  /*
+   * Le suivi du circuit est écrit à part : une modification de la facture ne l'efface jamais par mégarde.
+   * vue : la facture telle qu'elle a été lue. Si son contenu ou son suivi ont changé depuis, rien n'est écrit (renvoie false).
+   * « maj » reste la version du contenu : un avis donné pendant une correction ne fait pas refuser cette correction.
+   */
+  anSuivi(id, suivi, vue = null) {
+    const f = this.anLireFacture(id);
+    if (!f || (vue && (f.maj !== vue.maj || f.suivi !== vue.suivi))) return false;
+    this.sql.exec("UPDATE an_factures SET suivi = ? WHERE id = ?", suivi, id);
+    return true;
+  }
+
+  /* Suppression définitive, seulement depuis la corbeille. L'historique de la facture est gardé. */
+  anSupprimerFacture(id) {
+    const f = this.sql.exec("SELECT hash FROM an_factures WHERE id = ? AND etat = 'corbeille'", id).toArray()[0];
+    if (!f) return false;
     this.sql.exec("DELETE FROM an_factures WHERE id = ?", id);
-    this.sql.exec("DELETE FROM an_fichiers WHERE hash = ?", hash);
-    this.sql.exec("DELETE FROM an_historique WHERE facture = ?", id);
+    if (!this.anFactureParHash(f.hash)) this.sql.exec("DELETE FROM an_fichiers WHERE hash = ?", f.hash);
+    return true;
   }
 
   /* le PDF d'origine, gardé tel quel (en base64), découpé en morceaux pour tenir dans les lignes de la base */
@@ -355,6 +640,15 @@ export class Coffre extends DurableObject {
     return this.sql.exec("SELECT jour, type, nombre, entree, sortie FROM conso WHERE jour >= ? ORDER BY jour", depuisJour).toArray();
   }
 
+  /* total d'un usage depuis un jour donné : sert aux plafonds mensuels */
+  totalConso(type, depuisJour) {
+    return this.sql.exec("SELECT COALESCE(SUM(nombre), 0) AS nombre, COALESCE(SUM(entree), 0) AS entree FROM conso WHERE type = ? AND jour >= ?", type, depuisJour).one();
+  }
+
+  dernierJourConso(type) {
+    return this.sql.exec("SELECT MAX(jour) AS jour FROM conso WHERE type = ?", type).one().jour;
+  }
+
   /* place occupée par la base, en octets (les PDF de factures y sont rangés pour l'instant) */
   tailleBase() {
     return this.sql.databaseSize;
@@ -404,11 +698,6 @@ export class Coffre extends DurableObject {
     this.sql.exec("DELETE FROM photos WHERE id = ?", id);
   }
 
-  purgerPhotos(gardes) {
-    const garde = new Set(gardes);
-    for (const l of this.sql.exec("SELECT id FROM photos").toArray()) if (!garde.has(l.id)) this.sql.exec("DELETE FROM photos WHERE id = ?", l.id);
-  }
-
   /* ---------- tâches partagées (les règles d'accès sont dans taches.js) ---------- */
 
   /* email null : toutes les tâches (direction). Sinon celles reçues ou données par cette adresse. */
@@ -423,18 +712,108 @@ export class Coffre extends DurableObject {
     return this.sql.exec("SELECT * FROM taches WHERE id = ?", id).toArray()[0] || null;
   }
 
-  creerTache(texte, auteur, pour, priorite, limite, fait = 0) {
+  creerTache(texte, auteur, pour, priorite, limite, fait = 0, genre = "tache") {
     const m = Date.now();
-    return this.sql.exec("INSERT INTO taches (texte, auteur, pour, priorite, limite, fait, cree, modifie) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id", texte, auteur, pour, priorite, limite, fait, m, m).toArray()[0].id;
+    return this.sql.exec("INSERT INTO taches (texte, auteur, pour, priorite, limite, fait, cree, modifie, genre) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id", texte, auteur, pour, priorite, limite, fait, m, m, genre).toArray()[0].id;
+  }
+
+  /* ---------- compte prorata (droits, règles et calculs dans prorata.js) ---------- */
+
+  prorataLister() {
+    return this.sql.exec("SELECT * FROM prorata ORDER BY nom, chantier").toArray();
+  }
+
+  prorataLire(chantier) {
+    return this.sql.exec("SELECT * FROM prorata WHERE chantier = ?", chantier).toArray()[0] || null;
+  }
+
+  /* version : celle qui a été lue (0 : pas encore de compte). Si le compte a changé depuis, rien n'est écrit (renvoie false). */
+  prorataEcrire(chantier, nom, donnees, version, par) {
+    if ((this.prorataLire(chantier)?.version || 0) !== version) return false;
+    this.sql.exec("INSERT INTO prorata (chantier, nom, donnees, version, modifie, par) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(chantier) DO UPDATE SET nom = excluded.nom, donnees = excluded.donnees, version = excluded.version, modifie = excluded.modifie, par = excluded.par", chantier, nom, donnees, version + 1, Date.now(), par);
+  }
+
+  prorataSupprimer(chantier, version) {
+    if (this.prorataLire(chantier)?.version !== version) return false;
+    this.sql.exec("DELETE FROM prorata WHERE chantier = ?", chantier);
+  }
+
+  prorataNoter(chantier, qui, action, detail) {
+    this.sql.exec("INSERT INTO prorata_historique (chantier, quand, qui, action, detail) VALUES (?, ?, ?, ?, ?)", chantier, Date.now(), qui, action, String(detail).slice(0, 400));
+  }
+
+  prorataHistorique(chantier) {
+    return this.sql.exec("SELECT quand, qui, action, detail FROM prorata_historique WHERE chantier = ? ORDER BY id DESC LIMIT 200", chantier).toArray();
+  }
+
+  /* ---------- facturation : suivi seulement, les factures restent dans ProGBat (règles dans facturation.js) ---------- */
+
+  /* cle : « f:<facture> », « y:<chantier ProGBat> » ou « m:<chantier>:<mois> ». */
+  facturationLister() {
+    return this.sql.exec("SELECT * FROM facturation").toArray();
+  }
+
+  facturationLire(cle) {
+    return this.sql.exec("SELECT * FROM facturation WHERE cle = ?", cle).toArray()[0] || null;
+  }
+
+  /* version : celle qui a été lue (0 : pas encore de suivi). Si le suivi a changé depuis, rien n'est écrit (renvoie false). */
+  facturationEcrire(cle, donnees, version, par) {
+    if ((this.facturationLire(cle)?.version || 0) !== version) return false;
+    this.sql.exec("INSERT INTO facturation (cle, donnees, version, modifie, par) VALUES (?, ?, ?, ?, ?) ON CONFLICT(cle) DO UPDATE SET donnees = excluded.donnees, version = excluded.version, modifie = excluded.modifie, par = excluded.par", cle, donnees, version + 1, Date.now(), par);
+  }
+
+  /* ---------- gestes envoyés deux fois (voir envois.js) ---------- */
+
+  lireEnvoi(auteur, cle) {
+    return this.sql.exec("SELECT contenu FROM envois WHERE auteur = ? AND cle = ?", auteur, cle).toArray()[0]?.contenu ?? null;
+  }
+
+  /*
+   * Le numéro et toutes les écritures du geste, ou rien. Renvoie « ecrit », « deja » (même envoi), « autre » (numéro déjà
+   * pris par un autre contenu) ou « change » (une écriture a renvoyé false : la donnée lue n'est plus à jour).
+   */
+  ecrireLot(auteur, { cle, contenu }, ecritures) {
+    const recu = this.lireEnvoi(auteur, cle);
+    if (recu !== null) return recu === contenu ? "deja" : "autre";
+    const change = new Error("donnée changée");
+    try {
+      this.ctx.storage.transactionSync(() => {
+        this.sql.exec("DELETE FROM envois WHERE quand < ?", Date.now() - 60 * 24 * 60 * 60 * 1000);
+        this.sql.exec("INSERT INTO envois (auteur, cle, contenu, quand) VALUES (?, ?, ?, ?)", auteur, cle, contenu, Date.now());
+        for (const [methode, valeurs] of ecritures) if (this[methode](...valeurs) === false) throw change;
+      });
+    } catch (e) {
+      if (e === change) return "change";
+      throw e;
+    }
+    return "ecrit";
   }
 
   modifierTache(id, texte, pour, priorite, limite) {
-    this.sql.exec("UPDATE taches SET texte = ?, pour = ?, priorite = ?, limite = ?, modifie = ? WHERE id = ?", texte, pour, priorite, limite, Date.now(), id);
+    // une tâche confiée à quelqu'un d'autre repart de zéro : ni l'avancement, ni la note, ni le renvoi du précédent
+    const change = this.sql.exec("SELECT pour FROM taches WHERE id = ?", id).toArray()[0]?.pour !== pour;
+    this.sql.exec(`UPDATE taches SET texte = ?, pour = ?, priorite = ?, limite = ?, modifie = ?${change ? ", fait = 0, valide_par = '', pris = 0, note = '', a_valider = 0, renvoi = ''" : ""} WHERE id = ?`, texte, pour, priorite, limite, Date.now(), id);
   }
 
   cocherTache(id, fait) {
     const m = Date.now();
-    this.sql.exec("UPDATE taches SET fait = ?, modifie = ? WHERE id = ?", fait ? m : 0, m, id);
+    this.sql.exec("UPDATE taches SET fait = ?, a_valider = 0, modifie = ? WHERE id = ?", fait ? m : 0, m, id);
+  }
+
+  /* lot A : terminée par le destinataire, en attente de la validation de celui qui l'a donnée */
+  terminerTache(id) {
+    const m = Date.now();
+    this.sql.exec("UPDATE taches SET a_valider = ?, pris = CASE WHEN pris = 0 THEN ? ELSE pris END, modifie = ? WHERE id = ?", m, m, m, id);
+  }
+
+  validerTache(id, par) {
+    const m = Date.now();
+    this.sql.exec("UPDATE taches SET fait = ?, a_valider = 0, renvoi = '', valide_par = ?, modifie = ? WHERE id = ?", m, par, m, id);
+  }
+
+  renvoyerTache(id, motif) {
+    this.sql.exec("UPDATE taches SET a_valider = 0, renvoi = ?, modifie = ? WHERE id = ?", motif, Date.now(), id);
   }
 
   accepterTache(id) {
@@ -448,6 +827,31 @@ export class Coffre extends DurableObject {
 
   supprimerTache(id) {
     this.sql.exec("DELETE FROM taches WHERE id = ?", id);
+  }
+
+  /* ---------- agenda commun (lot A ; les règles d'accès sont dans agenda-commun.js) ---------- */
+
+  listerRendezVous(du, au) {
+    return this.sql.exec("SELECT * FROM agenda_commun WHERE debut < ? AND fin > ? ORDER BY debut, id", au, du).toArray();
+  }
+
+  lireRendezVous(id) {
+    return this.sql.exec("SELECT * FROM agenda_commun WHERE id = ?", id).toArray()[0] || null;
+  }
+
+  creerRendezVous(r, auteur) {
+    const m = Date.now();
+    return this.sql.exec("INSERT INTO agenda_commun (titre, genre, chantier, debut, fin, lieu, participants, auteur, cree, modifie) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id",
+      r.titre, r.genre, r.chantier, r.debut, r.fin, r.lieu, JSON.stringify(r.participants), auteur, m, m).toArray()[0].id;
+  }
+
+  modifierRendezVous(id, r) {
+    this.sql.exec("UPDATE agenda_commun SET titre = ?, genre = ?, chantier = ?, debut = ?, fin = ?, lieu = ?, participants = ?, modifie = ? WHERE id = ?",
+      r.titre, r.genre, r.chantier, r.debut, r.fin, r.lieu, JSON.stringify(r.participants), Date.now(), id);
+  }
+
+  supprimerRendezVous(id) {
+    this.sql.exec("DELETE FROM agenda_commun WHERE id = ?", id);
   }
 
   /* ---------- avis internes (une tâche reçue, une tâche terminée…) ---------- */
@@ -483,6 +887,43 @@ export class Coffre extends DurableObject {
 
   /* ---------- réglages communs (étape 6 : rubriques et sources d'actualités) ---------- */
 
+  /*
+   * Désactivation d'urgence d'un compte : rien d'autre. Un seul geste, sans attente : l'état actif passe à 0 et toutes
+   * les sessions du compte sont fermées, son accès Google gardé ici est effacé. Ni le profil, ni les droits, ni la fiche ne sont touchés ; un compte déjà
+   * inactif reste inactif (jamais de réactivation ici). « autresDirections » = nombre de comptes de direction qui ne
+   * sont pas dans cette table (les propriétaires) : le dernier compte de direction actif ne se désactive pas.
+   * « parProprietaire » : vrai seulement si la demande vient d'un propriétaire ; sinon un compte de direction est refusé.
+   * Renvoie "inconnu", "reserve", "dernier", "deja" ou "fait".
+   */
+  desactiverCompte(email, autresDirections = 0, parProprietaire = false) {
+    const l = this.sql.exec("SELECT profil, actif, modifie FROM comptes WHERE email = ?", email).toArray()[0];
+    if (!l) return "inconnu";
+    // un compte de direction, actif ou non, n'est touché que par un propriétaire : vérifié ici, dans le même geste que l'écriture
+    if (l.profil === "direction" && parProprietaire !== true) return "reserve";
+    if (l.profil === "direction" && l.actif) {
+      const n = this.sql.exec("SELECT COUNT(*) AS n FROM comptes WHERE profil = 'direction' AND actif = 1 AND email <> ?", email).toArray()[0].n;
+      if (n + Math.max(0, autresDirections | 0) === 0) return "dernier";
+    }
+    this.couperAcces(email);
+    if (!l.actif) return "deja";
+    this.sql.exec("UPDATE comptes SET actif = 0, modifie = ? WHERE email = ?", Math.max(Date.now(), l.modifie + 1), email);
+    return "fait";
+  }
+
+  /*
+   * Dates de naissance des besoins « compte à configurer » (adresse → date). Lecture, mise à jour et écriture d'un seul
+   * geste : deux calculs d'alertes lancés en même temps reçoivent les mêmes dates, donc la même alerte par compte.
+   * Une adresse déjà connue garde sa date ; une nouvelle reçoit « maintenant » ; une adresse absente est oubliée.
+   */
+  besoinsComptes(cle, adresses, maintenant) {
+    let avant = {};
+    try { const o = JSON.parse(this.lireReglage(cle) || "{}"); if (o && typeof o === "object" && !Array.isArray(o)) avant = o; } catch {}
+    const suite = {};
+    for (const a of adresses) suite[a] = Number.isFinite(avant[a]) && avant[a] > 0 ? avant[a] : maintenant;
+    if (JSON.stringify(suite) !== JSON.stringify(avant)) this.ecrireReglage(cle, JSON.stringify(suite));
+    return suite;
+  }
+
   lireReglage(cle) {
     const ligne = this.sql.exec("SELECT valeur FROM reglages WHERE cle = ?", cle).toArray()[0];
     return ligne ? ligne.valeur : null;
@@ -496,7 +937,12 @@ export class Coffre extends DurableObject {
 
   /* ---------- agenda Google (jeton déjà chiffré par l'appelant) ---------- */
 
-  enregistrerAgenda(email, chiffre, portee) {
+  /*
+   * Garde le jeton, sauf si le compte vient d'être désactivé : vérification et écriture d'un seul geste, renvoie alors
+   * false. « proprietaire » : son accès ne dépend pas de la fiche qui porterait son adresse.
+   */
+  enregistrerAgenda(email, chiffre, portee, proprietaire = false) {
+    if (!proprietaire && this.sql.exec("SELECT actif FROM comptes WHERE email = ?", email).toArray()[0]?.actif === 0) return false;
     this.sql.exec(
       "INSERT INTO agenda_google (email, chiffre, relie, portee) VALUES (?, ?, ?, ?) ON CONFLICT(email) DO UPDATE SET chiffre = excluded.chiffre, relie = excluded.relie, portee = excluded.portee",
       email,
@@ -532,12 +978,30 @@ export class Coffre extends DurableObject {
     return ligne ? ligne.chiffre : null;
   }
 
+  /* Adresses dont un accès Google est gardé (aucun jeton renvoyé). */
+  adressesReliees() {
+    return this.sql.exec("SELECT email FROM agenda_google").toArray().map((l) => l.email);
+  }
+
   supprimerAgenda(email) {
     this.sql.exec("DELETE FROM agenda_google WHERE email = ?", email);
   }
 
   supprimerSession(empreinte) {
     this.sql.exec("DELETE FROM sessions WHERE empreinte = ?", empreinte);
+  }
+
+  /* Ferme toutes les sessions d'une adresse sauf celle qui le demande. Renvoie le nombre de sessions encore valables fermées. */
+  fermerAutresSessions(email, empreinte) {
+    const n = this.sql.exec("SELECT COUNT(*) AS n FROM sessions WHERE email = ? AND empreinte <> ? AND expire > ?", email, empreinte, Date.now()).toArray()[0].n;
+    this.sql.exec("DELETE FROM sessions WHERE email = ? AND empreinte <> ?", email, empreinte);
+    return n;
+  }
+
+  /* Compte désactivé : plus aucune session, plus aucun jeton Google (agenda, mails). Appelé dans le même geste que l'écriture. */
+  couperAcces(email) {
+    this.sql.exec("DELETE FROM sessions WHERE email = ?", email);
+    this.sql.exec("DELETE FROM agenda_google WHERE email = ?", email);
   }
 
   /*
