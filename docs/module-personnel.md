@@ -1,6 +1,21 @@
-# Module Personnel et pointages — préparation
+# Module Personnel et pointages
 
-État au 28 décembre 2026 : seules les étapes 1 à 4 du circuit ci-dessous existent, sous une forme réduite (heures par personne, chantier et jour ; contrôle ou renvoi par le Conducteur ; vérification par la Secrétaire, sans correction de sa part). Elles ne sont pas ouvertes en production. Le reste (fiches du personnel, validation par la Direction, export) est en préparation. Le développement de la suite commence après la mise en service de SIGMA TEST et la recette des cinq Pull Requests (demande du propriétaire, 3 décembre 2026). Règles de conservation : `conservation-donnees-personnelles.md`.
+## Ce qui existe (branche `personnel-v1`, 2 janvier 2027, en local)
+
+La fenêtre « Personnel » (`personnel.html`, règles dans `serveur/src/personnel.js`) remplace la liste de prénoms gardée dans un seul navigateur. Elle est ouverte à la Direction et à la Secrétaire qui a le droit `personnel_admin` ; le serveur refuse le Conducteur et le Chef, même avec ce droit.
+
+- **Fiche** : nom, fonction, statut (et entreprise de travail temporaire), équipe, chantier, date d'entrée, date de départ, situation du moment (sur chantier, au bureau, en congé, absent), note courte, habilitations (nom, fin de validité, lien Drive). Tout autre renseignement est refusé par le serveur ; une longue suite de chiffres dans un texte (sécurité sociale, compte bancaire) aussi.
+- **Trois vues** : En poste, Habilitations à renouveler (échues ou dans les 60 jours), Partis.
+- **Départ** : noté avec une date, aujourd'hui, passée ou à venir. La fiche reste consultable ; le départ se corrige ou s'annule. Seule la Direction supprime une fiche.
+- **Ancienne liste d'un appareil** : la fenêtre propose de la reprendre. Une fiche est créée par prénom, sans doublon ; deux personnes du même prénom n'en donnent qu'une, à compléter à la main. Rien n'est effacé de l'appareil.
+- **Journal** : le geste et le nom, sans la situation, les dates ni la note.
+- **Assistant** : il ouvre la fenêtre, mais ne reçoit plus les prénoms et ne change plus les présences.
+
+Ce qui reste à faire : pointages complets (les étapes 1 à 4 existent sous une forme réduite, voir ci-dessous), validation par la Direction, export des variables de paie, import Excel, matricule, type de contrat et horaire contractuel, anciennes valeurs d'une fiche modifiée, alertes d'habilitation hors de la fenêtre, lecture réduite pour le Chef et le Conducteur, archivage et durées de conservation réglables.
+
+## Préparation de la suite
+
+État au 28 décembre 2026 : seules les étapes 1 à 4 du circuit ci-dessous existent, sous une forme réduite (heures par personne, chantier et jour ; contrôle ou renvoi par le Conducteur ; vérification par la Secrétaire, sans correction de sa part). Elles ne sont pas ouvertes en production. Le reste (validation par la Direction, export) est en préparation. Le développement de la suite commence après la mise en service de SIGMA TEST et la recette des cinq Pull Requests (demande du propriétaire, 3 décembre 2026). Règles de conservation : `conservation-donnees-personnelles.md`.
 
 ## Principe : une seule saisie
 

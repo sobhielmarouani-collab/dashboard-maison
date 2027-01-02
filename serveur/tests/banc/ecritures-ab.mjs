@@ -244,6 +244,25 @@ try {
   assert.deepEqual((await appel("direction", ao)).dossiers.map((d) => [d.etape, d.manque]), [[0, []]]);
   console.log("Appels d'offres — Dossier ajouté une fois, second poste prévenu ; conducteur, chef et secrétaire refusés.");
 
+  // Personnel : direction et secrétaire ; un envoi répété ne crée qu'une fiche, la secrétaire ne supprime pas.
+  const pe = "/personnel", personne = { nom: "[ESSAI] Maçon", statut: "interimaire", agence: "[ESSAI] Agence", chantier: alpha, habilitations: [{ nom: "CACES", fin: "2027-02-01", lien: "" }] };
+  const perso = (corps, statut, role = "secretaire") => appel(role, pe, { cle: numero(++envois), ...corps }, statut);
+  await sansEcriture("personnel, profils refusés", async () => {
+    for (const role of ["conducteur", "chef"]) { await appel(role, pe, undefined, 403); await perso({ action: "creer", fiche: personne }, 403, role); }
+    await perso({ action: "creer", fiche: { ...personne, salaire: 1 } }, 400);
+  });
+  const arrivee = { action: "creer", cle: numero(++envois), fiche: personne };
+  await appel("secretaire", pe, arrivee);
+  assert.equal((await appel("secretaire", pe, arrivee)).deja, true, "envoi répété : une seule fiche");
+  const [salarie] = (await appel("direction", pe)).fiches;
+  await perso({ action: "situation", id: salarie.id, rev: salarie.rev, situation: "chantier" });
+  await sansEcriture("personnel, second poste en retard et suppression par la secrétaire", async () => {
+    await perso({ action: "situation", id: salarie.id, rev: salarie.rev, situation: "absent" }, 409);
+    await perso({ action: "supprimer", id: salarie.id, rev: salarie.rev + 1 }, 403);
+  });
+  assert.deepEqual((await appel("secretaire", pe)).fiches.map((f) => f.situation), ["chantier"]);
+  console.log("Personnel — Fiche ajoutée une fois, second poste prévenu, suppression réservée à la direction ; conducteur et chef refusés.");
+
   // Suivi administratif : liste de départ et modification des fiches du seul chantier Alpha ; tout autre geste refusé sans écriture.
   const su = "/suivi", cle = () => numero(++envois), fiches = async (role = "direction") => (await appel(role, su)).pieces.filter((p) => p.chantier === alpha);
   const liste = { action: "initialiser", chantier: alpha, cle: cle() };
@@ -308,7 +327,7 @@ try {
   });
   const fin = await mesurer();
   assert.deepEqual(Object.keys(fin.contenu).filter((t) => fin.contenu[t] !== depart.contenu[t]).sort(),
-    ["adm_historique", "adm_pieces", "appels_offres", "avis", "envois", "facturation", "journal", "lot_b_documents", "partage", "prorata", "prorata_historique", "taches"]);
+    ["adm_historique", "adm_pieces", "appels_offres", "avis", "envois", "facturation", "journal", "lot_b_documents", "partage", "personnel", "prorata", "prorata_historique", "taches"]);
   const chantiers = (mesure) => JSON.parse(JSON.parse(mesure.contenu.partage)[0].valeur);
   assert.deepEqual(chantiers(fin), chantiers(depart).map((c) => c.id === alpha ? { ...c, avancement: 35 } : c));
   assert.equal(sorties, 0);

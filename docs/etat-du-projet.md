@@ -33,6 +33,7 @@ Le détail tâche par tâche est dans `suivi-des-taches.md`. Consignes : pas de 
 | `accueils-quatre-profils` | Correction de l'écran d'accueil des quatre profils (présentation et navigation), contrôle du pointage par le Conducteur, et suppression par le Chef de ses brouillons ; part de `refonte-visuelle` | Sur SIGMA TEST jusqu'à `a31508d` (comprend l'affichage du compte connecté, point S11, et l'accueil masqué sans connexion, point S12) ; pointage et rapport avec photo réussis le 29 décembre 2026, reste de l'essai attendu (`recette-sigma-test.md`, partie J) ; essais du compte prorata réussis ; comprend la présentation de Suivi, Analytique et alertes du Conducteur (décision 132) ; non fusionnée |
 | `factures-et-offres` | Réunion de `validation-factures` (contre-validation des factures fournisseurs, décisions 133 et 134) et de `appels-offres` (décision 135) | Réunies en local le 1er janvier 2027, jamais envoyées ; hors de la mise en service prévue le 4 janvier |
 | `appels-offres` | Fenêtre Appels d'offres, Direction seule ; part de `accueils-quatre-profils` (`7fd3983`) | Développée en local le 1er janvier 2027, jamais envoyée ; hors de la mise en service prévue le 4 janvier |
+| `personnel-v1` | Fenêtre Personnel : fiches et habilitations (décision 142) ; part de la réunion Sigmabat, appels d'offres et contre-validation (`5ebbf47`) | Développée en local le 2 janvier 2027, jamais envoyée |
 | `sauvegarde-avant-*` | Points de retour avant chaque grande publication | À conserver |
 
 ## En attente d'une décision du propriétaire

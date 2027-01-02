@@ -37,6 +37,7 @@ Il n'y a **ni D1, ni R2, ni KV** aujourd'hui. Les PDF des factures sont dans la 
 | `suivi.html` | Branche `administratif-suivi-chantiers` : fenêtre indépendante du suivi administratif des chantiers, sur le même principe |
 | `index.html`, bloc `#adm` | Sur la branche `administratif-interface` : écran d'accueil dédié de la secrétaire de direction, posé par-dessus la scène comme `#chef` |
 | `sw.js`, `manifest.webmanifest`, `icones/` | Installation sur l'écran d'accueil ; la page est toujours demandée au réseau d'abord |
+| `personnel.html` | Branche `personnel-v1` : fenêtre indépendante des fiches du personnel, pour la Direction et la Secrétaire autorisée. Elle lit, sans rien y effacer, l'ancienne liste de prénoms de l'appareil (`famille` dans `dashboard-maison-v3`) pour proposer de la reprendre |
 | Fichiers `apercu-*.html`, `version-avant-*.html`, `ancienne-version.html` | Anciennes maquettes et versions conservées ; non utilisées par l'application |
 
 ## Serveur (`serveur/src/`)
@@ -50,6 +51,7 @@ Il n'y a **ni D1, ni R2, ni KV** aujourd'hui. Les PDF des factures sont dans la 
 | `proactif.js` | Point du jour demandé à SIGMA, jours fériés ; ancien programme des briefings (ne tourne plus, décision 138) |
 | `conso.js` | Consommation et coûts (estimations à partir de tarifs écrits dans le code) |
 | `offres.js` | Branche `appels-offres` : où en est chaque appel d'offres et ce qui lui manque (fenêtre `offres.html`) |
+| `personnel.js` | Branche `personnel-v1` : fiches du personnel et habilitations (fenêtre `personnel.html`) ; liste fermée des renseignements admis |
 | `analytique.js` | Gestion analytique : factures, fiches, règles, historique |
 | `partage.js`, `taches.js`, `idees.js` | Données partagées entre profils, tâches et instructions, idées |
 | `agenda.js`, `gmail.js`, `google.js` | Agenda Google, lecture des mails, connexion Google |
@@ -63,7 +65,7 @@ Sur la branche `administratif-suivi-chantiers` : `/suivi` et `/suivi/historique`
 
 Sur la branche `securite-chantiers-alertes` : `/alertes` et `/alertes/historique` (module `alertes.js`), ouvertes à toute personne connectée, qui n'y voit que ses propres alertes ; les règles (jalons par catégorie) sont réservées au droit `administration`. Le calcul n'est pas appelé par le traitement programmé.
 
-Routes réservées par un droit, vérifié à la porte d'entrée (`DROIT_EXIGE` dans `index.js`) : `/comptes`, `/journal`, `/conso` → `administration` ; `/progbat` → `finances` ; `/actualites`, `/actualites/sources` → `actualites` ; `/suivi`, `/suivi/historique` → `suivi_admin` ; `/appels-offres` (branche `appels-offres`) → `administration`, avec le profil Direction vérifié une seconde fois dans `offres.js`. Toute route hors connexion exige une session valide et un compte actif. Couvert par `serveur/tests/routes-droits.test.mjs`.
+Routes réservées par un droit, vérifié à la porte d'entrée (`DROIT_EXIGE` dans `index.js`) : `/comptes`, `/journal`, `/conso` → `administration` ; `/progbat` → `finances` ; `/actualites`, `/actualites/sources` → `actualites` ; `/suivi`, `/suivi/historique` → `suivi_admin` ; `/appels-offres` (branche `appels-offres`) → `administration`, avec le profil Direction vérifié une seconde fois dans `offres.js` ; `/personnel` (branche `personnel-v1`) → `personnel_admin`, avec les profils Direction et Secrétaire vérifiés une seconde fois dans `personnel.js`, où la suppression est réservée à la Direction. Toute route hors connexion exige une session valide et un compte actif. Couvert par `serveur/tests/routes-droits.test.mjs`.
 
 ### Tables de la base
 
@@ -84,6 +86,7 @@ Routes réservées par un droit, vérifié à la porte d'entrée (`DROIT_EXIGE` 
 | `partage` | Listes communes : chantiers, alertes de chantier, planning, livraisons, affectations, dossiers |
 | `taches` | Tâches et instructions entre personnes |
 | `appels_offres` | Branche `appels-offres` : un dossier par ligne (contenu, numéro de version, date et auteur du dernier changement) |
+| `personnel` | Branche `personnel-v1` : une fiche par ligne (contenu, numéro de version, date et auteur du dernier changement) |
 | `avis` | Messages d'information affichés à une personne (dont l'alerte d'échec d'un briefing à la Direction) |
 | `journal` | Journal des actions d'administration |
 | `adm_pieces`, `adm_historique` | Branche `administratif-suivi-chantiers` : pièces administratives suivies par chantier (état, dates, lien et identifiant Drive) et leur historique. Colonne `retenue` (branche `securite-chantiers-alertes`) : montants, restitutions, caution, relances et justificatifs d'une retenue de garantie |

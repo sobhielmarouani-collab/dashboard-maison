@@ -23,7 +23,7 @@ console.log(`L2 — ${motifs.length} couples méthode/route recensés, aucun cou
 const ecrituresSQL = [
   "constructor", "creerSession", "lireSession", "ecrireCompte", "ecrirePreference", "ecrirePartage",
   "anEcrireFiche", "anEcrireFacture", "anEtat", "alerteEcrire", "alerteNoter", "suiviEcrire",
-  "suiviRetenue", "suiviSupprimer", "suiviNoter", "prorataEcrire", "prorataSupprimer", "prorataNoter", "facturationEcrire", "offresEcrire", "offresSupprimer", "anSuivi", "anLier", "anSupprimerFacture", "anEcrireFichier",
+  "suiviRetenue", "suiviSupprimer", "suiviNoter", "prorataEcrire", "prorataSupprimer", "prorataNoter", "facturationEcrire", "offresEcrire", "offresSupprimer", "personnelEcrire", "personnelSupprimer", "anSuivi", "anLier", "anSupprimerFacture", "anEcrireFichier",
   "anEcrireRegle", "anSupprimerRegle", "anNoter", "ecrireBriefing", "marquerBriefingLu", "noterConso",
   "creerIdee", "etatIdee", "supprimerIdee", "ecrirePhoto", "supprimerPhoto",
   "remplacerPartage", "ecrireLot", "creerTache", "modifierTache", "cocherTache", "accepterTache", "noterTache", "supprimerTache",

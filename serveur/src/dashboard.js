@@ -26,7 +26,6 @@ export const TYPES = [
   "lumiere",
   "volets",
   "chauffage",
-  "presence",
   "actualiser_meteo",
   "changer_ville",
   "afficher_actualites",
@@ -37,7 +36,7 @@ export const OUTIL_DASHBOARD = {
   name: "action_dashboard",
   description: [
     "Agit sur le dashboard affiché à l'écran. Appelle cet outil une fois par action ; plusieurs appels dans la même réponse sont exécutés dans l'ordre.",
-    "Les noms de tâche, de chantier, de rendez-vous et de personne doivent désigner un élément de l'état du dashboard fourni avec la question ; un extrait du nom suffit s'il est sans ambiguïté.",
+    "Les noms de tâche, de chantier, et de rendez-vous doivent désigner un élément de l'état du dashboard fourni avec la question ; un extrait du nom suffit s'il est sans ambiguïté.",
     "Types et champs de `donnees` :",
     "- ajouter_tache : { texte }",
     "- cocher_tache : { tache, faite (booléen, true par défaut) }",
@@ -48,11 +47,10 @@ export const OUTIL_DASHBOARD = {
     "- supprimer_chantier : { chantier } — affiche seulement une demande de confirmation à toucher ; ne dis jamais que c'est fait",
     "- ajouter_rendez_vous : { heure (HH:MM), titre, detail (facultatif), couleur (bleu, violet ou vert, facultatif) } — rendez-vous du jour, gardés sur l'appareil",
     "- supprimer_rendez_vous : { rendez_vous (titre), heure (facultatif, pour départager) }",
-    "- changer_onglet : { onglet : accueil, maison, chantiers, gestion (chiffres de gestion ProGBat), agenda, taches, meteo, reglages, actualites ou personnel (salariés : sur chantier, au bureau, absents) }. « Finances » désigne l'onglet gestion ; « les salariés », « l'équipe » ou « le personnel » désignent l'onglet personnel",
+    "- changer_onglet : { onglet : accueil, maison, chantiers, gestion (chiffres de gestion ProGBat), agenda, taches, meteo, reglages, actualites ou personnel (ouvre la fenêtre des fiches du personnel ; tu ne connais pas leur contenu) }. « Finances » désigne l'onglet gestion ; « les salariés », « l'équipe » ou « le personnel » désignent l'onglet personnel",
     "- lumiere : { piece : salon, cuisine, bureau, chambres, exterieur ou toutes ; allume (booléen) ; intensite (0 à 100, facultatif) }",
     "- volets : { ouverts (booléen) }",
     "- chauffage : { consigne (degrés, de 15 à 25, par pas de 0.5) }",
-    "- presence : { personne, a_la_maison (booléen) } — les personnes sont les salariés de l'entreprise ; a_la_maison vrai signifie « présent », faux « absent »",
     "- actualiser_meteo : {}",
     "- changer_ville : { ville, pays (facultatif) } — change la ville dont la météo est affichée, partout dans le monde",
     "- afficher_actualites : { rubrique (identifiant donné par rubriques_actualites, facultatif) } — affiche à l'écran les titres de cette rubrique, avec source, heure et lien",
@@ -97,9 +95,6 @@ export function nettoyerEtat(brut) {
     lumieres: Object.fromEntries(PIECES.map((p) => [p, Math.round(nombre(lum[p], 0, 100, 0))])),
     volets_ouverts: e.volets_ouverts === true,
     chauffage: nombre(e.chauffage, 15, 25, 21),
-    famille: tableau(e.famille, 10)
-      .map((p) => ({ nom: texte(p?.nom, 60), a_la_maison: p?.a_la_maison !== false }))
-      .filter((p) => p.nom),
     meteo: texte(e.meteo, 1200),
     utilisateur: texte(e.utilisateur, 40),
   };
@@ -253,12 +248,6 @@ export function verifierAction(etat, entree) {
       const consigne = Math.round(nombreRequis(d.consigne, 15, 25, "consigne") * 2) / 2;
       etat.chauffage = consigne;
       return { action: { type, donnees: { consigne } }, compte_rendu: `Consigne de chauffage à ${consigne} °C (affichage de démonstration).` };
-    }
-    case "presence": {
-      const p = trouver(etat.famille, "nom", d.personne, "le salarié");
-      const ici = booleen(d.a_la_maison);
-      p.a_la_maison = ici;
-      return { action: { type, donnees: { nom: p.nom, a_la_maison: ici } }, compte_rendu: `${p.nom} : ${ici ? "présent" : "absent"}.` };
     }
     case "actualiser_meteo":
       return { action: { type, donnees: {} }, compte_rendu: "Météo en cours d'actualisation." };

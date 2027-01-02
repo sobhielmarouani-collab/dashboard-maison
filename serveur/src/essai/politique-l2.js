@@ -8,7 +8,7 @@ const LECTURES = {
   GET: [
     "/config", "/session", "/agenda/etat", "/agenda/evenements", "/actualites",
     "/progbat", "/actualites/sources", "/preferences", "/taches", "/partage", "/photos",
-    "/idees", "/suivi", "/alertes", "/alertes/historique", "/suivi/historique", "/prorata", "/facturation", "/appels-offres",
+    "/idees", "/suivi", "/alertes", "/alertes/historique", "/suivi/historique", "/prorata", "/facturation", "/appels-offres", "/personnel",
     "/briefing", "/analytique", "/analytique/pdf", "/analytique/historique",
     "/comptes", "/journal", "/conso", "/essai/etat", "/essai/export",
     "/agenda-commun", "/rapports-lot-b", "/pointages-lot-b", "/signalements-lot-b", "/avancement-lot-c", "/equipes-lot-b",
@@ -21,7 +21,7 @@ const REFUS = {
     "/agenda/relier", "/agenda/delier", "/agenda/creer",
     "/agenda/supprimer", "/agenda/modifier", "/agenda/confirmer", "/agenda/annuler",
     "/urgence/desactiver", "/voix", "/actualites/sources", "/preferences", "/taches", "/partage", "/photos",
-    "/idees", "/suivi", "/prorata", "/facturation", "/appels-offres", "/alertes", "/briefing", "/analytique", "/comptes",
+    "/idees", "/suivi", "/prorata", "/facturation", "/appels-offres", "/personnel", "/alertes", "/briefing", "/analytique", "/comptes",
     "/conso", "/essai", "/essai/jeu-ancien",
     "/agenda-commun", "/rapports-lot-b", "/pointages-lot-b", "/signalements-lot-b", "/avancement-lot-c", "/equipes-lot-b",
   ],
@@ -36,7 +36,7 @@ export const INVENTAIRE_L2 = Object.freeze(Object.fromEntries([
   ["POST /essai/p3/comptes", "inscription-p3"],
 ]));
 
-// Écritures des lots A et B, du compte prorata, de la facturation et du suivi : refusées par l'inventaire, ouvertes dans la seule base « recette-lot-b »,
+// Écritures des lots A et B, du compte prorata, de la facturation, du personnel et du suivi : refusées par l'inventaire, ouvertes dans la seule base « recette-lot-b »,
 // chacune limitée aux méthodes du Coffre dont elle a besoin.
 const AVERTIR = ["creerAvis", "noter"];
 export const ECRITURES_AB = Object.freeze({
@@ -51,6 +51,7 @@ export const ECRITURES_AB = Object.freeze({
   "POST /prorata": ["prorataEcrire", "prorataSupprimer", "prorataNoter", "noter"],
   "POST /facturation": ["facturationEcrire", "creerTache", ...AVERTIR],
   "POST /appels-offres": ["offresEcrire", "offresSupprimer", "noter"],
+  "POST /personnel": ["personnelEcrire", "personnelSupprimer", "noter"],
   "POST /suivi": ["suiviEcrire", "suiviNoter"],
 });
 // Suivi : deux gestes, sur le seul chantier [ESSAI] Résidence Alpha. Chaque écriture est vérifiée, les droits restent ceux du code commun.
@@ -63,7 +64,7 @@ const methodesLecture = new Set([
   "lireSession", "lireCompte", "listerComptes", "lirePreferences", "lirePartage",
   "anLireFiches", "anListerFactures", "anTotaux", "anLireFacture", "anFactureParHash", "anDoublon",
   "alertesLister", "alerteLire", "alertesHistorique", "suiviLister", "suiviLire", "suiviHistorique",
-  "prorataLister", "prorataLire", "prorataHistorique", "facturationLister", "facturationLire", "offresLister", "offresLire",
+  "prorataLister", "prorataLire", "prorataHistorique", "facturationLister", "facturationLire", "offresLister", "offresLire", "personnelLister", "personnelLire",
   "anLireFichier", "anListerRegles", "anLireRegle", "anLireHistorique", "lireBriefing",
   "dernierBriefing", "lireConso", "totalConso", "dernierJourConso", "tailleBase", "listerIdees", "lireIdee", "lirePhotos",
   "listerTaches", "lireTache", "lireAvis", "lireAvisRecents", "lireJournal", "lireReglage",

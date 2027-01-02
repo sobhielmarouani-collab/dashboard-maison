@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#15342E">
+<title>Sigmabat · Personnel</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="16x16" href="icones/sigmabat-16.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icones/sigmabat-32.png">
+<link rel="icon" type="image/png" sizes="48x48" href="icones/sigmabat-48.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icones/sigmabat-192.png">
+<!--
+  Fenêtre « Personnel » du tableau de bord SIGNATURE, pour la direction et la secrétaire autorisée.
+  Une page de la même application, ouverte dans sa propre fenêtre : même connexion, même serveur, mêmes droits.
+  Les fiches sont contrôlées par le serveur (serveur/src/personnel.js) : ni salaire, ni santé, ni adresse personnelle.
+-->
+<style>
+@font-face{font-family:Archivo;src:url(polices/archivo.woff2) format("woff2");font-weight:400 700;font-display:swap}
+:root{color-scheme:dark;--sapin:#0d211d;--sapin2:#1d463d;--action:#5cc4a4;--sur-action:#08201a;--signal:#ffc928;--feuille:#182824;--marge:#1c2e29;--sol:#0f1a18;--texte:#edf3f0;--discret:#a9bab4;--trait:#30443e;--creux:#20332e;--teinte:#294a41;--bord:#5f756e;--rouge:#ff8b7e}
+html[data-theme="clair"]{color-scheme:light;--sapin:#15342e;--sapin2:#1f4a41;--action:#17614f;--sur-action:#fff;--feuille:#fff;--marge:#f7f9f8;--sol:#e9edeb;--texte:#17211e;--discret:#566460;--trait:#d5dbd8;--creux:#f0f3f2;--teinte:#d9e6e1;--bord:#a9b5b0;--rouge:#b4231a}
+*{box-sizing:border-box}
+::selection{background:var(--signal);color:#17211e}
+body{margin:0;background:var(--sol);color:var(--texte);font:15px/1.45 Archivo,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums;scrollbar-color:var(--bord) transparent}
+html[data-essai] body{padding-top:26px}
+#essai-bandeau{background:#8c1a12!important}
+h1,h2,h3,p,dl,dd,ul{margin:0;padding:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:var(--action)}
+:focus-visible{outline:3px solid var(--action);outline-offset:2px}
+.app{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100vh}
+.rail{background:var(--sapin);color:#d5e2dd;padding:18px 11px}
+.rail img{width:150px;display:block;margin:0 6px 20px}
+.rail h2{font-size:14px;font-weight:400;margin:0 0 6px;padding:0 13px;color:#a9c2b9}
+.rail button:hover{background:rgba(255,255,255,.07)}
+.rail button[aria-current=true]{background:var(--sapin2);color:#fff;font-weight:700}
+.rail :focus-visible{outline-color:var(--signal);outline-offset:-3px}
+.zone{padding:20px 24px 28px;min-width:0}
+.tete{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-bottom:16px}
+.tete h1{font-size:22px;line-height:1.2;margin-right:auto;overflow-wrap:anywhere;min-width:0}
+.tete h1 small{display:block;font-size:14px;font-weight:400;color:var(--discret)}
+.feuille{background:var(--feuille);border:1px solid var(--trait);border-radius:8px;overflow:hidden}
+.cote{background:var(--marge);border-left:1px solid var(--trait);padding:20px}
+.cote li b{display:block}.cote li span{color:var(--discret);font-size:14px}
+h2{font-size:18px;line-height:1.25}
+h2+.note{margin-top:4px}
+.note{color:var(--discret);max-width:72ch}
+.defile{overflow-x:auto;margin-top:14px}
+table{width:100%;border-collapse:collapse}
+th{font-size:13.5px;font-weight:600;color:var(--discret);text-align:left;padding:8px 9px;border-bottom:1px solid var(--bord);vertical-align:bottom;line-height:1.2}
+td{padding:10px 9px;border-bottom:1px solid var(--trait);vertical-align:top}
+.n{text-align:right;white-space:nowrap}
+td small{display:block;color:var(--discret);font-size:13.5px}
+.du{background:var(--signal);color:#17211e;font-weight:700;padding:2px 7px;border-radius:3px;display:inline-block}
+.etat{display:inline-block;background:var(--teinte);font-weight:600;font-size:13.5px;border-radius:3px;padding:2px 7px;white-space:nowrap}
+.etat.non{background:var(--signal);color:#17211e}.etat.hors{background:var(--creux);color:var(--discret)}
+.b{min-height:42px;padding:0 15px;border-radius:6px;border:1px solid var(--bord);background:var(--feuille);font-weight:700}
+.b:hover{background:var(--creux)}
+.b.p{background:var(--action);border-color:var(--action);color:var(--sur-action)}.b.p:hover{filter:brightness(.92)}
+.b:disabled{background:var(--creux);border-color:var(--trait);color:var(--discret);cursor:not-allowed;filter:none}
+.b.petit{min-height:34px;padding:0 10px;font-size:14px}
+.lien{border:0;background:none;padding:2px 0;color:var(--action);text-decoration:underline;font-size:14px}
+.ligne{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.ligne.g{justify-content:flex-start;margin-top:14px}
+.vide{padding:44px 20px;max-width:640px}
+.vide .b{margin-top:16px}
+dialog{border:1px solid var(--trait);border-radius:8px;background:var(--feuille);color:var(--texte);padding:22px;width:min(620px,calc(100vw - 24px));max-height:calc(100vh - 40px);overflow:auto;box-shadow:0 18px 50px rgba(10,25,20,.35)}
+dialog::backdrop{background:rgba(9,22,18,.55)}
+dialog form{display:grid;gap:14px}
+.champs{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.champs label{display:grid;gap:4px;font-weight:600;font-size:14px;align-content:start}
+.champs .large{grid-column:1/-1}
+.champs small{font-weight:400;color:var(--discret);font-size:13.5px}
+input,dialog select,textarea,#choix-tel{min-height:42px;border:1px solid var(--bord);border-radius:5px;background:var(--feuille);padding:0 10px;width:100%;min-width:0}
+input:disabled{background:var(--creux);color:var(--discret)}
+#msg:empty{display:none}
+#msg{border-radius:5px;background:var(--creux);padding:10px 12px;font-weight:600}
+#msg.non{color:var(--rouge)}
+#dit{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#17211e;color:#fff;padding:11px 18px;border-radius:6px;box-shadow:0 8px 22px rgba(10,25,20,.28);width:max-content;max-width:92vw;z-index:5}
+#dit:empty{display:none}
+[hidden]{display:none!important}
+@media(max-width:1180px){.deux{grid-template-columns:minmax(0,1fr)}.cote{border-left:0;border-top:1px solid var(--trait)}}
+.rail button{display:flex;justify-content:space-between;gap:10px;align-items:center;width:100%;min-height:43px;padding:8px 13px;border:0;border-radius:6px;background:none;text-align:left;font-weight:600}
+.rail button span{font-size:14px;color:#b9cec6}.rail button span.att{background:var(--signal);color:#17211e;border-radius:3px;padding:0 7px}
+.rail hr{border:0;border-top:1px solid #2a5349;margin:16px 13px}
+.rail p{color:#a9c2b9;font-size:13.5px;padding:0 13px}
+.deux{display:grid;grid-template-columns:minmax(0,1fr) 356px}
+.barre{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;padding:14px 20px;border-bottom:1px solid var(--trait)}
+.barre p{margin-right:auto;max-width:78ch}.barre b.g{font-size:21px}.barre input{width:250px}
+.alerte{padding:12px 20px;border-bottom:1px solid var(--trait);font-weight:600}
+.corps{padding:6px 10px 20px;min-width:0}
+.corps h2{padding:26px 10px 0}.corps h2+.note{padding:0 10px}
+th:first-child,td:first-child{padding-left:10px}th:last-child,td:last-child{padding-right:10px}
+tbody th{font-size:15px;color:var(--texte);padding:20px 9px 7px}
+tr[data-f]{cursor:pointer}tr[data-f]:hover td{background:var(--marge)}tr[data-f].vu td{background:var(--teinte)}
+td .lien.nom{color:var(--texte);text-decoration:none;font-size:15px;font-weight:700;text-align:left;padding:0}
+.cote dl{display:grid;grid-template-columns:1fr auto;gap:5px 10px;margin:12px 0 0}.cote dt{color:var(--discret)}.cote dd{text-align:right}
+.cote .t{font-weight:700;color:var(--texte);border-top:1px solid var(--trait);padding-top:7px;margin-top:3px}
+.suite{border:1px solid var(--bord);background:var(--feuille);border-radius:6px;padding:12px 14px;margin:16px 0 8px}.suite b{display:block}.suite span{color:var(--discret);font-size:14px}
+.cote .b{width:100%;margin-top:8px}.paire{display:grid;grid-template-columns:1fr 1fr;gap:8px}.paire .b{padding:0 4px;font-size:14px}
+.cote h3{font-size:15px;margin:22px 0 8px}
+.cote li{list-style:none;padding:9px 0;border-top:1px solid var(--trait);overflow-wrap:anywhere}
+.cote li s{color:var(--discret)}
+textarea{min-height:84px;padding:10px;line-height:1.45}textarea.haut{min-height:270px}
+@media(max-width:1180px){.deux{grid-template-columns:minmax(0,1fr)}}
+@media screen and (max-width:760px){.app{grid-template-columns:minmax(0,1fr)}.zone{padding:14px 12px 40px}.champs{grid-template-columns:1fr}.barre input{width:100%}}
+/* personnel */
+.chiffres{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--trait)}
+.chiffres div{padding:13px 20px;border-left:1px solid var(--trait)}.chiffres div:first-child{border:0}
+.chiffres span,.chiffres small{display:block;color:var(--discret);font-size:13.5px}.chiffres b{font-size:23px;line-height:1.25}
+.chiffres .manque{display:inline;color:var(--rouge);font-weight:600}
+.corps td{vertical-align:middle}.date,.du{white-space:nowrap}.du{font-size:13.5px}.du.tard{background:var(--rouge);color:var(--feuille)}
+tr[data-l]{cursor:pointer}tr[data-l]:hover td{background:var(--marge)}tr[data-l].vu td{background:var(--teinte)}tr.vu .etat:not(.non){background:var(--feuille)}tr.vu small,tr.vu .absent{color:var(--texte)}
+.absent{color:var(--discret)}.texte{white-space:pre-wrap;overflow-wrap:anywhere}
+.reprise{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:center;padding:14px 20px;border-bottom:1px solid var(--trait);background:var(--marge)}.reprise div{flex:1 1 380px}
+.cote li{display:flex;justify-content:space-between;gap:10px}.cote li b{font-weight:500;min-width:0}.cote li small{display:block;color:var(--discret);font-size:13.5px;font-weight:400}.cote li .lien{flex:none}.cote li .du{color:#17211e;font-size:13.5px;font-weight:700}.cote li .du.tard{color:var(--feuille)}.gestes{margin-top:18px}
+.cote dd{overflow-wrap:anywhere}.cote dl.large{grid-template-columns:auto 1fr;margin-top:18px}
+.situ .b{margin:0}.situ .b[aria-pressed=true]{background:var(--sapin2);border-color:var(--action);color:#fff}
+#fiche.grand{width:min(760px,calc(100vw - 24px))}
+fieldset{border:0;border-top:1px solid var(--trait);margin:0;padding:14px 0 0;min-width:0}legend{font-size:15px;font-weight:700;padding:0 10px 0 0}
+.hab{display:grid;grid-template-columns:minmax(0,1.3fr) 160px minmax(0,1.3fr) auto;gap:10px;align-items:end;margin-top:12px}.hab .lien{min-height:42px}fieldset .b{margin-top:14px}
+@media(max-width:1500px){.deux{grid-template-columns:minmax(0,1fr) 320px}}
+@media(max-width:1000px){.deux{grid-template-columns:minmax(0,1fr)}.cote{border-left:0;border-top:1px solid var(--trait)}.chiffres{grid-template-columns:1fr 1fr}.chiffres div:nth-child(odd){border-left:0}.chiffres div:nth-child(n+3){border-top:1px solid var(--trait)}}
+.rail .sb-logo{width:auto;height:104px;margin:0 6px 14px;flex:none}
+@media screen and (max-width:760px){.rail>img,.rail .sb-logo{display:inline-block;vertical-align:middle;margin:0 10px 0 0}.rail .sb-logo{height:48px}.rail>img{margin-bottom:14px!important}.tard2{display:none}.corps .du{white-space:normal}.hab .lien{justify-self:start}.hab{grid-template-columns:1fr;border-top:1px solid var(--trait);padding-top:12px}.chiffres div{padding:11px 12px}.reprise .b{width:100%}}
+</style>
+<script src="compte-connecte.js"></script>
+<script>document.documentElement.setAttribute('data-theme','clair'); try{ if(localStorage.getItem('dashboard-theme')==='sombre') document.documentElement.removeAttribute('data-theme'); }catch(e){}</script>
+</head>
+<body>
+<script>/* SIGMA TEST seulement : bandeau permanent, aussi sur les fenêtres secondaires. Sans effet ailleurs. */
+(function(){ if(!/^sigma-test[.-]/.test(location.hostname)) return; var b=document.createElement('div'); b.id='essai-bandeau'; b.setAttribute('role','status'); b.textContent='SIGMA TEST — ENVIRONNEMENT DE DÉVELOPPEMENT';
+  b.style.cssText='position:fixed;left:0;right:0;top:0;z-index:2000;height:26px;background:#FF5267;color:#fff;font:700 14px/26px system-ui,sans-serif;text-align:center;letter-spacing:.08em;pointer-events:none';
+  document.documentElement.setAttribute('data-essai',''); document.body.appendChild(b); document.title='SIGMA TEST — '+document.title; })();</script>
+<div class="app">
+<aside class="rail"><img class="sb-logo" src="logo-sigmabat-clair.png" alt="Sigmabat"><img src="logo-signature.png" alt="SIGNATURE"><h2>Personnel</h2><nav id="menu" aria-label="Personnel"></nav><hr><p>Pour la direction et la secrétaire autorisée. Aucun salaire ni renseignement de santé ici.</p></aside>
+<main class="zone"><div class="tete"><h1>Personnel</h1><button type="button" class="b p" id="ajouter" data-fiche="creer" hidden>Ajouter une personne</button></div><section class="feuille" id="feuille"></section></main>
+</div>
+<dialog id="fiche" aria-labelledby="fiche-titre"></dialog>
+<div id="dit" role="status"></div>
+<script>
+(function(){
+  'use strict';
+  /* ---------- connexion : celle du tableau de bord (même navigateur, même jeton, même serveur) ---------- */
+  function lire(c){ try{ return localStorage.getItem(c)||''; }catch(e){ return ''; } }
+  function adresse(){ return lire('dashboard-maison-assistant').replace(/\/+$/,'').replace(/\/assistant$/,''); }
+  function session(){ try{ var s=JSON.parse(lire('dashboard-maison-session')||'null'); if(s&&s.jeton&&s.expire>Date.now()) return s; }catch(e){} return null; }
+  function appel(chemin,corps){ var refus=window.sigmaRefusCompte&&window.sigmaRefusCompte(); if(refus) return Promise.reject(refus); var s=session(), h=s?{Authorization:'Bearer '+s.jeton}:{}; if(corps) h['Content-Type']='application/json';
+    /* sans réponse au bout du délai, l'envoi est abandonné ; une réponse coupée en route n'est jamais une réussite */
+    var ctrl=new AbortController(), minuterie=setTimeout(function(){ ctrl.abort(); },45000), fin=function(){ clearTimeout(minuterie); };
+    var p=fetch(adresse()+chemin,{method:corps?'POST':'GET',headers:h,body:corps?JSON.stringify(corps):undefined,signal:ctrl.signal}).then(function(r){ return r.json().catch(function(){ if(r.ok) throw new Error('Réponse du serveur incomplète.'); return {}; }).then(function(j){ if(!r.ok) throw Object.assign(new Error(j.erreur||('Erreur '+r.status)),{statut:r.status,code:j.code}); return j; }); },function(){ throw new Error(ctrl.signal.aborted?'Le serveur ne répond pas.':'Serveur injoignable.'); });
+    p.then(fin,fin); return p; }
+
+  function $(id){ return document.getElementById(id); }
+  function esc(t){ return String(t==null?'':t).replace(/[&<>"']/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function jr(d){ return d?d.split('-').reverse().join('/'):''; }
+  function pl(n,t){ return n+' '+t+(n>1?'s':''); }
+  function dans(d){ return Math.round((Date.parse(d)-Date.parse(D.aujourdhui))/864e5); }
+  function trouver(id){ return D.fiches.filter(function(x){ return x.id===id; })[0]; }
+  function parNom(a,b){ return a.nom.localeCompare(b.nom,'fr',{sensitivity:'base'}); }
+
+  var D=null, vue='poste', choisi='', erreur='', demande=0, enVol=0, F=null, reporte=false;
+  var ABSENT='<span class="absent">Non renseigné</span>', DELAI=60;
+  var SITUATIONS=[['chantier','Sur chantier'],['bureau','Au bureau'],['conge','En congé'],['absent','Absent']];
+  var STATUTS={salarie:'Salarié',interimaire:'Intérimaire'};
+  function situation(x){ return (SITUATIONS.filter(function(s){ return s[0]===x.situation; })[0]||[])[1]||''; }
+  /* habilitations échues ou qui finissent dans les 60 jours, la plus proche d'abord */
+  function aRenouveler(x){ return x.habilitations.filter(function(h){ return h.fin&&dans(h.fin)<=DELAI; }).sort(function(a,b){ return a.fin.localeCompare(b.fin); }); }
+  var VUES={poste:['En poste',function(x){ return !x.parti; }],habilitations:['À renouveler',function(x){ return !x.parti&&aRenouveler(x).length>0; }],partis:['Partis',function(x){ return x.parti; }]};
+  function echeances(l){ return [].concat.apply([],l.map(function(x){ return aRenouveler(x).map(function(h){ return {x:x,h:h}; }); })).sort(function(a,b){ return a.h.fin.localeCompare(b.h.fin)||parNom(a.x,b.x); }); }
+  function liste(v){ var l=D.fiches.filter(VUES[v][1]);
+    return v==='habilitations'?l.sort(function(a,b){ return aRenouveler(a)[0].fin.localeCompare(aRenouveler(b)[0].fin)||parNom(a,b); }):v==='partis'?l.sort(function(a,b){ return b.depart.localeCompare(a.depart)||parNom(a,b); }):l.sort(parNom); }
+  function delai(fin){ var j=dans(fin), t=j<0?'échue depuis '+pl(-j,'jour'):j===0?'dernier jour':j===1?'demain':'dans '+j+' jours'; return j<=DELAI?'<span class="du'+(j<0?' tard':'')+'">'+t+'</span>':''; }
+
+  /* ---------- ancienne liste de prénoms gardée par ce navigateur : lue seulement, jamais effacée ---------- */
+  var CLE_REPRIS='dashboard-personnel-repris';
+  function memeNom(t){ return String(t).replace(/\s+/g,' ').trim().slice(0,80).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase(); }
+  function ancienne(){ var e=null, r=[], vus={}; try{ e=JSON.parse(lire('dashboard-maison-v3')||'null'); r=JSON.parse(lire(CLE_REPRIS)||'[]'); }catch(x){}
+    if(!Array.isArray(r)) r=[];
+    D.fiches.forEach(function(x){ vus[memeNom(x.nom)]=1; }); r.forEach(function(n){ vus[n]=1; });
+    return (e&&Array.isArray(e.famille)?e.famille:[]).filter(function(m){ var n=m&&typeof m.n==='string'?memeNom(m.n):''; if(!n||vus[n]) return false; vus[n]=1; return true; }).slice(0,200)
+      .map(function(m){ return {nom:m.n,situation:m.la===false?'absent':m.l==='chantier'||m.l==='bureau'?m.l:''}; }); }
+  function retenirReprise(l){ var r=[]; try{ r=JSON.parse(lire(CLE_REPRIS)||'[]'); if(!Array.isArray(r)) r=[]; localStorage.setItem(CLE_REPRIS,JSON.stringify(r.concat(l.map(function(x){ return memeNom(x.nom); })))); }catch(x){} }
+  function bandeau(){ var l=reporte?[]:ancienne(); if(!l.length) return '';
+    return '<div class="reprise"><div><b>'+(l.length>1?pl(l.length,'prénom')+' étaient gardés':'Un prénom était gardé')+' sur cet appareil</b><p class="note">'+esc(l.slice(0,8).map(function(x){ return x.nom; }).join(', '))+(l.length>8?' et '+pl(l.length-8,'autre'):'')+'. Une fiche sera créée pour chaque prénom, à compléter ensuite. Rien n\'est effacé de cet appareil.</p></div><button type="button" class="b p" data-reprise>Reprendre la liste de cet appareil</button><button type="button" class="b" data-tard>Plus tard</button></div>'; }
+
+  function dessiner(){
+    $('ajouter').hidden=!D||!!erreur;
+    if(erreur||!D){ $('menu').innerHTML=''; $('feuille').innerHTML='<div class="vide"><h2>'+(erreur?'Personnel non disponible':'Lecture des fiches…')+'</h2>'+(erreur?'<p class="note">'+esc(erreur)+'</p><button type="button" class="b p" data-relire>Réessayer</button>':'')+'</div>'; return; }
+    var L={}; Object.keys(VUES).forEach(function(k){ L[k]=liste(k); });
+    var hab=[].concat.apply([],L.habilitations.map(aRenouveler)), echues=hab.filter(function(h){ return dans(h.fin)<0; }).length;
+    $('menu').innerHTML=Object.keys(VUES).map(function(k){ var n=k==='habilitations'?hab.length:L[k].length; return '<button type="button" data-v="'+k+'" aria-current="'+(vue===k)+'">'+(k==='habilitations'?'Habilitations à renouveler':VUES[k][0])+'<span'+(k==='habilitations'&&n?' class="att"':'')+'>'+n+'</span></button>'; }).join('');
+    var l=L[vue], P=L.poste; if(!l.some(function(x){ return x.id===choisi; })) choisi=l.length?l[0].id:'';
+    function compte(f){ return P.filter(f).length; }
+    var interim=compte(function(x){ return x.statut==='interimaire'; }), conges=compte(function(x){ return x.situation==='conge'; }), absents=compte(function(x){ return x.situation==='absent'; }), inconnus=compte(function(x){ return !x.situation; });
+    var cases=[['En poste',P.length,interim?'Dont '+pl(interim,'intérimaire'):'Aucun intérimaire'],['Sur chantier',compte(function(x){ return x.situation==='chantier'; }),compte(function(x){ return x.situation==='bureau'; })+' au bureau'],['En congé ou absents',conges+absents,inconnus?'Non renseigné : '+inconnus:conges+' en congé, '+pl(absents,'absent')],['Habilitations à renouveler',hab.length,echues?'<span class="manque">Dont '+pl(echues,'échue')+'</span>':'Dans les 60 jours']];
+    var rien={poste:['Aucune fiche pour le moment','Ajoutez une personne avec son nom. Le reste se complète au fur et à mesure.'],habilitations:['Aucune habilitation à renouveler','Rien d\'échu, rien qui finisse dans les 60 jours.'],partis:['Personne dans cette liste','Une personne dont vous notez le départ reste consultable ici.']}[vue];
+    $('feuille').innerHTML='<div class="chiffres">'+cases.map(function(c){ return '<div><span>'+c[0]+'</span><b>'+c[1]+'</b><small>'+c[2]+'</small></div>'; }).join('')+'</div>'+bandeau()
+      +(l.length?'<div class="deux"><div class="corps"><table><thead><tr><th>Personne</th>'+(vue==='partis'?'<th>Départ</th><th class="tard2">Dernier chantier</th>':vue==='habilitations'?'<th>Habilitation</th><th>Fin de validité</th>':'<th>Chantier</th><th>Situation</th><th class="tard2">Habilitations</th>')+'</tr></thead><tbody>'+(vue==='habilitations'?echeances(l).map(function(o){ return ligne(o.x,o.h); }):l.map(function(x){ return ligne(x); })).join('')+'</tbody></table></div>'+cote(trouver(choisi))+'</div>'
+        :'<div class="vide"><h2>'+rien[0]+'</h2><p class="note">'+rien[1]+'</p>'+(vue==='poste'?'<button type="button" class="b p" data-fiche="creer">Ajouter une personne</button>':'')+'</div>'); }
+  function etiquette(x){ var s=situation(x); return s?'<span class="etat'+(x.situation==='conge'||x.situation==='absent'?' non':'')+'">'+s+'</span>':ABSENT; }
+  function ligne(x,h){ return '<tr data-l="'+x.id+'"'+(x.id===choisi?' class="vu"':'')+'><td><button type="button" class="lien nom" aria-pressed="'+(x.id===choisi)+'">'+esc(x.nom)+'</button><small>'+(esc([x.fonction,x.statut==='interimaire'?'intérimaire':''].filter(Boolean).join(', '))||'Fonction non renseignée')+'</small></td>'
+      +(h?'<td>'+esc(h.nom)+'</td><td class="date">'+jr(h.fin)+'<div>'+delai(h.fin)+'</div></td>'
+        :vue==='partis'?'<td class="date">'+jr(x.depart)+'</td><td class="tard2">'+(x.chantier?esc(x.chantier_nom):ABSENT)+'</td>'
+        :'<td>'+(x.chantier?esc(x.chantier_nom):ABSENT)+(x.equipe?'<small>'+esc(x.equipe)+'</small>':'')+'</td><td>'+etiquette(x)+(x.depart?'<small>départ le '+jr(x.depart)+'</small>':'')+'</td><td class="tard2">'+resume(x)+'</td>')+'</tr>'; }
+  function resume(x){ var r=aRenouveler(x), e=r.filter(function(h){ return dans(h.fin)<0; }).length; return e?'<span class="du tard">'+pl(e,'échue')+'</span>':r.length?'<span class="du">'+r.length+' à renouveler</span>':x.habilitations.length?pl(x.habilitations.length,'habilitation'):ABSENT; }
+
+  function b(texte,fiche,p){ return '<button type="button" class="b'+(p?' p':'')+'" data-fiche="'+fiche+'">'+texte+'</button>'; }
+  function cote(x){
+    function cle(t,v){ return '<dt>'+t+'</dt><dd>'+(v?esc(v):ABSENT)+'</dd>'; }
+    return '<aside class="cote" aria-label="Fiche choisie"><h2>'+esc(x.nom)+'</h2><p class="note">'+(esc(x.fonction)||'Fonction non renseignée')+'</p>'
+      +(x.parti?'<div class="suite"><b>Parti le '+jr(x.depart)+'</b><span>La fiche reste consultable.</span></div>'
+        :'<h3>Situation du moment</h3><div class="paire situ" role="group" aria-label="Situation du moment">'+SITUATIONS.map(function(s){ return '<button type="button" class="b" data-situation="'+s[0]+'" aria-pressed="'+(x.situation===s[0])+'">'+s[1]+'</button>'; }).join('')+'</div>'+(x.depart?'<div class="suite"><b>Départ prévu le '+jr(x.depart)+'</b></div>':''))
+      +'<dl class="large">'+cle('Statut',STATUTS[x.statut])+(x.statut==='interimaire'?cle('Entreprise de travail temporaire',x.agence):'')+cle('Équipe',x.equipe)+cle('Chantier',x.chantier?x.chantier_nom:'')+cle('Date d\'entrée',jr(x.entree))+(x.depart?cle('Date de départ',jr(x.depart)):'')+'</dl>'
+      +'<h3>Habilitations</h3><ul>'+(x.habilitations.length?x.habilitations.slice().sort(function(a,b){ return (a.fin||'9').localeCompare(b.fin||'9'); }).map(function(h){ return '<li><b>'+esc(h.nom)+'<small>'+(h.fin?'jusqu\'au '+jr(h.fin):'Fin de validité non renseignée')+'</small>'+(h.fin?delai(h.fin):'')+'</b>'+(h.lien?'<a class="lien" href="'+esc(h.lien)+'" target="_blank" rel="noopener noreferrer" aria-label="Ouvrir dans Drive : '+esc(h.nom)+'">Ouvrir</a>':'')+'</li>'; }).join(''):'<li>'+ABSENT+'</li>')+'</ul>'
+      +'<h3>Note</h3><p class="texte">'+(x.note?esc(x.note):ABSENT)+'</p>'
+      +'<div class="gestes">'+b('Modifier la fiche','modifier',true)+(x.depart?'<div class="paire">'+b(x.parti?'Reprendre':'Annuler le départ','reprendre')+b('Corriger la date','partir')+'</div>':b('Noter un départ','partir'))+(D.peut_supprimer?b('Supprimer la fiche','supprimer'):'')+'</div></aside>'; }
+
+  /* ---------- fiches de saisie ---------- */
+  function champ(t,n,type,v,plus,aide){ return '<label>'+t+'<input name="'+n+'" type="'+type+'" value="'+esc(v)+'" '+(plus||'')+'>'+(aide?'<small>'+aide+'</small>':'')+'</label>'; }
+  function choix(t,n,l,v){ return '<label>'+t+'<select name="'+n+'">'+l.map(function(o){ return '<option value="'+esc(o[0])+'"'+(String(o[0])===String(v)?' selected':'')+'>'+esc(o[1])+'</option>'; }).join('')+'</select></label>'; }
+  /* ces lignes n'ont pas de nom : elles sont lues ensemble par saisie() */
+  function rangHab(h){ h=h||{nom:'',fin:'',lien:''}; return '<div class="hab"><label>Habilitation<input type="text" data-h="nom" maxlength="100" value="'+esc(h.nom)+'"></label><label>Fin de validité<input type="date" data-h="fin" value="'+esc(h.fin)+'"></label><label>Lien Google Drive<input type="url" data-h="lien" maxlength="400" value="'+esc(h.lien)+'"></label><button type="button" class="lien" data-hab-moins>Retirer</button></div>'; }
+  function fiche(x){ x=x||{habilitations:[]}; var ch=D.chantiers.map(function(c){ return [c.id,c.nom]; });
+    if(x.chantier&&!ch.some(function(c){ return c[0]===x.chantier; })) ch.push([x.chantier,x.chantier_nom+' (retiré de la liste)']);
+    return champ('Nom','nom','text',x.nom,'required maxlength="80" autocomplete="off"')+champ('Fonction','fonction','text',x.fonction,'maxlength="80" placeholder="Maçon, chef d\'équipe…"')
+      +choix('Statut','statut',[['','Non renseigné'],['salarie','Salarié'],['interimaire','Intérimaire']],x.statut||'')+champ('Entreprise de travail temporaire','agence','text',x.agence,'maxlength="80"'+(x.statut==='interimaire'?'':' disabled'),'Pour un intérimaire seulement.')
+      +champ('Équipe','equipe','text',x.equipe,'maxlength="60"')+choix('Chantier','chantier',[['','Non renseigné']].concat(ch),x.chantier||'')
+      +champ('Date d\'entrée','entree','date',x.entree)+choix('Situation du moment','situation',[['','Non renseigné']].concat(SITUATIONS),x.situation||'')
+      +'<label class="large">Note<textarea name="note" maxlength="300">'+esc(x.note)+'</textarea><small>N\'écrivez rien sur la santé : ni maladie, ni motif d\'arrêt. Pas de salaire, de numéro de sécurité sociale, de compte bancaire ni d\'adresse personnelle.</small></label>'
+      +'<fieldset class="large"><legend>Habilitations</legend><p class="note">Le document reste dans Google Drive : ici, seulement son lien et sa date de fin.</p><div id="habs">'+x.habilitations.map(rangHab).join('')+'</div><button type="button" class="b petit" data-hab-plus>Ajouter une habilitation</button></fieldset>'; }
+  function corpsFiche(v){ var h=JSON.parse(v.habilitations); if(h.some(function(x){ return !x.nom; })) throw new Error('Habilitation : nom à renseigner, ou ligne à retirer.'); if(h.length>20) throw new Error('Habilitations : 20 lignes au plus.');
+    return {fiche:Object.assign({agence:''},v,{habilitations:h})}; }
+  var FICHES={
+    creer:{titre:'Ajouter une personne',note:'Seul le nom est obligatoire.',form:function(){ return fiche(); },corps:corpsFiche,ok:'Ajouter',fait:'Fiche ajoutée.',grand:true},
+    modifier:{titre:'Modifier la fiche',form:fiche,corps:corpsFiche,ok:'Enregistrer',fait:'Fiche enregistrée.',grand:true},
+    partir:{titre:'Noter un départ',note:'À cette date, la fiche passe dans « Partis ». Elle reste consultable et la personne peut être reprise.',form:function(x){ return champ('Date de départ','date','date',x.depart||D.aujourdhui,'required'+(x.entree?' min="'+x.entree+'"':'')); },ok:'Enregistrer',fait:'Départ noté.'},
+    reprendre:{titre:function(x){ return x.parti?'Reprendre cette personne':'Annuler le départ'; },note:function(x){ return (x.parti?'La fiche revient dans « En poste ». Vérifiez ensuite sa situation, son chantier et sa date d\'entrée.':'La personne reste en poste.')+' La date de départ est effacée.'; },ok:'Confirmer',fait:'La personne est en poste.'},
+    supprimer:{titre:'Supprimer cette fiche',note:'La fiche est effacée définitivement. Pour une personne qui quitte l\'entreprise, utilisez plutôt « Noter un départ ». Les documents Google Drive ne sont pas touchés.',ok:'Supprimer définitivement',fait:'Fiche supprimée.'}
+  };
+  function val(x,o){ return typeof x==='function'?x(o):x||''; }
+  function neufId(){ return Array.from(crypto.getRandomValues(new Uint8Array(6)),function(o){ return ('0'+o.toString(16)).slice(-2); }).join(''); }
+  function dire(t){ $('dit').textContent=t; clearTimeout(dire.m); dire.m=setTimeout(function(){ $('dit').textContent=''; },6000); }
+  function message(t,non){ var m=$('msg'); if(m){ m.textContent=t; m.className=non?'non':''; if(t) m.scrollIntoView({block:'nearest'}); } }
+  function ouvrir(type){ var d=FICHES[type], x=type==='creer'?null:trouver(choisi); if(type!=='creer'&&!x) return;
+    F={type:type,id:x?x.id:'',rev:x?x.rev:0,cle:neufId()};
+    $('fiche').className=d.grand?'grand':'';
+    $('fiche').innerHTML='<form id="f"><div><h2 id="fiche-titre">'+esc(val(d.titre,x))+'</h2>'+(x&&!d.grand?'<p><b>'+esc(x.nom)+'</b></p>':'')+(d.note?'<p class="note">'+esc(val(d.note,x))+'</p>':'')+'</div>'+(d.form?'<div class="champs">'+d.form(x)+'</div>':'')+'<p id="msg" role="status"></p><div class="ligne g" style="margin:0"><button type="submit" class="b p" id="envoyer">'+esc(d.ok)+'</button><button type="button" class="b" data-fermer>Annuler</button></div></form>';
+    F.depart=saisie($('f')); $('fiche').showModal(); }
+  function saisie(f){ var v=Object.fromEntries(new FormData(f)), z=f.querySelector('#habs');
+    if(z){ if(!('agence' in v)) v.agence=''; v.habilitations=JSON.stringify([].map.call(z.children,function(r){ var h={}; [].forEach.call(r.querySelectorAll('[data-h]'),function(c){ h[c.getAttribute('data-h')]=c.value.trim(); }); return h; }).filter(function(h){ return h.nom||h.fin||h.lien; })); }
+    return v; }
+  /* un autre poste a changé la fiche : ce qu'on n'a pas touché prend la nouvelle valeur, ce qu'on a tapé reste et le désaccord est montré */
+  function reprendre(f,x,deja){ var neuf=document.createElement('form'), suivis=[], gardes=[]; neuf.innerHTML=fiche(x); var n=saisie(neuf), v=saisie($('f'));
+    Object.keys(n).forEach(function(k){ if(n[k]===f.depart[k]||n[k]===v[k]) return; var hab=k==='habilitations', c=hab?null:$('f').elements[k], t=hab?'Habilitations':c.closest('label').firstChild.textContent;
+      if(v[k]===f.depart[k]){ if(hab) $('habs').innerHTML=x.habilitations.map(rangHab).join(''); else c.value=n[k]; suivis.push(t); }
+      else gardes.push(t+(deja?' (déjà enregistré : ':' (sur l\'autre poste : ')+(hab?x.habilitations.map(function(h){ return h.nom+(h.fin?' jusqu\'au '+jr(h.fin):''); }).join(', ')||'aucune':(c.options?neuf.elements[k].selectedOptions[0].text:n[k].split('\n').join(', '))||'vide')+')'); });
+    suivreStatut(); f.depart=n; f.rev=x.rev;
+    message((deja?'Votre premier envoi a bien été enregistré. Ce que vous avez changé depuis ne l\'est pas encore.':'Cette fiche a changé sur un autre poste. Rien n\'a été enregistré.')+(suivis.length?' Mis à jour ici : '+suivis.join(', ')+'.':'')+(gardes.length?' Votre saisie est gardée pour : '+gardes.join(' ; ')+'.':'')+' Vérifiez, puis enregistrez.',true); }
+  function suivreStatut(){ var e=$('f').elements; if(e.statut&&e.agence) e.agence.disabled=e.statut.value!=='interimaire'; }
+  /* tant qu'un envoi est en route ou que son sort est inconnu, la fiche ne se ferme pas sans le dire */
+  function retenue(){ return !!F&&(F.envoi||F.incertain&&!F.abandon); }
+  function fermer(){ if(!retenue()) return $('fiche').close();
+    if(F.envoi) return message('Enregistrement en cours : attendez la réponse.',true);
+    F.abandon=true; message('On ne sait pas si c\'est enregistré. Recommencez, ou fermez encore une fois pour abandonner et vérifier dans la liste.',true); }
+  function suivre(j){ recevoir(j); if(j.id){ choisi=j.id; var x=trouver(j.id); if(x&&!VUES[vue][1](x)) vue=x.parti?'partis':'poste'; dessiner(); }
+    /* la feuille vient d'être redessinée : le clavier repart de la personne choisie */
+    if(document.activeElement===document.body) (document.querySelector('tr.vu button')||document.querySelector('#menu [aria-current=true]')).focus({preventScroll:true}); }
+  function envoyer(){ var f=F, d=FICHES[f.type], v, corps; if(!f||f.envoi||!$('f').reportValidity()) return;
+    v=saisie($('f'));
+    try{ corps=Object.assign({action:f.type},d.corps?d.corps(v):v,f.type==='creer'?{}:{id:f.id,rev:f.rev},{cle:f.cle}); }catch(x){ return message(x.message,true); }
+    /* sort inconnu : le même envoi repart à l'identique, le serveur le reconnaît */
+    if(f.incertain&&JSON.stringify(v)===f.valeurs) corps=f.corps;
+    f.corps=corps; f.valeurs=JSON.stringify(v); f.envoi=true; f.abandon=false; enVol++; demande++; $('envoyer').disabled=true; message('Enregistrement…');
+    function libre(){ f.envoi=false; enVol--; $('envoyer').disabled=false; }
+    appel('/personnel',corps).then(function(j){ libre(); f.incertain=false; $('fiche').close(); demande++; suivre(j); dire(j.deja?'C\'était déjà enregistré : rien n\'a été ajouté en double.':d.fait); },function(x){ libre();
+      var inconnu=!x.statut||x.statut>=500; f.incertain=inconnu||!!f.incertain&&[401,403,429].indexOf(x.statut)>=0; var deja=x.code==='deja_recu'; if(deja){ f.cle=neufId(); f.depart=f.premier||f.depart; }
+      /* valeurs du premier envoi au sort inconnu : s'il était arrivé, tout ce qui en diffère a été tapé ensuite */
+      f.premier=f.incertain?f.premier||v:null;
+      message(inconnu?'La connexion a été coupée : on ne sait pas si c\'est enregistré. Ce que vous avez tapé est gardé. Recommencez : rien ne sera créé en double.':x.message,true);
+      if(x.statut===409||x.statut===404) charger().then(function(ok){ var o=ok&&F===f&&!f.envoi&&trouver(f.id); if(!o) return;
+        if(f.type==='modifier') reprendre(f,o,deja); else if(f.type==='supprimer'&&o.rev!==f.rev){ $('fiche').close(); dire('Cette fiche a changé sur un autre poste. Elle n\'est pas supprimée : vérifiez-la d\'abord.'); } else f.rev=o.rev; }); }); }
+  /* un clic suffit : le numéro de version empêche qu'il compte deux fois */
+  function simple(bouton,corps,fait){ if(enVol) return; enVol++; demande++; bouton.disabled=true;
+    appel('/personnel',Object.assign({cle:neufId()},corps)).then(function(j){ enVol--; demande++; var t=fait(j); suivre(j); dire(t); },function(e){ enVol--; bouton.disabled=false; dire(!e.statut||e.statut>=500?'La connexion a été coupée. La liste est relue : vérifiez avant de recommencer.':e.message); charger(); }); }
+
+  /* ---------- lecture ---------- */
+  function recevoir(j){ D=j; erreur=''; dessiner(); return true; }
+  function charger(){ var d=++demande; charger.quand=Date.now();
+    return appel('/personnel').then(function(j){ return d===demande&&recevoir(j); },function(x){ if(d!==demande) return false; if(D&&x.statut!==401&&x.statut!==403){ dire(x.message); return false; }
+      if(F&&$('fiche').open&&!retenue()) $('fiche').close();
+      D=null; erreur=x.statut===403?'Le personnel est réservé à la direction et à la secrétaire autorisée.':x.statut===401?'Votre connexion a expiré. Reconnectez-vous dans le tableau de bord, puis réessayez.':x.message; dessiner(); return false; }); }
+
+  document.addEventListener('click',function(e){ var t=e.target.closest('tr[data-l]'), b=e.target.closest('button'), a;
+    if(t){ if(!String(getSelection())){ choisi=t.getAttribute('data-l'); dessiner(); if(b&&e.detail===0) document.querySelector('tr[data-l="'+choisi+'"] button').focus({preventScroll:true});
+      /* sur un écran étroit, la fiche est sous la liste */
+      if(matchMedia('(max-width:1000px)').matches) document.querySelector('.cote').scrollIntoView({block:'start'}); } return; }
+    if(!b) return;
+    if((a=b.getAttribute('data-v'))){ vue=a; choisi=''; dessiner(); document.querySelector('[data-v="'+a+'"]').focus(); return; }
+    if((a=b.getAttribute('data-fiche'))) return ouvrir(a);
+    if((a=b.getAttribute('data-situation'))){ var x=trouver(choisi); if(x.situation!==a) simple(b,{action:'situation',id:x.id,rev:x.rev,situation:a},function(){ return 'Situation enregistrée.'; }); return; }
+    if(b.hasAttribute('data-hab-plus')){ $('habs').insertAdjacentHTML('beforeend',rangHab()); $('habs').lastElementChild.querySelector('input').focus(); return; }
+    if(b.hasAttribute('data-hab-moins')){ b.closest('.hab').remove(); document.querySelector('[data-hab-plus]').focus(); return; }
+    if(b.hasAttribute('data-reprise')){ var l=ancienne(); if(l.length) simple(b,{action:'reprendre_liste',liste:l},function(j){ retenirReprise(l); vue='poste'; return j.creees?pl(j.creees,'fiche')+' créée'+(j.creees>1?'s':'')+'.':'Ces personnes ont déjà leur fiche.'; }); return; }
+    if(b.hasAttribute('data-tard')){ reporte=true; dessiner(); return; }
+    if(b.hasAttribute('data-fermer')) return fermer();
+    if(b.hasAttribute('data-relire')){ erreur=''; dessiner(); charger(); } });
+  document.addEventListener('change',function(e){ if(e.target.name==='statut') suivreStatut(); });
+  document.addEventListener('submit',function(e){ e.preventDefault(); if(F) envoyer(); });
+  $('fiche').addEventListener('close',function(){ if($('fiche').open||!F) return; if(retenue()){ $('fiche').showModal(); return fermer(); } F=null; });
+  window.addEventListener('beforeunload',function(e){ if(retenue()) e.preventDefault(); });
+  window.addEventListener('focus',function(){ if(D&&!enVol&&!F&&Date.now()-charger.quand>60000) charger(); });
+
+  if(!adresse()||!session()){ erreur='Ouvrez d\'abord le tableau de bord SIGNATURE et connectez-vous : cette fenêtre utilise la même connexion.'; dessiner(); }
+  else { dessiner(); charger(); }
+})();
+</script>
+</body>
+</html>
