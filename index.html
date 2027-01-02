@@ -2002,10 +2002,11 @@ html:not([data-tel]) :is(.cc-tete,#adm .a-tete) .sb-logo{display:none}
 @media (max-height:730px){html:not([data-tel]) #adm .a-nav::before{height:64px;margin-bottom:8px}html:not([data-tel]) #adm .a-nav::after{height:28px;margin-bottom:8px}}
 @media (max-height:645px){html:not([data-tel]) #adm .a-nav{padding-top:10px}html:not([data-tel]) #adm .a-nav::before{height:52px}html:not([data-tel]) #adm .a-nav::after{height:24px}}
 /* réponse de l'assistant : toujours à l'écran et toujours une croix pour la fermer */
-#chef .c-parler{display:none}
+#chef.ecoute .c-tete .c-demander,#chef.ecoute .c-nav .c-mic.c-mic,#chef[data-ext].ecoute .c-nav .c-mic.c-mic{background:var(--signal)!important;color:#17211e!important}
+@media (max-width:339px){html[data-tel] #chef .c-tete .c-logo{display:none}}
 #chef.dit .dit-x,#adm.dit .dit-x{display:block;position:absolute;right:6px;top:6px}#adm.dit .a-sigma{position:relative}:is(#chef.dit .c-s,html[data-tel] #adm.dit .a-sigma) .txt{padding-right:38px}
 @media (max-width:1250px){html:not([data-tel]) #adm:not(.dit) .a-sigma{background:none;border:0}html:not([data-tel]) #adm:not(.dit) .a-sigma .txt{justify-content:flex-end;padding:0}html:not([data-tel]) #adm.dit .a-sigma .txt{padding-right:44px}}
-@media (max-width:1099px),(max-height:559px){#chef.dit .c-s{position:fixed;left:10px;right:10px;bottom:calc(88px + env(safe-area-inset-bottom));z-index:6;max-height:50vh;overflow:auto;box-shadow:0 12px 28px rgba(10,25,20,.3)}}
+@media (max-width:1099px),(max-height:559px){#chef.dit .c-s{position:fixed;left:10px;right:10px;bottom:calc(88px + env(safe-area-inset-bottom));z-index:4;max-height:50vh;overflow:auto;box-shadow:0 12px 28px rgba(10,25,20,.3)}}
 #compte-sorti .sb-logo{width:170px;height:162px;padding:0;background:none;border-radius:0}html:not([data-theme="clair"]) #compte-sorti .sb-logo{content:url(logo-sigmabat-clair.png)}
 #compte-sorti .entreprise{height:60px;padding:10px 14px;margin:26px auto 0}
 @media (min-width:1100px) and (min-height:560px){html:not([data-tel]) #chef .c-tete .sb-logo{display:none}html:not([data-tel]) #chef .c-nav::before{content:""}}
@@ -5018,7 +5019,7 @@ html:not([data-tel]) :is(.cc-tete,#adm .a-tete) .sb-logo{display:none}
       // bandeau d'aperçu (la direction regarde l'écran du chef : elle voit tous les chantiers)
       if(reel.profil==='direction') h+='<div class="c-apercu"><span>Aperçu de l\'écran Chef de chantier — vous voyez tous les chantiers, un chef ne voit que les siens.</span><button type="button" data-chef="revenir">Revenir à Direction</button></div>';
       h+='<header class="c-tete"><img class="sb-logo" src="logo-sigmabat-clair.png" alt="Sigmabat"><img class="c-logo" src="logo-signature.png" alt="SIGNATURE, entreprise générale du bâtiment"><b class="c-heure" id="chef-heure">'+p2(n.getHours())+':'+p2(n.getMinutes())+'</b><span class="c-date">'+esc(n.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}))+'</span>'
-        +'<span class="c-droite">'+chefSyncHtml()+'<button class="c-b c-demander" type="button" data-chef="parler">'+ci(CI.micro)+(iaCoupee()?'IA indisponible':'Demander à Sigmabat')+'</button>'
+        +'<span class="c-droite">'+chefSyncHtml()+'<button class="c-b c-demander" type="button" data-chef="parler">'+ci(CI.micro)+'<span>'+(iaCoupee()?'IA indisponible':'Demander à Sigmabat')+'</span></button>'
         +(c?'<span class="c-choix'+(tous.length>1?' liste':'')+'"><b'+(tous.length>1?' aria-hidden="true"':'')+'>'+esc(c.nom)+'</b>'+(tous.length>1?'<select id="chef-choix" aria-label="Chantier affiché">'+tous.map(function(x){ return '<option value="'+esc(x.id)+'"'+(x.id===c.id?' selected':'')+'>'+esc(x.nom)+'</option>'; }).join('')+'</select>':'')+'</span>':'')
         +'<button class="c-b" type="button" data-chef="ext" aria-pressed="'+ext+'" aria-label="Mode extérieur" title="Mode extérieur : affichage pour le plein soleil">'+ci(CI.soleil)+'<span class="c-masque-tel">'+(ext?'Extérieur : activé':'Mode extérieur')+'</span></button>'
         +'<button class="c-b c-rond" type="button" data-chef="cloche" aria-label="Notifications'+(avis?', '+avis+' nouvelles':'')+'">'+ci(CI.cloche)+(avis?'<span class="c-nb">'+avis+'</span>':'')+'</button></span></header>';
@@ -5031,8 +5032,7 @@ html:not([data-tel]) :is(.cc-tete,#adm .a-tete) .sb-logo{display:none}
         +'<button type="button" class="c-masque-tel" data-chef-va="me">'+ci(CI.pluie)+'<span>Météo</span></button>'
         +'<button type="button" data-chef="reglages">'+ci(CI.reglages)+'<span>Réglages</span></button></nav><main class="c-grille">';
       // Sigma
-      h+='<section class="c-carte c-s" style="grid-area:s" id="chef-s"><div class="txt"><div class="nom">Sigmabat</div><small>Assistant IA · '+(session()?'Chef de chantier':'Non connecté')+'</small><p id="chef-dit">'+esc($('ia-texte').textContent)+'</p><button class="dit-x" type="button" data-dit-fermer aria-label="Fermer la réponse de Sigmabat">×</button>'
-        +'<button class="c-b ok c-parler" type="button" data-chef="parler">'+ci(CI.micro)+'<span id="chef-etat">'+(iaCoupee()?'IA indisponible':'Demander à Sigmabat')+'</span></button></div></section>';
+      h+='<section class="c-carte c-s" style="grid-area:s" id="chef-s"><div class="txt"><div class="nom">Sigmabat</div><small>Assistant IA · '+(session()?'Chef de chantier':'Non connecté')+'</small><p id="chef-dit">'+esc($('ia-texte').textContent)+'</p><button class="dit-x" type="button" data-dit-fermer aria-label="Fermer la réponse de Sigmabat">×</button></div></section>';
       // indicateurs
       function k(ic,nb,lib,coul){ return '<div><span class="ic" style="--k:var(--c-'+coul+')">'+ci(CI[ic])+'</span><span><b>'+nb+'</b><span>'+lib+'</span></span></div>'; }
       h+='<section class="c-carte c-k" style="grid-area:k" aria-label="Indicateurs">'+k('equipe',equipes.length?effectif:'–','Personnel affecté','v')+k('taches',taches.length,'Tâches en attente','n')+k('livraison',livs.length,'Livraisons prévues','n')+k('anomalie',alertes.length,'Alertes',alertes.length?'o':'d')+'</section>';
@@ -5095,7 +5095,8 @@ html:not([data-tel]) :is(.cc-tete,#adm .a-tete) .sb-logo{display:none}
     }
     /* ce que dit Sigma (dans la scène) est recopié sur l'écran du chef */
     function chefMiroir(){ if(!chefPret) return; var ia=$('ia'); if($('chef-dit')) $('chef-dit').textContent=$('ia-texte').textContent; $('chef').classList.toggle('dit',ia.classList.contains('dit'));
-      var e=ia.classList.contains('ecoute'); $('chef').classList.toggle('ecoute',e); if($('chef-etat')) $('chef-etat').textContent = e?'Je vous écoute…':ia.classList.contains('parle')?'Sigmabat parle…':iaCoupee()?'IA indisponible':'Demander à Sigmabat'; }
+      var e=ia.classList.contains('ecoute'); $('chef').classList.toggle('ecoute',e); var t=e?'Je vous écoute…':ia.classList.contains('parle')?'Sigmabat parle…':iaCoupee()?'IA indisponible':'Demander à Sigmabat', haut=document.querySelector('#chef .c-demander span'), mic=document.querySelector('#chef .c-nav .c-mic'); if(haut) haut.textContent=t;
+      if(mic){ mic.setAttribute('aria-label',t==='IA indisponible'?'IA indisponible, résumé du jour':t); mic.querySelector('span').textContent=e?'J\'écoute':iaCoupee()?'IA coupée':'Demander'; } }
     try{ var chefObs=new MutationObserver(chefMiroir); chefObs.observe($('ia-texte'),{childList:true,characterData:true,subtree:true}); chefObs.observe($('ia'),{attributes:true,attributeFilter:['class']}); }catch(e){}
     var chefRetour=null;
     function chefFermer(){ var v=$('chef-voile'); if(!v||!v.classList.contains('ouvert')) return; v.classList.remove('ouvert'); if(chefRetour) chefRetour(); chefRetour=null; }
