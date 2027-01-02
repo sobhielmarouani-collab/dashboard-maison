@@ -1,6 +1,6 @@
 # État du projet
 
-Mis à jour le 29 décembre 2026. À tenir à jour à chaque livraison.
+Mis à jour le 1er janvier 2027. À tenir à jour à chaque livraison.
 
 ## En production (branche `main`, version `11d860c`)
 
@@ -31,6 +31,7 @@ Le détail tâche par tâche est dans `suivi-des-taches.md`. Consignes : pas de 
 | `administratif-suivi-chantiers` | Suivi administratif des chantiers (fenêtre indépendante), rôle étendu du conducteur en gestion analytique | En test, non fusionnée ; part de `administratif-interface` |
 | `securite-chantiers-alertes` | Chantiers autorisés stricts du conducteur, PDF protégé, retenues de garantie, alertes et rappels | En test, non fusionnée ; part de `administratif-suivi-chantiers` |
 | `accueils-quatre-profils` | Correction de l'écran d'accueil des quatre profils (présentation et navigation), contrôle du pointage par le Conducteur, et suppression par le Chef de ses brouillons ; part de `refonte-visuelle` | Sur SIGMA TEST jusqu'à `a31508d` (comprend l'affichage du compte connecté, point S11, et l'accueil masqué sans connexion, point S12) ; pointage et rapport avec photo réussis le 29 décembre 2026, reste de l'essai attendu (`recette-sigma-test.md`, partie J) ; essais du compte prorata réussis ; comprend la présentation de Suivi, Analytique et alertes du Conducteur (décision 132) ; non fusionnée |
+| `appels-offres` | Fenêtre Appels d'offres, Direction seule ; part de `accueils-quatre-profils` (`7fd3983`) | Développée en local le 1er janvier 2027, jamais envoyée ; hors de la mise en service prévue le 4 janvier |
 | `sauvegarde-avant-*` | Points de retour avant chaque grande publication | À conserver |
 
 ## En attente d'une décision du propriétaire

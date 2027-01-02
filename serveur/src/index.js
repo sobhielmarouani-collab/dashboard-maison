@@ -48,6 +48,8 @@
  *   GET  /facturation        (session, droit facturation, direction ou secrétaire) ?forcer=1 → factures à encaisser et chantiers à facturer
  *   POST /facturation        (mêmes droits) { action, cle, rev, … } → même réponse
  *   POST /prorata            (session, droit prorata, secrétaire seulement) { action, chantier, cle, … } → même réponse
+ *   GET  /appels-offres      (session, direction seulement) → dossiers de réponse aux appels d'offres
+ *   POST /appels-offres      (session, direction seulement) { action, cle, … } → même réponse
  *   GET  /idees              (session) → { idees, gestion, nouvelles }   boîte à idées : les siennes, ou toutes pour la direction
  *   POST /idees              (session) { action: creer|etat|supprimer, … } → même réponse
  *   GET  /photos             (session) ?ids=a,b → { photos: { id: image } }   images des chantiers (droit « chantiers »)
@@ -74,6 +76,7 @@ import { lireAgendaCommun, agirAgendaCommun, verifierPeriode, AgendaRefuse } fro
 import { listerIdees, agirIdee, IdeeRefusee } from "./idees.js";
 import { lireFacturation, agirFacturation, FacturationRefuse } from "./facturation.js";
 import { lireProrata, agirProrata, ProrataRefuse } from "./prorata.js";
+import { lireOffres, agirOffre, OffreRefusee } from "./offres.js";
 import { lireSuivi, agirSuivi, lireHistoriqueSuivi, SuiviRefuse } from "./suivi.js";
 import { lireAlertes, agirAlerte, lireHistoriqueAlerte, evaluerAlertes, AlerteRefusee } from "./alertes.js";
 import { briefingDuJour, ProactifRefuse } from "./proactif.js";
@@ -177,6 +180,7 @@ const DROIT_EXIGE = {
   "/suivi/historique": "suivi_admin",
   "/prorata": "prorata",
   "/facturation": "facturation",
+  "/appels-offres": "administration",
 };
 
 /* Renvoie { email, empreinte, compte } si la session est valide et le compte toujours actif, sinon null. */
@@ -601,6 +605,7 @@ const ROUTES = {
   "/suivi/historique": ["GET"],
   "/prorata": ["GET", "POST"],
   "/facturation": ["GET", "POST"],
+  "/appels-offres": ["GET", "POST"],
   "/briefing": ["GET", "POST"],
   "/analytique": ["GET", "POST"],
   "/analytique/pdf": ["GET"],
@@ -960,6 +965,26 @@ export default {
         if (e instanceof ProrataRefuse) return json({ erreur: e.message, code: e.code }, e.statut, autorisee);
         console.error("Compte prorata :", e?.message || e);
         return json({ erreur: "Compte prorata indisponible." }, 500, autorisee);
+      }
+    }
+    if (chemin === "/appels-offres") {
+      const c = coffre(env);
+      try {
+        let fait = {};
+        if (requete.method === "POST") {
+          let corps;
+          try {
+            corps = await lireCorps(requete);
+          } catch {
+            return json({ erreur: "Corps JSON invalide." }, 400, autorisee);
+          }
+          fait = await agirOffre(c, compte, corps);
+        }
+        return json({ ...fait, ...(await lireOffres(c, compte)) }, 200, autorisee);
+      } catch (e) {
+        if (e instanceof OffreRefusee) return json({ erreur: e.message, code: e.code }, e.statut, autorisee);
+        console.error("Appels d'offres :", e?.message || e);
+        return json({ erreur: "Appels d'offres indisponibles." }, 500, autorisee);
       }
     }
     if (chemin === "/idees") {

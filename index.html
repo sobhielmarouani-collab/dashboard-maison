@@ -2036,6 +2036,7 @@ html:not([data-tel]) :is(.cc-tete,#adm .a-tete) .sb-logo{display:none}
   <symbol id="n-mails" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.500 7l8.500 6.500L20.500 7"/></symbol>
   <symbol id="n-planning" viewBox="0 0 24 24"><path d="M4 6h9M4 12h13M9 18h11"/><path d="M4 3v18"/></symbol>
   <symbol id="n-facturation" viewBox="0 0 24 24"><path d="M18 7.500a6.500 6.500 0 1 0 0 9M4 10.500h10M4 13.500h10"/></symbol>
+  <symbol id="n-offres" viewBox="0 0 24 24"><path d="M4 5h16v5H4zM4 14h16v5H4zM7 7.500h3M7 16.500h3"/></symbol>
   <symbol id="n-prorata" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9h-9zM16 3.500A9 9 0 0 1 20.500 8H16z"/></symbol>
   <symbol id="n-dossiers" viewBox="0 0 24 24"><path d="M12 3.500l9 4.500-9 4.500L3 8zM3 12l9 4.500 9-4.500M3 16l9 4.500 9-4.500"/></symbol>
   <symbol id="do-dossier" viewBox="0 0 24 24"><path d="M3 6.500A1.500 1.500 0 0 1 4.500 5H9l2 2.500h8.500A1.500 1.500 0 0 1 21 9v9a1.500 1.500 0 0 1-1.500 1.500h-15A1.500 1.500 0 0 1 3 18z"/></symbol>
@@ -4016,11 +4017,13 @@ html:not([data-tel]) :is(.cc-tete,#adm .a-tete) .sb-logo{display:none}
     /* compte prorata : une seule fenêtre, elle revient devant si elle est déjà ouverte */
     window.ouvrirProrata=function(){ var f=window.open('prorata.html','signature-prorata','popup=yes,width=1480,height=940,left=70,top=50'); if(f){ try{ f.focus(); }catch(z){} } else dire(NOM,'La fenêtre du compte prorata a été bloquée par le navigateur. Autorisez les fenêtres pour cette application.',false); };
     window.ouvrirFacturation=function(){ var f=window.open('facturation.html','signature-facturation','popup=yes,width=1480,height=940,left=70,top=50'); if(f){ try{ f.focus(); }catch(z){} } else dire(NOM,'La fenêtre de facturation a été bloquée par le navigateur. Autorisez les fenêtres pour cette application.',false); };
+    window.ouvrirOffres=function(){ var f=window.open('offres.html','signature-offres','popup=yes,width=1480,height=940,left=70,top=50'); if(f){ try{ f.focus(); }catch(z){} } else dire(NOM,'La fenêtre des appels d\'offres a été bloquée par le navigateur. Autorisez les fenêtres pour cette application.',false); };
     /* ---- entrées du menu qui ouvrent leur propre fenêtre ---- */
     $('nav').addEventListener('click',function(e){
       var b=e.target.closest('[data-special]'); if(!b) return;
       if(b.getAttribute('data-special')==='prorata') return window.ouvrirProrata();
       if(b.getAttribute('data-special')==='facturation') return window.ouvrirFacturation();
+      if(b.getAttribute('data-special')==='offres') return window.ouvrirOffres();
       if(b.getAttribute('data-special')==='analytique'){
         /* une seule fenêtre : si elle est déjà ouverte, elle revient devant */
         var f=window.open('analytique.html#','signature-analytique','popup=yes,width=1480,height=940,left=80,top=60');
@@ -4350,7 +4353,7 @@ html:not([data-tel]) :is(.cc-tete,#adm .a-tete) .sb-logo{display:none}
       if(l&&reel.profil===p&&['an_consultation','an_import','an_saisie','an_avis','an_validation','an_comptable','an_paiement','an_suppression'].some(function(k){ return dr[k]===true; })){ l=l.slice(); var id=l.map(function(o){ return o[0]; }).indexOf('dossiers'); l.splice(id>=0?id+1:l.length-3,0,['analytique','Analytique','']); }
       if(!l){ l=RACCOURCIS.map(function(o){ return o[2]==='chantiers'?[o[0],o[1],'lchantiers']:o; }); l.splice(Math.max(1,l.length-2),0,['dossiers','Dossiers','dossiers']);
         /* module de gestion analytique : même application, ouvert dans sa propre fenêtre (réservé à la direction) */
-        if(reel.profil==='direction'){ var ig=l.map(function(o){ return o[0]; }).indexOf('gestion'); l.splice(ig>=0?ig+1:2,0,['facturation','Facturation',''],['analytique','Analytique',''],['prorata','Prorata','']); } }
+        if(reel.profil==='direction'){ var ig=l.map(function(o){ return o[0]; }).indexOf('gestion'); l.splice(ig>=0?ig+1:2,0,['facturation','Facturation',''],['analytique','Analytique',''],['prorata','Prorata',''],['offres','Appels d\'offres','']); } }
       $('nav').innerHTML=l.map(function(o){ return '<button class="carte nav" type="button" '+(o[2]?'data-aller="'+o[2]+'"':'data-special="'+o[0]+'"')+'><svg class="i"><use href="#n-'+o[0]+'"/></svg>'+o[1]+'</button>'; }).join('');
       [].forEach.call($('nav').children,function(b){ b.classList.toggle('actif',b.getAttribute('data-aller')===vueActive); });
       if(typeof window.dispositionMenu==='function') window.dispositionMenu();

@@ -229,6 +229,21 @@ try {
   assert.equal((await facture("direction")).suite.relances, 1);
   console.log("Facturation — Relance notée une fois ; montants cachés sans le droit, Gmail fermé, conducteur et chef refusés.");
 
+  // Appels d'offres : Direction seule ; un envoi répété ne crée qu'un dossier, un second poste est prévenu.
+  const ao = "/appels-offres", modele = { nom: "[ESSAI] Crèche", remise: "2027-02-01", montant: 1000000, etape: 0, manque: ["DPGF"] };
+  const offre = (corps, statut, role = "direction") => appel(role, ao, { cle: numero(++envois), ...corps }, statut);
+  await sansEcriture("appels d'offres, autres profils", async () => {
+    for (const role of ["conducteur", "chef", "secretaire", "gestionnaire"]) { await appel(role, ao, undefined, 403); await offre({ action: "creer", fiche: modele }, 403, role); }
+  });
+  const creation = { action: "creer", cle: numero(++envois), fiche: modele };
+  await appel("direction", ao, creation);
+  assert.equal((await appel("direction", ao, creation)).deja, true, "envoi répété : un seul dossier");
+  const [dossier] = (await appel("direction", ao)).dossiers;
+  await offre({ action: "recu", id: dossier.id, rev: dossier.rev, objet: "DPGF" });
+  await sansEcriture("appels d'offres, second poste en retard", () => offre({ action: "etape", id: dossier.id, rev: dossier.rev, etape: 1 }, 409));
+  assert.deepEqual((await appel("direction", ao)).dossiers.map((d) => [d.etape, d.manque]), [[0, []]]);
+  console.log("Appels d'offres — Dossier ajouté une fois, second poste prévenu ; conducteur, chef et secrétaire refusés.");
+
   // Suivi administratif : liste de départ et modification des fiches du seul chantier Alpha ; tout autre geste refusé sans écriture.
   const su = "/suivi", cle = () => numero(++envois), fiches = async (role = "direction") => (await appel(role, su)).pieces.filter((p) => p.chantier === alpha);
   const liste = { action: "initialiser", chantier: alpha, cle: cle() };
@@ -293,7 +308,7 @@ try {
   });
   const fin = await mesurer();
   assert.deepEqual(Object.keys(fin.contenu).filter((t) => fin.contenu[t] !== depart.contenu[t]).sort(),
-    ["adm_historique", "adm_pieces", "avis", "envois", "facturation", "journal", "lot_b_documents", "partage", "prorata", "prorata_historique", "taches"]);
+    ["adm_historique", "adm_pieces", "appels_offres", "avis", "envois", "facturation", "journal", "lot_b_documents", "partage", "prorata", "prorata_historique", "taches"]);
   const chantiers = (mesure) => JSON.parse(JSON.parse(mesure.contenu.partage)[0].valeur);
   assert.deepEqual(chantiers(fin), chantiers(depart).map((c) => c.id === alpha ? { ...c, avancement: 35 } : c));
   assert.equal(sorties, 0);

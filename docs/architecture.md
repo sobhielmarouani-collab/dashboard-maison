@@ -49,6 +49,7 @@ Il n'y a **ni D1, ni R2, ni KV** aujourd'hui. Les PDF des factures sont dans la 
 | `modele.js` | Assistant : appels à Claude, outils, consignes par profil |
 | `proactif.js` | Point du jour demandé à SIGMA, jours fériés ; ancien programme des briefings (ne tourne plus, décision 138) |
 | `conso.js` | Consommation et coûts (estimations à partir de tarifs écrits dans le code) |
+| `offres.js` | Branche `appels-offres` : où en est chaque appel d'offres et ce qui lui manque (fenêtre `offres.html`) |
 | `analytique.js` | Gestion analytique : factures, fiches, règles, historique |
 | `partage.js`, `taches.js`, `idees.js` | Données partagées entre profils, tâches et instructions, idées |
 | `agenda.js`, `gmail.js`, `google.js` | Agenda Google, lecture des mails, connexion Google |
@@ -62,7 +63,7 @@ Sur la branche `administratif-suivi-chantiers` : `/suivi` et `/suivi/historique`
 
 Sur la branche `securite-chantiers-alertes` : `/alertes` et `/alertes/historique` (module `alertes.js`), ouvertes à toute personne connectée, qui n'y voit que ses propres alertes ; les règles (jalons par catégorie) sont réservées au droit `administration`. Le calcul n'est pas appelé par le traitement programmé.
 
-Routes réservées par un droit, vérifié à la porte d'entrée (`DROIT_EXIGE` dans `index.js`) : `/comptes`, `/journal`, `/conso` → `administration` ; `/progbat` → `finances` ; `/actualites`, `/actualites/sources` → `actualites` ; `/suivi`, `/suivi/historique` → `suivi_admin`. Toute route hors connexion exige une session valide et un compte actif. Couvert par `serveur/tests/routes-droits.test.mjs`.
+Routes réservées par un droit, vérifié à la porte d'entrée (`DROIT_EXIGE` dans `index.js`) : `/comptes`, `/journal`, `/conso` → `administration` ; `/progbat` → `finances` ; `/actualites`, `/actualites/sources` → `actualites` ; `/suivi`, `/suivi/historique` → `suivi_admin` ; `/appels-offres` (branche `appels-offres`) → `administration`, avec le profil Direction vérifié une seconde fois dans `offres.js`. Toute route hors connexion exige une session valide et un compte actif. Couvert par `serveur/tests/routes-droits.test.mjs`.
 
 ### Tables de la base
 
@@ -82,6 +83,7 @@ Routes réservées par un droit, vérifié à la porte d'entrée (`DROIT_EXIGE` 
 | `photos` | Petites images jointes aux listes partagées (usage actuel limité ; les photos de chantier du chef sont une étape future, prévue avec R2) |
 | `partage` | Listes communes : chantiers, alertes de chantier, planning, livraisons, affectations, dossiers |
 | `taches` | Tâches et instructions entre personnes |
+| `appels_offres` | Branche `appels-offres` : un dossier par ligne (contenu, numéro de version, date et auteur du dernier changement) |
 | `avis` | Messages d'information affichés à une personne (dont l'alerte d'échec d'un briefing à la Direction) |
 | `journal` | Journal des actions d'administration |
 | `adm_pieces`, `adm_historique` | Branche `administratif-suivi-chantiers` : pièces administratives suivies par chantier (état, dates, lien et identifiant Drive) et leur historique. Colonne `retenue` (branche `securite-chantiers-alertes`) : montants, restitutions, caution, relances et justificatifs d'une retenue de garantie |
