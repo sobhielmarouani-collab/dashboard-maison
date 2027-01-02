@@ -106,8 +106,8 @@ td .lien.nom{color:var(--texte);text-decoration:none;font-size:15px;font-weight:
 textarea{min-height:84px;padding:10px;line-height:1.45}textarea.haut{min-height:270px}
 @media(max-width:1180px){.deux{grid-template-columns:minmax(0,1fr)}}
 @media screen and (max-width:760px){.app{grid-template-columns:minmax(0,1fr)}.zone{padding:14px 12px 40px}.champs{grid-template-columns:1fr}.barre input{width:100%}}
-.rail .sb-logo{width:100%;height:112px;margin:0 0 12px;padding:9px;box-sizing:border-box;object-fit:contain;background:#fff;border-radius:6px;flex:none}
-@media screen and (max-width:760px){.rail>img,.rail .sb-logo{display:inline-block;vertical-align:middle;margin:0 10px 0 0}.rail .sb-logo{width:52px;height:52px;padding:3px}.rail>img{margin-bottom:14px!important}}
+.rail .sb-logo{width:auto;height:104px;margin:0 6px 14px;flex:none}
+@media screen and (max-width:760px){.rail>img,.rail .sb-logo{display:inline-block;vertical-align:middle;margin:0 10px 0 0}.rail .sb-logo{height:48px}.rail>img{margin-bottom:14px!important}}
 </style>
 <script src="compte-connecte.js"></script>
 <script>document.documentElement.setAttribute('data-theme','clair'); try{ if(localStorage.getItem('dashboard-theme')==='sombre') document.documentElement.removeAttribute('data-theme'); }catch(e){}</script>
@@ -118,7 +118,7 @@ textarea{min-height:84px;padding:10px;line-height:1.45}textarea.haut{min-height:
   b.style.cssText='position:fixed;left:0;right:0;top:0;z-index:2000;height:26px;background:#FF5267;color:#fff;font:700 14px/26px system-ui,sans-serif;text-align:center;letter-spacing:.08em;pointer-events:none';
   document.documentElement.setAttribute('data-essai',''); document.body.appendChild(b); document.title='SIGMA TEST — '+document.title; })();</script>
 <div class="app">
-<aside class="rail"><img class="sb-logo" src="logo-sigmabat.png" alt="Sigmabat"><img src="logo-signature.png" alt="SIGNATURE"><h2>À encaisser</h2><nav id="r1" aria-label="Factures à encaisser"></nav><hr><h2>À facturer</h2><nav id="r2" aria-label="Chantiers à facturer"></nav><hr><p id="lu"></p></aside>
+<aside class="rail"><img class="sb-logo" src="logo-sigmabat-clair.png" alt="Sigmabat"><img src="logo-signature.png" alt="SIGNATURE"><h2>À encaisser</h2><nav id="r1" aria-label="Factures à encaisser"></nav><hr><h2>À facturer</h2><nav id="r2" aria-label="Chantiers à facturer"></nav><hr><p id="lu"></p></aside>
 <main class="zone"><div class="tete"><h1 id="titre">Facturation</h1><button type="button" class="b" data-relire>Actualiser</button></div><section class="feuille" id="feuille"></section></main>
 </div>
 <dialog id="fiche" aria-labelledby="fiche-titre"></dialog>

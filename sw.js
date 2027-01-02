@@ -11,7 +11,7 @@
  * secours hors connexion. Une nouvelle version est donc prise au prochain chargement.
  */
 const CACHE = "signature-interface-v8";
-const INTERFACE = ["./", "index.html", "analytique.html", "suivi.html", "prorata.html", "facturation.html", "charte-fenetres.css", "compte-connecte.js", "polices/archivo.woff2", "manifest.webmanifest", "logo-signature.png", "logo-sigmabat.png", "icones/sigmabat-16.png", "icones/sigmabat-32.png", "icones/sigmabat-48.png", "icones/sigmabat-192.png", "icones/sigmabat-512.png", "icones/sigmabat-adaptative-512.png", "icones/sigmabat-apple.png"];
+const INTERFACE = ["./", "index.html", "analytique.html", "suivi.html", "prorata.html", "facturation.html", "charte-fenetres.css", "compte-connecte.js", "polices/archivo.woff2", "manifest.webmanifest", "logo-signature.png", "logo-sigmabat.png", "logo-sigmabat-clair.png", "icones/sigmabat-16.png", "icones/sigmabat-32.png", "icones/sigmabat-48.png", "icones/sigmabat-192.png", "icones/sigmabat-512.png", "icones/sigmabat-adaptative-512.png", "icones/sigmabat-apple.png"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(INTERFACE)).then(() => self.skipWaiting()));

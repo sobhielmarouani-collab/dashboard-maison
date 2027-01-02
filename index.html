@@ -1993,14 +1993,14 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
   #chef[data-ext] .c-ess button{border:2px solid #000}
   #chef .c-act [data-pointage],#chef .c-act [data-rapport-journalier],#chef .c-act [data-signalement]{display:none}
 }
-/* logo du logiciel : ses verts foncés disparaissent sur le sapin et en thème sombre, il reste donc sur un cadre blanc ; le logo de l'entreprise suit dessous */
-.sb-logo{background:#fff;border-radius:6px;box-sizing:border-box;object-fit:contain;flex:none}
-html:not([data-tel]) :is(.bas,#adm .a-nav,#chef .c-nav)::before{order:-2;height:104px;margin:0 0 10px;border-radius:6px;background:#fff url(logo-sigmabat.png) center/auto 86px no-repeat}
-html:not([data-tel]) :is(.bas,#adm .a-nav,#chef .c-nav)::after{content:"";order:-1;flex:none;height:40px;margin:0 6px 12px;background:url(logo-signature.png) left center/contain no-repeat}
+/* logo du logiciel : sans cadre ; ses verts foncés disparaissent sur le sapin et en thème sombre, où sert sa version claire ; le logo de l'entreprise suit dessous */
+.sb-logo{box-sizing:border-box;object-fit:contain;flex:none}
+html:not([data-tel]) :is(.bas,#adm .a-nav,#chef .c-nav)::before{order:-2;height:96px;margin:0 10px 12px;background:url(logo-sigmabat-clair.png) left center/contain no-repeat}
+html:not([data-tel]) :is(.bas,#adm .a-nav,#chef .c-nav)::after{content:"";order:-1;flex:none;height:38px;margin:0 10px 16px;background:url(logo-signature.png) left center/contain no-repeat}
 html:not([data-tel]) :is(.cc-tete,#adm .a-tete) .sb-logo{display:none}
-:is(.cc-tete,#adm .a-tete,#chef .c-tete) .sb-logo,html[data-tel] #adm .a-tete .sb-logo{width:48px;height:48px;padding:3px}
-@media (max-width:340px){#chef .c-tete .sb-logo{width:40px;height:40px;padding:2px}#chef .c-tete .c-logo{height:20px}}
-#compte-sorti .sb-logo{width:170px;height:170px;padding:14px;background:#fff}
+:is(.cc-tete,#adm .a-tete,#chef .c-tete) .sb-logo,html[data-tel] #adm .a-tete .sb-logo{width:48px;height:46px}
+@media (max-width:340px){#chef .c-tete .sb-logo{width:40px;height:38px}#chef .c-tete .c-logo{height:20px}}
+#compte-sorti .sb-logo{width:170px;height:162px;padding:0;background:none;border-radius:0}html:not([data-theme="clair"]) #compte-sorti .sb-logo{content:url(logo-sigmabat-clair.png)}
 #compte-sorti .entreprise{height:60px;padding:10px 14px;margin:26px auto 0}
 @media (min-width:1100px) and (min-height:560px){html:not([data-tel]) #chef .c-tete .sb-logo{display:none}html:not([data-tel]) #chef .c-nav::before{content:""}}
 @media (max-width:1099px),(max-height:559px){html:not([data-tel]) #chef .c-nav:is(::before,::after){content:none}}
@@ -2051,7 +2051,7 @@ html:not([data-tel]) :is(.cc-tete,#adm .a-tete) .sb-logo{display:none}
   <!-- ===== ACCUEIL ===== -->
   <section class="vue" id="v-accueil">
     <header class="cc-tete">
-      <img class="sb-logo" src="logo-sigmabat.png" alt="Sigmabat"><img class="logo" src="logo-signature.png" alt="SIGNATURE, entreprise générale du bâtiment">
+      <img class="sb-logo" src="logo-sigmabat-clair.png" alt="Sigmabat"><img class="logo" src="logo-signature.png" alt="SIGNATURE, entreprise générale du bâtiment">
       <div class="cc-heure" data-heure>--:--</div>
       <div class="cc-date" id="date">&nbsp;</div>
       <i class="cc-sep"></i>
@@ -5011,7 +5011,7 @@ html:not([data-tel]) :is(.cc-tete,#adm .a-tete) .sb-logo{display:none}
       var effectif=equipes.reduce(function(s,x){ return s+(+x.effectif||0); },0);
       // bandeau d'aperçu (la direction regarde l'écran du chef : elle voit tous les chantiers)
       if(reel.profil==='direction') h+='<div class="c-apercu"><span>Aperçu de l\'écran Chef de chantier — vous voyez tous les chantiers, un chef ne voit que les siens.</span><button type="button" data-chef="revenir">Revenir à Direction</button></div>';
-      h+='<header class="c-tete"><img class="sb-logo" src="logo-sigmabat.png" alt="Sigmabat"><img class="c-logo" src="logo-signature.png" alt="SIGNATURE, entreprise générale du bâtiment"><b class="c-heure" id="chef-heure">'+p2(n.getHours())+':'+p2(n.getMinutes())+'</b><span class="c-date">'+esc(n.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}))+'</span>'
+      h+='<header class="c-tete"><img class="sb-logo" src="logo-sigmabat-clair.png" alt="Sigmabat"><img class="c-logo" src="logo-signature.png" alt="SIGNATURE, entreprise générale du bâtiment"><b class="c-heure" id="chef-heure">'+p2(n.getHours())+':'+p2(n.getMinutes())+'</b><span class="c-date">'+esc(n.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}))+'</span>'
         +'<span class="c-droite">'+chefSyncHtml()+'<button class="c-b c-demander" type="button" data-chef="parler">'+ci(CI.micro)+(iaCoupee()?'IA indisponible':'Demander à Sigmabat')+'</button>'
         +(c?'<span class="c-choix'+(tous.length>1?' liste':'')+'"><b'+(tous.length>1?' aria-hidden="true"':'')+'>'+esc(c.nom)+'</b>'+(tous.length>1?'<select id="chef-choix" aria-label="Chantier affiché">'+tous.map(function(x){ return '<option value="'+esc(x.id)+'"'+(x.id===c.id?' selected':'')+'>'+esc(x.nom)+'</option>'; }).join('')+'</select>':'')+'</span>':'')
         +'<button class="c-b" type="button" data-chef="ext" aria-pressed="'+ext+'" aria-label="Mode extérieur" title="Mode extérieur : affichage pour le plein soleil">'+ci(CI.soleil)+'<span class="c-masque-tel">'+(ext?'Extérieur : activé':'Mode extérieur')+'</span></button>'
@@ -5176,7 +5176,7 @@ html:not([data-tel]) :is(.cc-tete,#adm .a-tete) .sb-logo{display:none}
       var P=admPr&&Array.isArray(admPr.chantiers)?admPr.chantiers.filter(function(c){ return c.compte&&c.compte.a_traiter; }):[];
       var eFaire=E?E.filter(function(x){ return x.niveau!=='information'; }):[];
       if(reel.profil==='direction') h+='<div class="a-apercu"><span>Aperçu de l\'écran Secrétaire de direction — vos propres droits restent ceux de la Direction.</span><button type="button" data-adm="revenir">Revenir à Direction</button></div>';
-      h+='<header class="a-tete"><img class="sb-logo" src="logo-sigmabat.png" alt="Sigmabat"><img src="logo-signature.png" alt="SIGNATURE, entreprise générale du bâtiment"><span class="date">'+esc(n.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).replace(/^./,function(c){ return c.toUpperCase(); }))+'</span><b class="heure" id="adm-heure">'+p2(n.getHours())+':'+p2(n.getMinutes())+'</b>'
+      h+='<header class="a-tete"><img class="sb-logo" src="logo-sigmabat-clair.png" alt="Sigmabat"><img src="logo-signature.png" alt="SIGNATURE, entreprise générale du bâtiment"><span class="date">'+esc(n.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).replace(/^./,function(c){ return c.toUpperCase(); }))+'</span><b class="heure" id="adm-heure">'+p2(n.getHours())+':'+p2(n.getMinutes())+'</b>'
         +'<span class="droite"><span class="a-pastille a-coupe" role="status" style="--k:var(--a-r)">Hors connexion</span>'+(etatDonnees?'<span class="a-pastille" style="--k:var(--a-r)">'+esc(etatDonnees)+'</span>':'')
         +'<button class="a-rond" type="button" data-adm="cloche" aria-label="Alertes et notifications'+((avis+alN)?', '+(avis+alN)+' nouvelles':'')+'">'+ai('cloche')+((avis+alN)?'<i>'+(avis+alN)+'</i>':'')+'</button></span></header>';
       /* menu : « Fermé » = le compte n'a pas le droit, « Indisponible » = coupure passagère ; un module à développer n'y figure pas.

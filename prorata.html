@@ -132,8 +132,8 @@ legend{font-weight:700;margin-bottom:6px;padding:0}
 .empile thead{display:none}.empile tr{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;padding:12px 0;border-bottom:1px solid var(--trait)}.empile td{border:0;padding:0;text-align:left;white-space:normal}.empile td:first-child{grid-column:1/-1;font-weight:700}.empile td:first-child small{font-weight:400}.lien{min-height:44px;padding:0 6px}.empile td[data-l]::before{content:attr(data-l);display:block;font-size:13px;font-weight:400;color:var(--discret)}.empile tfoot tr{border-top:1px solid var(--bord);border-bottom:0}}
 @page{size:A4 landscape;margin:12mm}
 @media print{:root{color-scheme:light;--texte:#17211e;--discret:#566460;--trait:#d5dbd8;--bord:#a9b5b0;--rouge:#b4231a}tr{break-inside:avoid}.lien,.rail,.tete .b,#choix-tel,.onglets,.cote,.part,#dit,.b,#essai-bandeau{display:none!important}.app,.deux{display:block}.app{min-height:0}html[data-essai] body{padding:0}.feuille{border:0}body{background:#fff}.zone{padding:0}}
-.rail .sb-logo{width:100%;height:112px;margin:0 0 12px;padding:9px;box-sizing:border-box;object-fit:contain;background:#fff;border-radius:6px;flex:none}
-@media screen and (max-width:760px){.rail>img,.rail .sb-logo{display:inline-block;vertical-align:middle;margin:0 10px 0 0}.rail .sb-logo{width:52px;height:52px;padding:3px}}
+.rail .sb-logo{width:auto;height:104px;margin:0 6px 14px;flex:none}
+@media screen and (max-width:760px){.rail>img,.rail .sb-logo{display:inline-block;vertical-align:middle;margin:0 10px 0 0}.rail .sb-logo{height:48px}}
 </style>
 <script src="compte-connecte.js"></script>
 <script>document.documentElement.setAttribute('data-theme','clair'); try{ if(localStorage.getItem('dashboard-theme')==='sombre') document.documentElement.removeAttribute('data-theme'); }catch(e){}</script>
@@ -144,7 +144,7 @@ legend{font-weight:700;margin-bottom:6px;padding:0}
   b.style.cssText='position:fixed;left:0;right:0;top:0;z-index:2000;height:26px;background:#FF5267;color:#fff;font:700 14px/26px system-ui,sans-serif;text-align:center;letter-spacing:.08em;pointer-events:none';
   document.documentElement.setAttribute('data-essai',''); document.body.appendChild(b); document.title='SIGMA TEST — '+document.title; })();</script>
 <div class="app">
-<aside class="rail"><img class="sb-logo" src="logo-sigmabat.png" alt="Sigmabat"><img src="logo-signature.png" alt="SIGNATURE"><nav id="rail-liste" aria-label="Chantiers"></nav></aside>
+<aside class="rail"><img class="sb-logo" src="logo-sigmabat-clair.png" alt="Sigmabat"><img src="logo-signature.png" alt="SIGNATURE"><nav id="rail-liste" aria-label="Chantiers"></nav></aside>
 <main class="zone"><div class="tete" id="tete"></div><section class="feuille" id="feuille"></section></main>
 </div>
 <dialog id="fiche" aria-labelledby="fiche-titre"></dialog>
