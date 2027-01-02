@@ -3126,8 +3126,8 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
   setInterval(function(){ if(iaAbsente&&session()) appelServeur('/session',{methode:'GET'}).then(iaSelonSession,function(){}); },300000);
   /* une fenêtre fermée rend la place au bouton qui l'a ouverte, même si l'écran a été redessiné entre-temps */
   function retourFocus(){
-    var b=document.activeElement, a=['data-alerte','data-adm-etat','data-al-vue','data-al','data-adm','data-adm-va','data-adm-prendre','data-adm-fait','data-sx','data-chef'].filter(function(n){ return b&&b.hasAttribute&&b.hasAttribute(n); })[0], v=a&&b.getAttribute(a), z=b&&b.closest&&b.closest('[id]:not(button)');
-    function memes(){ return [].filter.call(document.querySelectorAll((z?'#'+z.id+' ':'')+'['+a+']'),function(x){ return x.getAttribute(a)===v; }); }
+    var b=document.activeElement, a=['data-alerte','data-adm-etat','data-al-vue','data-al','data-adm','data-adm-va','data-adm-prendre','data-adm-fait','data-sx','data-chef'].filter(function(n){ return b&&b.hasAttribute&&b.hasAttribute(n); })[0], v=a&&b.getAttribute(a), di=a&&b.getAttribute('data-id'), z=b&&b.closest&&b.closest('[id]:not(button)');
+    function memes(){ return [].filter.call(document.querySelectorAll((z?'#'+z.id+' ':'')+'['+a+']'),function(x){ return x.getAttribute(a)===v&&x.getAttribute('data-id')===di; }); }
     var rang=a?memes().indexOf(b):0;
     return function(){ var c=b; if(!c||!c.isConnected) { var l=a?memes():[]; c=l[rang]||l[0]; } if(c&&c!==document.body) c.focus({preventScroll:true}); };
   }
@@ -5504,7 +5504,7 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
       var mLu=!!(M&&M.autorise&&!mailPanne), mOk=mLu&&M.non_lus!=null, pNb=P.reduce(function(n,c){ return n+c.compte.a_traiter; },0);
       function nv(k,t,cible,etat,nb,groupe){ var ferme=etat==='Fermé', c=[cible==='accueil'?'actif':'',etat?(ferme?'ferme':'panne'):'',groupe?'gr':''].filter(Boolean).join(' '); return '<button type="button"'+(c?' class="'+c+'"':'')+(ferme?' data-adm-etat="'+k+'"':' data-adm-va="'+cible+'"')+'>'+ai(k)+'<span>'+t+'</span>'+(etat?'<em>'+etat+'</em>':nb?'<b class="nb">'+nb+'<span class="lu"> à traiter</span></b>':'')+'</button>'; }
       function acces(k){ return admAcces(k)?'':'Fermé'; }
-      h+='<nav class="a-nav" aria-label="Menu">'+nv('accueil','Accueil','accueil')+nv('mails','Mails','mails',mailPanne?'Indisponible':'',mOk?M.non_lus:0)+nv('agenda','Agenda','agenda')+nv('taches','Tâches','tachesp','',taches.filter(function(t){ return !t.a_valider; }).length)+nv('analytique','Analytique','analytique',acces('analytique'),fRet.length+fCtl.length+fVal.length+fCpt.length+fPay.length+fDou.length,true)+nv('euro','Facturation','facturation',acces('euro'),R.length)+nv('prorata','Prorata','prorata',acces('prorata'),pNb)+nv('chantiers','Chantiers','suivi',acces('chantiers'),eFaire.length)+nv('dossiers','Dossiers','dossiers','',0,true)+nv('reglages','Réglages','reglages')+'</nav>';
+      h+='<nav class="a-nav" aria-label="Menu">'+nv('accueil','Accueil','accueil')+nv('mails','Mails','mails',mailPanne?'Indisponible':'',mOk?M.non_lus:0)+nv('agenda','Agenda','agenda')+nv('taches','Tâches','tachesp','',taches.filter(function(t){ return !t.a_valider; }).length)+nv('analytique','Analytique','analytique',acces('analytique'),fRet.length+fCtl.length+fVal.length+fCpt.length+fPay.length+fDou.length,true)+nv('euro','Facturation','facturation',acces('euro'),admAcces('euro')?R.length:0)+nv('prorata','Prorata','prorata',acces('prorata'),pNb)+nv('chantiers','Chantiers','suivi',acces('chantiers'),eFaire.length)+nv('dossiers','Dossiers','dossiers','',0,true)+nv('reglages','Réglages','reglages')+'</nav>';
       h+='<section class="a-carte a-sigma"><div class="txt"><div class="nom">SIGMA</div><small>Assistant IA · '+(session()?'Secrétaire de direction':'Non connecté')+'</small><p id="adm-dit">'+esc($('ia-texte').textContent)+'</p><button class="dit-x" type="button" data-dit-fermer aria-label="Fermer la réponse de SIGMA">×</button>'
         +'<button class="a-b ok a-parler" type="button" data-adm="parler">'+ai('micro')+'<span id="adm-etat">'+(iaCoupee()?'IA indisponible':'Parler à Sigma')+'</span></button>'
         +'<button class="a-b" type="button" data-adm="briefing"'+(recetteSansIA()?' disabled title="Indisponible : l\'IA est coupée en recette"':'')+'>Briefing du matin'+(recetteSansIA()?' <em>Indisponible</em>':'')+'</button></div></section>';
@@ -5525,7 +5525,7 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
         if(admFa.configure===false) ligne('–','Facturation','ProGBat n\'est pas relié à SIGMA',true,'Ouvrir','facturation');
         else if(!R.length&&admFa.factures_completes===false) ligne('–','Factures clients à relancer','Liste incomplète : les plus anciennes factures manquent peut-être',true,'Voir','facturation');
       }
-      if(R.length){ var jR=Math.max.apply(null,R.map(function(f){ return f.suite.retard||0; }));
+      if(admAcces('euro')&&R.length){ var jR=Math.max.apply(null,R.map(function(f){ return f.suite.retard||0; }));
         ligne(R.length,'Facture'+s(R.length)+' client'+s(R.length)+' à relancer',jR?[(R.length>1?'Jusqu\'à ':'')+jR+' jour'+s(jR)+' de retard',admFa.factures_completes===false?'liste incomplète':'',admFa.reglements_lus===false?'règlements partiels non lus':''].filter(Boolean).join(', '):'',true,admFa.droits&&admFa.droits.montants?'Relancer':'Voir','facturation'); }
       if(lu(admSu,admDroitSu(),'Pièces et échéances de chantier','suivi')&&eFaire.length) ligne(eFaire.length,'Pièce'+s(eFaire.length)+' et échéance'+s(eFaire.length)+' de chantier',eFaire[0].texte+(eFaire[0].chantier_nom?', '+eFaire[0].chantier_nom:''),eFaire[0].niveau==='critique','Voir','suivi');
       if(lu(admPr,admDroitPr(),'Compte prorata','prorata')&&P.length){ var pT=P.some(function(c){ return c.compte.retard; }); ligne(pNb,'Point'+s(pNb)+' à traiter au compte prorata',(pT?'Règlement en retard : ':'')+P.filter(function(c){ return !pT||c.compte.retard; }).map(function(c){ return c.nom; }).join(', '),pT,'Ouvrir','prorata'); }
@@ -5647,7 +5647,7 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
     document.addEventListener('sigma-lot-b-connexion',function(){ SX.ag=null; SX.cle=''; SX.dispo=''; SX.chantier=''; });
     function sxRepeindre(){ try{ peindre(); }catch(z){ sxPeindre(); } }
     function sxBtn(theme){ return theme==='chef'?'c-b':theme==='adm'?'a-b':'bouton'; }
-    function sxVisibles(){ var l=(SX.ag&&SX.ag.rdv)||[]; return l.filter(function(r){ return (!SX.chantier||r.occupe||r.chantier===SX.chantier)&&(!SX.genre||r.occupe||r.genre===SX.genre); }); }
+    function sxVisibles(){ var l=(SX.ag&&SX.agCle===sxCle()&&SX.ag.rdv)||[]; return l.filter(function(r){ return (!SX.chantier||r.occupe||r.chantier===SX.chantier)&&(!SX.genre||r.occupe||r.genre===SX.genre); }); }
     function sxLigne(r){
       var h=r.debut.slice(11)+' – '+r.fin.slice(11);
       if(r.occupe) return '<div class="sx-r occ"><time>'+h+'</time><span>Occupé'+(r.qui?' · '+esc(r.qui):'')+'</span></div>';
@@ -5667,7 +5667,8 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
       if(A&&vu()==='secretaire'&&A.personnes&&A.personnes.length) h+='<select data-sx="dispo" aria-label="Disponibilités d\'une personne"><option value="">Plages occupées (sans détail)</option>'+A.personnes.filter(function(x){ return x.email!==A.moi; }).map(function(x){ return '<option value="'+esc(x.email)+'"'+(SX.dispo===x.email?' selected':'')+'>Disponibilités de '+esc(x.nom)+'</option>'; }).join('')+'</select>';
       if(A&&A.peut_creer) h+='<button type="button" class="sx-p" data-sx="nouveau">+ Rendez-vous</button>'; else if(A) h+='<span class="sx-p" style="color:var(--sx-d)">Lecture seule</span>';
       h+='</div>';
-      if(!A) return h+'<div class="sx-vide">'+(SX.erreur?'Agenda non disponible : '+esc(phraseErreur({message:SX.erreur})):'Chargement…')+'</div>';
+      if(!A||SX.agCle!==sxCle()) return h+'<div class="sx-vide">'+(SX.erreur?'Agenda non disponible : '+esc(phraseErreur({message:SX.erreur})):'Chargement…')+'</div>';
+      if(SX.erreur) h+='<div class="sx-vide">Agenda non mis à jour : '+esc(phraseErreur({message:SX.erreur}))+'</div>';
       var l=sxVisibles(), p=sxPeriode();
       if(SX.vue==='mois'){
         var d=sxD(p[0]), dec=(d.getDay()+6)%7, n=sxD(p[1]).getDate();
