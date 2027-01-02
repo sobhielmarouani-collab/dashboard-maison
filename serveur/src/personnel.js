@@ -48,7 +48,8 @@ function seulement(objet, champs) {
 }
 /* Une longue suite de chiffres dans un texte libre est presque toujours un numéro de sécurité sociale ou de compte bancaire. */
 function sansNumero(...textes) {
-  if (textes.some((t) => /(?:\d ?){13}/.test(t))) throw new PersonnelRefuse("Un numéro de sécurité sociale ou de compte bancaire ne doit pas être écrit ici. Rien n'a été enregistré.");
+  const sansDates = (t) => String(t).replace(/\b(?:0?[1-9]|[12]\d|3[01])[./-](?:0?[1-9]|1[0-2])[./-](?:19|20)\d\d\b|\b(?:19|20)\d\d-\d\d-\d\d\b/g, "/");
+  if (textes.some((t) => /(?:\d(?:[ \u00a0\u202f]{0,3}|[.\-])){13}/.test(sansDates(t)))) throw new PersonnelRefuse("Un numéro de sécurité sociale ou de compte bancaire ne doit pas être écrit ici. Rien n'a été enregistré.");
 }
 
 function habilitation(h) {

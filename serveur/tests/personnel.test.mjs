@@ -93,6 +93,8 @@ d = await un(id);
 await assert.rejects(agir({ action: "supprimer", id, rev: d.rev }), refus(403, /Seule la direction/));
 await assert.rejects(agir({ action: "supprimer", id, rev: 1 }, direction), refus(409, /autre poste/));
 await agir({ action: "supprimer", id, rev: d.rev }, direction);
+for (const note of ["1.85.05.78.006.084.36", "1-85-05-78-006-084-36", "1\u00a085\u00a005\u00a078\u00a0006\u00a0084\u00a036", "1  85  05  78  006  084  36"]) await assert.rejects(agir({ action: "creer", fiche: { nom: "[ESSAI] Numéro", note } }), refus(400, /sécurité sociale/), note);
+for (const note of ["du 01/12/2026 au 15/01/2027, tél. 01 02 03 04 05", "01 02 03 04 05 - 06 07 08 09 10"]) await agir({ action: "creer", fiche: { nom: "[ESSAI] " + note.slice(0, 8), note } });
 await assert.rejects(agir({ action: "situation", id, rev: d.rev, situation: "chantier" }), refus(404, /n'existe plus/));
 await assert.rejects(agir({ action: "toString", id: mini, rev: 1 }), refus(400, /inconnue/));
 
@@ -106,4 +108,5 @@ const page = readFileSync(new URL("../../personnel.html", import.meta.url), "utf
 assert.ok(!/setItem\('dashboard-maison-v3'|removeItem/.test(page), "rien n'est effacé sur l'appareil");
 assert.ok(accueil.includes("['personnel','Personnel','']") && accueil.includes("window.ouvrirPersonnel=") && !accueil.includes('id="v-personnel"'));
 assert.ok(/famille:\[\]/.test(accueil), "l'accueil réécrit l'ancienne liste avec le reste : sa clé doit rester connue");
+assert.ok(accueil.includes("slice(1).replace(/^personnel$/,'')||'accueil')"), "une adresse finissant par #personnel ouvre l'accueil, pas un écran vide");
 console.log("personnel : tout est bon");

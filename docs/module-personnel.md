@@ -7,7 +7,7 @@ La fenêtre « Personnel » (`personnel.html`, règles dans `serveur/src/personn
 - **Fiche** : nom, fonction, statut (et entreprise de travail temporaire), équipe, chantier, date d'entrée, date de départ, situation du moment (sur chantier, au bureau, en congé, absent), note courte, habilitations (nom, fin de validité, lien Drive). Tout autre renseignement est refusé par le serveur ; une longue suite de chiffres dans un texte (sécurité sociale, compte bancaire) aussi.
 - **Trois vues** : En poste, Habilitations à renouveler (échues ou dans les 60 jours), Partis.
 - **Départ** : noté avec une date, aujourd'hui, passée ou à venir. La fiche reste consultable ; le départ se corrige ou s'annule. Seule la Direction supprime une fiche.
-- **Ancienne liste d'un appareil** : la fenêtre propose de la reprendre. Une fiche est créée par prénom, sans doublon ; deux personnes du même prénom n'en donnent qu'une, à compléter à la main. Rien n'est effacé de l'appareil.
+- **Ancienne liste d'un appareil** : la fenêtre propose de la reprendre. Une fiche est créée par prénom, sans doublon ; deux personnes du même prénom n'en donnent qu'une, à compléter à la main. Rien n'est effacé de l'appareil. Une fiche supprimée peut donc être proposée à nouveau par un autre appareil qui garde encore l'ancienne liste : il suffit de la supprimer une seconde fois.
 - **Journal** : le geste et le nom, sans la situation, les dates ni la note.
 - **Assistant** : il ouvre la fenêtre, mais ne reçoit plus les prénoms et ne change plus les présences.
 

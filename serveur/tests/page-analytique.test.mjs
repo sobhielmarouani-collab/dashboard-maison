@@ -53,7 +53,7 @@ ws.onmessage = async (e) => {
   if (m.method !== "Fetch.requestPaused" || ferme) return;
   const { requestId, request: q } = m.params, u = new URL(q.url), rendre = (responseCode, corps, type) => cdp("Fetch.fulfillRequest", { requestId, responseCode, responseHeaders: [{ name: "content-type", value: type }], body: Buffer.from(corps).toString("base64") }, m.sessionId);
   if (u.origin !== O) return cdp("Fetch.failRequest", { requestId, errorReason: "ConnectionReset" }, m.sessionId);
-  if (["/analytique.html", "/suivi.html", "/charte-fenetres.css"].includes(u.pathname)) return rendre(200, readFileSync(join(racine, u.pathname)), u.pathname.endsWith("css") ? "text/css" : "text/html");
+  if (["/analytique.html", "/suivi.html", "/charte-fenetres.css", "/graphiques.js"].includes(u.pathname)) return rendre(200, readFileSync(join(racine, u.pathname)), u.pathname.endsWith("css") ? "text/css" : u.pathname.endsWith("js") ? "text/javascript" : "text/html");
   if (/\.\w+$/.test(u.pathname)) return rendre(404, "", "text/plain");
   const corps = q.method === "POST" ? q.postData ?? (await cdp("Fetch.getRequestPostData", { requestId }, m.sessionId)).postData : undefined;
   if (corps) envois.push(JSON.parse(corps));

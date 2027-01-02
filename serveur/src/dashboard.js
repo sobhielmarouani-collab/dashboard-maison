@@ -224,7 +224,7 @@ export function verifierAction(etat, entree) {
       const onglet = simplifier(d.onglet).replace(/s$/, "").replace(/^tache$/, "taches").replace(/^reglage$/, "reglages").replace(/^chantier$/, "chantiers").replace(/^(actualite|info|nouvelle)$/, "actualites").replace(/^(finance|chiffre)$/, "gestion").replace(/^(salarie|equipe|effectif)$/, "personnel");
       if (!ONGLETS.includes(onglet)) throw new Error(`Onglet inconnu. Onglets : ${ONGLETS.join(", ")}.`);
       etat.onglet = onglet;
-      return { action: { type, donnees: { onglet } }, compte_rendu: `Onglet ${onglet} affiché.` };
+      return { action: { type, donnees: { onglet } }, compte_rendu: onglet === "personnel" ? "Je demande l'ouverture de la fenêtre Personnel." : `Onglet ${onglet} affiché.` };
     }
     case "lumiere": {
       const piece = simplifier(d.piece).replace(/ /g, "");

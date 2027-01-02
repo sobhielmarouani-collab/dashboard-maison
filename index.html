@@ -2616,8 +2616,9 @@ html:not([data-tel]) :is(.cc-tete,#adm .a-tete) .sb-logo{display:none}
   var RACCOURCIS = [['accueil','Accueil','accueil'],['chantiers','Chantiers','chantiers'],['gestion','Finances','gestion'],['personnel','Personnel',''],['agenda','Agenda','agenda'],['taches','Tâches','taches'],['reglages','Réglages','reglages']];
   $('nav').innerHTML = RACCOURCIS.map(function(o){ return '<button class="carte nav" type="button" '+(o[2]?'data-aller="'+o[2]+'"':'data-special="'+o[0]+'"')+'><svg class="i"><use href="#n-'+o[0]+'"/></svg>'+o[1]+'</button>'; }).join('');
   /* le personnel a sa propre fenêtre ; pour un conducteur ou un chef, ce sont les affectations de ses chantiers */
+  function reelTerrain(){ var d=document.documentElement; return d.getAttribute('data-profil')==='conducteur'||d.hasAttribute('data-chef'); }
   function aller(v){
-    if(v==='personnel'){ if(document.documentElement.getAttribute('data-profil')!=='conducteur') return window.ouvrirPersonnel(); v='laffectations'; }
+    if(v==='personnel'){ if(reelTerrain()) v='laffectations'; else return window.ouvrirPersonnel(); }
     if(!$('v-'+v)) v='accueil';
     vueActive = v;
     if(v==='agenda' && Date.now()-agendaGoogle.maj>60000) rafraichirAgenda();
@@ -4256,7 +4257,7 @@ html:not([data-tel]) :is(.cc-tete,#adm .a-tete) .sb-logo{display:none}
 
   })();
 
-  trierAgenda(); dessiner(); aller((location.hash||'').slice(1)||'accueil'); tic(); setInterval(tic,1000); meteo(); setInterval(meteo,15*60*1000);
+  trierAgenda(); dessiner(); aller((location.hash||'').slice(1).replace(/^personnel$/,'')||'accueil'); tic(); setInterval(tic,1000); meteo(); setInterval(meteo,15*60*1000);
 
   /* ============ PROFILS : Direction, Conducteur de travaux, Secrétaire ============
      Le profil est donné par le serveur à la connexion (et revérifié à chaque ouverture).

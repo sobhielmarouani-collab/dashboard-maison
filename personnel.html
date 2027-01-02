@@ -237,7 +237,7 @@ fieldset{border:0;border-top:1px solid var(--trait);margin:0;padding:14px 0 0;mi
     modifier:{titre:'Modifier la fiche',form:fiche,corps:corpsFiche,ok:'Enregistrer',fait:'Fiche enregistrée.',grand:true},
     partir:{titre:'Noter un départ',note:'À cette date, la fiche passe dans « Partis ». Elle reste consultable et la personne peut être reprise.',form:function(x){ return champ('Date de départ','date','date',x.depart||D.aujourdhui,'required'+(x.entree?' min="'+x.entree+'"':'')); },ok:'Enregistrer',fait:'Départ noté.'},
     reprendre:{titre:function(x){ return x.parti?'Reprendre cette personne':'Annuler le départ'; },note:function(x){ return (x.parti?'La fiche revient dans « En poste ». Vérifiez ensuite sa situation, son chantier et sa date d\'entrée.':'La personne reste en poste.')+' La date de départ est effacée.'; },ok:'Confirmer',fait:'La personne est en poste.'},
-    supprimer:{titre:'Supprimer cette fiche',note:'La fiche est effacée définitivement. Pour une personne qui quitte l\'entreprise, utilisez plutôt « Noter un départ ». Les documents Google Drive ne sont pas touchés.',ok:'Supprimer définitivement',fait:'Fiche supprimée.'}
+    supprimer:{titre:'Supprimer cette fiche',note:'La fiche est effacée définitivement. Pour une personne qui quitte l\'entreprise, utilisez plutôt « Noter un départ ». Les documents Google Drive ne sont pas touchés. Si un autre appareil garde encore l\'ancienne liste, son prénom peut y être proposé à nouveau.',ok:'Supprimer définitivement',fait:'Fiche supprimée.'}
   };
   function val(x,o){ return typeof x==='function'?x(o):x||''; }
   function neufId(){ return Array.from(crypto.getRandomValues(new Uint8Array(6)),function(o){ return ('0'+o.toString(16)).slice(-2); }).join(''); }

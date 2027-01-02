@@ -169,11 +169,12 @@ function ouvertes(src, a) {
  * un chiffre d'affaires : sans le droit « finances », seulement des nombres de factures.
  */
 function bilan(src, a, montants) {
-  const cases = new Map(); let a_verifier = 0;
+  const cases = new Map(); let a_verifier = 0, sans_date = 0;
   const ajouter = (mois, etat, n, c) => { const k = `${mois} ${etat}`, x = cases.get(k) || { mois, etat, n: 0, c: 0 }; x.n += n; x.c += c; cases.set(k, x); };
   for (const f of src.factures) {
     const mois = jourDe(f.documentDate).slice(0, 7);
-    if (f.test || f.type === "model" || estBrouillon(f) || estAvoir(f) || !mois) continue;
+    if (f.test || f.type === "model" || estBrouillon(f) || estAvoir(f)) continue;
+    if (!mois) { sans_date++; continue; }
     const total = Math.abs(cents(f.toBePaid) || cents(f.atiTotal));
     if (!total || (f.status !== 1 && montantDouteux(f))) { a_verifier++; continue; }
     const regle = f.status === 1 ? total : Math.min(total, Math.max(0, cents(src.regles.get(Number(f.id)) || 0))), echeance = jourDe(f.dueDate);
@@ -181,7 +182,7 @@ function bilan(src, a, montants) {
     if (regle) ajouter(mois, "reglee", 0, regle);
     ajouter(mois, !echeance ? "sans_echeance" : echeance < a ? "retard" : "a_venir", 1, total - regle);
   }
-  return { montants, a_verifier, lignes: [...cases.values()].sort((x, y) => (x.mois < y.mois ? -1 : 1)).map(({ c, ...x }) => (montants ? { ...x, c } : x)) };
+  return { montants, a_verifier, sans_date, lignes: [...cases.values()].sort((x, y) => (x.mois < y.mois ? -1 : 1)).map(({ c, ...x }) => (montants ? { ...x, c } : x)) };
 }
 
 /*
