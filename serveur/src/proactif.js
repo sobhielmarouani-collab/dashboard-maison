@@ -132,7 +132,7 @@ export async function collecter(env, coffre, compte, { ville } = {}) {
   if (d.finances) {
     try {
       const r = await resumeProgbat(env);
-      instantane.finances = { encours: r.encours, encours_nombre: r.encours_nombre, retard: r.retard, retard_nombre: r.retard_nombre };
+      instantane.finances = { toutes_annees: true, encours: r.encours, encours_nombre: r.encours_nombre, retard: r.retard, retard_nombre: r.retard_nombre };
       const m = !!d.montants;
       ajouter("Factures clients (ProGBat)", [
         `${pluriel(r.encours_nombre, "facture")} à encaisser${m ? `, pour ${euros(r.encours)}` : ""}`,
@@ -223,7 +223,7 @@ function changements(avant, apres, faits) {
   if (!avant) return [];
   const l = [];
   const fa = avant.finances, fb = apres.finances;
-  if (fa && fb) {
+  if (fa && fb && fa.toutes_annees === fb.toutes_annees) { // un relevé d'avant ne comptait que l'exercice : pas comparable
     if (fb.encours_nombre < fa.encours_nombre) l.push(`${pluriel(fa.encours_nombre - fb.encours_nombre, "facture réglée", "factures réglées")} depuis le dernier briefing`);
     if (fb.retard_nombre > fa.retard_nombre) l.push(`${pluriel(fb.retard_nombre - fa.retard_nombre, "facture de plus", "factures de plus")} en retard de règlement`);
     else if (fb.retard_nombre < fa.retard_nombre) l.push(`${pluriel(fa.retard_nombre - fb.retard_nombre, "facture en retard", "factures en retard")} en moins`);

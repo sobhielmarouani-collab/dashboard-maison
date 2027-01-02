@@ -109,13 +109,13 @@ export async function lireFactures(env, { forcer = false } = {}) {
   return { factures: toutes, factures_completes: completes, regles: regl.parFacture, reglements_lus: !regl.erreur && regl.complet, lu_le: new Date(quand).toISOString() };
 }
 
-const cache = new Map(); // année → { quand, resume }
+const cache = new Map(); // année → { quand, resume } ; périmé dès que les factures sont relues pour une autre année, l'encours leur étant commun
 
 export async function resumeProgbat(env, { annee, forcer = false } = {}) {
   if (!env.PROGBAT_JETON) throw new ProgbatNonConfigure("Le secret PROGBAT_JETON n'est pas réglé sur le serveur.");
   const an = Number(annee) >= 2000 && Number(annee) <= 2100 ? Number(annee) : new Date().getFullYear();
   const enCache = cache.get(an);
-  if (!forcer && enCache && Date.now() - enCache.quand < DUREE_CACHE) return enCache.resume;
+  if (!forcer && enCache && Date.now() - enCache.quand < DUREE_CACHE && !(commun?.quand > enCache.quand)) return enCache.resume;
 
   // l'âge du résultat est celui de la lecture des factures : les deux mémoires ne s'ajoutent pas
   const [{ quand, toutes, regl }, devis, chantiers] = await Promise.all([

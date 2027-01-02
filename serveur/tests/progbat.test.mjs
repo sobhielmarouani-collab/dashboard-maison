@@ -21,4 +21,9 @@ assert.deepEqual([a.annee, a.ca, a.mois[11], a.factures_retenues, a.devis.accept
 assert.deepEqual([c.annee, c.ca, c.mois[0], c.factures_retenues, c.devis.acceptes, c.devis.en_attente], [cetteAnnee, 100, 100, 1, 0, 1]);
 // 120 + (1200 - 200) + 12 - 240 ; la facture soldée et le brouillon ne comptent pas
 for (const r of [a, c]) assert.deepEqual([r.encours, r.encours_nombre, r.retard, r.retard_nombre], [892, 3, 772, 2], `encours vu depuis ${r.annee}`);
+// une facture soldée, relue pour une année, l'est aussitôt pour l'autre
+const plusTard = Date.now() + 30_000; Date.now = () => plusTard;
+listes.bills[1].status = 1;
+assert.equal((await resumeProgbat({ PROGBAT_JETON: "factice" }, { annee: cetteAnnee, forcer: true })).encours, -108);
+assert.equal((await lire(avant)).encours, -108, "même encours vu depuis l'autre année");
 console.log("Chiffres ProGBat par année : réussi.");
