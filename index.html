@@ -3126,7 +3126,7 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
   setInterval(function(){ if(iaAbsente&&session()) appelServeur('/session',{methode:'GET'}).then(iaSelonSession,function(){}); },300000);
   /* une fenêtre fermée rend la place au bouton qui l'a ouverte, même si l'écran a été redessiné entre-temps */
   function retourFocus(){
-    var b=document.activeElement, a=['data-alerte','data-adm-etat','data-al-vue','data-al','data-adm','data-adm-va','data-chef'].filter(function(n){ return b&&b.hasAttribute&&b.hasAttribute(n); })[0], v=a&&b.getAttribute(a), z=b&&b.closest&&b.closest('[id]:not(button)');
+    var b=document.activeElement, a=['data-alerte','data-adm-etat','data-al-vue','data-al','data-adm','data-adm-va','data-adm-prendre','data-adm-fait','data-sx','data-chef'].filter(function(n){ return b&&b.hasAttribute&&b.hasAttribute(n); })[0], v=a&&b.getAttribute(a), z=b&&b.closest&&b.closest('[id]:not(button)');
     function memes(){ return [].filter.call(document.querySelectorAll((z?'#'+z.id+' ':'')+'['+a+']'),function(x){ return x.getAttribute(a)===v; }); }
     var rang=a?memes().indexOf(b):0;
     return function(){ var c=b; if(!c||!c.isConnected) { var l=a?memes():[]; c=l[rang]||l[0]; } if(c&&c!==document.body) c.focus({preventScroll:true}); };
@@ -4701,9 +4701,10 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
         if(!x.statut||x.statut>=500) pertes[g]=++nPertes; else if(x.code==='deja_recu') oublier(); throw x; }); }
     function ligneDe(cle,id){ return lignes(cle).filter(function(y){ return y.id===id; })[0]; }
     window.supprimerChantierPartage=function(id){ var x=ligneDe('chantiers',id); return x?enregistrer('chantiers',[{avant:x,apres:null}]):null; };
-    function chargerTaches(){ var aJour=lecture('tache'); return appelServeur('/taches',{methode:'GET'}).then(function(j){ if(!aJour()) return; T=j; peindre(); surAvis(); },function(){}); }
+    var tLues=false, tErreur='';   /* une liste jamais lue, ou plus à jour, ne passe pas pour « aucune tâche » */
+    function chargerTaches(){ var aJour=lecture('tache'); return appelServeur('/taches',{methode:'GET'}).then(function(j){ if(!aJour()) return; T=j; tLues=true; tErreur=''; peindre(); surAvis(); },function(x){ if(!aJour()) return; tErreur=x&&x.message||'erreur'; if(admActif()) admDessiner(); }); }
     function tache(corps){ if(corps.action==='creer') numeroter('tache','creer',corps);
-      return ecriture('tache',corps.action,corps.cle,appelServeur('/taches',{corps:corps})).then(function(j){ T=j; peindre(); surAvis(); return j; },function(x){ chargerTaches(); throw x; }); }
+      return ecriture('tache',corps.action,corps.cle,appelServeur('/taches',{corps:corps})).then(function(j){ T=j; tLues=true; tErreur=''; peindre(); surAvis(); return j; },function(x){ chargerTaches(); throw x; }); }
     /* nouvelles des autres postes : pastille sur la cloche, et un bandeau qui s'affiche quelques secondes */
     window.tachesEquipe=function(){ return T.taches?mesTaches().length:null; };
     window.avisEquipe=function(){ return T.avis_recents||(T.avis||[]).map(function(x){ return {id:x.id,texte:x.texte,lu:false}; }); };
@@ -5488,6 +5489,8 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
       var fCtl=fac(function(f){ return f.etat==='a_valider'&&!sf(f).soumise&&!sf(f).retour; }), fRet=fac(function(f){ return f.etat==='a_valider'&&!sf(f).soumise&&!!sf(f).retour; }), fDou=fac(function(f){ return f.etat==='doublon'; });
       var fSans=fCtl.filter(function(f){ return (f.lignes||[]).some(function(l){ return !l.chantier; }); });
       var dAn=F&&admAn.droits||{}, fCpt=dAn.comptable===true?fac(function(f){ return f.etat==='validee'&&!sf(f).comptable; }):[];
+      if(!(dAn.saisie===true||dAn.validation===true)) fCtl=fRet=fDou=fSans=[];   /* sans droit de corriger, le serveur refuserait le geste */
+      var fVal=dAn.validation===true?fac(function(f){ return f.etat==='a_valider'&&!!sf(f).soumise; }):[], fPay=dAn.paiement===true?fac(function(f){ return f.etat==='validee'&&!!sf(f).comptable&&!sf(f).paiement; }):[];
       var R=admFa&&Array.isArray(admFa.factures)?admFa.factures.filter(function(f){ return f.suite.code==='a_relancer'; }):[];
       var P=admPr&&Array.isArray(admPr.chantiers)?admPr.chantiers.filter(function(c){ return c.compte&&c.compte.a_traiter; }):[];
       var eFaire=E?E.filter(function(x){ return x.niveau!=='information'; }):[];
@@ -5501,7 +5504,7 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
       var mLu=!!(M&&M.autorise&&!mailPanne), mOk=mLu&&M.non_lus!=null, pNb=P.reduce(function(n,c){ return n+c.compte.a_traiter; },0);
       function nv(k,t,cible,etat,nb,groupe){ var ferme=etat==='Fermé', c=[cible==='accueil'?'actif':'',etat?(ferme?'ferme':'panne'):'',groupe?'gr':''].filter(Boolean).join(' '); return '<button type="button"'+(c?' class="'+c+'"':'')+(ferme?' data-adm-etat="'+k+'"':' data-adm-va="'+cible+'"')+'>'+ai(k)+'<span>'+t+'</span>'+(etat?'<em>'+etat+'</em>':nb?'<b class="nb">'+nb+'<span class="lu"> à traiter</span></b>':'')+'</button>'; }
       function acces(k){ return admAcces(k)?'':'Fermé'; }
-      h+='<nav class="a-nav" aria-label="Menu">'+nv('accueil','Accueil','accueil')+nv('mails','Mails','mails',mailPanne?'Indisponible':'',mOk?M.non_lus:0)+nv('agenda','Agenda','agenda')+nv('taches','Tâches','tachesp','',taches.length)+nv('analytique','Analytique','analytique',acces('analytique'),fRet.length+fCtl.length+fCpt.length+fDou.length,true)+nv('euro','Facturation','facturation',acces('euro'),R.length)+nv('prorata','Prorata','prorata',acces('prorata'),pNb)+nv('chantiers','Chantiers','suivi',acces('chantiers'),eFaire.length)+nv('dossiers','Dossiers','dossiers','',0,true)+nv('reglages','Réglages','reglages')+'</nav>';
+      h+='<nav class="a-nav" aria-label="Menu">'+nv('accueil','Accueil','accueil')+nv('mails','Mails','mails',mailPanne?'Indisponible':'',mOk?M.non_lus:0)+nv('agenda','Agenda','agenda')+nv('taches','Tâches','tachesp','',taches.filter(function(t){ return !t.a_valider; }).length)+nv('analytique','Analytique','analytique',acces('analytique'),fRet.length+fCtl.length+fVal.length+fCpt.length+fPay.length+fDou.length,true)+nv('euro','Facturation','facturation',acces('euro'),R.length)+nv('prorata','Prorata','prorata',acces('prorata'),pNb)+nv('chantiers','Chantiers','suivi',acces('chantiers'),eFaire.length)+nv('dossiers','Dossiers','dossiers','',0,true)+nv('reglages','Réglages','reglages')+'</nav>';
       h+='<section class="a-carte a-sigma"><div class="txt"><div class="nom">SIGMA</div><small>Assistant IA · '+(session()?'Secrétaire de direction':'Non connecté')+'</small><p id="adm-dit">'+esc($('ia-texte').textContent)+'</p><button class="dit-x" type="button" data-dit-fermer aria-label="Fermer la réponse de SIGMA">×</button>'
         +'<button class="a-b ok a-parler" type="button" data-adm="parler">'+ai('micro')+'<span id="adm-etat">'+(iaCoupee()?'IA indisponible':'Parler à Sigma')+'</span></button>'
         +'<button class="a-b" type="button" data-adm="briefing"'+(recetteSansIA()?' disabled title="Indisponible : l\'IA est coupée en recette"':'')+'>Briefing du matin'+(recetteSansIA()?' <em>Indisponible</em>':'')+'</button></div></section>';
@@ -5513,14 +5516,20 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
       if(lu(admAn,admDroitAn(),'Factures fournisseurs','analytique')){
         if(fRet.length) ligne(fRet.length,'Facture'+s(fRet.length)+' retournée'+s(fRet.length)+' à corriger',(sf(fRet[0]).retour.motif||''),true,'Corriger','analytique');
         if(fCtl.length) ligne(fCtl.length,'Facture'+s(fCtl.length)+' fournisseur'+s(fCtl.length)+' à contrôler',fSans.length?fSans.length+' sans chantier':'',false,'Contrôler','analytique');
+        if(fVal.length) ligne(fVal.length,'Facture'+s(fVal.length)+' soumise'+s(fVal.length)+' à votre validation','',false,'Valider','analytique');
         if(fCpt.length) ligne(fCpt.length,'Facture'+s(fCpt.length)+' à valider en comptabilité','',false,'Valider','analytique');
+        if(fPay.length) ligne(fPay.length,'Paiement'+s(fPay.length)+' à autoriser','',false,'Autoriser','analytique');
         if(fDou.length) ligne(fDou.length,'Doublon'+s(fDou.length)+' possible'+s(fDou.length)+' à vérifier','',false,'Vérifier','analytique');
       }
-      if(lu(admFa,admAcces('euro'),'Facturation','facturation')&&R.length){ var jR=Math.max.apply(null,R.map(function(f){ return f.suite.retard||0; }));
-        ligne(R.length,'Facture'+s(R.length)+' client'+s(R.length)+' à relancer',jR?(R.length>1?'Jusqu\'à ':'')+jR+' jour'+s(jR)+' de retard':'',true,admFa.droits&&admFa.droits.montants?'Relancer':'Voir','facturation'); }
+      if(lu(admFa,admAcces('euro'),'Facturation','facturation')){
+        if(admFa.configure===false) ligne('–','Facturation','ProGBat n\'est pas relié à SIGMA',true,'Ouvrir','facturation');
+        else if(!R.length&&admFa.factures_completes===false) ligne('–','Factures clients à relancer','Liste incomplète : les plus anciennes factures manquent peut-être',true,'Voir','facturation');
+      }
+      if(R.length){ var jR=Math.max.apply(null,R.map(function(f){ return f.suite.retard||0; }));
+        ligne(R.length,'Facture'+s(R.length)+' client'+s(R.length)+' à relancer',jR?[(R.length>1?'Jusqu\'à ':'')+jR+' jour'+s(jR)+' de retard',admFa.factures_completes===false?'liste incomplète':'',admFa.reglements_lus===false?'règlements partiels non lus':''].filter(Boolean).join(', '):'',true,admFa.droits&&admFa.droits.montants?'Relancer':'Voir','facturation'); }
       if(lu(admSu,admDroitSu(),'Pièces et échéances de chantier','suivi')&&eFaire.length) ligne(eFaire.length,'Pièce'+s(eFaire.length)+' et échéance'+s(eFaire.length)+' de chantier',eFaire[0].texte+(eFaire[0].chantier_nom?', '+eFaire[0].chantier_nom:''),eFaire[0].niveau==='critique','Voir','suivi');
       if(lu(admPr,admDroitPr(),'Compte prorata','prorata')&&P.length){ var pT=P.some(function(c){ return c.compte.retard; }); ligne(pNb,'Point'+s(pNb)+' à traiter au compte prorata',(pT?'Règlement en retard : ':'')+P.filter(function(c){ return !pT||c.compte.retard; }).map(function(c){ return c.nom; }).join(', '),pT,'Ouvrir','prorata'); }
-      if(!M) attente=true; else if(mailPanne) ligne('–','Mails indisponibles',admMailPanne(),false,'Ouvrir','mails'); else if(!mLu) ligne('–','Messagerie à relier','Ouvrez « Mails » pour autoriser la lecture de votre boîte',false,'Relier','mails'); else if(M.non_lus) ligne(M.non_lus,'Mail'+s(M.non_lus)+' non lu'+s(M.non_lus),'',false,'Lire','mails');
+      if(!M) attente=true; else if(mailPanne) ligne('–','Mails indisponibles',admMailPanne(),false,'Ouvrir','mails'); else if(!mLu) ligne('–','Messagerie à relier','Ouvrez « Mails » pour autoriser la lecture de votre boîte',false,'Relier','mails'); else if(M.non_lus==null) ligne('–','Mails','Nombre de mails non lus non communiqué',false,'Ouvrir','mails'); else if(M.non_lus) ligne(M.non_lus,'Mail'+s(M.non_lus)+' non lu'+s(M.non_lus),'',false,'Lire','mails');
       var gauche='<section class="a-carte a-fenetre"><h2>À faire</h2>'+L+(attente?avide('Lecture en cours…'):L?'':avide('Rien à faire pour le moment.'))+'</section>';
       /* pointages reçus : le module pose lui-même son bouton, seulement pour un compte autorisé ; sans bouton, la ligne n'existe pas */
       var pointages='<section class="a-carte a-fenetre a-pointages"><h2>Pointages des chantiers</h2><div data-lot-b="secretaire"></div></section>';
@@ -5528,14 +5537,16 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
       gauche+='<section class="a-carte a-fenetre"><h2>Tâches reçues<button class="a-lien" type="button" data-adm-va="tachesp">'+(taches.length>6?'Voir les '+taches.length+' et écrire':'Tout voir et écrire')+'</button></h2>'+(taches.length?taches.slice(0,6).map(function(t){
           var de=t.auteur===t.pour?'Ma tâche':(t.auteur_nom||'Direction'), g=t.genre==='message'?'Message, ':t.genre==='document'?'Document demandé, ':'', tard=t.limite&&t.limite<a;
           var b=t.a_valider?ae('À valider','o'):t.auteur!==t.pour&&!t.pris?'<button class="a-b ok" type="button" data-adm-prendre="'+t.id+'">Prendre</button>':'<button class="a-b" type="button" data-adm-fait="'+t.id+'">Terminer</button>';
-          return al(t.texte,g+de+(t.limite?', avant le '+dateCourte(t.limite):'')+(tard?', en retard':'')+(t.auteur!==t.pour?', '+sxEtat(t):''),b); }).join(''):avide(T.taches?'Aucune tâche reçue.':'Lecture en cours…'))+(sxAValider().length?'<div class="sx"><div class="sx-sec">À valider</div>'+sxValHtml('adm',4)+'</div>':'')+'</section>';
+          return al(t.texte,g+de+(t.limite?', avant le '+dateCourte(t.limite):'')+(tard?', en retard':'')+(t.auteur!==t.pour?', '+sxEtat(t):''),b); }).join(''):tErreur?'':avide(tLues?'Aucune tâche reçue.':'Lecture en cours…'))+(tErreur?avide((tLues?'Liste non mise à jour : ':'Tâches non lues : ')+phraseErreur({message:tErreur},80)):'')+(sxAValider().length?'<div class="sx"><div class="sx-sec">À valider</div>'+sxValHtml('adm',4)+'</div>':'')+'</section>';
       /* rendez-vous à venir de la semaine ; le reste de l'agenda commun se déplie */
       var droite='<section class="a-carte a-fenetre">'+(admAgTout?'<h2>Agenda commun<button class="a-lien" type="button" data-adm="agenda-tout">Réduire</button></h2><div class="sx">'+sxAgendaHtml('adm')+'</div>':sxSemaineHtml())+'</section>';
       h+='<main class="a-zone"><div class="a-main">'+pointages+gauche+'</div><div class="a-cote">'+droite+'</div></main><div class="a-voile" id="adm-voile"><div class="a-fen" role="dialog" aria-modal="true" id="adm-fen"></div></div>';
       var voile=$('adm-voile'), ouvert=!!voile&&voile.classList.contains('ouvert'), dansFen=ouvert&&voile.contains(document.activeElement)?document.activeElement:null, hautFen=ouvert?$('adm-fen').scrollTop:0, d1=[].map.call(racine.querySelectorAll('.a-defile,.a-main,.a-cote'),function(x){ return x.scrollTop; }), m1=racine.querySelector('.a-nav'), g1=m1?m1.scrollLeft:0, v1=m1?m1.scrollTop:0;
+      var place=ouvert?null:retourFocus();
       racine.innerHTML=h; admPret=true; if((m1=racine.querySelector('.a-nav'))){ m1.scrollLeft=g1; m1.scrollTop=v1; }
       if(ouvert){ $('adm-voile').replaceWith(voile); $('adm-fen').scrollTop=hautFen; if(dansFen) dansFen.focus({preventScroll:true}); }   // la même fenêtre est remise en place : rien de saisi ne se perd
       [].forEach.call(racine.querySelectorAll('.a-defile,.a-main,.a-cote'),function(x,i){ if(d1[i]) x.scrollTop=d1[i]; });
+      if(place) place();
       admMiroir();
     }
     function admMiroir(){ if(!admPret) return; var ia=$('ia'); if($('adm-dit')) $('adm-dit').textContent=$('ia-texte').textContent; $('adm').classList.toggle('dit',ia.classList.contains('dit'));
@@ -5598,7 +5609,7 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
       else if(x==='briefing') admBriefing();
       else if(x==='ecouter'){ if(admBrief){ $('adm-voile').classList.remove('ouvert'); dire(NOM,String(admBrief.texte).replace(/\n+/g,' '),true); } }
       else if(x==='cloche') admCloche();
-      else if(x==='agenda-tout'){ admAgTout=!admAgTout; if(!admAgTout){ SX.vue='semaine'; SX.ref=sxDepart(); SX.genre=''; SX.chantier=''; SX.dispo=''; } admDessiner(); b=document.querySelector('#adm [data-adm="agenda-tout"]'); if(b) b.focus({preventScroll:true}); }
+      else if(x==='agenda-tout'){ admAgTout=!admAgTout; if(!admAgTout){ SX.genre=''; SX.chantier=''; SX.dispo=''; } admDessiner(); b=document.querySelector('#adm [data-adm="agenda-tout"]'); if(b) b.focus({preventScroll:true}); }
       else if(x==='fermer') admFermer();
       else if(x==='revenir'){ ecrire(CLE_VOIR,''); appliquer(); aller('accueil'); }
     });
@@ -5611,24 +5622,26 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
     /* ===== lot A : agenda commun, centre de validation et circuit des tâches (droits vérifiés par le serveur) ===== */
     /* le week-end, l'agenda s'ouvre sur la semaine qui vient */
     function sxDepart(){ var d=new Date(), j=d.getDay(); if(j===6||j===0) d.setDate(d.getDate()+(j===6?2:1)); return jourISO(d); }
-    var SX={ag:null,dispo:'',vue:'semaine',ref:sxDepart(),chantier:'',genre:'',quand:0,cle:'',erreur:''};
+    var SX={ag:null,dispo:'',vue:'semaine',ref:sxDepart(),chantier:'',genre:'',quand:0,cle:'',agCle:'',erreur:''};   /* agCle : vue, période et personne auxquelles répond « ag » */
     var SX_JOURS=['dim.','lun.','mar.','mer.','jeu.','ven.','sam.'], SX_MOIS=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
     function sxD(iso){ return new Date(iso+'T12:00:00'); }
     function sxIso(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
     function sxPlus(iso,n){ var d=sxD(iso); d.setDate(d.getDate()+n); return sxIso(d); }
     function sxPeriode(){ var r=SX.ref, d=sxD(r);
       if(SX.vue==='jour') return [r,r];
+      if(SX.vue==='avenir') return [auj(),sxPlus(r,6-(d.getDay()+6)%7)];   /* d'aujourd'hui au dimanche ; le week-end, jusqu'au dimanche suivant */
       if(SX.vue==='mois'){ var a=new Date(d.getFullYear(),d.getMonth(),1), b=new Date(d.getFullYear(),d.getMonth()+1,0); return [sxIso(a),sxIso(b)]; }
       var l=sxPlus(r,-((d.getDay()+6)%7)); return [l,sxPlus(l,6)]; }
     function sxTitrePeriode(){ var p=sxPeriode(), d=sxD(SX.ref);
       if(SX.vue==='jour') return SX_JOURS[d.getDay()]+' '+d.getDate()+' '+SX_MOIS[d.getMonth()];
       if(SX.vue==='mois') return SX_MOIS[d.getMonth()].replace(/^./,function(c){ return c.toUpperCase(); })+' '+d.getFullYear();
       return 'Semaine du '+dateCourte(p[0])+' au '+dateCourte(p[1]); }
+    function sxCle(){ return SX.vue+sxPeriode()[0]+SX.dispo; }
     function sxCharger(force){
-      var p=sxPeriode(), cle=SX.vue+p[0]+SX.dispo;
+      var p=sxPeriode(), cle=sxCle();
       if(!force&&SX.cle===cle&&Date.now()-SX.quand<60000) return;
-      SX.cle=cle; SX.quand=Date.now(); var aJour=lecture('rdv');
-      appelServeur('/agenda-commun?du='+p[0]+'&au='+p[1]+(SX.dispo?'&dispo='+encodeURIComponent(SX.dispo):''),{methode:'GET'}).then(function(j){ if(SX.cle!==cle) return; if(!aJour()){ sxCharger(true); return; } SX.ag=j; SX.erreur=''; sxRepeindre(); },function(x){ if(SX.cle!==cle) return; SX.erreur=x&&x.message||'erreur'; sxRepeindre(); });
+      if(SX.cle!==cle) SX.erreur=''; SX.cle=cle; SX.quand=Date.now(); var aJour=lecture('rdv');
+      appelServeur('/agenda-commun?du='+p[0]+'&au='+p[1]+(SX.dispo?'&dispo='+encodeURIComponent(SX.dispo):''),{methode:'GET'}).then(function(j){ if(SX.cle!==cle) return; if(!aJour()){ sxCharger(true); return; } SX.ag=j; SX.agCle=cle; SX.erreur=''; sxRepeindre(); },function(x){ if(SX.cle!==cle) return; SX.erreur=x&&x.message||'erreur'; sxRepeindre(); });
     }
     /* autre compte : rien de l'agenda précédent ne reste en mémoire */
     document.addEventListener('sigma-lot-b-connexion',function(){ SX.ag=null; SX.cle=''; SX.dispo=''; SX.chantier=''; });
@@ -5644,6 +5657,7 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
     }
     /* agenda commun : vues Jour, Semaine, Mois ; filtres chantier et type ; conflits signalés, jamais corrigés tout seuls */
     function sxAgendaHtml(theme){
+      if(SX.vue==='avenir'){ SX.vue='semaine'; SX.ref=sxDepart(); SX.ag=null; }
       sxCharger(false);
       var A=SX.ag, h='<div class="sx-barre">';
       [['jour','Jour'],['semaine','Semaine'],['mois','Mois']].forEach(function(v){ h+='<button type="button" data-sx="vue" data-v="'+v[0]+'" aria-pressed="'+(SX.vue===v[0])+'">'+v[1]+'</button>'; });
@@ -5670,11 +5684,12 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
     }
     /* accueil de la secrétaire : les rendez-vous à venir de la semaine, sans commande */
     function sxSemaineHtml(){
-      SX.ref=sxDepart(); sxCharger(false);
-      var A=SX.ag, p=sxPeriode(), a=auj(), h='<h2>'+(p[0]>a?'Semaine prochaine':'Cette semaine')+(A&&A.peut_creer?'<button class="a-lien" type="button" data-sx="nouveau">+ Rendez-vous</button>':'')+'</h2><div class="sx">';
+      SX.vue='avenir'; SX.ref=sxDepart(); SX.dispo=''; sxCharger(false);
+      var A=SX.agCle===sxCle()?SX.ag:null, a=auj(), fin=sxD(sxPeriode()[1]), h='<h2>'+(SX.ref>a?'Jusqu\'au '+fin.getDate()+' '+SX_MOIS[fin.getMonth()]:'Cette semaine')+(A&&A.peut_creer?'<button class="a-lien" type="button" data-sx="nouveau">+ Rendez-vous</button>':'')+'</h2><div class="sx">';
       if(!A) h+=avide(SX.erreur?'Agenda non disponible : '+phraseErreur({message:SX.erreur}):'Lecture en cours…');
       else { var l=(A.rdv||[]).filter(function(r){ return !r.occupe&&r.fin.slice(0,10)>=a; }), jour='';
-        h+=l.sort(function(x,y){ return x.debut<y.debut?-1:1; }).map(function(r){ var j=r.debut.slice(0,10), d=sxD(j), t=j!==jour?'<div class="sx-jour">'+(j===a?'Aujourd\'hui':SX_JOURS[d.getDay()]+' '+d.getDate()+' '+SX_MOIS[d.getMonth()])+'</div>':''; jour=j; return t+sxLigne(r); }).join('')||avide('Aucun rendez-vous à venir.'); }
+        h+=l.sort(function(x,y){ return x.debut<y.debut?-1:1; }).map(function(r){ var j=r.debut.slice(0,10), d=sxD(j), t=j!==jour?'<div class="sx-jour">'+(j===a?'Aujourd\'hui':SX_JOURS[d.getDay()]+' '+d.getDate()+' '+SX_MOIS[d.getMonth()])+'</div>':''; jour=j; return t+sxLigne(r); }).join('')||avide('Aucun rendez-vous à venir.');
+        if(SX.erreur) h+=avide('Agenda non mis à jour : '+phraseErreur({message:SX.erreur})); }
       return h+'</div><p class="a-plus"><button class="a-lien" type="button" data-adm="agenda-tout">Jour, mois et disponibilités</button></p>'; }
     /* état d'une tâche, en mots */
     function sxEtat(t){ return t.fait?'terminée':t.a_valider?'terminée, à valider':t.renvoi?'renvoyée : '+t.renvoi:t.pris?'prise en charge':'en attente'; }
@@ -5775,8 +5790,8 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
     }
     var sxEnAttente=null;
     function sxEnvoyerRdv(corps){
-      var p=sxPeriode(), geste=corps.action+' '+(corps.id||''), no=sxNo; numeroter('rdv',geste,corps);
-      return ecriture('rdv',geste,corps.cle,appelServeur('/agenda-commun?du='+p[0]+'&au='+p[1]+(SX.dispo?'&dispo='+encodeURIComponent(SX.dispo):''),{corps:corps})).then(function(j){ SX.ag=j; SX.quand=Date.now(); sxRepeindre(); if(no===sxNo){ sxEnAttente=null; sxFermer(); } },function(x){
+      var p=sxPeriode(), geste=corps.action+' '+(corps.id||''), no=sxNo, cle=sxCle(); numeroter('rdv',geste,corps);
+      return ecriture('rdv',geste,corps.cle,appelServeur('/agenda-commun?du='+p[0]+'&au='+p[1]+(SX.dispo?'&dispo='+encodeURIComponent(SX.dispo):''),{corps:corps})).then(function(j){ SX.ag=j; SX.agCle=cle; SX.quand=Date.now(); sxRepeindre(); if(no===sxNo){ sxEnAttente=null; sxFermer(); } },function(x){
         if(no!==sxNo||$('sx-fen').hidden){ sxCharger(true); dire(NOM,'Rendez-vous'+(corps.titre?' « '+corps.titre+' »':'')+' : '+(x&&x.statut===409&&x.code!=='deja_recu'&&corps.action!=='supprimer'?'non enregistré, un autre rendez-vous occupe déjà ce créneau. Rouvrez l\'agenda pour le saisir de nouveau.':x&&x.statut?'non enregistré. '+phraseErreur(x):'la connexion a été coupée, vérifiez dans l\'agenda s\'il est enregistré.'),false); return; }
         if(x&&x.code==='deja_recu'){ sxEnAttente=null; sxMsg('Non enregistré : '+phraseErreur(x),true); sxCharger(true); return; }
         if(!(x&&x.statut)){ sxMsg(COUPURE,true); sxCharger(true); return; }
