@@ -35,9 +35,9 @@ assert.equal(await appel("/actualites", "chef@example.com"), 403, "/actualites d
 // La gestion analytique refuse un profil sans aucun droit analytique, par sa vraie porte d'entrée.
 for (const chemin of ["/analytique", "/analytique/pdf?id=x", "/analytique/historique?id=x"]) assert.equal(await appel(chemin, "chef@example.com"), 403, `${chemin} doit refuser le chef`);
 // Le suivi administratif des chantiers est fermé au chef et au conducteur (sauf droit accordé par la direction).
-for (const chemin of ["/suivi", "/suivi/historique?id=x", "/prorata", "/facturation"]) for (const email of ["chef@example.com", "cond@example.com"]) assert.equal(await appel(chemin, email), 403, `${chemin} doit refuser ${email}`);
+for (const chemin of ["/suivi", "/suivi/historique?id=x", "/prorata", "/facturation", "/personnel"]) for (const email of ["chef@example.com", "cond@example.com"]) assert.equal(await appel(chemin, email), 403, `${chemin} doit refuser ${email}`);
 // Sans session, ou avec un compte inconnu ou désactivé : aucune route protégée ne répond.
-for (const chemin of [...Object.keys(RESERVEES), "/partage", "/taches", "/briefing", "/analytique/historique", "/photos", "/idees", "/preferences", "/suivi", "/prorata", "/facturation", "/alertes", "/alertes/historique?cle=x"]) {
+for (const chemin of [...Object.keys(RESERVEES), "/partage", "/taches", "/briefing", "/analytique/historique", "/photos", "/idees", "/preferences", "/suivi", "/prorata", "/facturation", "/personnel", "/alertes", "/alertes/historique?cle=x"]) {
   assert.equal(await appel(chemin, undefined), 401, `${chemin} sans session`);
   assert.equal(await appel(chemin, "inconnu@example.com"), 401, `${chemin} avec un compte inconnu`);
 }

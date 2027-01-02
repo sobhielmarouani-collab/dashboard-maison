@@ -115,8 +115,11 @@ function relieur({ suivi, chantiers }) {
 /* Ce qu'un compte peut voir : tout, ou seulement les factures reliées aux chantiers autorisés d'un conducteur. */
 function pourCompte(src, compte) {
   const permis = chantiersPermis(compte);
-  if (!permis) return src;
+  const conducteur = compte.profil === "conducteur";
+  if (!permis && !conducteur) return src;
   const chantierDe = relieur(src);
+  // « tous les chantiers » ne couvre pas ce qui n'est relié à aucun chantier : cela reste à la direction et à la comptable
+  if (!permis) return { ...src, factures: src.factures.filter((f) => chantierDe(f)) };
   return { ...src, factures: src.factures.filter((f) => permis.has(chantierDe(f)?.id)), chantiers: src.chantiers.filter((c) => permis.has(c.id)) };
 }
 
@@ -159,6 +162,26 @@ function ouvertes(src, a) {
   return src.factures.filter((f) => !f.test && f.type !== "model" && !estBrouillon(f) && f.status !== 1)
     .map((f) => facture(f, { regle: src.regles.get(Number(f.id)) || 0, chantier: chantierDe(f), suivi: src.suivi.get(`f:${f.id}`) }, a))
     .filter((f) => f.douteux || (f.avoir ? f.reste < 0 : f.reste > 0));
+}
+
+/*
+ * Bilan pour les graphiques : par mois de facture, ce qui est réglé, à venir ou en retard. Le montant total facturé par mois est
+ * un chiffre d'affaires : sans le droit « finances », seulement des nombres de factures.
+ */
+function bilan(src, a, montants) {
+  const cases = new Map(); let a_verifier = 0;
+  const ajouter = (mois, etat, n, c) => { const k = `${mois} ${etat}`, x = cases.get(k) || { mois, etat, n: 0, c: 0 }; x.n += n; x.c += c; cases.set(k, x); };
+  for (const f of src.factures) {
+    const mois = jourDe(f.documentDate).slice(0, 7);
+    if (f.test || f.type === "model" || estBrouillon(f) || estAvoir(f) || !mois) continue;
+    const total = Math.abs(cents(f.toBePaid) || cents(f.atiTotal));
+    if (!total || (f.status !== 1 && montantDouteux(f))) { a_verifier++; continue; }
+    const regle = f.status === 1 ? total : Math.min(total, Math.max(0, cents(src.regles.get(Number(f.id)) || 0))), echeance = jourDe(f.dueDate);
+    if (regle === total) { ajouter(mois, "reglee", 1, total); continue; }
+    if (regle) ajouter(mois, "reglee", 0, regle);
+    ajouter(mois, !echeance ? "sans_echeance" : echeance < a ? "retard" : "a_venir", 1, total - regle);
+  }
+  return { montants, a_verifier, lignes: [...cases.values()].sort((x, y) => (x.mois < y.mois ? -1 : 1)).map(({ c, ...x }) => (montants ? { ...x, c } : x)) };
 }
 
 /*
@@ -223,6 +246,7 @@ export async function lireFacturation(env, coffre, compte, { forcer = false } = 
       const { total, regle, reste, objet, objet_libre, ...sans } = f, relancable = f.suite.relancable && voir;
       return { ...sans, echanges: f.echanges.map((x) => ({ ...x, retirable: !x.annule && peutRetirer(compte, x) })), objet: objet_libre && !voir ? "" : objet, suite: { ...f.suite, relancable }, ...(voir ? { total, regle, reste } : {}), ...(relancable ? { modele: modele(f, f.suite.relances + 1) } : {}) };
     }),
+    bilan: bilan(src, a, voir && compte.droits.finances === true),
     mois: [mois, moisAvant(mois)].map((m) => ({ cle: m, lignes: duMois(src, m, conducteurs, inconnus.size > 0) })),
     chantiers: src.chantiers.map(({ id, nom }) => ({ id, nom })),
     inconnus: !relie ? [] : [...inconnus].map(([id, nom]) => ({ id, nom })),

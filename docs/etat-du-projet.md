@@ -34,6 +34,7 @@ Le détail tâche par tâche est dans `suivi-des-taches.md`. Consignes : pas de 
 | `accueil-secretaire-direction` | Version unique à venir : Sigmabat, appels d'offres, contre-validation des factures, accès par personne, accueil de la secrétaire comptable, icône verte, module Personnel | En local le 2 janvier 2027, jamais envoyée |
 | `factures-et-offres` | Réunion de `validation-factures` (contre-validation des factures fournisseurs, décisions 133 et 134) et de `appels-offres` (décision 135) | Réunies en local le 1er janvier 2027, jamais envoyées ; hors de la mise en service prévue le 4 janvier |
 | `appels-offres` | Fenêtre Appels d'offres, Direction seule ; part de `accueils-quatre-profils` (`7fd3983`) | Développée en local le 1er janvier 2027, jamais envoyée ; hors de la mise en service prévue le 4 janvier |
+| `personnel-v1` | Fenêtre Personnel : fiches et habilitations (décision 142) ; part de la réunion Sigmabat, appels d'offres et contre-validation (`5ebbf47`) | Développée en local le 2 janvier 2027, jamais envoyée |
 | `sauvegarde-avant-*` | Points de retour avant chaque grande publication | À conserver |
 
 ## En attente d'une décision du propriétaire

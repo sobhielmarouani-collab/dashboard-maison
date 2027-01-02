@@ -24,7 +24,7 @@ const DOSSIERS_MAX = 1000, MANQUES_MAX = 15, MAX_MONTANT = 1e12;
 // état de départ admis, état d'arrivée
 const GESTES = {
   deposer: [["cours"], "attente", "Dossier déposé"],
-  gagner: [["attente"], "gagne", "Gagné"],
+  gagner: [["attente"], "gagne", "Obtenu"],
   perdre: [["attente"], "perdu", "Perdu"],
   sans_suite: [["cours"], "sans_suite", "Sans suite"],
   reprendre: [["attente", "sans_suite"], "cours", "Remis en cours"],

@@ -25,6 +25,10 @@ const ORIGINE = ["administration", "finances", "actualites", "facturation", "mon
 assert.deepEqual(Object.keys(DROITS).filter((k) => !DROITS[k].nouveau), ORIGINE, "les droits d'origine sont ceux de la production, dans le même ordre");
 assert.deepEqual(NOUVEAUX, ["an_consultation", "an_import", "an_saisie", "an_avis", "an_validation", "an_comptable", "an_paiement", "an_suppression", "suivi_admin", "prorata", "appels_offres", "communication"], "liste des permissions nouvelles");
 for (const cle of NOUVEAUX) assert.deepEqual(DROITS[cle].par_defaut, [], `${cle} : jamais accordée d'office, à aucun profil`);
+// une case « Facturation » cochée pour un conducteur avant que la fenêtre lui soit ouverte ne vaut pas accord
+assert.equal(droitsDe("conducteur", { _revu: true, facturation: true, montants: true }).facturation, false, "ancienne case : fenêtre fermée");
+assert.equal(droitsDe("conducteur", { _revu: true, facturation: true, _facturation_decidee: true }).facturation, true, "décidée par la direction : ouverte");
+assert.equal(droitsDe("secretaire", { _revu: true }).facturation, true, "la secrétaire garde son droit d'avant");
 for (const [profil, attendus] of Object.entries(AVANT)) {
   const d = droitsDe(profil, {});
   assert.deepEqual(Object.keys(d).filter((k) => d[k]), attendus, `${profil} : exactement ses droits d'avant, rien de plus`);

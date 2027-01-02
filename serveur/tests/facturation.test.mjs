@@ -106,6 +106,13 @@ assert.deepEqual([f1.total, f1.regle, f1.reste, f1.chantier], [120010, 20010, 10
 assert.match(f1.modele.texte, /reste due pour 1\s000,00 € TTC/);
 assert.deepEqual([(await une(10)).a_verifier, f1.a_verifier], [true, false], "règlement partiel sans somme pointée : signalé");
 assert.deepEqual([(await une(6)).reste, (await une(6)).suite.code], [-10000, "avoir"]);
+{ // bilan des graphiques : une facture compte une fois, sa part réglée à part ; pas de total mensuel sans le droit « finances »
+  const b = (await lire(compte("direction", { finances: true }))).bilan, somme = (e, k) => b.lignes.filter((x) => x.etat === e).reduce((t, x) => t + x[k], 0), dues = (await lire(compte("direction"))).factures.filter((f) => !f.avoir && !f.douteux);
+  assert.equal(b.lignes.reduce((t, x) => t + x.n, 0), dues.length + 1, "les factures dues et la facture soldée");
+  assert.equal(somme("retard", "c") + somme("a_venir", "c") + somme("sans_echeance", "c"), dues.reduce((t, f) => t + f.reste, 0), "même reste dû que la liste");
+  assert.ok(somme("reglee", "c") > 0);
+  const s = (await lire()).bilan; assert.equal(s.montants, false); assert.ok(s.lignes.length && s.lignes.every((x) => !("c" in x)), "la comptable voit des nombres, pas le chiffre d'affaires du mois");
+}
 const cache = JSON.stringify(await lire(sans));
 assert.equal((await une(14)).objet, "Travaux pour 45 000 EUR");
 for (const mot of ["45 000", '"reste"', '"total"', '"regle"', "modele", "100000", "1200"]) assert.ok(!cache.includes(mot), `sans le droit, rien ne sort : ${mot}`);

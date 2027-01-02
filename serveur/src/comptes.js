@@ -30,7 +30,7 @@ export const DROITS = {
   montants: { nom: "Montants des factures et des règlements (nécessaire pour relancer un client)", par_defaut: [] },
   administratif: { nom: "Dossiers et échéances administratifs", par_defaut: ["secretaire"] },
   documents: { nom: "Documents de l'entreprise", par_defaut: ["secretaire"] },
-  personnel_admin: { nom: "Personnel : absences, congés, visites médicales", par_defaut: ["secretaire"] },
+  personnel_admin: { nom: "Personnel : fiches, situation du moment et habilitations, sans salaire ni donnée de santé", par_defaut: ["secretaire"] },
   chantiers: { nom: "Chantiers et alertes de chantier", par_defaut: ["conducteur", "chef"] },
   affectations: { nom: "Affectation du personnel sur les chantiers", par_defaut: ["conducteur", "chef"] },
   livraisons: { nom: "Livraisons et commandes fournisseurs", par_defaut: ["conducteur", "chef"] },
@@ -127,6 +127,7 @@ export function droitsDe(profil, exceptions = {}) {
     else if (profil === "chef" && INTERDITS_CHEF.includes(cle)) droits[cle] = false;
     else if (d.nouveau && exceptions?._revu !== true) droits[cle] = false; // aucune permission nouvelle sans décision enregistrée (les droits d'avant sont ajoutés plus bas)
     else if (d.nouveau && !accordable(profil, cle)) droits[cle] = maintenus(profil, exceptions).includes(cle); // fiche décidée : jamais ce qui n'est pas accordable au profil, sauf droit d'avant maintenu par la direction
+    else if (profil === "conducteur" && cle === "facturation") droits[cle] = exceptions?.facturation === true && exceptions?._facturation_decidee === true; // cochée avant l'ouverture de cette fenêtre aux conducteurs, la case ne vaut pas accord (décision 140)
     else if (typeof exceptions?.[cle] === "boolean") droits[cle] = exceptions[cle];
     else droits[cle] = d.par_defaut.includes(profil);
   }
@@ -259,6 +260,7 @@ export function validerCompte(env, corps, avant = null) {
       if (v !== DROITS[cle].par_defaut.includes(profil)) exceptions[cle] = v;
     }
     if (PROFILS_A_CONFIGURER.includes(profil)) exceptions._revu = true;
+    if (profil === "conducteur" && exceptions.facturation === true) exceptions._facturation_decidee = true;
     // un droit d'avant hors du profil ne se maintient qu'avec le droit « finances » dont il vient
     const finances = typeof exceptions.finances === "boolean" ? exceptions.finances : DROITS.finances.par_defaut.includes(profil);
     const hors = anciens.filter((cle) => !accordable(profil, cle));

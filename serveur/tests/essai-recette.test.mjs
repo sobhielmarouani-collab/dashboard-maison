@@ -60,7 +60,7 @@ assert.deepEqual([t1.taches.lignes, t1.comptes.lignes, t1.an_factures.lignes, t1
 const actuel = new Coffre(m.ctx, ESSAI);
 const E2 = await actuel.essaiLire(false, "recette-a4");
 const t2 = Object.fromEntries(E2.tables.map((t) => [t.nom, t]));
-assert.deepEqual(E2.tables.map((t) => t.nom).filter((n) => !t1[n]).sort(), ["adm_historique", "adm_pieces", "agenda_commun", "alertes", "alertes_historique", "appels_offres", "envois", "facturation", "lignes_supprimees", "prorata", "prorata_historique"], "onze tables nouvelles, pas une de plus");
+assert.deepEqual(E2.tables.map((t) => t.nom).filter((n) => !t1[n]).sort(), ["adm_historique", "adm_pieces", "agenda_commun", "alertes", "alertes_historique", "appels_offres", "envois", "facturation", "lignes_supprimees", "personnel", "prorata", "prorata_historique"], "douze tables nouvelles, pas une de plus");
 for (const n of ["adm_historique", "adm_pieces", "alertes", "alertes_historique", "envois", "lignes_supprimees"]) assert.equal(t2[n].lignes, 0, `${n} naît vide`);
 const ajoutees = [];
 for (const t of E1.tables) {
@@ -172,7 +172,7 @@ assert.equal(p.assets, undefined, "la production ne sert aucune page");
 // les pages qui portent le nom d'une adresse de données : c'est pour elles que le réglage ci-dessus est obligatoire
 const routesServeur = [...readFileSync(new URL("../src/index.js", import.meta.url), "utf8").split("const ROUTES = {")[1].split("};")[0].matchAll(/"(\/[a-z\/-]*)":/g)].map((x) => x[1]);
 assert.ok(routesServeur.includes("/suivi") && routesServeur.includes("/assistant") && routesServeur.length > 30);
-assert.deepEqual(pagesServies.map((f) => "/" + f.replace(/\.html$/, "")).filter((a) => routesServeur.includes(a)).sort(), ["/analytique", "/facturation", "/prorata", "/sauvegarde", "/suivi"], "toute nouvelle page homonyme d'une adresse de données doit être examinée");
+assert.deepEqual(pagesServies.map((f) => "/" + f.replace(/\.html$/, "")).filter((a) => routesServeur.includes(a)).sort(), ["/analytique", "/facturation", "/personnel", "/prorata", "/sauvegarde", "/suivi"], "toute nouvelle page homonyme d'une adresse de données doit être examinée");
 assert.equal(t.keep_vars, undefined, "le fichier reste la seule source des variables : un réglage retiré (BASE_ESSAI) doit vraiment disparaître");
 assert.deepEqual(t.secrets, { required: ["GOOGLE_CLIENT_ID", "ADRESSES_AUTORISEES", "CLE_ETAT_ESSAI"] }, "la publication exige uniquement les trois secrets de recette");
 assert.ok(!Object.hasOwn(t.vars, "ANTHROPIC_API_KEY"), "aucune valeur IA par défaut dans la configuration");
@@ -233,14 +233,14 @@ for (const [nom, texte] of [["index.html", lirePage("index.html")], ["analytique
 }
 assert.ok(!/Bearer '\+jeton\b/.test(page) && !/Authorization:'Bearer '\+localStorage/.test(page), "jamais la valeur brute du rangement");
 // --- toute page servie par SIGMA TEST porte le bandeau rouge, fenêtres secondaires comprises
-assert.deepEqual(pagesServies.sort(), ["analytique.html", "facturation.html", "index.html", "offres.html", "prorata.html", "sauvegarde.html", "suivi.html", "voir-comme.html"]);
+assert.deepEqual(pagesServies.sort(), ["analytique.html", "facturation.html", "index.html", "offres.html", "personnel.html", "prorata.html", "sauvegarde.html", "suivi.html", "voir-comme.html"]);
 for (const f of pagesServies) {
   const texte = f === "sauvegarde.html" ? page : f === "voir-comme.html"
     ? readFileSync(new URL("../essai/voir-comme.html", import.meta.url), "utf8") : lirePage(f);
   assert.ok(texte.includes("SIGMA TEST — ENVIRONNEMENT DE DÉVELOPPEMENT"), `${f} : bandeau de l'environnement de test`);
 }
 // le bandeau des fenêtres secondaires, exécuté pour de bon : présent à l'adresse de test, absent partout ailleurs
-for (const f of ["analytique.html", "suivi.html", "prorata.html", "facturation.html", "offres.html"]) {
+for (const f of ["analytique.html", "suivi.html", "prorata.html", "facturation.html", "offres.html", "personnel.html"]) {
   const texte = lirePage(f), debut = texte.indexOf("<script>/* SIGMA TEST seulement : bandeau permanent");
   assert.ok(debut > 0 && debut < texte.indexOf("<script>", debut + 10), `${f} : le bandeau est le premier script de la page`);
   const code = texte.slice(debut + "<script>".length, texte.indexOf("</script>", debut));

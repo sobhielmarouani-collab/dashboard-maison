@@ -110,6 +110,7 @@ textarea{min-height:84px;padding:10px;line-height:1.45}textarea.haut{min-height:
 @media screen and (max-width:760px){.rail>img,.rail .sb-logo{display:inline-block;vertical-align:middle;margin:0 10px 0 0}.rail .sb-logo{height:48px}.rail>img{margin-bottom:14px!important}}
 </style>
 <script src="compte-connecte.js"></script>
+<script src="graphiques.js"></script>
 <script>document.documentElement.setAttribute('data-theme','clair'); try{ if(localStorage.getItem('dashboard-theme')==='sombre') document.documentElement.removeAttribute('data-theme'); }catch(e){}</script>
 </head>
 <body>
@@ -165,6 +166,9 @@ textarea{min-height:84px;padding:10px;line-height:1.45}textarea.haut{min-height:
     $('lu').textContent=(D.essai?'Factures inventées pour SIGMA TEST.':'Factures et règlements lus dans ProGBat à '+new Date(D.lu_le).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})+'.')+' Sigmabat n\'y écrit rien.';
     if(VUES[vue]) encaisser(); else facturer(D.mois.filter(function(m){ return m.cle===vue; })[0]); }
 
+  function graphique(){ var B=D.bilan; return window.sigmaGraphiques('factures',{titre:'Bilan des factures clients',aujourdhui:D.aujourdhui,glissant:true,montants:B.montants,mesure:'c',taxe:'TTC',gauche:'Où en sont les factures',droite:'Selon le mois de la facture',vide:'Aucune facture sur cette période.',
+    etats:[{cle:'reglee',nom:'Réglées',ton:'bon'},{cle:'a_venir',nom:'À encaisser, pas en retard',ton:'cours'},{cle:'retard',nom:'En retard',ton:'mauvais',vue:'data-v="retard"'},{cle:'sans_echeance',nom:'Sans échéance',ton:'neutre',sinon:true}],lignes:B.lignes,
+    dit:function(l,eu){ return 'Hors avoirs et brouillons.'+(eu?' La part déjà réglée d\'une facture compte dans « Réglées ».':'')+(B.a_verifier?' '+pl(B.a_verifier,'facture')+' au montant à vérifier '+(B.a_verifier>1?'ne sont pas comptées':'n\'est pas comptée')+'.':''); }}); }
   function encaisser(){ var l=lignes(), voir=D.droits.montants, som=function(x){ return x.reduce(function(t,f){ return t+f.reste; },0); };
     var V=l.filter(function(f){ return f.douteux; }), A=l.filter(function(f){ return f.avoir&&!f.douteux; }), n=l.filter(function(f){ return !f.avoir&&!f.douteux; }), R=n.filter(function(f){ return f.suite.retard>0; }), S=n.filter(function(f){ return !f.echeance; }), P=n.filter(function(f){ return f.echeance&&!f.suite.retard; }), dus=R.concat(S,P);
     if(!trouver(l,choisi)) choisi=(dus[0]||V[0]||A[0]||{}).id||0;
@@ -173,6 +177,7 @@ textarea{min-height:84px;padding:10px;line-height:1.45}textarea.haut{min-height:
     var phrase=!dus.length?(V.length?pl(V.length,'facture')+' au montant à vérifier.':vue==='toutes'?'Aucune facture ne reste à encaisser.':'Aucune facture dans cette liste.'):(voir?'<b class="g">'+eu(som(dus))+'</b> TTC restent dus':'<b class="g">'+pl(dus.length,'facture')+'</b> à encaisser')+(R.length&&R.length<dus.length?', dont <span class="du">'+(voir?eu(som(R)):R.length)+'</span> en retard':'');
     $('feuille').innerHTML=(D.reglements_lus?'':'<p class="alerte">ProGBat n\'a pas donné les règlements partiels : certains restes dus peuvent être trop élevés. Vérifiez dans ProGBat avant de relancer.</p>')
       +(D.factures_completes?'':'<p class="alerte">ProGBat contient plus de factures que Sigmabat ne peut en lire : les plus anciennes manquent peut-être ici.</p>')
+      +(vue==='toutes'&&D.bilan?graphique():'')
       +'<div class="barre"><p>'+phrase+'</p>'+(l.length?'<input id="q" type="search" value="'+esc(cherche)+'" placeholder="Client, chantier ou numéro" aria-label="Rechercher une facture" autocomplete="off">':'')+'</div>'
       +(l.length?'<div class="deux"><div class="corps"><table><thead><tr><th>Client</th><th>Facture</th><th>Échéance</th><th>Suivi</th>'+(voir?'<th class="n">Reste dû TTC</th>':'')+'</tr></thead>'+groupe('Montant à vérifier dans ProGBat',V,true)+groupe('En retard',R)+groupe('Sans échéance',S)+groupe('À venir',P)+groupe('Avoirs à imputer',A)+'</table><p class="note" id="rien" hidden style="padding:20px 10px">Aucune facture ne correspond à cette recherche.</p></div>'+cote(trouver(l,choisi))+'</div>':'');
     filtrer(); }

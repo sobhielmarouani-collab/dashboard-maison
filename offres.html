@@ -123,6 +123,7 @@ textarea{min-height:84px;padding:10px;line-height:1.45}textarea.haut{min-height:
 @media screen and (max-width:760px){.rail>img,.rail .sb-logo{display:inline-block;vertical-align:middle;margin:0 10px 0 0}.rail .sb-logo{height:48px}.rail>img{margin-bottom:14px!important}}
 </style>
 <script src="compte-connecte.js"></script>
+<script src="graphiques.js"></script>
 <script>document.documentElement.setAttribute('data-theme','clair'); try{ if(localStorage.getItem('dashboard-theme')==='sombre') document.documentElement.removeAttribute('data-theme'); }catch(e){}</script>
 </head>
 <body>
@@ -164,7 +165,7 @@ textarea{min-height:84px;padding:10px;line-height:1.45}textarea.haut{min-height:
     incomplets:['Incomplets',function(x){ return x.statut==='cours'&&manques(x).length>0; }],
     attente:['Réponse attendue',function(x){ return x.statut==='attente'; }],
     finis:['Terminés',function(x){ return ['gagne','perdu','sans_suite'].indexOf(x.statut)>=0; }]};
-  var ETATS={attente:['Réponse attendue','non'],gagne:['Gagné',''],perdu:['Perdu','hors'],sans_suite:['Sans suite','hors']};
+  var ETATS={attente:['Réponse attendue','non'],gagne:['Obtenu',''],perdu:['Perdu','hors'],sans_suite:['Sans suite','hors']};
   /* en cours : la remise la plus proche d'abord ; déposés : le plus ancien dépôt d'abord ; terminés : le plus récent d'abord */
   function liste(v){ return D.dossiers.filter(VUES[v][1]).sort(function(a,b){ return v==='finis'?(b.decide_le||b.remise).localeCompare(a.decide_le||a.remise):v==='attente'?a.depose_le.localeCompare(b.depose_le):(a.remise+(a.heure||'24')).localeCompare(b.remise+(b.heure||'24')); }); }
   function somme(l){ return l.reduce(function(t,x){ return t+(x.montant||0); },0); }
@@ -182,9 +183,16 @@ textarea{min-height:84px;padding:10px;line-height:1.45}textarea.haut{min-height:
     var cases=[['En cours',L.cours.length,total(L.cours)],['À remettre sous 7 jours',L.sept.length,tard?'<span class="manque">Dont '+pl(tard,'date')+' dépassée'+(tard>1?'s':'')+'</span>':L.sept.length?'Le prochain : '+jr(L.sept[0].remise):'Rien cette semaine'],['Dossiers incomplets',L.incomplets.length,'Il manque une pièce ou une visite'],['En attente de réponse',L.attente.length,total(L.attente)]];
     var fini=vue==='attente'||vue==='finis';
     $('feuille').innerHTML='<div class="chiffres">'+cases.map(function(c){ return '<div><span>'+c[0]+'</span><b>'+c[1]+'</b><small>'+c[2]+'</small></div>'; }).join('')+'</div>'
-      +(vue==='finis'&&r?'<div class="barre"><p>'+(g?pl(g,'dossier')+' gagné'+(g>1?'s':''):'Aucun dossier gagné')+' sur '+pl(r,'réponse')+' reçue'+(r>1?'s':'')+'.</p></div>':'')
+      +(vue==='cours'||vue==='finis'?D.dossiers.length?graphique():'':'')
+      +(vue==='finis'&&r?'<div class="barre"><p>'+(g?pl(g,'dossier')+' obtenu'+(g>1?'s':''):'Aucun dossier obtenu')+' sur '+pl(r,'réponse')+' reçue'+(r>1?'s':'')+'.</p></div>':'')
       +(l.length?'<div class="deux"><div class="corps"><table><thead><tr><th>Dossier</th><th>'+(fini?'Déposé':'Remise')+'</th><th class="n">Montant HT</th><th>'+(fini?'Résultat':'Avancement')+'</th>'+(fini?'':'<th>Il manque</th>')+'</tr></thead><tbody>'+l.map(ligne).join('')+'</tbody></table></div>'+cote(trouver(choisi))+'</div>'
         :'<div class="vide"><h2>'+(D.dossiers.length?'Aucun dossier dans cette liste':'Aucun appel d\'offres pour le moment')+'</h2>'+(D.dossiers.length?'':'<p class="note">Ajoutez un dossier avec son nom et sa date de remise. Le reste se complète au fur et à mesure.</p><button type="button" class="b p" data-fiche="creer">Ajouter un dossier</button>')+'</div>'); }
+  /* rangé par mois de remise : la seule date que tous les dossiers ont */
+  function graphique(){ return window.sigmaGraphiques('offres',{titre:'Bilan des appels d\'offres',aujourdhui:D.aujourdhui,montants:true,taxe:'HT',gauche:'Où en sont les dossiers',droite:'Selon le mois de remise',vide:'Aucun dossier à remettre sur cette période.',
+    etats:[{cle:'cours',nom:'En cours',ton:'cours',vue:'data-v="cours"'},{cle:'attente',nom:'Réponse attendue',ton:'attente',vue:'data-v="attente"'},{cle:'gagne',nom:'Obtenus',ton:'bon',vue:'data-v="finis"'},{cle:'perdu',nom:'Perdus',ton:'mauvais',vue:'data-v="finis"'},{cle:'sans_suite',nom:'Sans suite',ton:'neutre',vue:'data-v="finis"',sinon:true}],
+    lignes:D.dossiers.map(function(x){ return {mois:x.remise.slice(0,7),etat:x.statut,n:1,c:x.montant}; }),
+    dit:function(l,eu){ var n=function(e){ return l.filter(function(x){ return x.etat===e; }).length; }, g=n('gagne'), r=g+n('perdu'), s=l.filter(function(x){ return x.c===null; }).length;
+      return (r?'<b>'+Math.round(g/r*100)+' % de réussite</b> : '+pl(g,'obtenu')+' sur '+pl(r,'réponse')+' reçue'+(r>1?'s':'')+'.':'Le taux de réussite s\'affichera à la première réponse reçue.')+(eu&&s?' '+(s>1?s+' dossiers sans montant ne sont pas comptés':'Un dossier sans montant n\'est pas compté')+' dans les montants.':''); }}); }
   function ligne(x){ var m=manques(x), cours=x.statut==='cours', e=ETATS[x.statut];
     return '<tr data-l="'+x.id+'"'+(x.id===choisi?' class="vu"':'')+'><td><button type="button" class="lien nom" aria-pressed="'+(x.id===choisi)+'">'+esc(x.nom)+'</button><small>'+esc([x.lot,x.client].filter(Boolean).join(', '))+'</small></td><td class="date">'+(cours?jr(x.remise)+(x.heure?' à '+esc(x.heure.replace(':',' h ')):'')+'<div>'+delai(x)+'</div>':x.depose_le?jr(x.depose_le):'Non déposé')+'</td><td class="n">'+(x.montant===null?'Non renseigné':'<b>'+eu(x.montant)+'</b>')+'</td><td>'
       +(cours?'<span class="visa" aria-hidden="true">'+D.etapes.map(function(t,i){ return '<i class="'+(i<x.etape?'ok':i===x.etape?'ici':'')+'">'+t+'</i>'; }).join('')+'</span><span class="court"><span class="etat non">'+D.etapes[x.etape]+'</span><small>étape '+(x.etape+1)+' sur '+D.etapes.length+'</small></span>':'<span class="etat '+e[1]+'">'+e[0]+'</span>'+(x.decide_le?'<small>le '+jr(x.decide_le)+'</small>':''))+'</td>'
@@ -199,7 +207,7 @@ textarea{min-height:84px;padding:10px;line-height:1.45}textarea.haut{min-height:
       +'<dl>'+cle('Montant estimé HT',x.montant===null?'':eu(x.montant))+cle('Visite du site',visite)+cle('Délai des travaux',x.delai)+cle('Pénalités de retard',x.penalites)+cle('Retenue de garantie',x.retenue)+cle('Variantes',{oui:'Autorisées',non:'Interdites'}[x.variantes])+'</dl>'
       +(x.note?'<h3>Note</h3><p class="texte">'+esc(x.note)+'</p>':'')
       +(cours?'<h3>Il manque</h3><ul>'+(m.length?(x.visite==='a_faire'?'<li><b>Visite du site</b><button type="button" class="lien" data-geste="visite">Noter faite</button></li>':'')+x.manque.map(function(t,i){ return '<li><b>'+esc(t)+'</b><button type="button" class="lien" data-geste="recu" data-i="'+i+'" aria-label="Noter reçu : '+esc(t)+'">Noter reçu</button></li>'; }).join(''):'<li><span>Rien</span></li>')+'</ul>':'')
-      +'<div class="gestes">'+(cours?(x.etape<D.etapes.length-1?'<button type="button" class="b p" data-geste="etape">Passer à l\'étape '+D.etapes[x.etape+1]+'</button>':b('Noter le dépôt','deposer',true)):x.statut==='attente'?'<div class="paire">'+b('Gagné','gagner',true)+b('Perdu','perdre')+'</div>':'')
+      +'<div class="gestes">'+(cours?(x.etape<D.etapes.length-1?'<button type="button" class="b p" data-geste="etape">Passer à l\'étape '+D.etapes[x.etape+1]+'</button>':b('Noter le dépôt','deposer',true)):x.statut==='attente'?'<div class="paire">'+b('Obtenu','gagner',true)+b('Perdu','perdre')+'</div>':'')
       +(x.lien?'<a class="b" href="'+esc(x.lien)+'" target="_blank" rel="noopener noreferrer">Ouvrir le dossier Drive</a>':'')+b('Modifier la fiche','modifier')
       +'<div class="paire">'+(cours?b('Ne pas répondre','sans_suite'):x.statut==='attente'||x.statut==='sans_suite'?b('Remettre en cours','reprendre'):b('Corriger le résultat','attendre'))+(D.droits.supprimer?b('Supprimer','supprimer'):'')+'</div></div></aside>'; }
 
@@ -225,7 +233,7 @@ textarea{min-height:84px;padding:10px;line-height:1.45}textarea.haut{min-height:
     creer:{titre:'Ajouter un dossier',note:'Seuls le nom et la date de remise sont obligatoires.',form:function(){ return fiche(); },corps:corpsFiche,ok:'Ajouter',fait:'Dossier ajouté.',grand:true},
     modifier:{titre:'Modifier la fiche',form:fiche,corps:corpsFiche,ok:'Enregistrer',fait:'Fiche enregistrée.',grand:true},
     deposer:{titre:'Noter le dépôt',note:function(x){ var m=manques(x); return 'Sigmabat ne dépose rien : vous notez que l\'offre est remise.'+(m.length?' Attention, il manque encore : '+m.join(', ')+'.':''); },form:function(){ return champ('Date du dépôt','date','date',D.aujourdhui,'required max="'+D.aujourdhui+'"'); },ok:'Noter le dépôt',fait:'Dépôt noté.'},
-    gagner:{titre:'Dossier gagné',note:'Le dossier passe dans « Terminés ».',ok:'Confirmer',fait:'Dossier gagné.'},
+    gagner:{titre:'Dossier obtenu',note:'Le dossier passe dans « Terminés ».',ok:'Confirmer',fait:'Dossier obtenu.'},
     perdre:{titre:'Dossier perdu',note:'Le dossier passe dans « Terminés ».',form:motif('Raison, si vous la connaissez'),ok:'Confirmer',fait:'Dossier noté perdu.'},
     sans_suite:{titre:'Ne pas répondre',note:'Le dossier passe dans « Terminés ». Il pourra être remis en cours.',form:motif('Raison, si besoin'),ok:'Confirmer',fait:'Dossier noté sans suite.'},
     reprendre:{titre:'Remettre en cours',note:'Le dossier revient dans « En cours », à la même étape. La date du dépôt ou la raison notée est effacée.',ok:'Remettre en cours',fait:'Dossier remis en cours.'},

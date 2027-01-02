@@ -90,6 +90,7 @@ html[data-essai] body{box-sizing:border-box;padding-top:26px}
 </style>
 <link rel="stylesheet" href="charte-fenetres.css">
 <script src="compte-connecte.js"></script>
+<script src="graphiques.js"></script>
 <script>document.documentElement.setAttribute('data-theme','clair'); try{ if(localStorage.getItem('dashboard-theme')==='sombre') document.documentElement.removeAttribute('data-theme'); }catch(e){}</script>
 </head>
 <body>
@@ -265,6 +266,11 @@ html[data-essai] body{box-sizing:border-box;padding-top:26px}
       +'<label style="flex:1 1 160px">N° de facture<input type="search" data-fi="numero" value="'+esc(FI.numero)+'" placeholder="Rechercher un numéro" maxlength="40"></label>'
       +(filtresActifs()?'<button class="b" type="button" id="filtres-effacer">Effacer</button>':'')+'</div>'; }
   function listeFiltree(){ return filtre==='corbeille'?D.corbeille.filter(passe):D.factures.filter(passe).filter(function(f){ return filtre==='toutes'||(filtre==='soumise'?soumise(f):filtre==='retour'?retournee(f):filtre==='viser'?attendVisa(f):filtre==='litiges'?enLitige(f):filtre==='compta'?attendCompta(f):filtre==='payer'?attendPaiement(f):false)||(filtre==='avoirs'?f.type==='avoir':filtre==='sans'?(f.etat==='a_valider'&&f.lignes.some(function(l){ return !l.chantier; })):f.etat===filtre); }); }
+  /* avoirs, factures écartées et factures annulées par avoir : hors du bilan */
+  function graphique(){ var n=new Date(), p=function(x){ return ('0'+x).slice(-2); }; return window.sigmaGraphiques('fournisseurs',{titre:'Bilan des factures fournisseurs',aujourdhui:n.getFullYear()+'-'+p(n.getMonth()+1)+'-'+p(n.getDate()),glissant:true,montants:true,mesure:'c',taxe:'HT',gauche:'Où en sont les factures',droite:'Selon le mois de la facture',vide:'Aucune facture sur cette période.',
+    etats:[{cle:'controle',nom:'À contrôler',ton:'cours'},{cle:'circuit',nom:'Accords en cours',ton:'attente'},{cle:'paiement',nom:'Paiement autorisé',ton:'bon'},{cle:'litige',nom:'En litige',ton:'mauvais',vue:'data-filtre="litiges"'}],
+    lignes:D.factures.filter(function(f){ return f.type!=='avoir'&&f.etat!=='rejetee'&&!su(f).annulee; }).map(function(f){ return {mois:String(f.date||'').slice(0,7),etat:enLitige(f)?'litige':f.etat!=='validee'?'controle':su(f).paiement?'paiement':'circuit',n:1,c:Math.round((D.vue==='chantiers'?f.lignes.reduce(function(t,l){ return t+(l.ht||0); },0):f.total_ht||0)*100)}; }),
+    dit:function(){ var s=D.factures.filter(function(f){ return !f.date; }).length; return 'Hors avoirs et factures écartées.'+(s?' '+nb(s,'facture sans date n\'est pas comptée','factures sans date ne sont pas comptées')+'.':''); }}); }
   function factures(){
     var F=[['toutes','Toutes',D.factures.length],['a_valider','À valider',D.factures.filter(function(f){ return f.etat==='a_valider'; }).length],['validee','Validées',valides().length],['sans','Sans chantier',D.factures.filter(function(f){ return f.etat==='a_valider'&&f.lignes.some(function(l){ return !l.chantier; }); }).length],['doublon','Doublons',D.factures.filter(function(f){ return f.etat==='doublon'; }).length],['avoirs','Avoirs',D.factures.filter(function(f){ return f.type==='avoir'; }).length],['rejetee','Écartées',D.factures.filter(function(f){ return f.etat==='rejetee'; }).length]];
     /* circuit de validation : en attente de validation, retournées pour correction, puis ce qui attend la comptabilité et le paiement */
@@ -283,6 +289,7 @@ html[data-essai] body{box-sizing:border-box;padding-top:26px}
       +(!peut('importer')?'':'<div class="rang" style="align-items:stretch"><div id="depot"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M7 3h8l4 4v14H7zM15 3v4h4M12 17v-6M9.500 13.500L12 11l2.500 2.500"/></svg><div style="flex:1;min-width:0"><b style="font-size:16px">Déposez ici vos factures PDF</b><div class="info">Plusieurs dizaines à la fois, 4 Mo au plus par fichier. Les originaux sont conservés.</div></div><button class="b p" type="button" id="choisir">Choisir des fichiers</button></div>'
       +'<div class="carte" style="flex:1 1 280px" id="avancement">'+avancement()+'</div></div>')
       +'<div class="filtres">'+F.map(function(x){ return '<button type="button" data-filtre="'+x[0]+'" aria-pressed="'+(filtre===x[0])+'">'+x[1]+' · '+x[2]+'</button>'; }).join('')+'<button class="b" type="button" data-export="lignes" style="margin-left:auto">Exporter en Excel</button></div>'
+      +(filtre==='toutes'&&D.factures.length?graphique():'')
       +autresSaisies()+barreFiltres()+(filtresActifs()?'<p class="info" style="margin:0 0 6px">'+nb(l.length,'facture correspond','factures correspondent','Aucune facture ne correspond')+' aux filtres, sur '+D.factures.length+'.</p>':'')
       +'<div class="rang"><section class="carte" style="flex:3 1 460px;min-width:0;padding:6px 8px"><div class="defile" style="max-height:62vh"><table><thead><tr><th>Fournisseur</th><th>N°</th><th>Date</th><th class="n">Total HT</th><th>Affectation</th><th>État</th></tr></thead><tbody>'
       +(l.length?l.slice(0,montrees).map(function(f){ var cibles=[]; f.lignes.forEach(function(x){ var n=x.chantier?nomChantier(x.chantier):'non affecté'; if(cibles.indexOf(n)<0) cibles.push(n); });
@@ -553,7 +560,7 @@ html[data-essai] body{box-sizing:border-box;padding-top:26px}
     if(e.target.closest('[data-compris]')||e.target===$('message')){ compris(); return; }
     if((t=e.target.closest('[data-fermer]'))||e.target===$('voile')){ fermer(); return; }
     if((t=e.target.closest('[data-vue]'))){ if(t.getAttribute('data-filtre')) filtre=t.getAttribute('data-filtre'); aller(t.getAttribute('data-vue')); return; }
-    if((t=e.target.closest('.filtres [data-filtre]'))){ filtre=t.getAttribute('data-filtre'); montrees=PAS; dessiner(); return; }
+    if((t=e.target.closest('.filtres [data-filtre],.gr [data-filtre]'))){ filtre=t.getAttribute('data-filtre'); montrees=PAS; dessiner(); return; }
     if(e.target.closest('#plus')){ montrees+=PAS; dessiner(); return; }
     if((t=e.target.closest('[data-export]'))){ exporter(t.getAttribute('data-export')); return; }
     if((t=e.target.closest('[data-pdf]'))){ etat('Ouverture du PDF…'); appel('/analytique/pdf?id='+encodeURIComponent(t.getAttribute('data-pdf'))).then(function(j){ etat(''); var o=atob(j.pdf), u=new Uint8Array(o.length); for(var i=0;i<o.length;i++) u[i]=o.charCodeAt(i); var url=URL.createObjectURL(new Blob([u],{type:'application/pdf'})); window.open(url,'_blank'); setTimeout(function(){ URL.revokeObjectURL(url); },60000); },function(x){ etat(''); alerte(x.message); }); return; }

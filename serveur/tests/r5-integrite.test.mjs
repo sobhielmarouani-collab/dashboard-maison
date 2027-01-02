@@ -26,9 +26,9 @@ test("R5 classe le schéma et détecte toute mutation d’une colonne métier te
       "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name",
     ).all().map(({ name }) => name));
     let mutations = 0;
-    // vides, les tables du compte prorata et de la facturation n'entrent pas dans l'empreinte ; une ligne suffit à les y faire entrer
-    assert.ok(!etat.some(([table]) => /^(prorata|facturation|appels_offres)/.test(table)));
-    for (const table of [...etat.map(([t]) => t), "prorata", "prorata_historique", "facturation", "appels_offres"]) {
+    // vides, les tables nées après le jeu fictif n'entrent pas dans l'empreinte ; une ligne suffit à les y faire entrer
+    assert.ok(!etat.some(([table]) => /^(prorata|facturation|appels_offres|personnel)/.test(table)));
+    for (const table of [...etat.map(([t]) => t), "prorata", "prorata_historique", "facturation", "appels_offres", "personnel"]) {
       if (table === "agenda_google" || table === "reglages") continue;
       const colonnes = base.prepare(`PRAGMA table_info("${table}")`).all();
       const valeurs = colonnes.map(({ type }) => /INT|REAL/.test(type) ? 1 : type === "BLOB" ? Buffer.from([1]) : "TRACEUR-R5");
@@ -46,7 +46,7 @@ test("R5 classe le schéma et détecte toute mutation d’une colonne métier te
       }
       base.exec(`DELETE FROM "${table}"`);
     }
-    assert.equal(mutations, 179);
+    assert.equal(mutations, 184);
     console.log(`R5 — ${mutations} mutations indépendantes de colonnes métier détectées.`);
 
     let exclusions = 0;

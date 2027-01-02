@@ -255,6 +255,13 @@ export class Coffre extends DurableObject {
         modifie INTEGER NOT NULL,
         par     TEXT NOT NULL
       );
+      CREATE TABLE IF NOT EXISTS personnel (
+        id      TEXT PRIMARY KEY,
+        donnees TEXT NOT NULL,
+        version INTEGER NOT NULL,
+        modifie INTEGER NOT NULL,
+        par     TEXT NOT NULL
+      );
       CREATE TABLE IF NOT EXISTS alertes (
         cle       TEXT NOT NULL,
         pour      TEXT NOT NULL,
@@ -801,6 +808,27 @@ export class Coffre extends DurableObject {
   offresSupprimer(id, version) {
     if (this.offresLire(id)?.version !== version) return false;
     this.sql.exec("DELETE FROM appels_offres WHERE id = ?", id);
+  }
+
+  /* ---------- fiches du personnel (droits et règles dans personnel.js) ---------- */
+
+  personnelLister() {
+    return this.sql.exec("SELECT * FROM personnel").toArray();
+  }
+
+  personnelLire(id) {
+    return this.sql.exec("SELECT * FROM personnel WHERE id = ?", id).toArray()[0] || null;
+  }
+
+  /* version : celle qui a été lue (0 : nouvelle fiche). Si la fiche a changé depuis, rien n'est écrit (renvoie false). */
+  personnelEcrire(id, donnees, version, par) {
+    if ((this.personnelLire(id)?.version || 0) !== version) return false;
+    this.sql.exec("INSERT INTO personnel (id, donnees, version, modifie, par) VALUES (?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET donnees = excluded.donnees, version = excluded.version, modifie = excluded.modifie, par = excluded.par", id, donnees, version + 1, Date.now(), par);
+  }
+
+  personnelSupprimer(id, version) {
+    if (this.personnelLire(id)?.version !== version) return false;
+    this.sql.exec("DELETE FROM personnel WHERE id = ?", id);
   }
 
   /* ---------- gestes envoyés deux fois (voir envois.js) ---------- */

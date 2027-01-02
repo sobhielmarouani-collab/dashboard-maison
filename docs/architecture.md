@@ -37,6 +37,8 @@ Il n'y a **ni D1, ni R2, ni KV** aujourd'hui. Les PDF des factures sont dans la 
 | `suivi.html` | Branche `administratif-suivi-chantiers` : fenêtre indépendante du suivi administratif des chantiers, sur le même principe |
 | `index.html`, bloc `#adm` | Sur la branche `administratif-interface` : écran d'accueil dédié de la secrétaire de direction, posé par-dessus la scène comme `#chef` |
 | `sw.js`, `manifest.webmanifest`, `icones/` | Installation sur l'écran d'accueil ; la page est toujours demandée au réseau d'abord |
+| `personnel.html` | Fenêtre indépendante des fiches du personnel, pour la Direction et la Secrétaire autorisée. Elle lit, sans rien y effacer, l'ancienne liste de prénoms de l'appareil (`famille` dans `dashboard-maison-v3`) pour proposer de la reprendre |
+| `graphiques.js` | Graphiques communs aux fenêtres Appels d'offres, Facturation et Analytique ; dessine ce que la fenêtre lui donne, ne lit rien |
 | Fichiers `apercu-*.html`, `version-avant-*.html`, `ancienne-version.html` | Anciennes maquettes et versions conservées ; non utilisées par l'application |
 
 ## Serveur (`serveur/src/`)
@@ -50,6 +52,7 @@ Il n'y a **ni D1, ni R2, ni KV** aujourd'hui. Les PDF des factures sont dans la 
 | `proactif.js` | Point du jour demandé à SIGMA, jours fériés ; ancien programme des briefings (ne tourne plus, décision 138) |
 | `conso.js` | Consommation et coûts (estimations à partir de tarifs écrits dans le code) |
 | `offres.js` | Où en est chaque appel d'offres et ce qui lui manque (fenêtre `offres.html`) |
+| `personnel.js` | fiches du personnel et habilitations (fenêtre `personnel.html`) ; liste fermée des renseignements admis |
 | `analytique.js` | Gestion analytique : factures, fiches, règles, historique |
 | `partage.js`, `taches.js`, `idees.js` | Données partagées entre profils, tâches et instructions, idées |
 | `agenda.js`, `gmail.js`, `google.js` | Agenda Google, lecture des mails, connexion Google |
@@ -63,7 +66,7 @@ Sur la branche `administratif-suivi-chantiers` : `/suivi` et `/suivi/historique`
 
 Sur la branche `securite-chantiers-alertes` : `/alertes` et `/alertes/historique` (module `alertes.js`), ouvertes à toute personne connectée, qui n'y voit que ses propres alertes ; les règles (jalons par catégorie) sont réservées au droit `administration`. Le calcul n'est pas appelé par le traitement programmé.
 
-Routes réservées par un droit, vérifié à la porte d'entrée (`DROIT_EXIGE` dans `index.js`) : `/comptes`, `/journal`, `/conso` → `administration` ; `/progbat` → `finances` ; `/actualites`, `/actualites/sources` → `actualites` ; `/suivi`, `/suivi/historique` → `suivi_admin` ; `/appels-offres` → `appels_offres`, avec le profil vérifié une seconde fois dans `offres.js` (suppression : Direction seule) ; `/prorata` → `prorata` ; `/facturation` → `facturation`. Toute route hors connexion exige une session valide et un compte actif. Couvert par `serveur/tests/routes-droits.test.mjs`.
+Routes réservées par un droit, vérifié à la porte d'entrée (`DROIT_EXIGE` dans `index.js`) : `/comptes`, `/journal`, `/conso` → `administration` ; `/progbat` → `finances` ; `/actualites`, `/actualites/sources` → `actualites` ; `/suivi`, `/suivi/historique` → `suivi_admin` ; `/appels-offres` → `appels_offres`, avec le profil vérifié une seconde fois dans `offres.js` (suppression : Direction seule) ; `/personnel` → `personnel_admin`, avec les profils Direction et Secrétaire vérifiés une seconde fois dans `personnel.js` (suppression : Direction seule) ; `/prorata` → `prorata` ; `/facturation` → `facturation`. Toute route hors connexion exige une session valide et un compte actif. Couvert par `serveur/tests/routes-droits.test.mjs`.
 
 ### Tables de la base
 
@@ -84,6 +87,7 @@ Routes réservées par un droit, vérifié à la porte d'entrée (`DROIT_EXIGE` 
 | `partage` | Listes communes : chantiers, alertes de chantier, planning, livraisons, affectations, dossiers |
 | `taches` | Tâches et instructions entre personnes |
 | `appels_offres` | Appels d'offres : un dossier par ligne (contenu, numéro de version, date et auteur du dernier changement) |
+| `personnel` | une fiche par ligne (contenu, numéro de version, date et auteur du dernier changement) |
 | `avis` | Messages d'information affichés à une personne (dont l'alerte d'échec d'un briefing à la Direction) |
 | `journal` | Journal des actions d'administration |
 | `adm_pieces`, `adm_historique` | Branche `administratif-suivi-chantiers` : pièces administratives suivies par chantier (état, dates, lien et identifiant Drive) et leur historique. Colonne `retenue` (branche `securite-chantiers-alertes`) : montants, restitutions, caution, relances et justificatifs d'une retenue de garantie |
@@ -104,7 +108,7 @@ Source : `serveur/src/comptes.js`. Tout est vérifié par le serveur, et l'assis
 | `montants` — montants des factures et règlements | oui | sur exception | sur exception | jamais |
 | `administratif` — dossiers et échéances | oui | sur exception | oui | jamais |
 | `documents` — documents de l'entreprise | oui | sur exception | oui | jamais |
-| `personnel_admin` — absences, congés, visites médicales | oui | sur exception | oui | jamais |
+| `personnel_admin` — fiches du personnel, situation du moment et habilitations | oui | jamais la fenêtre | oui | jamais |
 | `chantiers` — chantiers et alertes | oui | oui | sur exception | oui, ses chantiers seulement |
 | `affectations` — personnel sur les chantiers | oui | oui | sur exception | oui, ses chantiers seulement |
 | `livraisons` — livraisons et commandes | oui | oui | sur exception | oui, ses chantiers seulement |
@@ -121,7 +125,7 @@ Source : `serveur/src/comptes.js`. Tout est vérifié par le serveur, et l'assis
 | `appels_offres` — appels d'offres : voir et tenir à jour, sans supprimer | oui | sur décision, tous les dossiers | sur décision | jamais |
 | `communication` — messages, tâches et demandes de documents aux autres profils | oui | sur décision | sur décision | jamais |
 
-Les dix dernières lignes sont les **permissions nouvelles** (branche `droits-analytiques-conducteurs`, pas encore en production). Règles, toutes appliquées par le serveur (`comptes.js`, `analytique.js`) :
+Les douze dernières lignes sont les **permissions nouvelles** (branche `droits-analytiques-conducteurs`, pas encore en production). Règles, toutes appliquées par le serveur (`comptes.js`, `analytique.js`) :
 
 - **Aucune n'est accordée d'office**, à aucun profil (`par_defaut: []`). Elles ne valent que sur une fiche enregistrée par la Direction avec la page actuelle de gestion des comptes (marqueur `_revu` dans la colonne `droits`, numéro de formulaire `FORMULAIRE = 2`). **Toute demande d'écriture d'un compte qui ne porte pas ce numéro est refusée par le serveur** (409, « rechargez la page ») : une page plus ancienne restée ouverte ne peut rien écrire, pas même un nom ou une désactivation.
 - **Ce qui s'accorde dépend du profil** (`ACCORDABLES`) : colonne « sur décision » ci-dessus. Un conducteur ne reçoit jamais l'importation, l'affectation, la validation, la validation comptable, l'autorisation de paiement ni la suppression ; le chef de chantier ne reçoit rien.
