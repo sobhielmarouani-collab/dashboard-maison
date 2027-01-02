@@ -51,7 +51,7 @@ const facture = (id, plus = {}) => ({ id, code: `T-${id}`, type: "bill", validat
 let factures = [
   facture(1, { status: 2 }), facture(2, { status: 1 }), facture(3, { type: "model" }), facture(4, { test: true }), facture(5, { validated: false, code: "$5", yardId: 2, yardLabel: "[ESSAI] Bêta" }),
   facture(6, { type: "bill-credit", toBePaid: -100, atiTotal: -100 }), facture(7, { dueDate: jour(10) }), facture(8, { yardId: 9, yardLabel: "[ESSAI] Autre nom" }), facture(9), facture(10, { status: 2 }),
-  facture(11, { toBePaid: null, atiTotal: "1 234,50" }), facture(12, { toBePaid: -300, atiTotal: -300 }), facture(13, { toBePaid: 0 }), facture(14, { object: "Travaux pour 45 000 EUR" }),
+  facture(11, { toBePaid: null, atiTotal: "1 234,50" }), facture(12, { toBePaid: -300, atiTotal: -300 }), facture(13, { toBePaid: 0 }), facture(14, { object: "Travaux pour 45 000 EUR" }), facture(15, { status: 1, documentDate: null }),
 ];
 let panne = "", gmail = "", brouillons = 0, dernier = null;
 globalThis.fetch = async (url, options = {}) => {
@@ -110,7 +110,7 @@ assert.deepEqual([(await une(6)).reste, (await une(6)).suite.code], [-10000, "av
   const b = (await lire(compte("direction", { finances: true }))).bilan, somme = (e, k) => b.lignes.filter((x) => x.etat === e).reduce((t, x) => t + x[k], 0), dues = (await lire(compte("direction"))).factures.filter((f) => !f.avoir && !f.douteux);
   assert.equal(b.lignes.reduce((t, x) => t + x.n, 0), dues.length + 1, "les factures dues et la facture soldée");
   assert.equal(somme("retard", "c") + somme("a_venir", "c") + somme("sans_echeance", "c"), dues.reduce((t, f) => t + f.reste, 0), "même reste dû que la liste");
-  assert.ok(somme("reglee", "c") > 0);
+  assert.ok(somme("reglee", "c") > 0); assert.equal(b.sans_date, 1, "une facture sans date est annoncée, pas oubliée");
   const s = (await lire()).bilan; assert.equal(s.montants, false); assert.ok(s.lignes.length && s.lignes.every((x) => !("c" in x)), "la comptable voit des nombres, pas le chiffre d'affaires du mois");
 }
 const cache = JSON.stringify(await lire(sans));

@@ -93,8 +93,8 @@ d = await un(id);
 await assert.rejects(agir({ action: "supprimer", id, rev: d.rev }), refus(403, /Seule la direction/));
 await assert.rejects(agir({ action: "supprimer", id, rev: 1 }, direction), refus(409, /autre poste/));
 await agir({ action: "supprimer", id, rev: d.rev }, direction);
-for (const note of ["1.85.05.78.006.084.36", "1-85-05-78-006-084-36", "1\u00a085\u00a005\u00a078\u00a0006\u00a0084\u00a036", "1  85  05  78  006  084  36"]) await assert.rejects(agir({ action: "creer", fiche: { nom: "[ESSAI] Numéro", note } }), refus(400, /sécurité sociale/), note);
-for (const note of ["du 01/12/2026 au 15/01/2027, tél. 01 02 03 04 05", "01 02 03 04 05 - 06 07 08 09 10"]) await agir({ action: "creer", fiche: { nom: "[ESSAI] " + note.slice(0, 8), note } });
+for (const note of ["1.85.05.78.006.084.36", "1-85-05-78-006-084-36", "1\u00a085\u00a005\u00a078\u00a0006\u00a0084\u00a036", "1  85  05  78  006  084  36", "1.05.05.78.006.084.36", "1 05 05 78 006084 36", "1 85 05 2A 006 084 36", "FR76.1234.5678.9012.3456"]) await assert.rejects(agir({ action: "creer", fiche: { nom: "[ESSAI] Numéro", note } }), refus(400, /sécurité sociale/), note);
+for (const note of ["du 01/12/2026 au 15/01/2027, tél. 01 02 03 04 05", "01 02 03 04 05 - 06 07 08 09 10", "01.12.26 06 12 34 56 78", "15-01-27 0612345678", "0612345678-0712345678", "06 12 34 56 78  07 12 34 56 78"]) await agir({ action: "creer", fiche: { nom: "[ESSAI] " + note.slice(0, 8), note } });
 await assert.rejects(agir({ action: "situation", id, rev: d.rev, situation: "chantier" }), refus(404, /n'existe plus/));
 await assert.rejects(agir({ action: "toString", id: mini, rev: 1 }), refus(400, /inconnue/));
 
