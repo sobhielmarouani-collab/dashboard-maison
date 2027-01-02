@@ -22,7 +22,7 @@ export const TARIFS = {
   cloudflare_payant: 5,
 };
 const PLAFOND_BASE_GRATUIT = 1024 * 1024 * 1024; // 1 Go pour une base sur l'offre gratuite (documentation Cloudflare)
-const USAGES = { sigma: "Sigma (questions et réponses)", briefing: "Briefings", facture: "Factures lues par l'IA", voix: "Synthèse vocale", passage: "Passages programmés du serveur" };
+const USAGES = { sigma: "Sigmabat (questions et réponses)", briefing: "Points du jour", facture: "Factures lues par l'IA", voix: "Synthèse vocale", passage: "Passages programmés du serveur" };
 const CLE_SEUIL = "conso:seuil_mensuel";
 
 /*
@@ -30,7 +30,7 @@ const CLE_SEUIL = "conso:seuil_mensuel";
  * La limite par heure et par personne arrête un emballement (page qui boucle, fichier envoyé en rafale).
  */
 const QUOTAS = {
-  voix: { variable: "PLAFOND_VOIX_MOIS", defaut: 900_000, mesure: "entree", heure: 120, nom: "La voix de Sigma", unite: "caractères" },
+  voix: { variable: "PLAFOND_VOIX_MOIS", defaut: 900_000, mesure: "entree", heure: 120, nom: "La voix de Sigmabat", unite: "caractères" },
   facture: { variable: "PLAFOND_FACTURES_MOIS", defaut: 2_000, mesure: "nombre", heure: 200, nom: "La lecture automatique des factures", unite: "factures" },
 };
 async function etatQuota(env, coffre, type) {
@@ -96,12 +96,12 @@ export async function lireConsommation(env, coffre, programmeCoupe = false) {
   const bilan = bilanProgramme(programme, Date.now(), reglagesProg, comptes);
   const arret = programmeCoupe ? null : await programmeArrete(coffre);
   if (arret) alertes.push(arret);
-  if (bilan.oublies.length) alertes.push(`${bilan.oublies.length} briefing${bilan.oublies.length > 1 ? "s prévus n'ont" : " prévu n'a"} pas été préparé.`);
+  if (!programmeCoupe && bilan.oublies.length) alertes.push(`${bilan.oublies.length} briefing${bilan.oublies.length > 1 ? "s prévus n'ont" : " prévu n'a"} pas été préparé.`);
   // réglage effectif de chaque personne, pour la page des réglages
   const utilisateurs = comptes.map((c) => { const u = reglagesProg.utilisateurs[c.email] || {};
     return { email: c.email, nom: c.nom || "", profil: c.profil, profil_nom: PROFILS[c.profil], actif: !programmeCoupe && u.actif !== false, heure: u.heure || reglagesProg.horaires[c.profil], jours: u.jours || [1, 2, 3, 4, 5], feries: !!u.feries, conges: u.conges || [], jours_en_plus: u.jours_en_plus || [], aujourdhui: !reglagesProg.actif ? null : briefingPrevu(reglagesProg, c.email, c.profil, jour) }; });
   const coupes = bilan.coupes;
-  if (coupes) alertes.push(`${coupes} passage${coupes > 1 ? "s" : ""} du traitement programmé n'${coupes > 1 ? "ont" : "a"} pas abouti (limite de l'offre gratuite probablement atteinte).`);
+  if (!programmeCoupe && coupes) alertes.push(`${coupes} passage${coupes > 1 ? "s" : ""} du traitement programmé n'${coupes > 1 ? "ont" : "a"} pas abouti (limite de l'offre gratuite probablement atteinte).`);
   return {
     jour, mois, libelles: USAGES, tarifs: TARIFS, seuil, prevision, alertes,
     stockage: { octets, plafond_gratuit: PLAFOND_BASE_GRATUIT },

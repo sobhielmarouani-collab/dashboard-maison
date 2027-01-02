@@ -3,15 +3,15 @@
  * démarrer même sans réseau.
  *
  * Ce qui est mis en cache : uniquement les fichiers de l'interface servis par ce site
- * (page, logo, avatar, icônes, manifeste). Ce qui ne l'est jamais : tout échange avec le
+ * (page, logo, icônes, manifeste). Ce qui ne l'est jamais : tout échange avec le
  * serveur (Sigma, mails, agenda, ProGBat, voix) ou avec un autre site — ces requêtes ne
  * passent même pas par ce fichier. Aucune donnée d'entreprise n'est donc conservée ici.
  *
  * Mise à jour : la page est toujours demandée au réseau d'abord, le cache ne sert que de
  * secours hors connexion. Une nouvelle version est donc prise au prochain chargement.
  */
-const CACHE = "signature-interface-v6";
-const INTERFACE = ["./", "index.html", "analytique.html", "suivi.html", "prorata.html", "facturation.html", "charte-fenetres.css", "compte-connecte.js", "polices/archivo.woff2", "manifest.webmanifest", "logo-signature.png", "sigma-5.jpg", "icones/icone-192.png", "icones/icone-512.png", "icones/apple-touch-icon.png"];
+const CACHE = "signature-interface-v8";
+const INTERFACE = ["./", "index.html", "analytique.html", "suivi.html", "prorata.html", "facturation.html", "charte-fenetres.css", "compte-connecte.js", "polices/archivo.woff2", "manifest.webmanifest", "logo-signature.png", "logo-sigmabat.png", "logo-sigmabat-clair.png", "icones/sigmabat-16.png", "icones/sigmabat-32.png", "icones/sigmabat-48.png", "icones/sigmabat-192.png", "icones/sigmabat-512.png", "icones/sigmabat-adaptative-512.png", "icones/sigmabat-apple.png"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(INTERFACE)).then(() => self.skipWaiting()));

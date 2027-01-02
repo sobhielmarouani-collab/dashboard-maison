@@ -109,13 +109,13 @@ export async function lireFactures(env, { forcer = false } = {}) {
   return { factures: toutes, factures_completes: completes, regles: regl.parFacture, reglements_lus: !regl.erreur && regl.complet, lu_le: new Date(quand).toISOString() };
 }
 
-const cache = new Map(); // année → { quand, resume }
+const cache = new Map(); // année → { quand, resume } ; périmé dès que les factures sont relues pour une autre année, l'encours leur étant commun
 
 export async function resumeProgbat(env, { annee, forcer = false } = {}) {
   if (!env.PROGBAT_JETON) throw new ProgbatNonConfigure("Le secret PROGBAT_JETON n'est pas réglé sur le serveur.");
   const an = Number(annee) >= 2000 && Number(annee) <= 2100 ? Number(annee) : new Date().getFullYear();
   const enCache = cache.get(an);
-  if (!forcer && enCache && Date.now() - enCache.quand < DUREE_CACHE) return enCache.resume;
+  if (!forcer && enCache && Date.now() - enCache.quand < DUREE_CACHE && !(commun?.quand > enCache.quand)) return enCache.resume;
 
   // l'âge du résultat est celui de la lecture des factures : les deux mémoires ne s'ajoutent pas
   const [{ quand, toutes, regl }, devis, chantiers] = await Promise.all([
@@ -130,13 +130,13 @@ export async function resumeProgbat(env, { annee, forcer = false } = {}) {
   const debut = `${an}-01-01`, fin = `${an}-12-31`;
   const factures = toutes.filter((f) => String(f.documentDate || "").slice(0, 10) >= debut && String(f.documentDate || "").slice(0, 10) <= fin);
 
-  // reste à encaisser, sur les factures validées de l'exercice (du 1er janvier au 31 décembre).
+  // reste à encaisser, sur toutes les factures validées, quelle que soit leur année : une facture de décembre reste due en janvier.
   // État de règlement tenu par ProGBat (champ status, vérifié sur les données réelles) :
   //   0 = non réglée, 1 = soldée (par un règlement ou par un avoir), 2 = réglée en partie.
   // Une facture soldée ne doit plus rien, même sans règlement pointé : c'est le cas des factures annulées par un avoir.
   // Pour les autres : net à payer du document, moins les règlements pointés en banque.
   const restes = new Map();
-  for (const f of factures) {
+  for (const f of toutes) {
     if (!f.validated || f.test || f.type === "model") continue;
     if (f.status === 1) { restes.set(f.id, 0); continue; }
     const signe = /credit/.test(f.type || "") ? -1 : 1;

@@ -86,7 +86,7 @@ export async function lireSauvegarde(source, phrase, recevoir) {
   const entete = (await lignes.next()).value;
   let e;
   try { e = JSON.parse(entete); } catch { /* refusé ci-dessous */ }
-  if (e?.format !== FORMAT) throw new Error("Ce fichier n'est pas une sauvegarde SIGMA.");
+  if (e?.format !== FORMAT) throw new Error("Ce fichier n'est pas une sauvegarde Sigmabat.");
   const cle = await deriver(phrase, de64(e.derivation.sel), e.derivation.iterations, "decrypt");
   const comptes = new Map();
   let plan, rang = -1, suivante = await lignes.next();

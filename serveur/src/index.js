@@ -76,7 +76,7 @@ import { lireFacturation, agirFacturation, FacturationRefuse } from "./facturati
 import { lireProrata, agirProrata, ProrataRefuse } from "./prorata.js";
 import { lireSuivi, agirSuivi, lireHistoriqueSuivi, SuiviRefuse } from "./suivi.js";
 import { lireAlertes, agirAlerte, lireHistoriqueAlerte, evaluerAlertes, AlerteRefusee } from "./alertes.js";
-import { briefingDuJour, surveillerProgramme, traitementProgramme, ProactifRefuse } from "./proactif.js";
+import { briefingDuJour, ProactifRefuse } from "./proactif.js";
 import { exigerQuota, lireConsommation, reglerSeuil } from "./conso.js";
 import { aujourdhuiParis } from "./agenda.js";
 import { ROUTES_LOT_B, lotBActif, modulesChantier } from "./lot-b/stockage.js";
@@ -441,7 +441,7 @@ const PERIMEE = "Cette fiche a changé depuis son affichage (ou ce compte existe
  */
 async function retirerGoogle(env, c, auteur, chiffre, email) {
   const google = await revoquerAccesGoogle(env, chiffre, email);
-  if (google !== "aucun") await c.noter(auteur, google === "retire" ? "Accès Google retiré" : "Accès Google effacé de SIGMA", `${email} · ${google === "retire" ? "effacé de SIGMA et retiré chez Google" : "retrait chez Google non confirmé"}`);
+  if (google !== "aucun") await c.noter(auteur, google === "retire" ? "Accès Google retiré" : "Accès Google effacé de Sigmabat", `${email} · ${google === "retire" ? "effacé de Sigmabat et retiré chez Google" : "retrait chez Google non confirmé"}`);
   return google;
 }
 
@@ -865,7 +865,7 @@ export default {
           await reglerSeuil(c, corps);
           if (corps?.programme) await c.noter(session.email, "Traitement programmé réglé", typeof corps.programme.actif === "boolean" ? (corps.programme.actif ? "activé" : "désactivé") : "horaires des briefings");
         }
-        const bilan = await lireConsommation(env, c, lectureSeuleEssai);
+        const bilan = await lireConsommation(env, c, true);
         if (candidatSansIA) bilan.reglages_programme.actif = false;
         return json(bilan, 200, autorisee);
       } catch (e) {
@@ -1014,7 +1014,7 @@ export default {
             return json({ erreur: "Corps JSON invalide." }, 400, autorisee);
           }
           fait = await agirTache(env, c, compte, corps);
-        } else if (compte.profil === "direction" && !lectureSeuleEssai) await surveillerProgramme(env, c).catch((e) => console.error("Surveillance :", e?.message));
+        }
         // chaque réponse renvoie la liste à jour, telle que cette personne a le droit de la voir
         return json({ ...fait, ...(await lireTaches(env, c, compte)) }, 200, autorisee);
       } catch (e) {
@@ -1093,21 +1093,14 @@ export default {
     return assistant(requete, env, autorisee, session);
   },
 
-  /* Traitement programmé (Cron Trigger) : prépare le briefing d'une personne par passage, postes éteints. */
-  async scheduled(evenement, envRecu, ctx) {
+  /* Les briefings automatiques sont supprimés (décision 138) : le déclencheur encore réglé dans Cloudflare ne lance plus rien, ni lecture ni appel à l'IA. */
+  async scheduled(evenement, envRecu) {
     if (lotBActif(envRecu)) return;
     const env = verrouEssai(envRecu);
     // réglage de base non reconnu : le passage échoue ici, visiblement, sans ouvrir de base ni appeler l'IA
-    let base;
-    try { base = coffre(env); } catch (e) {
+    try { coffre(env); } catch (e) {
       if (e instanceof BaseEssaiInconnue) console.error("Programmé : SIGMA TEST est arrêté, aucun traitement lancé.", e.message);
       throw e;
     }
-    ctx.waitUntil(
-      traitementProgramme(env, base).then(
-        (l) => l && console.log("Programmé :", l.pour, l.etat, l.ms ?? ""),
-        (e) => console.error("Programmé :", e?.message || e),
-      ),
-    );
   },
 };

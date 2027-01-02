@@ -47,7 +47,7 @@ Il n'y a **ni D1, ni R2, ni KV** aujourd'hui. Les PDF des factures sont dans la 
 | `coffre.js` | La base : création des tables, lectures et écritures |
 | `comptes.js` | Profils, droits, exceptions par personne, chantiers affectés au chef |
 | `modele.js` | Assistant : appels à Claude, outils, consignes par profil |
-| `proactif.js` | Briefings du matin, programme, jours fériés, journal, bilan |
+| `proactif.js` | Point du jour demandé à SIGMA, jours fériés ; ancien programme des briefings (ne tourne plus, décision 138) |
 | `conso.js` | Consommation et coûts (estimations à partir de tarifs écrits dans le code) |
 | `analytique.js` | Gestion analytique : factures, fiches, règles, historique |
 | `partage.js`, `taches.js`, `idees.js` | Données partagées entre profils, tâches et instructions, idées |
@@ -147,6 +147,8 @@ Gestion analytique — qui voit quoi (`visibles()` dans `analytique.js`, seule p
 - Connexion : par Google ; la session dure `JOURS_SESSION` jours (30).
 
 ### Traitement programmé
+
+**Supprimé par la décision 138** (version locale du 2 janvier 2027) : `scheduled` vérifie seulement la configuration de la base puis s'arrête, sans lecture des données ni appel à l'IA. Le déclencheur reste déclaré dans `wrangler.jsonc`. Les routes `/briefing` et `/preferences` restent en place pour les pages restées ouvertes et pour la demande « fais-moi le point ». Ce qui suit décrit la version précédente.
 
 Déclencheur `*/5 3-8 * * *` (heure universelle) : 4 h – 9 h 55 à Paris en hiver, 5 h – 10 h 55 en été ; la plage 5 h – 9 h 55 est donc couverte toute l'année. L'heure utile est calculée en heure de Paris dans le code. Un seul briefing par passage. Heures par défaut : Direction 6 h, Conducteur 6 h 15, Chef 6 h 30, Secrétaire 7 h 30, du lundi au vendredi, hors jours fériés. Réglages par personne, trois essais par jour et par personne au plus (`ESSAIS_MAX`), trois rédactions au plus (`REFAIRE_MAX`), journal de 200 lignes, alerte à la Direction en cas d'échec, arrêt immédiat possible.
 

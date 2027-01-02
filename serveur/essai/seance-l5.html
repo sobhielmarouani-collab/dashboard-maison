@@ -2,9 +2,9 @@
 <html lang="fr">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Séance L5 — SIGMA</title>
+<title>Séance L5 — Sigmabat</title>
 <h1>Séance L5</h1>
-<p>Recette avec transport fictif. Connectez-vous comme Direction propriétaire sur l’accueil SIGMA.</p>
+<p>Recette avec transport fictif. Connectez-vous comme Direction propriétaire sur l’accueil Sigmabat.</p>
 <label>Durée en minutes <input id="minutes" type="number" min="1" max="1440" value="10"></label>
 <label>Plafond d’appels <input id="plafond" type="number" min="1" max="100" value="1"></label>
 <button id="ouvrir" type="button">Ouvrir la séance</button>
@@ -35,7 +35,7 @@ function afficher() {
 
 async function appeler(operation, corps) {
   const session = JSON.parse(localStorage.getItem("dashboard-maison-session") || "null");
-  if (!session?.jeton || session.expire <= Date.now()) throw new Error("Reconnectez-vous depuis l’accueil SIGMA.");
+  if (!session?.jeton || session.expire <= Date.now()) throw new Error("Reconnectez-vous depuis l’accueil Sigmabat.");
   const reponse = await fetch("/essai/l5/" + operation, {
     method: "POST",
     headers: { Authorization: "Bearer " + session.jeton, "Content-Type": "application/json" },

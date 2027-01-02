@@ -859,6 +859,8 @@ export class Coffre extends DurableObject {
   creerAvis(pour, texte) {
     this.sql.exec("INSERT INTO avis (pour, quand, texte) VALUES (?, ?, ?)", pour, Date.now(), String(texte).slice(0, 300));
     this.sql.exec("DELETE FROM avis WHERE quand < ?", Date.now() - 60 * 24 * 60 * 60 * 1000);
+    // plus de briefing chaque matin (décision 138) : leur effacement à 60 jours se fait ici aussi
+    this.sql.exec("DELETE FROM briefings WHERE cree < ?", Date.now() - 60 * 24 * 60 * 60 * 1000);
   }
 
   lireAvis(pour) {

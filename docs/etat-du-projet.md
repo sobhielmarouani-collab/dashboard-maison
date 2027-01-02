@@ -7,7 +7,7 @@ Mis à jour le 29 décembre 2026. À tenir à jour à chaque livraison.
 - Dashboards Direction, Conducteur de travaux, Secrétaire de direction (accueil, menu, indicateurs) et Chef de chantier (étapes 1 et 2 : profil, chantiers affectés, écran dédié, instructions du conducteur).
 - Gestion analytique (import et lecture des factures, affectation, analyses, exports).
 - Assistant Sigma, fonctions vocales, agenda, lecture des mails.
-- Moteur proactif : briefings programmés avec réglages par personne, rubrique « Consommation et coûts SIGMA ».
+- Moteur proactif : briefings programmés (supprimés dans la version locale, décision 138), rubrique « Consommation et coûts SIGMA ».
 
 ## En observation
 

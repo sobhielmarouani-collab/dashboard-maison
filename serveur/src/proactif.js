@@ -132,7 +132,7 @@ export async function collecter(env, coffre, compte, { ville } = {}) {
   if (d.finances) {
     try {
       const r = await resumeProgbat(env);
-      instantane.finances = { encours: r.encours, encours_nombre: r.encours_nombre, retard: r.retard, retard_nombre: r.retard_nombre };
+      instantane.finances = { toutes_annees: true, encours: r.encours, encours_nombre: r.encours_nombre, retard: r.retard, retard_nombre: r.retard_nombre };
       const m = !!d.montants;
       ajouter("Factures clients (ProGBat)", [
         `${pluriel(r.encours_nombre, "facture")} à encaisser${m ? `, pour ${euros(r.encours)}` : ""}`,
@@ -223,7 +223,7 @@ function changements(avant, apres, faits) {
   if (!avant) return [];
   const l = [];
   const fa = avant.finances, fb = apres.finances;
-  if (fa && fb) {
+  if (fa && fb && fa.toutes_annees === fb.toutes_annees) { // un relevé d'avant ne comptait que l'exercice : pas comparable
     if (fb.encours_nombre < fa.encours_nombre) l.push(`${pluriel(fa.encours_nombre - fb.encours_nombre, "facture réglée", "factures réglées")} depuis le dernier briefing`);
     if (fb.retard_nombre > fa.retard_nombre) l.push(`${pluriel(fb.retard_nombre - fa.retard_nombre, "facture de plus", "factures de plus")} en retard de règlement`);
     else if (fb.retard_nombre < fa.retard_nombre) l.push(`${pluriel(fa.retard_nombre - fb.retard_nombre, "facture en retard", "factures en retard")} en moins`);
@@ -272,8 +272,8 @@ const texteFaits = (faits) => faits.map((f) => `${f.rubrique} :\n${f.lignes.map(
 
 /* Briefing de secours, rédigé par règles : mêmes faits, sans mise en forme fine. */
 function redigerSansIA(nom, c, depuis) {
-  const p = [`Bonjour${nom ? ` ${nom}` : ""}, voici votre briefing du ${enClair(c.jour)}.`];
-  if (depuis.length) p.push(`Depuis le dernier briefing : ${depuis.join(" ; ")}.`);
+  const p = [`Bonjour${nom ? ` ${nom}` : ""}, voici le point du ${enClair(c.jour)}.`];
+  if (depuis.length) p.push(`Depuis le dernier point : ${depuis.join(" ; ")}.`);
   for (const f of c.faits) p.push(`${f.rubrique} : ${f.lignes.slice(0, 4).join(" ; ")}.`);
   const urgences = c.faits.flatMap((f) => f.lignes.filter((l) => /EN RETARD|BLOQUANT|NON CONFIRMÉE|PAS ENCORE PRISE|À L'ARRÊT|pluie forte|rafales|gel/.test(l)).map((l) => `${f.rubrique.toLowerCase()} — ${l}`)).slice(0, 3);
   if (urgences.length) p.push(`Priorités du jour : ${urgences.map((u, i) => `${i + 1}. ${u}`).join(" ")}`);
@@ -281,7 +281,7 @@ function redigerSansIA(nom, c, depuis) {
 }
 
 const CONSIGNES_BRIEFING = [
-  "Tu es Sigma, l'assistant de l'entreprise de bâtiment SIGNATURE. Tu rédiges le briefing du matin d'une personne, à partir des faits fournis, pour qu'il soit lu à voix haute puis relu à l'écran.",
+  "Tu es Sigmabat, l'assistant de l'entreprise de bâtiment SIGNATURE. Tu rédiges le briefing du matin d'une personne, à partir des faits fournis, pour qu'il soit lu à voix haute puis relu à l'écran.",
   "Français courant, phrases courtes, ton d'un bon assistant de direction. Pas de titres, pas de listes à puces, pas de symboles : seulement des paragraphes, car le texte est lu par une voix de synthèse.",
   "Commence par « Bonjour » et le prénom s'il est donné. Environ 120 à 180 mots.",
   "Ordre : d'abord ce qui a changé depuis le dernier briefing, puis la journée (rendez-vous, tâches, équipe), puis ce qui demande une décision (retards, impayés, livraisons non confirmées, météo gênante).",
@@ -486,7 +486,7 @@ export async function traitementProgramme(env, coffre, maintenant = Date.now()) 
   for (const l of journal) {
     if (l.etat === "en_cours" && maintenant - l.quand > COUPE_APRES) {
       l.etat = "coupe"; change = true;
-      if (!l.prevenu) { l.prevenu = true; await prevenirDirection(env, coffre, `Briefing programmé interrompu pour ${l.pour} (${heureParis(l.quand)}). SIGMA réessaie au passage suivant.`); }
+      if (!l.prevenu) { l.prevenu = true; await prevenirDirection(env, coffre, `Briefing programmé interrompu pour ${l.pour} (${heureParis(l.quand)}). Sigmabat réessaie au passage suivant.`); }
     }
   }
   if (change) await coffre.ecrireReglage(CLE_JOURNAL, JSON.stringify(journal));
@@ -516,7 +516,7 @@ export async function traitementProgramme(env, coffre, maintenant = Date.now()) 
       if (env.ANTHROPIC_API_KEY && b.redige_par === "regles") await alerterUneFois(env, coffre, "ia", jour, "L'IA n'a pas répondu ce matin : un briefing a été rédigé sans elle. Si cela se répète, vérifiez le crédit et la clé Anthropic.");
     } catch (e) {
       Object.assign(ligne, { etat: "erreur", ms: Date.now() - debut, erreur: propre(e?.message || e, 160), prevenu: true });
-      if (essais[l.email] === 1) await prevenirDirection(env, coffre, `Briefing programmé en échec pour ${l.email} : ${ligne.erreur}. SIGMA réessaie au passage suivant.`);
+      if (essais[l.email] === 1) await prevenirDirection(env, coffre, `Briefing programmé en échec pour ${l.email} : ${ligne.erreur}. Sigmabat réessaie au passage suivant.`);
     }
     await coffre.ecrireReglage(CLE_JOURNAL, JSON.stringify(journal));
     return ligne; // une seule personne par passage

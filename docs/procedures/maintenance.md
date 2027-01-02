@@ -10,7 +10,7 @@ GitHub lance `.github/workflows/controles.yml` : aucun secret dans le dépôt, s
 
 | Contrôle | Comment | Aujourd'hui |
 |---|---|---|
-| Briefings : réussites, oublis, doublons, reprises | Rubrique « Consommation et coûts SIGMA » | Consultable par la Direction ; aucun contrôle automatique |
+| Briefings (jusqu'à la version qui applique la décision 138) : réussites, oublis, doublons, reprises | Rubrique « Consommation et coûts SIGMA » | Consultable par la Direction ; aucun contrôle automatique |
 | Coûts de l'IA et de la voix, seuil d'alerte (en dollars) | Même rubrique | Consultable par la Direction ; alerte automatique au seuil |
 | Taille de la base | Même rubrique | Consultable par la Direction ; alerte à 70 % de la limite |
 | Limites Cloudflare | Tableau de bord Cloudflare, par le propriétaire | Contrôle non exécuté automatiquement |

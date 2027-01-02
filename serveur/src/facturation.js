@@ -228,7 +228,7 @@ export async function agirFacturation(env, coffre, compte, corps) {
   const memoire = {}; // brouillon déjà déposé par ce geste, à dire si la ligne a changé pendant ce temps
   // ProGBat est lu dans le geste : un envoi déjà enregistré est reconnu avant, même si ProGBat est en panne
   const lire = () => sources(env, coffre, false).catch((e) => {
-    throw new FacturationRefuse(e instanceof ProgbatNonConfigure ? "ProGBat n'est pas relié à SIGMA." : "ProGBat ne répond pas pour le moment. Rien n'a été enregistré : réessayez dans quelques minutes.", e instanceof ProgbatNonConfigure ? 409 : 502, "progbat");
+    throw new FacturationRefuse(e instanceof ProgbatNonConfigure ? "ProGBat n'est pas relié à Sigmabat." : "ProGBat ne répond pas pour le moment. Rien n'a été enregistré : réessayez dans quelques minutes.", e instanceof ProgbatNonConfigure ? 409 : 502, "progbat");
   });
   return uneFois(coffre, compte.email, corps, FacturationRefuse, async (ecrire) => appliquer({ env, coffre, ecrire, compte, corps, src: await lire(), memoire }));
 }
@@ -248,7 +248,7 @@ async function appliquer({ env, coffre, ecrire, compte, corps, src, memoire }) {
     if (corps.chantier !== "" && !c) throw new FacturationRefuse("Choisissez un chantier de la liste.");
     await lue(`y:${yard}`);
     await garder(`y:${yard}`, { chantier: c?.id || "", nom: propre(f.yardLabel, 80) });
-    await ecrire.noter(compte.email, "Facturation : chantier relié", `${propre(f.yardLabel, 80)} : ${c?.nom || "aucun chantier SIGMA"}`);
+    await ecrire.noter(compte.email, "Facturation : chantier relié", `${propre(f.yardLabel, 80)} : ${c?.nom || "aucun chantier Sigmabat"}`);
     return {};
   }
 
@@ -325,7 +325,7 @@ async function appliquer({ env, coffre, ecrire, compte, corps, src, memoire }) {
         try {
           memoire.brouillon = await creerBrouillon(env, coffre, compte.email, { destinataire: corps.adresse, objet: corps.objet, texte: corps.texte });
         } catch (e) {
-          throw new FacturationRefuse(e instanceof AgendaNonRelie ? "Votre boîte Gmail n'est pas reliée à SIGMA : reliez-la dans « Réglages », ou copiez le texte. Rien n'a été noté."
+          throw new FacturationRefuse(e instanceof AgendaNonRelie ? "Votre boîte Gmail n'est pas reliée à Sigmabat : reliez-la dans « Réglages », ou copiez le texte. Rien n'a été noté."
             : /destinataire/.test(e?.message) ? "Adresse du client manquante ou incorrecte. Rien n'a été noté."
             : REFUS_SUR.test(e?.message) ? `Le brouillon n'a pas été déposé : ${propre(e.message, 160)} Rien n'a été noté.`
             : "Gmail n'a pas confirmé : le brouillon existe peut-être. Regardez vos brouillons Gmail avant de recommencer. La relance n'est pas notée.", 409, "brouillon");

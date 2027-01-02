@@ -22,8 +22,8 @@ export const MINUTES_SESSION_URGENCE = 20;
 const jeton = () => { const o = new Uint8Array(18); crypto.getRandomValues(o); return btoa(String.fromCharCode(...o)); };
 
 const CORPS = `<main>
-<h1>SIGMA — Désactivation d'urgence d'un compte</h1>
-<p>Cette page sert à <b>désactiver un compte</b> (ses sessions sont fermées et son accès Google est retiré aussitôt) ou à <b>fermer vos propres connexions</b> sur un appareil perdu ou volé. Elle ne modifie aucune permission, ne réactive jamais un compte et ne valide rien. Pour réactiver un compte ou régler ses permissions, utilisez « Gérer les comptes » dans SIGMA.</p>
+<h1>Sigmabat — Désactivation d'urgence d'un compte</h1>
+<p>Cette page sert à <b>désactiver un compte</b> (ses sessions sont fermées et son accès Google est retiré aussitôt) ou à <b>fermer vos propres connexions</b> sur un appareil perdu ou volé. Elle ne modifie aucune permission, ne réactive jamais un compte et ne valide rien. Pour réactiver un compte ou régler ses permissions, utilisez « Gérer les comptes » dans Sigmabat.</p>
 <section id="etape1"><h2>1. Connexion de la direction</h2><div id="google"></div><p id="msg1" role="status"></p></section>
 <section id="etape2" hidden><h2>2. Compte à désactiver</h2>
 <p id="qui"></p>
@@ -33,7 +33,7 @@ const CORPS = `<main>
 <button id="go" type="button" disabled>Désactiver ce compte</button>
 <p id="msg2" role="alert"></p>
 <h2>Appareil perdu ou volé</h2>
-<p>Coupe l'accès à SIGMA sur tous les autres appareils où vous êtes connecté avec ce compte. Ce qui y était déjà affiché peut rester visible. Changez aussi le mot de passe du compte Google et déconnectez l'appareil depuis ce compte, sinon il pourrait se reconnecter.</p>
+<p>Coupe l'accès à Sigmabat sur tous les autres appareils où vous êtes connecté avec ce compte. Ce qui y était déjà affiché peut rester visible. Changez aussi le mot de passe du compte Google et déconnectez l'appareil depuis ce compte, sinon il pourrait se reconnecter.</p>
 <button id="autres" type="button">Fermer mes autres connexions</button>
 <p id="msg3" role="status"></p>
 <button id="sortir" type="button" class="discret">Se déconnecter</button>
@@ -62,7 +62,7 @@ const SCRIPT = `(function(){
     lister().catch(function(e){ dire('msg2','Impossible : '+e.message,'ko'); }); }
   $('compte').onchange=maj; $('mot').oninput=maj;
   $('go').onclick=function(){ var email=$('compte').value; if(!email||$('mot').value.trim()!==mot) return; $('go').disabled=true; dire('msg2','Désactivation…');
-    appel('/urgence/desactiver',{email:email,confirmation:mot+' '+email}).then(function(j){ return lister().catch(function(){}).then(function(){ dire('msg2',(j.etat==='deja_inactif'?'Ce compte était déjà inactif : ses sessions sont fermées. ':'Compte désactivé, sessions fermées : ')+email+'. Aucune permission n\\'a été modifiée.'+(j.google==='retire'?' Accès Google retiré.':j.google==='non_confirme'?' Accès Google effacé de SIGMA ; retrait chez Google non confirmé.':''),'ok'); }); },
+    appel('/urgence/desactiver',{email:email,confirmation:mot+' '+email}).then(function(j){ return lister().catch(function(){}).then(function(){ dire('msg2',(j.etat==='deja_inactif'?'Ce compte était déjà inactif : ses sessions sont fermées. ':'Compte désactivé, sessions fermées : ')+email+'. Aucune permission n\\'a été modifiée.'+(j.google==='retire'?' Accès Google retiré.':j.google==='non_confirme'?' Accès Google effacé de Sigmabat ; retrait chez Google non confirmé.':''),'ok'); }); },
       function(e){ dire('msg2',e instanceof TypeError?'Non confirmé : la réponse du serveur ne nous est pas parvenue. Regardez la liste, puis recommencez si besoin.':'Non fait : '+e.message,'ko'); maj(); }); };
   $('autres').onclick=function(){ $('autres').disabled=true; dire('msg3','Fermeture…');
     appel('/sessions/fermer',{}).then(function(j){ dire('msg3',j.fermees?j.fermees+(j.fermees>1?' connexions fermées.':' connexion fermée.'):'Aucune autre connexion n\\'était ouverte.','ok'); },
@@ -78,7 +78,7 @@ const SCRIPT = `(function(){
 
 export function pageUrgence() {
   const n = jeton();
-  const html = `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>SIGMA — Désactivation d'urgence</title><style nonce="${n}">${STYLE}</style></head><body>${CORPS}<script nonce="${n}">${SCRIPT}</script></body></html>`;
+  const html = `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Sigmabat — Désactivation d'urgence</title><style nonce="${n}">${STYLE}</style></head><body>${CORPS}<script nonce="${n}">${SCRIPT}</script></body></html>`;
   return new Response(html, {
     status: 200,
     headers: {
