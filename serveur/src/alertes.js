@@ -21,6 +21,7 @@
  * programmé tant que la direction ne l'a pas décidé.
  */
 import { listerComptes, chantiersPermis, PROFILS } from "./comptes.js";
+import { dateLitige, etapeLitige, visasManquants } from "./contre-validation.js";
 
 export class AlerteRefusee extends Error {
   constructor(message, statut = 400) {
@@ -46,6 +47,8 @@ export const CATEGORIES = {
   piece_manquante: { nom: "Pièce obligatoire manquante", jalons: [0, 7], niveaux: { 0: "important", 7: "urgent" }, droit: "suivi_admin" },
   facture_retournee: { nom: "Facture retournée pour correction", jalons: [0, 1, 3, 7], niveaux: { 0: "important", 1: "important", 3: "urgent", 7: "critique" }, droit: "an_saisie" },
   facture_a_valider: { nom: "Facture en attente de validation", jalons: [0, 3, 7], niveaux: { 0: "information", 3: "important", 7: "urgent" }, droit: "an_validation" },
+  facture_a_viser: { nom: "Facture en attente de l'accord du conducteur", jalons: [0, 3, 7], niveaux: { 0: "important", 3: "important", 7: "urgent" }, droit: "an_avis" },
+  litige_fournisseur: { nom: "Avoir ou facture corrigée à obtenir d'un fournisseur", jalons: [3, 7], niveaux: { 3: "important", 7: "urgent" }, droit: "an_saisie" },
   tache_retard: { nom: "Tâche en retard", jalons: [1, 3, 7], niveaux: { 1: "important", 3: "urgent", 7: "critique" }, droit: null },
   compte_a_configurer: { nom: "Compte dont les permissions restent à configurer", jalons: [0, 7], niveaux: { 0: "important", 7: "urgent" }, droit: "administration" },
 };
@@ -111,7 +114,7 @@ async function evenements(env, coffre, aujourdhui, maintenant) {
       l.push({ cle: `suivi:${p.id}:manquant`, categorie: "piece_manquante", source: "suivi", objet: p.id, chantier: p.chantier, echeance: jourParis(p.cree || Date.now()), titre: `${p.libelle} manquant${qui}`, detail: ch });
     }
   }
-  // gestion analytique : factures retournées, factures soumises
+  // gestion analytique : factures retournées, soumises, en attente de l'accord du conducteur ou en litige avec le fournisseur
   const factures = [];
   for (let suite = null, encore = true; encore; encore = suite !== null) {
     const lot = await lire(() => coffre.anListerFactures(suite), { factures: [], suite: null });
@@ -119,10 +122,22 @@ async function evenements(env, coffre, aujourdhui, maintenant) {
     suite = lot.suite;
   }
   for (const f of factures) {
-    if (f.etat !== "a_valider") continue;
-    let s = {};
-    try { s = JSON.parse(f.suivi || "{}") || {}; } catch {}
+    if (f.etat !== "a_valider" && f.etat !== "validee") continue;
+    let s = {}, lignes = [];
+    try { s = JSON.parse(f.suivi || "{}") || {}; if (s.circuit && !s.paiement) lignes = JSON.parse(f.lignes || "[]"); } catch {}
     const nom = `${f.fournisseur || "Fournisseur non lu"}${f.numero ? ` ${f.numero}` : ""}`;
+    if (s.litige) {
+      const avoir = (s.litige.avoirs || []).at(-1);
+      if (avoir) { l.push({ cle: `analytique:${f.id}:ecart:${avoir.quand}`, categorie: "litige_fournisseur", source: "analytique", objet: f.id, chantier: "", echeance: jourParis(avoir.quand), titre: `Facture ${nom} : avoir reçu avec un écart, à trancher`, detail: "Litige ouvert, paiement bloqué", direction: true }); continue; }
+      const quoi = s.litige.sens === "avoir" ? "avoir" : "facture corrigée", quand = dateLitige(s.litige);
+      l.push({ cle: `analytique:${f.id}:litige:${quand}`, categorie: "litige_fournisseur", source: "analytique", objet: f.id, chantier: "", echeance: jourParis(quand), titre: `Facture ${nom} : ${{ a_demander: `${quoi} à demander`, attente: `relancer le fournisseur, ${quoi} attendu${s.litige.sens === "avoir" ? "" : "e"}`, repondu: "réponse du fournisseur à traiter" }[etapeLitige(s.litige)]}`, detail: "Litige ouvert, paiement bloqué" });
+      continue;
+    }
+    const prete = s.soumise?.quand || (f.etat === "validee" && (s.demandee || s.validee?.quand));
+    // un accord annulé, retiré, ou à redonner après un litige est une nouvelle demande : l'ancienne alerte est close
+    const depuis = (c) => Math.max(prete, s.a_viser_depuis?.[c] || 0);
+    if (prete && !s.paiement) for (const c of visasManquants({ ...f, lignes }, s)) if (nomCh.has(c)) l.push({ cle: `analytique:${f.id}:visa:${c}:${depuis(c)}`, categorie: "facture_a_viser", source: "analytique", objet: f.id, chantier: c, echeance: jourParis(depuis(c)), titre: `Facture ${nom} : accord du conducteur attendu`, detail: nomCh.get(c) });
+    if (f.etat !== "a_valider") continue;
     if (s.soumise?.quand) l.push({ cle: `analytique:${f.id}:soumise:${s.soumise.quand}`, categorie: "facture_a_valider", source: "analytique", objet: f.id, chantier: "", echeance: jourParis(s.soumise.quand), titre: `Facture ${nom} à valider`, detail: "Soumise à validation" });
     else if (s.retour?.quand) l.push({ cle: `analytique:${f.id}:retour:${s.retour.quand}`, categorie: "facture_retournee", source: "analytique", objet: f.id, chantier: "", echeance: jourParis(s.retour.quand), titre: `Facture ${nom} à corriger`, detail: "Retournée pour correction", seulement: s.soumise_par || null });
   }
@@ -158,6 +173,7 @@ async function evenements(env, coffre, aujourdhui, maintenant) {
 /* Qui reçoit : les personnes qui ont le droit de la catégorie (hors direction, qui reçoit les remontées), sur leurs chantiers. */
 function destinataires(evenement, comptes) {
   if (evenement.pour) return evenement.pour.filter((e) => comptes.some((c) => c.email === e && c.actif));
+  if (evenement.direction) return comptes.filter((c) => c.profil === "direction" && c.actif).map((c) => c.email);
   const droit = CATEGORIES[evenement.categorie].droit;
   const ok = (c) => c.actif && c.droits[droit] && (!evenement.chantier || !chantiersPermis(c) || chantiersPermis(c).has(evenement.chantier));
   const l = comptes.filter((c) => c.profil !== "direction" && ok(c));

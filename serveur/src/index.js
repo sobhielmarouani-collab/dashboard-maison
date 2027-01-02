@@ -33,7 +33,7 @@
  *   GET  /partage            (session) ?cles=chantiers,alertes… → { listes, refuses }   listes partagées, selon les droits
  *   POST /partage            (session) { cle, changements: [{ avant, apres }] } → ajoute, modifie ou supprime des lignes (409 si modifiées ailleurs)
  *   GET  /analytique         (session, un droit analytique) ?avant=<suite> → un lot de factures ; sans « avant », aussi chantiers, règles, catégories, selon les droits
- *   POST /analytique         (session, le droit de l'action) { action: importer | facture | soumettre | reprendre | retourner | avis | comptable | paiement | etat | corbeille | supprimer_definitivement | chantier | regle_supprimer | parametres, … }
+ *   POST /analytique         (session, le droit de l'action) { action: importer | facture | soumettre | reprendre | retourner | avis | visa | refuser | litige_* | comptable | paiement | etat | corbeille | supprimer_definitivement | chantier | regle_supprimer | parametres, … }
  *   GET  /analytique/pdf     (session, un droit analytique) ?id= → le PDF d'origine
  *   GET  /analytique/historique (session, un droit analytique) ?id= → modifications et validations d'une facture
  *   GET  /briefing           (session) ?ville= → briefing du jour de la personne, préparé à la première demande de la journée

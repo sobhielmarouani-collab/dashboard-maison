@@ -1591,8 +1591,8 @@ html .cc-bloc .do-rail.acc:not(.mini){container-type:normal;display:block;height
 .do-c .av .bar{height:8px;border-radius:2px;background:color-mix(in srgb,var(--trait) 70%,transparent)}.do-c .av .bar i{border-radius:2px;background:var(--action)}
 .cc-bloc>.do-points{display:none}
 
-/* visas : le cartouche d'un plan, affectation puis comptabilité puis paiement */
-.visa{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid color-mix(in srgb,var(--discret) 60%,var(--feuille));border-radius:3px;overflow:hidden;background:var(--feuille);text-align:left}
+/* visas : le cartouche d'un plan, affectation, conducteur, comptabilité puis direction */
+.visa{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid color-mix(in srgb,var(--discret) 60%,var(--feuille));border-radius:3px;overflow:hidden;background:var(--feuille);text-align:left}
 .visa>span{padding:3px 9px 5px;min-width:0;border-left:1px solid color-mix(in srgb,var(--discret) 60%,var(--feuille));line-height:1.25}.visa>span:first-child{border-left:0}
 .visa small,.visa strong{display:block!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.visa small{font-size:13px!important;color:var(--discret)}.visa strong{font-size:15px;font-weight:700}
 .visa .att strong{font-weight:400;color:var(--discret)}.visa .vous{background:var(--signal)}.visa .vous small,.visa .vous strong{color:#17211e}
@@ -1760,7 +1760,7 @@ html[data-tel] #adm .a-nav{gap:0;padding:0 0 env(safe-area-inset-bottom);backgro
 
 /* réglages fins, vus à l'écran */
 .cc-kpi.coul .v.nd,html[data-theme="clair"] .cc-kpi.coul .v.nd{font-size:16px;color:var(--discret);line-height:1.6}
-.fv{grid-template-columns:minmax(120px,1fr) auto 318px 118px}.fv .bouton{padding:0 8px}
+.fv{grid-template-columns:minmax(120px,1fr) auto 404px 118px}.fv .bouton{padding:0 8px}
 .sx{scrollbar-width:thin}
 #c3-liste .do-c .pf-etq{background:color-mix(in srgb,var(--k) 16%,var(--feuille))}
 .reg svg{width:19px;height:19px;stroke-width:1.8;display:block;margin:auto;color:inherit}
@@ -1871,7 +1871,7 @@ html:not([data-tel]) #adm .a-main .a-l{padding:11px 0}
 html[data-tel] #v-accueil input[type=checkbox]{width:30px!important;height:30px!important;margin:4px}
 /* liste étroite (affichage agrandi, colonne élargie) : les visas passent sous la facture */
 :has(>.fv){container-type:inline-size}
-@container (max-width:700px){.fv{grid-template-columns:minmax(0,1fr) 118px}.fv .visa{min-width:0}}
+@container (max-width:790px){.fv{grid-template-columns:minmax(0,1fr) 118px}.fv .visa{min-width:0}}
 html[data-agrandi]:not([data-tel]) #a-jours{display:none}html[data-agrandi]:not([data-tel]) .cc-meteo>svg{display:none}
 html[data-tel] #v-accueil li>input[type=checkbox]+span{margin-left:8px}
 
@@ -5177,11 +5177,12 @@ html:not([data-tel]) :is(.cc-tete,#adm .a-tete) .sb-logo{display:none}
       var n=new Date(), h='', taches=mesTaches(), a=auj(), avis=(T.avis||[]).length, alN=admAl&&admAl.nouvelles||0;
       var F=admAn&&Array.isArray(admAn.factures)?admAn.factures:null, sf=function(f){ return f.suivi||{}; };
       function fac(test){ return F?F.filter(test):[]; }
-      var fCtl=fac(function(f){ return f.etat==='a_valider'&&!sf(f).soumise&&!sf(f).retour; }), fRet=fac(function(f){ return f.etat==='a_valider'&&!sf(f).soumise&&!!sf(f).retour; }), fDou=fac(function(f){ return f.etat==='doublon'; });
+      var lit=function(f){ return !!sf(f).litige&&(f.etat==='a_valider'||f.etat==='validee'); };
+      var fCtl=fac(function(f){ return f.etat==='a_valider'&&!lit(f)&&!sf(f).soumise&&!sf(f).retour; }), fRet=fac(function(f){ return f.etat==='a_valider'&&!lit(f)&&!sf(f).soumise&&!!sf(f).retour; }), fDou=fac(function(f){ return f.etat==='doublon'; });
       var fSans=fCtl.filter(function(f){ return (f.lignes||[]).some(function(l){ return !l.chantier; }); });
-      var dAn=F&&admAn.droits||{}, fCpt=dAn.comptable===true?fac(function(f){ return f.etat==='validee'&&!sf(f).comptable; }):[];
-      if(!(dAn.saisie===true||dAn.validation===true)) fCtl=fRet=fDou=fSans=[];   /* sans droit de corriger, le serveur refuserait le geste */
-      var fVal=dAn.validation===true?fac(function(f){ return f.etat==='a_valider'&&!!sf(f).soumise; }):[], fPay=dAn.paiement===true?fac(function(f){ return f.etat==='validee'&&!!sf(f).comptable&&!sf(f).paiement; }):[];
+      var dAn=F&&admAn.droits||{}, fCpt=dAn.comptable===true?fac(function(f){ return f.etat==='validee'&&!lit(f)&&!sf(f).annulee&&!viManque(f).length&&!sf(f).comptable; }):[], fLit=fac(lit);
+      if(!(dAn.saisie===true||dAn.validation===true)) fCtl=fRet=fDou=fSans=fLit=[];   /* sans droit de corriger, le serveur refuserait le geste */
+      var fVal=dAn.validation===true?fac(function(f){ return f.etat==='a_valider'&&!lit(f)&&!!sf(f).soumise; }):[], fPay=dAn.paiement===true?fac(function(f){ return f.etat==='validee'&&!lit(f)&&!sf(f).annulee&&!!sf(f).comptable&&!sf(f).paiement; }):[];
       var R=admFa&&Array.isArray(admFa.factures)?admFa.factures.filter(function(f){ return f.suite.code==='a_relancer'; }):[];
       var P=admPr&&Array.isArray(admPr.chantiers)?admPr.chantiers.filter(function(c){ return c.compte&&c.compte.a_traiter; }):[];
       var eFaire=E?E.filter(function(x){ return x.niveau!=='information'; }):[];
@@ -5195,7 +5196,7 @@ html:not([data-tel]) :is(.cc-tete,#adm .a-tete) .sb-logo{display:none}
       var mLu=!!(M&&M.autorise&&!mailPanne), mOk=mLu&&M.non_lus!=null, pNb=P.reduce(function(n,c){ return n+c.compte.a_traiter; },0);
       function nv(k,t,cible,etat,nb,groupe){ var ferme=etat==='Fermé', c=[cible==='accueil'?'actif':'',etat?(ferme?'ferme':'panne'):'',groupe?'gr':''].filter(Boolean).join(' '); return '<button type="button"'+(c?' class="'+c+'"':'')+(ferme?' data-adm-etat="'+k+'"':' data-adm-va="'+cible+'"')+'>'+ai(k)+'<span>'+t+'</span>'+(etat?'<em>'+etat+'</em>':nb?'<b class="nb">'+nb+'<span class="lu"> à traiter</span></b>':'')+'</button>'; }
       function acces(k){ return admAcces(k)?'':'Fermé'; }
-      h+='<nav class="a-nav" aria-label="Menu">'+nv('accueil','Accueil','accueil')+nv('mails','Mails','mails',mailPanne?'Indisponible':'',mOk?M.non_lus:0)+nv('agenda','Agenda','agenda')+nv('taches','Tâches','tachesp','',taches.filter(function(t){ return !t.a_valider; }).length)+nv('analytique','Analytique','analytique',acces('analytique'),fRet.length+fCtl.length+fVal.length+fCpt.length+fPay.length+fDou.length,true)+nv('euro','Facturation','facturation',acces('euro'),admAcces('euro')?R.length:0)+nv('prorata','Prorata','prorata',acces('prorata'),pNb)+nv('chantiers','Chantiers','suivi',acces('chantiers'),eFaire.length)+nv('dossiers','Dossiers','dossiers','',0,true)+nv('reglages','Réglages','reglages')+'</nav>';
+      h+='<nav class="a-nav" aria-label="Menu">'+nv('accueil','Accueil','accueil')+nv('mails','Mails','mails',mailPanne?'Indisponible':'',mOk?M.non_lus:0)+nv('agenda','Agenda','agenda')+nv('taches','Tâches','tachesp','',taches.filter(function(t){ return !t.a_valider; }).length)+nv('analytique','Analytique','analytique',acces('analytique'),fRet.length+fLit.length+fCtl.length+fVal.length+fCpt.length+fPay.length+fDou.length,true)+nv('euro','Facturation','facturation',acces('euro'),admAcces('euro')?R.length:0)+nv('prorata','Prorata','prorata',acces('prorata'),pNb)+nv('chantiers','Chantiers','suivi',acces('chantiers'),eFaire.length)+nv('dossiers','Dossiers','dossiers','',0,true)+nv('reglages','Réglages','reglages')+'</nav>';
       h+='<section class="a-carte a-sigma"><div class="txt"><div class="nom">Sigmabat</div><small>Assistant IA · '+(session()?'Secrétaire de direction':'Non connecté')+'</small><p id="adm-dit">'+esc($('ia-texte').textContent)+'</p><button class="dit-x" type="button" data-dit-fermer aria-label="Fermer la réponse de Sigmabat">×</button>'
         +'<button class="a-b ok a-parler" type="button" data-adm="parler">'+ai('micro')+'<span id="adm-etat">'+(iaCoupee()?'IA indisponible':'Demander à Sigmabat')+'</span></button></div></section>';
       /* à faire : une ligne par travail qui attend ; rien à faire, pas de ligne ; une lecture manquée se dit, elle ne passe pas pour zéro */
@@ -5205,6 +5206,7 @@ html:not([data-tel]) :is(.cc-tete,#adm .a-tete) .sb-logo{display:none}
       function lu(source,droit,nom,cible){ if(!droit) return false; if(!source){ attente=true; return false; } if(source.erreur){ ligne('–',nom,'Lecture impossible : '+phraseErreur({message:source.erreur},80),true,'Ouvrir',cible); return false; } return true; }
       if(lu(admAn,admDroitAn(),'Factures fournisseurs','analytique')){
         if(fRet.length) ligne(fRet.length,'Facture'+s(fRet.length)+' retournée'+s(fRet.length)+' à corriger',(sf(fRet[0]).retour.motif||''),true,'Corriger','analytique');
+        if(fLit.length) ligne(fLit.length,'Facture'+s(fLit.length)+' en litige à suivre',viLitige(sf(fLit[0]).litige),true,'Suivre','analytique');
         if(fCtl.length) ligne(fCtl.length,'Facture'+s(fCtl.length)+' fournisseur'+s(fCtl.length)+' à contrôler',fSans.length?fSans.length+' sans chantier':'',false,'Contrôler','analytique');
         if(fVal.length) ligne(fVal.length,'Facture'+s(fVal.length)+' soumise'+s(fVal.length)+' à votre validation','',false,'Valider','analytique');
         if(fCpt.length) ligne(fCpt.length,'Facture'+s(fCpt.length)+' à valider en comptabilité','',false,'Valider','analytique');
@@ -5276,7 +5278,7 @@ html:not([data-tel]) :is(.cc-tete,#adm .a-tete) .sb-logo{display:none}
         zone.innerHTML='<label>Reporter jusqu\'au <input type="date" min="'+dem+'" max="'+max+'" value="'+dem+'"></label> <button class="a-b ok" type="button" data-al="reporter-ok" data-al-cle="'+esc(cle)+'">Valider le report</button>'; return; }
       if(x==='reporter-ok'){ var i=zone&&zone.querySelector('input'); return envoyer({action:'reporter',cle:cle,jusqu:i?i.value:''}); }
       envoyer({action:x,cle:cle}); }
-    function admOuvrirAn(id){ var f=window.open('analytique.html#'+(id?'facture='+encodeURIComponent(id):''),'signature-analytique','popup=yes,width=1480,height=940,left=80,top=60'); if(f){ try{ f.focus(); }catch(z){} } else dire(NOM,'La fenêtre de gestion analytique a été bloquée par le navigateur. Autorisez les fenêtres pour cette application.',false); }
+    function admOuvrirAn(id){ var f=window.open('analytique.html#'+(id===':viser'?'filtre=viser':id?'facture='+encodeURIComponent(id):''),'signature-analytique','popup=yes,width=1480,height=940,left=80,top=60'); if(f){ try{ f.focus(); }catch(z){} } else dire(NOM,'La fenêtre de gestion analytique a été bloquée par le navigateur. Autorisez les fenêtres pour cette application.',false); }
     document.addEventListener('click',function(e){
       var b=e.target.closest('#adm [data-adm-etat],#adm [data-al],#adm [data-al-vue],#adm [data-adm],#adm [data-adm-va],#adm [data-adm-prendre],#adm [data-adm-fait],#adm-retour');
       if(!b){ if(e.target.id==='adm-voile') admFermer(); return; }
@@ -5393,21 +5395,30 @@ html:not([data-tel]) :is(.cc-tete,#adm .a-tete) .sb-logo{display:none}
         if(!Array.isArray(j.factures)) throw new Error('réponse incomplète');
         /* les droits et les noms de chantiers ne sont que dans le premier lot */
         un=un||j; if(!un.droits||!Array.isArray(un.chantiers)) throw new Error('réponse incomplète');
-        l=l.concat(j.factures); if(j.suite&&j.suite===avant) throw new Error('liste incomplète'); return j.suite?lire(j.suite,l,un):{factures:l,chantiers:un.chantiers,droits:un.droits}; }); })('',[]);
+        l=l.concat(j.factures); if(j.suite&&j.suite===avant) throw new Error('liste incomplète'); return j.suite?lire(j.suite,l,un):{factures:l,chantiers:un.chantiers,droits:un.droits,siens:un.circuit&&un.circuit.chantiers||null}; }); })('',[]);
     }
     function visaCharger(force){
-      if(reel.profil!=='direction'||!admDroitAn()||document.hidden||Date.now()-viQuand<(force?15000:300000)) return; viQuand=Date.now();
+      if((reel.profil!=='direction'&&reel.profil!=='conducteur')||!admDroitAn()||document.hidden||Date.now()-viQuand<(force?15000:300000)) return; viQuand=Date.now();
       lireAnalytique()
         .then(function(v){ VI=v; sxPeindre(); },function(x){ if(VI&&VI.factures) VI.retard=x.message||'erreur'; else VI={erreur:x.message||'erreur'}; viQuand=Date.now()-270000; sxPeindre(); });
     }
-    window.addEventListener('focus',function(){ if(vu()==='direction') visaCharger(true); });
-    function visaEtape(f){ var S=f.suivi||{}, d=VI.droits; if(f.etat==='a_valider') return !S.retour&&d.validation===true?0:-1; if(f.etat!=='validee') return -1; return !S.comptable?(d.comptable===true?1:-1):(!S.paiement&&d.paiement===true?2:-1); }
-    function visaListe(){ return VI&&VI.factures?VI.factures.filter(function(f){ return visaEtape(f)>=0; }):[]; }
-    function visaBoite(f){ var S=f.suivi||{}, k=visaEtape(f);
-      return '<span class="visa">'+[['Affectation',f.etat==='validee'?S.validee||{}:null],['Comptabilité',S.comptable],['Paiement',S.paiement]].map(function(v,i){ var n=v[1]&&(v[1].qui?String(v[1].qui).split('@')[0].split(/[._-]/).map(function(x){ return x.length===1?x.toUpperCase()+'.':maj(x); }).join(' '):'Visé')+(v[1]&&v[1].auto?' (auto)':''), le=v[1]&&v[1].quand?new Date(v[1].quand).toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit'}):'';
-        return '<span class="'+(v[1]?'fait':i===k?'vous':'att')+'"'+(v[1]?' title="'+esc(n+(le?', le '+le:''))+'"':'')+'><small>'+v[0]+'</small><strong>'+(v[1]?esc(n):i===k?'À vous':'En attente')+'</strong></span>'; }).join('')+'</span>'; }
+    window.addEventListener('focus',function(){ if(vu()==='direction'||vu()==='conducteur') visaCharger(true); });
+    /* contre-validation : mêmes règles que serveur/src/contre-validation.js, pour l'affichage seulement */
+    function viManque(f){ var S=f.suivi||{}; return S.circuit!==2||S.annulee||(f.type==='avoir'&&f.total_ht<=0)?[]:(f.lignes||[]).filter(function(l){ return l.chantier&&l.chantier!=='fg'&&!(S.visas||{})[l.chantier]; }); }
+    function viLitige(l){ var s=l.suites||[], d=s[s.length-1], a=l.sens==='avoir'; return (l.avoirs||[]).length?'Écart à trancher':!d?(a?'Avoir à demander':'À faire refaire'):d.genre==='reponse'?'Réponse à traiter':a?'Avoir attendu':'Facture attendue'; }
+    /* le conducteur qui a seulement la consultation ne signe rien : on ne lui réclame pas d'accord */
+    function viSigne(){ return reel.profil==='conducteur'&&!!VI&&!!VI.droits&&VI.droits.avis===true; }
+    /* ce qui reste à payer une fois les avoirs reçus déduits */
+    function viReste(f){ var S=f.suivi||{}; return (f.total_ht||0)-[S.litige].concat(S.litiges||[]).reduce(function(t,l){ return t+((l||{}).avoirs||[]).reduce(function(s,x){ return s+x.ht; },0); },0); }
+    function viAttendues(){ return viSigne()&&VI.factures?VI.factures.filter(function(f){ var S=f.suivi||{}; return !S.litige&&(f.etat==='validee'||(f.etat==='a_valider'&&S.soumise))&&viManque(f).some(function(l){ return !VI.siens||VI.siens.indexOf(l.chantier)>=0; }); }):[]; }
+    /* rang de la case à signer : 0 affectation, 1 conducteur, 2 comptabilité, 3 direction ; 4 : écart d'avoir à trancher */
+    function visaEtape(f){ var S=f.suivi||{}, d=VI.droits; if(S.litige) return (f.etat==='a_valider'||f.etat==='validee')&&(S.litige.avoirs||[]).length&&d.paiement===true?4:-1; if(f.etat==='a_valider') return !S.retour&&d.validation===true?0:-1; if(f.etat!=='validee'||S.annulee||viManque(f).length) return -1; return !S.comptable?(d.comptable===true?2:-1):(!S.paiement&&d.paiement===true?3:-1); }
+    function visaListe(){ return reel.profil==='direction'&&VI&&VI.factures?VI.factures.filter(function(f){ return visaEtape(f)>=0; }):[]; }
+    function visaBoite(f){ var S=f.suivi||{}, k=visaEtape(f), V=S.visas||{}, c=Object.keys(V).map(function(x){ return V[x]; });
+      return '<span class="visa">'+[['Affectation',f.etat==='validee'?S.validee||{}:null],['Conducteur',viManque(f).length?null:c[0]||{objet:'Sans objet'}],['Comptabilité',S.comptable],['Direction',S.paiement]].map(function(v,i){ var n=v[1]&&v[1].objet||v[1]&&(v[1].qui?String(v[1].qui).split('@')[0].split(/[._-]/).map(function(x){ return x.length===1?x.toUpperCase()+'.':maj(x); }).join(' '):'Visé')+(v[1]&&v[1].auto?' (auto)':''), le=v[1]&&v[1].quand?new Date(v[1].quand).toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit'}):'';
+        return '<span class="'+(v[1]?'fait':i===k?'vous':'att')+'"'+(v[1]?' title="'+esc(n+(le?', le '+le:''))+'"':'')+'><small>'+v[0]+'</small><strong>'+(v[1]?esc(n):S.litige?'Bloqué':i===k?'À vous':'En attente')+'</strong></span>'; }).join('')+'</span>'; }
     /* une réserve ou une contestation se voit avant de signer */
-    function visaAvis(f){ var a=((f.suivi||{}).avis||[]).filter(function(x){ return x.sens!=='favorable'; }).pop(); return a?'<em class="fv-avis">'+({reserve:'Avis avec réserve',defavorable:'Avis défavorable'}[a.sens]||'Contestation signalée')+'</em>':''; }
+    function visaAvis(f){ if((f.suivi||{}).litige) return '<em class="fv-avis">'+viLitige(f.suivi.litige)+'</em>'; var a=((f.suivi||{}).avis||[]).filter(function(x){ return x.sens!=='favorable'; }).pop(); return a?'<em class="fv-avis">'+({reserve:'Avis avec réserve',defavorable:'Avis défavorable'}[a.sens]||'Contestation signalée')+'</em>':''; }
     function visaHtml(){
       if(reel.profil!=='direction'||!admDroitAn()) return '';
       if(!VI) return '<div class="fv-titre">Lecture des factures…</div>';
@@ -5417,7 +5428,7 @@ html:not([data-tel]) :is(.cc-tete,#adm .a-tete) .sb-logo{display:none}
       l.sort(function(a,b){ return visaEtape(b)-visaEtape(a)||String(a.date||'9').localeCompare(String(b.date||'9')); });
       return (VI.retard?'<div class="fv-titre">Liste non mise à jour ('+esc(VI.retard)+').</div>':'')+l.slice(0,20).map(function(f){
         var ch=[]; (f.lignes||[]).forEach(function(x){ var n=x.chantier==='fg'?'Frais généraux':noms[x.chantier]||'Sans chantier'; if(ch.indexOf(n)<0) ch.push(n); });
-        return '<div class="fv"><span><b>'+esc(f.fournisseur||f.fichier||'Facture')+'</b><small>'+esc([f.numero,ch.length>2?ch.length+' chantiers':ch.join(', ')].filter(Boolean).join(', '))+'</small>'+visaAvis(f)+'</span><span class="m">'+viEur.format(f.total_ht||0)+'</span>'+visaBoite(f)+'<button class="bouton" type="button" data-visa="'+esc(f.id)+'">'+['Vérifier','Contrôler','Viser'][visaEtape(f)]+'</button></div>'; }).join('')
+        return '<div class="fv"><span><b>'+esc(f.fournisseur||f.fichier||'Facture')+'</b><small>'+esc([f.numero,(f.suivi||{}).avoir_de?'déduit de '+(f.suivi.avoir_de.numero||'sa facture'):ch.length>2?ch.length+' chantiers':ch.join(', ')].filter(Boolean).join(', '))+'</small>'+visaAvis(f)+'</span><span class="m">'+viEur.format(viReste(f))+'</span>'+visaBoite(f)+'<button class="bouton" type="button" data-visa="'+esc(f.id)+'">'+['Vérifier','','Contrôler','Viser','Trancher'][visaEtape(f)]+'</button></div>'; }).join('')
         +(l.length>20?'<div class="fv-titre">Et '+(l.length-20)+' autres dans la gestion analytique.</div>':''); }
     document.addEventListener('click',function(e){ var b=e.target.closest('[data-visa]'); if(b){ viQuand=0; admOuvrirAn(b.getAttribute('data-visa')); } });
     /* centre de validation de la Direction : à valider, tâches reçues, dernières notifications */
@@ -5428,7 +5439,7 @@ html:not([data-tel]) :is(.cc-tete,#adm .a-tete) .sb-logo{display:none}
     function sxCentreHtml(){
       var vue=sxDecVue(), lf=visaListe(), nt=sxAValider().length, recues=(T.taches||[]).filter(function(t){ return t.pour===T.moi&&t.auteur!==T.moi&&!t.fait; });
       function choix(v,nb,titre,detail){ return '<button type="button" data-sx="decider" data-v="'+v+'" aria-pressed="'+(vue===v)+'"><b'+(nb>0?' class="oui"':'')+'>'+nb+'</b><span>'+titre+'<small>'+esc(detail)+'</small></span></button>'; }
-      var h='<div class="dec">'+(sxFactures()?choix('factures',VI&&VI.factures?lf.length:'–','Factures à traiter',!VI?'Lecture…':VI.erreur?'Lecture impossible':lf.length?viEur.format(lf.reduce(function(t,f){ return t+(f.total_ht||0); },0))+' HT':'Rien en attente'):'')
+      var h='<div class="dec">'+(sxFactures()?choix('factures',VI&&VI.factures?lf.length:'–','Factures à traiter',!VI?'Lecture…':VI.erreur?'Lecture impossible':lf.length?viEur.format(lf.reduce(function(t,f){ return t+((f.suivi||{}).avoir_de?0:viReste(f)); },0))+' HT':'Rien en attente'):'')
         +choix('taches',T.taches?nt:'–','Tâches à valider',!T.taches?'Lecture…':recues.length?recues.length+' tâche'+(recues.length>1?'s':'')+' reçue'+(recues.length>1?'s':''):nt?'En attente de votre accord':'Rien en attente')+'</div>';
       if(vue==='factures') return h+visaHtml();
       h+=sxValHtml('acc',20);
@@ -5440,7 +5451,9 @@ html:not([data-tel]) :is(.cc-tete,#adm .a-tete) .sb-logo{display:none}
     /* barre d'accès toujours visible : à valider et notifications, même quand la carte est petite */
     function sxAcces(){
       var n=sxAValider().length, nv=(T.avis||[]).length;
-      return '<div class="sx-barre sx-acces"><button type="button" data-sx="validations"'+(n?' class="sx-chaud"':'')+'>À valider · '+n+'</button><button type="button" data-sx="notifications">Notifications · '+nv+'</button></div>';
+      /* conducteur : les factures de ses chantiers qui ne peuvent pas être payées sans son accord */
+      var nf=viAttendues().length, fa=reel.profil==='conducteur'&&admDroitAn()&&(!VI||!VI.droits||viSigne())?'<button type="button" data-visa=":viser"'+(nf?' class="sx-chaud"':'')+'>Factures à valider · '+(VI&&VI.factures?nf:'–')+'</button>':'';
+      return '<div class="sx-barre sx-acces">'+fa+'<button type="button" data-sx="validations"'+(n?' class="sx-chaud"':'')+'>À valider · '+n+'</button><button type="button" data-sx="notifications">Notifications · '+nv+'</button></div>';
     }
     function sxPeindre(){
       var p=vu(), e;
@@ -5450,7 +5463,7 @@ html:not([data-tel]) :is(.cc-tete,#adm .a-tete) .sb-logo{display:none}
       /* « Voir tout » suit la liste affichée : la gestion analytique pour les factures, la page Tâches pour les tâches */
       if(p==='direction'&&(e=document.querySelector('#sx-val-art h2 .cc-lien'))){ var surF=sxDecVue()==='factures'; if(surF){ e.removeAttribute('data-aller'); e.setAttribute('data-visa',''); } else { e.removeAttribute('data-visa'); e.setAttribute('data-aller','tachesp'); } e.setAttribute('aria-label',surF?'Voir toutes les factures':'Voir toutes les tâches'); }
       if((e=$('sx-val-nb'))){ var aDecider=sxAValider().length+(p==='direction'?visaListe().length:0); e.textContent=aDecider?'('+aDecider+')':''; } if(p==='direction') visaCharger(false);
-      if((e=$('sx-val-c'))) e.innerHTML=p==='conducteur'?sxAcces():'';
+      if((e=$('sx-val-c'))) e.innerHTML=p==='conducteur'?sxAcces():''; if(p==='conducteur') visaCharger(false);
     }
     /* fenêtre de saisie : renvoi avec motif, rendez-vous */
     var sxNo=0;   // une réponse tardive ne touche qu'à la fenêtre d'où l'envoi est parti

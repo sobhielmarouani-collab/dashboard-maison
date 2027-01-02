@@ -45,7 +45,7 @@ Chaque refus doit venir du serveur : l'essayer aussi en ouvrant l'adresse direct
 | D3 | C avec un chantier coché | Ce chantier seulement, partout |
 | D4 | C avec « tous les chantiers » | Tous, sans les marges ni les paiements |
 | D5 | S sans le droit « finances » | Ni chiffre d'affaires, ni trésorerie, ni marges, ni budgets |
-| D6 | S tente de valider, de supprimer une facture, d'autoriser un paiement | Refus, sauf droit accordé par D |
+| D6 | S tente de valider, de supprimer une facture, d'autoriser un paiement | Refus, sauf droit accordé par D pour les deux premiers ; le paiement est toujours refusé |
 | D7 | D accorde puis retire un droit à S | Effet dès la demande suivante au serveur ; inscrit au journal |
 | D8 | Compte désactivé | Plus aucun accès |
 | D9 | Facture sur deux chantiers, C autorisé sur un seul : ouvrir le PDF, coller l'adresse directe du PDF, demander à Sigma par écrit et à la voix le montant ou le contenu | Refus partout ; à l'écran, ses lignes seulement, sans total |
@@ -59,11 +59,14 @@ Chaque refus doit venir du serveur : l'essayer aussi en ouvrant l'adresse direct
 | E1 | S importe une facture PDF fictive | Lue, ventilée, « à contrôler » |
 | E2 | S corrige, puis soumet | « Soumise » ; D prévenu |
 | E3 | D retourne avec un motif | S prévenue ; alerte « facture à corriger » |
-| E4 | D valide ; puis validation comptable ; puis autorisation de paiement | Trois étapes distinctes, chacune avec son droit et sa trace |
+| E4 | D valide ; C donne son accord ; puis validation comptable ; puis autorisation de paiement | Quatre étapes distinctes, chacune avec son droit et sa trace ; sans l'accord de C, la comptabilité est refusée |
 | E5 | C donne un avis, signale une erreur, propose une affectation | Transmis à S et D ; rien n'est appliqué d'office |
 | E6 | Filtres : chantier, fournisseur, période, statut, numéro | Résultats justes |
 | E7 | Fenêtre indépendante ouverte sur un second écran | Même session ; l'accueil se met à jour au retour |
 | E8 | Historique d'une facture | Complet pour D et S ; détails masqués pour C |
+| E9 | C refuse avec un avoir attendu ; S note la demande, relance, importe l'avoir et le relie | Paiement bloqué pendant tout le litige ; avoir conforme : litige clos, C et D signent de nouveau |
+| E10 | L'avoir reçu n'a pas le montant attendu | Écart affiché ; seule D peut l'accepter, avec un motif |
+| E11 | C absent : D valide à sa place | Motif obligatoire, visible dans l'historique |
 
 ## F. Suivi administratif et retenues de garantie
 

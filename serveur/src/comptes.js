@@ -44,10 +44,10 @@ export const DROITS = {
   an_consultation: { court: "consultation des factures", nom: "Analytique : consulter les factures fournisseurs, sans rien modifier (conducteur : seulement ses chantiers autorisés)", par_defaut: [], nouveau: true },
   an_import: { court: "importation de factures", nom: "Analytique : importer des factures (ne donne à voir que ses propres importations)", par_defaut: [], nouveau: true },
   an_saisie: { court: "contrôle et affectation des factures", nom: "Analytique : contrôler, corriger, affecter aux chantiers et soumettre les factures à traiter (pas celles déjà validées)", par_defaut: [], nouveau: true },
-  an_avis: { court: "avis technique", nom: "Analytique : avis technique, signalement d'erreur et proposition d'affectation sur ses chantiers autorisés", par_defaut: [], nouveau: true },
+  an_avis: { court: "avis technique", nom: "Analytique : donner ou refuser son accord avant paiement, signaler une erreur et proposer une affectation, sur ses chantiers autorisés", par_defaut: [], nouveau: true },
   an_validation: { court: "validation analytique", nom: "Analytique : valider définitivement, corriger ou retourner une facture (donne la lecture de toutes les factures)", par_defaut: [], nouveau: true },
   an_comptable: { court: "validation comptable", nom: "Analytique : validation comptable d'une facture déjà validée (donne la lecture de toutes les factures)", par_defaut: [], nouveau: true },
-  an_paiement: { court: "autorisation de paiement", nom: "Analytique : autorisation de paiement (donne la lecture de toutes les factures)", par_defaut: [], nouveau: true },
+  an_paiement: { court: "autorisation de paiement", nom: "Analytique : autorisation de paiement", par_defaut: [], nouveau: true, reserve: true },
   an_suppression: { court: "suppression de factures", nom: "Analytique : mettre une facture à la corbeille et la restaurer (donne la lecture de toutes les factures)", par_defaut: [], nouveau: true },
   suivi_admin: { court: "suivi administratif des chantiers", nom: "Suivi administratif des chantiers : pièces, échéances, retenues de garantie (conducteur : seulement ses chantiers autorisés)", par_defaut: [], nouveau: true },
   prorata: { court: "compte prorata", nom: "Compte prorata des chantiers : dépenses communes, appels de fonds, règlements et clôture", par_defaut: [], nouveau: true },
@@ -62,12 +62,12 @@ const PROFILS_A_CONFIGURER = ["conducteur", "secretaire"];
 /*
  * Ce que la direction peut accorder à chaque profil. Un conducteur de travaux ne reçoit que ce qui se borne à ses
  * chantiers autorisés (consulter, donner un avis, suivre les pièces) et la communication : jamais l'importation, la
- * correction ou la validation de factures entières, la validation comptable, l'autorisation de paiement ni la
- * suppression. L'avis technique est une fonction de conducteur. Le chef de chantier ne reçoit rien.
+ * correction ou la validation de factures entières, la validation comptable ni la suppression. L'autorisation de
+ * paiement est réservée à la direction, même si une fiche enregistrée avant cette règle la porte. L'avis technique est une fonction de conducteur. Le chef de chantier ne reçoit rien.
  */
 export const ACCORDABLES = {
   conducteur: ["an_consultation", "an_avis", "suivi_admin", "communication"],
-  secretaire: ["an_consultation", "an_import", "an_saisie", "an_validation", "an_comptable", "an_paiement", "an_suppression", "suivi_admin", "prorata", "communication"],
+  secretaire: ["an_consultation", "an_import", "an_saisie", "an_validation", "an_comptable", "an_suppression", "suivi_admin", "prorata", "communication"],
 };
 const accordable = (profil, cle) => !DROITS[cle]?.nouveau || (ACCORDABLES[profil] || []).includes(cle);
 /*

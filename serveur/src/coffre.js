@@ -455,11 +455,16 @@ export class Coffre extends DurableObject {
     return this.sql.exec("SELECT id, fichier FROM an_factures WHERE cle = ? AND numero = ? AND ABS(total_ht - ?) < 0.02 AND etat NOT IN ('rejetee', 'corbeille') LIMIT 1", cle, numero, total).toArray()[0] || null;
   }
 
+  /* Un autre exemplaire de cet avoir est-il déjà relié à une facture ? */
+  anAvoirRelie(cle, numero, id) {
+    return this.sql.exec("SELECT id FROM an_factures WHERE cle = ? AND LOWER(TRIM(numero)) = LOWER(?) AND id <> ? AND suivi LIKE '%\"avoir_de\":{%' AND etat <> 'corbeille' LIMIT 1", cle, numero, id).toArray().length > 0;
+  }
+
   /* majAttendue : date de la version affichée à l'écran. Si la facture a changé depuis, rien n'est écrit (renvoie false). */
   /* suivi : { vu, neuf } écrit le circuit dans le même geste, seulement s'il est encore celui qui a été lu. */
   anEcrireFacture(f, majAttendue = null, suivi = null) {
     const ligne = this.anLireFacture(f.id), actuelle = ligne?.maj ?? 0;
-    if (suivi && ligne?.suivi !== suivi.vu) return false;
+    if (suivi && (ligne?.suivi ?? null) !== suivi.vu) return false;
     if (majAttendue !== null && actuelle !== majAttendue) return false;
     const m = Math.max(Date.now(), actuelle + 1);
     this.sql.exec(
@@ -567,6 +572,13 @@ export class Coffre extends DurableObject {
     const f = this.anLireFacture(id);
     if (!f || (vue && (f.maj !== vue.maj || f.suivi !== vue.suivi))) return false;
     this.sql.exec("UPDATE an_factures SET suivi = ? WHERE id = ?", suivi, id);
+    return true;
+  }
+
+  /* Une facture et son avoir, ou sa remplaçante, changent dans le même geste : toutes si aucune n'a bougé depuis la lecture, sinon aucune. */
+  anLier(l) {
+    if (l.some((x) => { const f = this.anLireFacture(x.id); return !f || f.maj !== x.maj || f.suivi !== x.vu; })) return false;
+    for (const x of l) this.sql.exec("UPDATE an_factures SET etat = ?, suivi = ?, maj = MAX(?, maj + 1) WHERE id = ?", x.etat, x.suivi, Date.now(), x.id);
     return true;
   }
 
