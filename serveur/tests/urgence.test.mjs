@@ -249,7 +249,7 @@ const OK = (email) => ({ email, confirmation: `${MOT_URGENCE} ${email}` });
       assert.deepEqual([r.statut, r.json.google, lie(e), brut(e).actif], [200, attendu, 0, 0], n);
       assert.deepEqual(revoques, ["durable-" + e], "le jeton durable de cette personne, et lui seul");
       assert.ok(journal().slice(-2)[0].startsWith("Désactivation d'urgence · " + e), "désactivation écrite au journal avant la réponse de Google");
-      assert.equal(journal().at(-1), attendu === "retire" ? `Accès Google retiré · ${e} · effacé de SIGMA et retiré chez Google` : `Accès Google effacé de SIGMA · ${e} · retrait chez Google non confirmé`);
+      assert.equal(journal().at(-1), attendu === "retire" ? `Accès Google retiré · ${e} · effacé de Sigmabat et retiré chez Google` : `Accès Google effacé de Sigmabat · ${e} · retrait chez Google non confirmé`);
     }
     google = () => new Response("{}", { status: 200 });
     // par la gestion des comptes : même chose ; une fiche enregistrée active garde son accès

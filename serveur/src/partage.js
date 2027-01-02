@@ -68,7 +68,7 @@ function decoder(l) {
   } catch {
     lignes = null;
   }
-  if (!Array.isArray(lignes)) throw new PartageRefuse("Cette liste est illisible sur le serveur. Rien n'a été modifié : prévenez le responsable de SIGMA.", 500);
+  if (!Array.isArray(lignes)) throw new PartageRefuse("Cette liste est illisible sur le serveur. Rien n'a été modifié : prévenez le responsable de Sigmabat.", 500);
   return lignes;
 }
 

@@ -281,7 +281,7 @@ function redigerSansIA(nom, c, depuis) {
 }
 
 const CONSIGNES_BRIEFING = [
-  "Tu es Sigma, l'assistant de l'entreprise de bâtiment SIGNATURE. Tu rédiges le briefing du matin d'une personne, à partir des faits fournis, pour qu'il soit lu à voix haute puis relu à l'écran.",
+  "Tu es Sigmabat, l'assistant de l'entreprise de bâtiment SIGNATURE. Tu rédiges le briefing du matin d'une personne, à partir des faits fournis, pour qu'il soit lu à voix haute puis relu à l'écran.",
   "Français courant, phrases courtes, ton d'un bon assistant de direction. Pas de titres, pas de listes à puces, pas de symboles : seulement des paragraphes, car le texte est lu par une voix de synthèse.",
   "Commence par « Bonjour » et le prénom s'il est donné. Environ 120 à 180 mots.",
   "Ordre : d'abord ce qui a changé depuis le dernier briefing, puis la journée (rendez-vous, tâches, équipe), puis ce qui demande une décision (retards, impayés, livraisons non confirmées, météo gênante).",
@@ -486,7 +486,7 @@ export async function traitementProgramme(env, coffre, maintenant = Date.now()) 
   for (const l of journal) {
     if (l.etat === "en_cours" && maintenant - l.quand > COUPE_APRES) {
       l.etat = "coupe"; change = true;
-      if (!l.prevenu) { l.prevenu = true; await prevenirDirection(env, coffre, `Briefing programmé interrompu pour ${l.pour} (${heureParis(l.quand)}). SIGMA réessaie au passage suivant.`); }
+      if (!l.prevenu) { l.prevenu = true; await prevenirDirection(env, coffre, `Briefing programmé interrompu pour ${l.pour} (${heureParis(l.quand)}). Sigmabat réessaie au passage suivant.`); }
     }
   }
   if (change) await coffre.ecrireReglage(CLE_JOURNAL, JSON.stringify(journal));
@@ -516,7 +516,7 @@ export async function traitementProgramme(env, coffre, maintenant = Date.now()) 
       if (env.ANTHROPIC_API_KEY && b.redige_par === "regles") await alerterUneFois(env, coffre, "ia", jour, "L'IA n'a pas répondu ce matin : un briefing a été rédigé sans elle. Si cela se répète, vérifiez le crédit et la clé Anthropic.");
     } catch (e) {
       Object.assign(ligne, { etat: "erreur", ms: Date.now() - debut, erreur: propre(e?.message || e, 160), prevenu: true });
-      if (essais[l.email] === 1) await prevenirDirection(env, coffre, `Briefing programmé en échec pour ${l.email} : ${ligne.erreur}. SIGMA réessaie au passage suivant.`);
+      if (essais[l.email] === 1) await prevenirDirection(env, coffre, `Briefing programmé en échec pour ${l.email} : ${ligne.erreur}. Sigmabat réessaie au passage suivant.`);
     }
     await coffre.ecrireReglage(CLE_JOURNAL, JSON.stringify(journal));
     return ligne; // une seule personne par passage

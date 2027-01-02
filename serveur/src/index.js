@@ -441,7 +441,7 @@ const PERIMEE = "Cette fiche a changé depuis son affichage (ou ce compte existe
  */
 async function retirerGoogle(env, c, auteur, chiffre, email) {
   const google = await revoquerAccesGoogle(env, chiffre, email);
-  if (google !== "aucun") await c.noter(auteur, google === "retire" ? "Accès Google retiré" : "Accès Google effacé de SIGMA", `${email} · ${google === "retire" ? "effacé de SIGMA et retiré chez Google" : "retrait chez Google non confirmé"}`);
+  if (google !== "aucun") await c.noter(auteur, google === "retire" ? "Accès Google retiré" : "Accès Google effacé de Sigmabat", `${email} · ${google === "retire" ? "effacé de Sigmabat et retiré chez Google" : "retrait chez Google non confirmé"}`);
   return google;
 }
 

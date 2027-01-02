@@ -4,9 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#15342E">
-<title>SIGNATURE · Facturation</title>
+<title>Sigmabat · Facturation</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icones/icone-192.png">
+<link rel="icon" type="image/png" sizes="16x16" href="icones/sigmabat-16.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icones/sigmabat-32.png">
+<link rel="icon" type="image/png" sizes="48x48" href="icones/sigmabat-48.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icones/sigmabat-192.png">
 <!--
   Fenêtre « Facturation » du tableau de bord SIGNATURE (écran validé le 28 décembre 2026).
   Une page de la même application, ouverte dans sa propre fenêtre : même connexion, même serveur, mêmes droits.
@@ -103,6 +106,8 @@ td .lien.nom{color:var(--texte);text-decoration:none;font-size:15px;font-weight:
 textarea{min-height:84px;padding:10px;line-height:1.45}textarea.haut{min-height:270px}
 @media(max-width:1180px){.deux{grid-template-columns:minmax(0,1fr)}}
 @media screen and (max-width:760px){.app{grid-template-columns:minmax(0,1fr)}.zone{padding:14px 12px 40px}.champs{grid-template-columns:1fr}.barre input{width:100%}}
+.rail .sb-logo{width:100%;height:112px;margin:0 0 12px;padding:9px;box-sizing:border-box;object-fit:contain;background:#fff;border-radius:6px;flex:none}
+@media screen and (max-width:760px){.rail>img,.rail .sb-logo{display:inline-block;vertical-align:middle;margin:0 10px 0 0}.rail .sb-logo{width:52px;height:52px;padding:3px}.rail>img{margin-bottom:14px!important}}
 </style>
 <script src="compte-connecte.js"></script>
 <script>document.documentElement.setAttribute('data-theme','clair'); try{ if(localStorage.getItem('dashboard-theme')==='sombre') document.documentElement.removeAttribute('data-theme'); }catch(e){}</script>
@@ -113,7 +118,7 @@ textarea{min-height:84px;padding:10px;line-height:1.45}textarea.haut{min-height:
   b.style.cssText='position:fixed;left:0;right:0;top:0;z-index:2000;height:26px;background:#FF5267;color:#fff;font:700 14px/26px system-ui,sans-serif;text-align:center;letter-spacing:.08em;pointer-events:none';
   document.documentElement.setAttribute('data-essai',''); document.body.appendChild(b); document.title='SIGMA TEST — '+document.title; })();</script>
 <div class="app">
-<aside class="rail"><img src="logo-signature.png" alt="SIGNATURE"><h2>À encaisser</h2><nav id="r1" aria-label="Factures à encaisser"></nav><hr><h2>À facturer</h2><nav id="r2" aria-label="Chantiers à facturer"></nav><hr><p id="lu"></p></aside>
+<aside class="rail"><img class="sb-logo" src="logo-sigmabat.png" alt="Sigmabat"><img src="logo-signature.png" alt="SIGNATURE"><h2>À encaisser</h2><nav id="r1" aria-label="Factures à encaisser"></nav><hr><h2>À facturer</h2><nav id="r2" aria-label="Chantiers à facturer"></nav><hr><p id="lu"></p></aside>
 <main class="zone"><div class="tete"><h1 id="titre">Facturation</h1><button type="button" class="b" data-relire>Actualiser</button></div><section class="feuille" id="feuille"></section></main>
 </div>
 <dialog id="fiche" aria-labelledby="fiche-titre"></dialog>
@@ -154,10 +159,10 @@ textarea{min-height:84px;padding:10px;line-height:1.45}textarea.haut{min-height:
   /* ---------- affichage ---------- */
   function dessiner(){
     if(erreur||!D||!D.configure){ $('r1').innerHTML=$('r2').innerHTML=''; $('titre').textContent='Facturation'; $('lu').textContent='';
-      $('feuille').innerHTML='<div class="vide"><h2>'+(erreur?'Facturation non disponible':D?'ProGBat n\'est pas relié à SIGMA':'Lecture des factures…')+'</h2>'+(erreur||D?'<p class="note">'+esc(erreur||'La direction doit enregistrer l\'accès à ProGBat sur le serveur. Les factures s\'afficheront ensuite ici.')+'</p><button type="button" class="b p" data-relire>Réessayer</button>':'')+'</div>'; return; }
+      $('feuille').innerHTML='<div class="vide"><h2>'+(erreur?'Facturation non disponible':D?'ProGBat n\'est pas relié à Sigmabat':'Lecture des factures…')+'</h2>'+(erreur||D?'<p class="note">'+esc(erreur||'La direction doit enregistrer l\'accès à ProGBat sur le serveur. Les factures s\'afficheront ensuite ici.')+'</p><button type="button" class="b p" data-relire>Réessayer</button>':'')+'</div>'; return; }
     $('r1').innerHTML=Object.keys(VUES).map(function(k){ var n=D.factures.filter(VUES[k][2]).length; return k==='direction'&&!n?'':'<button type="button" data-v="'+k+'" aria-current="'+(vue===k)+'">'+VUES[k][0]+'<span'+(n&&(k==='relancer'||k==='direction')?' class="att"':'')+'>'+n+'</span></button>'; }).join('');
     $('r2').innerHTML=D.mois.map(function(m){ var n=agir(m), t=nomMois(m.cle); return '<button type="button" data-v="'+m.cle+'" aria-current="'+(vue===m.cle)+'">'+t.charAt(0).toUpperCase()+t.slice(1)+'<span'+(n?' class="att"':'')+'>'+n+'</span></button>'; }).join('');
-    $('lu').textContent=(D.essai?'Factures inventées pour SIGMA TEST.':'Factures et règlements lus dans ProGBat à '+new Date(D.lu_le).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})+'.')+' SIGMA n\'y écrit rien.';
+    $('lu').textContent=(D.essai?'Factures inventées pour SIGMA TEST.':'Factures et règlements lus dans ProGBat à '+new Date(D.lu_le).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})+'.')+' Sigmabat n\'y écrit rien.';
     if(VUES[vue]) encaisser(); else facturer(D.mois.filter(function(m){ return m.cle===vue; })[0]); }
 
   function encaisser(){ var l=lignes(), voir=D.droits.montants, som=function(x){ return x.reduce(function(t,f){ return t+f.reste; },0); };
@@ -167,7 +172,7 @@ textarea{min-height:84px;padding:10px;line-height:1.45}textarea.haut{min-height:
     function groupe(t,x,sans){ return x.length?'<tbody data-g><tr><th colspan="4" scope="colgroup">'+t+'</th>'+(voir?'<th class="n">'+(sans?'':eu(som(x)))+'</th>':'')+'</tr>'+x.map(ligne).join('')+'</tbody>':''; }
     var phrase=!dus.length?(V.length?pl(V.length,'facture')+' au montant à vérifier.':vue==='toutes'?'Aucune facture ne reste à encaisser.':'Aucune facture dans cette liste.'):(voir?'<b class="g">'+eu(som(dus))+'</b> TTC restent dus':'<b class="g">'+pl(dus.length,'facture')+'</b> à encaisser')+(R.length&&R.length<dus.length?', dont <span class="du">'+(voir?eu(som(R)):R.length)+'</span> en retard':'');
     $('feuille').innerHTML=(D.reglements_lus?'':'<p class="alerte">ProGBat n\'a pas donné les règlements partiels : certains restes dus peuvent être trop élevés. Vérifiez dans ProGBat avant de relancer.</p>')
-      +(D.factures_completes?'':'<p class="alerte">ProGBat contient plus de factures que SIGMA ne peut en lire : les plus anciennes manquent peut-être ici.</p>')
+      +(D.factures_completes?'':'<p class="alerte">ProGBat contient plus de factures que Sigmabat ne peut en lire : les plus anciennes manquent peut-être ici.</p>')
       +'<div class="barre"><p>'+phrase+'</p>'+(l.length?'<input id="q" type="search" value="'+esc(cherche)+'" placeholder="Client, chantier ou numéro" aria-label="Rechercher une facture" autocomplete="off">':'')+'</div>'
       +(l.length?'<div class="deux"><div class="corps"><table><thead><tr><th>Client</th><th>Facture</th><th>Échéance</th><th>Suivi</th>'+(voir?'<th class="n">Reste dû TTC</th>':'')+'</tr></thead>'+groupe('Montant à vérifier dans ProGBat',V,true)+groupe('En retard',R)+groupe('Sans échéance',S)+groupe('À venir',P)+groupe('Avoirs à imputer',A)+'</table><p class="note" id="rien" hidden style="padding:20px 10px">Aucune facture ne correspond à cette recherche.</p></div>'+cote(trouver(l,choisi))+'</div>':'');
     filtrer(); }
@@ -188,12 +193,12 @@ textarea{min-height:84px;padding:10px;line-height:1.45}textarea.haut{min-height:
 
   function facturer(m){ var n=agir(m), t=nomMois(m.cle), de=/^[aeiouhéô]/i.test(t)?'d\'':'de ';
     $('titre').textContent='Chantiers à facturer, mois '+de+t;
-    $('feuille').innerHTML='<div class="barre"><p>'+(n?pl(n,'chantier')+' à regarder. ':'Aucun chantier en attente. ')+'La facture se fait dans ProGBat ; SIGMA la reconnaît ensuite toute seule.</p></div><div class="corps">'
+    $('feuille').innerHTML='<div class="barre"><p>'+(n?pl(n,'chantier')+' à regarder. ':'Aucun chantier en attente. ')+'La facture se fait dans ProGBat ; Sigmabat la reconnaît ensuite toute seule.</p></div><div class="corps">'
       +(m.lignes.length?'<table><thead><tr><th>Chantier</th><th>Dernière facture</th><th>Avancement</th><th>État</th><th></th></tr></thead><tbody>'+m.lignes.map(function(c){ var inconnu=c.facture===null;
         return '<tr><td><b>'+esc(c.nom)+'</b><small>'+esc(c.client)+'</small></td><td>'+(c.derniere?esc(c.derniere.numero)+'<small>'+jr(c.derniere.date)+'</small>':'Aucune')+'</td><td>'+(inconnu?c.avancement+'\u00a0%<small>'+(c.derniere?'part déjà facturée non lisible':'aucune facture reliée')+'</small>':c.avancement>c.facture?'de '+c.facture+' à '+c.avancement+'\u00a0%<small>'+(c.derniere?'depuis la dernière facture':'aucune facture encore')+'</small>':c.avancement+'\u00a0%<small>déjà facturé à '+c.facture+'\u00a0%</small>')+'</td><td>'+etiquette(MOIS[c.etat])+(c.note?'<small>noté pour ce mois</small>':'')+(c.demande?'<small>avancement demandé à '+esc(c.demande.nom)+' le '+jr(c.demande.date)+'</small>':'')+'</td><td class="n">'
-          +(['preparer','verifier'].indexOf(c.etat)>=0?(D.droits.demander&&c.conducteurs.length?'<button type="button" class="b petit" data-fiche="demander" data-id="'+esc(c.id)+'">Demander l\'avancement</button> ':'')+'<button type="button" class="b petit" data-fiche="rien" data-id="'+esc(c.id)+'">Rien à facturer</button>':c.note?'<button type="button" class="b petit" data-fiche="rien" data-id="'+esc(c.id)+'">Revenir</button>':'')+'</td></tr>'; }).join('')+'</tbody></table>':'<p class="note" style="padding:20px 10px">Aucun chantier en cours dans SIGMA.</p>')
-      +(D.inconnus.length?'<h2>Chantiers ProGBat à relier</h2><p class="note">Leur nom n\'est pas le même dans SIGMA. Choisissez le chantier une fois : SIGMA s\'en souvient.</p><table><tbody>'+D.inconnus.map(function(y){ return '<tr><td><b>'+esc(y.nom)+'</b></td><td class="n"><button type="button" class="b petit" data-fiche="relier" data-id="'+y.id+'">Choisir le chantier</button></td></tr>'; }).join('')+'</tbody></table>':'')
-      +(D.relies.length?'<h2>Chantiers reliés à la main</h2><table><tbody>'+D.relies.map(function(y){ var c=trouver(D.chantiers,y.chantier); return '<tr><td><b>'+esc(y.nom)+'</b></td><td>'+(c?esc(c.nom):'Aucun chantier SIGMA')+'</td><td class="n"><button type="button" class="b petit" data-fiche="relier" data-id="'+y.id+'">Changer</button></td></tr>'; }).join('')+'</tbody></table>':'')+'</div>'; }
+          +(['preparer','verifier'].indexOf(c.etat)>=0?(D.droits.demander&&c.conducteurs.length?'<button type="button" class="b petit" data-fiche="demander" data-id="'+esc(c.id)+'">Demander l\'avancement</button> ':'')+'<button type="button" class="b petit" data-fiche="rien" data-id="'+esc(c.id)+'">Rien à facturer</button>':c.note?'<button type="button" class="b petit" data-fiche="rien" data-id="'+esc(c.id)+'">Revenir</button>':'')+'</td></tr>'; }).join('')+'</tbody></table>':'<p class="note" style="padding:20px 10px">Aucun chantier en cours dans Sigmabat.</p>')
+      +(D.inconnus.length?'<h2>Chantiers ProGBat à relier</h2><p class="note">Leur nom n\'est pas le même dans Sigmabat. Choisissez le chantier une fois : Sigmabat s\'en souvient.</p><table><tbody>'+D.inconnus.map(function(y){ return '<tr><td><b>'+esc(y.nom)+'</b></td><td class="n"><button type="button" class="b petit" data-fiche="relier" data-id="'+y.id+'">Choisir le chantier</button></td></tr>'; }).join('')+'</tbody></table>':'')
+      +(D.relies.length?'<h2>Chantiers reliés à la main</h2><table><tbody>'+D.relies.map(function(y){ var c=trouver(D.chantiers,y.chantier); return '<tr><td><b>'+esc(y.nom)+'</b></td><td>'+(c?esc(c.nom):'Aucun chantier Sigmabat')+'</td><td class="n"><button type="button" class="b petit" data-fiche="relier" data-id="'+y.id+'">Changer</button></td></tr>'; }).join('')+'</tbody></table>':'')+'</div>'; }
 
   /* ---------- fiches de saisie : titre, contenu, bouton, ce qui part au serveur, ce qui est dit ensuite ---------- */
   function champ(texte,nom,type,valeur,plus){ return '<label>'+texte+'<input name="'+nom+'" type="'+type+'" value="'+esc(valeur)+'" '+(plus||'')+'></label>'; }
@@ -205,18 +210,18 @@ textarea{min-height:84px;padding:10px;line-height:1.45}textarea.haut{min-height:
   function unYard(){ return trouver(D.relies,+F.id)||trouver(D.inconnus,+F.id); }
   var FICHES={
     appel:{de:uneFacture,titre:'Noter un appel',form:function(){ return champ('Date de l\'appel','date','date',D.aujourdhui,'required max="'+D.aujourdhui+'"')+phrase('Ce qui a été dit',true); },ok:'Noter l\'appel',fait:'Appel noté.'},
-    promesse:{de:uneFacture,titre:'Noter une promesse de règlement',note:'SIGMA ne propose pas de relance avant cette date. Le lendemain, si rien n\'est réglé, la facture porte « Promesse non tenue ». Le délai entre deux relances ne change pas.',form:function(){ return champ('Règlement promis pour le','pour','date','','required min="'+D.aujourdhui+'"')+phrase('Précision, si besoin'); },ok:'Noter la promesse',fait:'Promesse notée.'},
+    promesse:{de:uneFacture,titre:'Noter une promesse de règlement',note:'Sigmabat ne propose pas de relance avant cette date. Le lendemain, si rien n\'est réglé, la facture porte « Promesse non tenue ». Le délai entre deux relances ne change pas.',form:function(){ return champ('Règlement promis pour le','pour','date','','required min="'+D.aujourdhui+'"')+phrase('Précision, si besoin'); },ok:'Noter la promesse',fait:'Promesse notée.'},
     litige:{de:uneFacture,titre:'Ouvrir un litige',note:'Aucune relance n\'est proposée tant que le litige est ouvert.',form:function(){ return phrase('Ce que le client conteste',true); },ok:'Ouvrir le litige',fait:'Litige ouvert.'},
     litige_fin:{de:uneFacture,titre:'Terminer le litige',note:'Les relances reprennent selon l\'échéance et la dernière relance.',form:function(){ return phrase('Ce qui a été convenu, si besoin'); },ok:'Terminer le litige',fait:'Litige terminé.'},
     reprise:{de:uneFacture,titre:'Autoriser une nouvelle relance',note:'Trois relances sont parties. La facture revient dans « À relancer », pour trois relances au plus.',form:function(){ return phrase('Consigne pour la relance, si besoin'); },ok:'Autoriser',fait:'Nouvelle relance autorisée.'},
     retirer:{de:uneFacture,titre:'Retirer cet échange',note:function(o){ return dire1(trouver(o.echanges,F.id))+'. La ligne reste visible, barrée, et ne compte plus.'; },ok:'Retirer',corps:function(v){ return {echange:F.id}; },fait:'Échange retiré.'},
-    relance:{de:uneFacture,titre:function(o){ return 'Relance '+(o.suite.relances+1)+' pour '+o.client; },note:function(o){ return (o.a_verifier?'Attention : un règlement partiel existe dans ProGBat sans sa somme. Corrigez le montant. ':'')+(D.essai?'Relisez et corrigez. Gmail est fermé sur SIGMA TEST : copiez le texte.':'Relisez et corrigez. SIGMA dépose un brouillon dans votre Gmail ; c\'est vous qui l\'envoyez.'); },
+    relance:{de:uneFacture,titre:function(o){ return 'Relance '+(o.suite.relances+1)+' pour '+o.client; },note:function(o){ return (o.a_verifier?'Attention : un règlement partiel existe dans ProGBat sans sa somme. Corrigez le montant. ':'')+(D.essai?'Relisez et corrigez. Gmail est fermé sur SIGMA TEST : copiez le texte.':'Relisez et corrigez. Sigmabat dépose un brouillon dans votre Gmail ; c\'est vous qui l\'envoyez.'); },
       form:function(o){ return (D.essai?'':'<label class="large">Adresse du client<input name="adresse" type="email" maxlength="254" value="'+esc(o.adresse)+'" autocomplete="off"></label>')+'<label class="large">Objet<input name="objet" maxlength="200" required value="'+esc(o.modele.objet)+'"></label><label class="large">Texte<textarea class="haut" name="texte" id="texte" maxlength="5000" required>'+esc(o.modele.texte)+'</textarea></label>'; },
       ok:function(){ return D.essai?'':'Déposer dans Gmail'; },plus:'<button type="button" class="b" data-copier>Copier le texte</button><button type="button" class="b" id="noter" hidden>Noter la relance comme envoyée</button>',
       corps:function(v){ return F.moyen==='copie'?{moyen:'copie'}:{moyen:'gmail',adresse:v.adresse,objet:v.objet,texte:v.texte}; },fait:function(c){ return c.moyen==='gmail'?'Brouillon déposé dans Gmail : relisez-le et envoyez-le. La relance est notée.':'Relance notée.'; }},
-    demander:{de:unChantier,titre:'Demander l\'avancement',note:'Le conducteur reçoit une tâche SIGMA.',form:function(o){ return liste('Conducteur','pour',o.conducteurs.map(function(p){ return [p.email,p.nom]; })); },ok:'Envoyer la tâche',fait:'Tâche envoyée au conducteur.'},
-    rien:{de:unChantier,titre:function(o){ return o.note?'Remettre '+o.nom+' à facturer':'Rien à facturer pour '+o.nom; },note:function(o){ return o.note?'La ligne reprend son état calculé.':'Pour ce mois seulement. Si une facture est faite ensuite, SIGMA la reconnaît quand même.'; },ok:'Confirmer',corps:function(){ return {rien:F.rien}; },fait:'C\'est noté.'},
-    relier:{de:unYard,titre:'Relier un chantier ProGBat',note:function(o){ return 'Dans ProGBat : '+o.nom; },form:function(o){ return liste('Chantier dans SIGMA','chantier',[['','Aucun chantier SIGMA']].concat(D.chantiers.map(function(c){ return [c.id,c.nom]; })),o.chantier||''); },ok:'Relier',fait:'Chantier relié.'}
+    demander:{de:unChantier,titre:'Demander l\'avancement',note:'Le conducteur reçoit une tâche Sigmabat.',form:function(o){ return liste('Conducteur','pour',o.conducteurs.map(function(p){ return [p.email,p.nom]; })); },ok:'Envoyer la tâche',fait:'Tâche envoyée au conducteur.'},
+    rien:{de:unChantier,titre:function(o){ return o.note?'Remettre '+o.nom+' à facturer':'Rien à facturer pour '+o.nom; },note:function(o){ return o.note?'La ligne reprend son état calculé.':'Pour ce mois seulement. Si une facture est faite ensuite, Sigmabat la reconnaît quand même.'; },ok:'Confirmer',corps:function(){ return {rien:F.rien}; },fait:'C\'est noté.'},
+    relier:{de:unYard,titre:'Relier un chantier ProGBat',note:function(o){ return 'Dans ProGBat : '+o.nom; },form:function(o){ return liste('Chantier dans Sigmabat','chantier',[['','Aucun chantier Sigmabat']].concat(D.chantiers.map(function(c){ return [c.id,c.nom]; })),o.chantier||''); },ok:'Relier',fait:'Chantier relié.'}
   };
   function val(x,o){ return typeof x==='function'?x(o):x||''; }
   function neufId(){ return Array.from(crypto.getRandomValues(new Uint8Array(6)),function(o){ return ('0'+o.toString(16)).slice(-2); }).join(''); }

@@ -4,9 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#15342E">
-<title>SIGNATURE · Gestion analytique</title>
+<title>Sigmabat · Gestion analytique</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icones/icone-192.png">
+<link rel="icon" type="image/png" sizes="16x16" href="icones/sigmabat-16.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icones/sigmabat-32.png">
+<link rel="icon" type="image/png" sizes="48x48" href="icones/sigmabat-48.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icones/sigmabat-192.png">
 <!--
   Module « Gestion analytique » du tableau de bord SIGNATURE.
   Ce n'est pas une seconde application : c'est une page de la même application, ouverte dans sa propre fenêtre.
@@ -94,7 +97,7 @@ html[data-essai] body{box-sizing:border-box;padding-top:26px}
 (function(){ if(!/^sigma-test[.-]/.test(location.hostname)) return; var b=document.createElement('div'); b.id='essai-bandeau'; b.setAttribute('role','status'); b.textContent='SIGMA TEST — ENVIRONNEMENT DE DÉVELOPPEMENT';
   b.style.cssText='position:fixed;left:0;right:0;top:0;z-index:2000;height:26px;background:#FF5267;color:#fff;font:700 14px/26px system-ui,sans-serif;text-align:center;letter-spacing:.08em;pointer-events:none';
   document.documentElement.setAttribute('data-essai',''); document.body.appendChild(b); document.title='SIGMA TEST — '+document.title; })();</script>
-<header><img src="logo-signature.png" alt=""><b>SIGNATURE</b><span>Gestion analytique</span><span id="etat-serveur" role="status"></span></header>
+<header><img class="sb-logo" src="logo-sigmabat.png" alt="Sigmabat"><img src="logo-signature.png" alt="SIGNATURE"><b>SIGNATURE</b><span>Gestion analytique</span><span id="etat-serveur" role="status"></span></header>
 <div class="corps">
   <nav aria-label="Rubriques du module" id="menu"></nav>
   <main id="page"></main>
@@ -163,7 +166,7 @@ html[data-essai] body{box-sizing:border-box;padding-top:26px}
   function lireTout(j,avant,prets){ var l=(prets||[]).concat(j.factures||[]); if(!j.suite){ var tout=avant||j; tout.factures=l; return tout; }
     etat('Chargement… '+l.length+' factures'); return appel('/analytique?avant='+j.suite).then(function(k){ return lireTout(k,avant||j,l); }); }
   /* répond vrai si la liste est à jour. Une liste déjà affichée le reste si la connexion manque : rien de ce qui est tapé ne s'efface. */
-  function charger(){ if(!adresse()||!session()){ $('page').innerHTML='<div class="carte vide">Aucune connexion trouvée. Ouvrez le tableau de bord, connectez Sigma dans Réglages, puis rouvrez cette fenêtre.</div>'; return Promise.resolve(false); }
+  function charger(){ if(!adresse()||!session()){ $('page').innerHTML='<div class="carte vide">Aucune connexion trouvée. Ouvrez le tableau de bord, connectez Sigmabat dans Réglages, puis rouvrez cette fenêtre.</div>'; return Promise.resolve(false); }
     /* une liste demandée avant un enregistrement est déjà dépassée quand elle arrive : on la redemande */
     var n=ecritures; etat('Chargement…'); return appel('/analytique').then(function(j){ return lireTout(j); }).then(function(j){ if(n!==ecritures) return charger(); etat(''); lue=true; recu(j); return true; },function(x){ if(lue&&x.statut!==403){ etat('Liste non mise à jour : '+x.message+'.',false); return false; } etat(''); $('page').innerHTML='<div class="carte vide">'+esc(x.statut===403?'Ce compte n\'a pas accès à la gestion analytique.':'Lecture impossible : '+x.message+'.')+'</div>'; return false; }); }
   /* Pendant un envoi sur une facture, sa fiche est figée : ni frappe ni second geste sur un contenu que le serveur est en train de changer. Les autres factures restent libres. */
@@ -207,7 +210,7 @@ html[data-essai] body{box-sizing:border-box;padding-top:26px}
 
   /* ---------- menu ---------- */
   function menu(){ var n=attente().length;
-    $('menu').innerHTML=RUBRIQUES.filter(function(r){ return r[0]==='factures'||peut('finances'); }).map(function(r){ return '<button type="button" data-vue="'+r[0]+'"'+(vue===r[0]?' aria-current="page"':'')+'><svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+r[2]+'"/></svg>'+r[1]+(r[0]==='factures'&&n?'<em>'+n+'</em>':'')+'</button>'; }).join('')+'<p>'+(peut('finances')?'Sigma consulte uniquement les affectations validées.':'Validation analytique, validation comptable et autorisation de paiement sont trois décisions distinctes.')+'</p>'; }
+    $('menu').innerHTML=RUBRIQUES.filter(function(r){ return r[0]==='factures'||peut('finances'); }).map(function(r){ return '<button type="button" data-vue="'+r[0]+'"'+(vue===r[0]?' aria-current="page"':'')+'><svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+r[2]+'"/></svg>'+r[1]+(r[0]==='factures'&&n?'<em>'+n+'</em>':'')+'</button>'; }).join('')+'<p>'+(peut('finances')?'Sigmabat consulte uniquement les affectations validées.':'Validation analytique, validation comptable et autorisation de paiement sont trois décisions distinctes.')+'</p>'; }
 
   /* ---------- 1. synthèse ---------- */
   function synthese(){

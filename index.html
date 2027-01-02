@@ -3,18 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>SIGNATURE</title>
+<title>Sigmabat</title>
 <!-- application installable (PWA) : manifeste, icônes, couleurs de la fenêtre -->
-<link rel="manifest" href="manifest.webmanifest?v=2">
+<link rel="manifest" href="manifest.webmanifest?v=3">
 <meta name="theme-color" content="#15342E">
-<meta name="application-name" content="SIGNATURE">
+<meta name="application-name" content="Sigmabat">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="SIGNATURE">
+<meta name="apple-mobile-web-app-title" content="Sigmabat">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
-<link rel="icon" type="image/png" sizes="48x48" href="icones/favicon-48.png">
-<link rel="icon" type="image/png" sizes="192x192" href="icones/icone-192.png">
+<link rel="apple-touch-icon" href="icones/sigmabat-apple.png">
+<link rel="icon" type="image/png" sizes="16x16" href="icones/sigmabat-16.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icones/sigmabat-32.png">
+<link rel="icon" type="image/png" sizes="48x48" href="icones/sigmabat-48.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icones/sigmabat-192.png">
 <link rel="preload" href="polices/archivo.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 /* Scène large de 1600, haute de 900 à 1060 selon l'écran (16:9 Echo Show 15, 16:10 Echo Show 11), mise à l'échelle.
@@ -1991,6 +1993,17 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
   #chef[data-ext] .c-ess button{border:2px solid #000}
   #chef .c-act [data-pointage],#chef .c-act [data-rapport-journalier],#chef .c-act [data-signalement]{display:none}
 }
+/* logo du logiciel : ses verts foncés disparaissent sur le sapin et en thème sombre, il reste donc sur un cadre blanc ; le logo de l'entreprise suit dessous */
+.sb-logo{background:#fff;border-radius:6px;box-sizing:border-box;object-fit:contain;flex:none}
+html:not([data-tel]) :is(.bas,#adm .a-nav,#chef .c-nav)::before{order:-2;height:104px;margin:0 0 10px;border-radius:6px;background:#fff url(logo-sigmabat.png) center/auto 86px no-repeat}
+html:not([data-tel]) :is(.bas,#adm .a-nav,#chef .c-nav)::after{content:"";order:-1;flex:none;height:40px;margin:0 6px 12px;background:url(logo-signature.png) left center/contain no-repeat}
+html:not([data-tel]) :is(.cc-tete,#adm .a-tete) .sb-logo{display:none}
+:is(.cc-tete,#adm .a-tete,#chef .c-tete) .sb-logo,html[data-tel] #adm .a-tete .sb-logo{width:48px;height:48px;padding:3px}
+@media (max-width:340px){#chef .c-tete .sb-logo{width:40px;height:40px;padding:2px}#chef .c-tete .c-logo{height:20px}}
+#compte-sorti .sb-logo{width:170px;height:170px;padding:14px;background:#fff}
+#compte-sorti .entreprise{height:60px;padding:10px 14px;margin:26px auto 0}
+@media (min-width:1100px) and (min-height:560px){html:not([data-tel]) #chef .c-tete .sb-logo{display:none}html:not([data-tel]) #chef .c-nav::before{content:""}}
+@media (max-width:1099px),(max-height:559px){html:not([data-tel]) #chef .c-nav:is(::before,::after){content:none}}
 </style>
 </head>
 <body>
@@ -2038,7 +2051,7 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
   <!-- ===== ACCUEIL ===== -->
   <section class="vue" id="v-accueil">
     <header class="cc-tete">
-      <img class="logo" src="logo-signature.png" alt="SIGNATURE, entreprise générale du bâtiment">
+      <img class="sb-logo" src="logo-sigmabat.png" alt="Sigmabat"><img class="logo" src="logo-signature.png" alt="SIGNATURE, entreprise générale du bâtiment">
       <div class="cc-heure" data-heure>--:--</div>
       <div class="cc-date" id="date">&nbsp;</div>
       <i class="cc-sep"></i>
@@ -2048,15 +2061,15 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
         <span id="a-ciel" hidden></span>
       </button>
       <div class="ia-place">
-        <button class="ia veille" id="ia" type="button" aria-label="Demander à SIGMA : parler à l'assistant ou écouter le résumé du jour">
-          <span class="cc-pilule"><span class="micro"><svg class="i" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span><b id="ia-bouton">Demander à SIGMA</b></span>
+        <button class="ia veille" id="ia" type="button" aria-label="Demander à Sigmabat : parler à l'assistant ou écouter le résumé du jour">
+          <span class="cc-pilule"><span class="micro"><svg class="i" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span><b id="ia-bouton">Demander à Sigmabat</b></span>
         </button>
         <div class="ia-dit" id="ia-dit" role="status">
-          <span><span class="cc-nom"><span><b>SIGMA</b><span>Assistant IA</span></span></span>
-            <span id="ia-etat">Sigma</span>
+          <span><span class="cc-nom"><span><b>Sigmabat</b><span>Assistant IA</span></span></span>
+            <span id="ia-etat">Sigmabat</span>
             <span id="ia-texte">Je vous écoute, ou je vous lis le résumé du jour si le micro n'est pas disponible.</span>
             <small id="ia-entendu"></small></span>
-          <button type="button" id="ia-fermer" aria-label="Fermer la réponse de SIGMA">×</button>
+          <button type="button" id="ia-fermer" aria-label="Fermer la réponse de Sigmabat">×</button>
         </div>
       </div>
       <div class="cc-actions">
@@ -2352,7 +2365,7 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
         <div class="carte form" id="v-carte">
           <h2 style="justify-content:space-between">Voix<button class="bouton" type="button" id="v-test">Écouter</button></h2>
           <button class="bouton" type="button" id="v-libre" aria-pressed="false">Écoute permanente : désactivée</button>
-          <p class="info" id="v-libre-msg" style="font-size:14px;line-height:1.3">Dites « Sigma » une fois, puis parlez-lui librement. « Merci » met fin à l'échange. Le micro reste ouvert tant que la page est affichée.</p>
+          <p class="info" id="v-libre-msg" style="font-size:14px;line-height:1.3">Dites « Sigmabat » une fois, puis parlez-lui librement. « Merci » met fin à l'échange. Le micro reste ouvert tant que la page est affichée.</p>
           <label for="v-voix"><select id="v-voix" aria-label="Voix de l'assistant"><option value="auto:h">Automatique : voix d'homme la plus naturelle</option></select></label>
           <div style="display:grid;grid-template-columns:1fr;gap:10px;font-size:19px">
             <div style="display:flex;align-items:center;gap:10px"><span style="flex:1">Vitesse</span><button class="rond" type="button" id="v-vit-m" aria-label="Parler plus lentement">−</button><b id="v-vit" style="width:64px;text-align:center">100 %</b><button class="rond" type="button" id="v-vit-p" aria-label="Parler plus vite">+</button></div>
@@ -2362,7 +2375,7 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
         </div>
       </div>
       <form class="carte form" id="a-form" style="min-width:0;max-height:100%;overflow:auto">
-        <h2>Assistant Sigma</h2>
+        <h2>Assistant Sigmabat</h2>
         <label for="a-prenom">Votre prénom<input id="a-prenom" type="text" autocomplete="off" maxlength="40" placeholder="Prénom"></label>
         <label for="a-url">Adresse du serveur<input id="a-url" type="url" placeholder="https://….workers.dev" autocomplete="off" spellcheck="false"></label>
         <button class="bouton" type="submit">Enregistrer l'adresse</button>
@@ -2385,7 +2398,7 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
         <div id="pf-voir-bloc" style="display:flex;align-items:center;gap:14px;font-size:20px"><label for="pf-voir" style="flex:1">Voir l'écran comme</label><select id="pf-voir" style="min-width:250px"><option value="direction">Direction</option><option value="conducteur">Conducteur de travaux</option><option value="chef">Chef de chantier</option><option value="secretaire">Secrétaire de direction</option></select></div>
         <button class="bouton" type="button" id="ps-ouvrir">Personnaliser l'accueil et le menu</button>
         <button class="bouton" type="button" id="pf-comptes">Gérer les comptes et les profils</button>
-        <button class="bouton" type="button" id="pf-conso" hidden>Consommation et coûts SIGMA</button>
+        <button class="bouton" type="button" id="pf-conso" hidden>Consommation et coûts Sigmabat</button>
         <button class="bouton" type="button" id="pf-essai" hidden>Charger les données fictives d'essai</button>
         <div style="display:flex;align-items:center;gap:14px;font-size:20px"><span style="flex:1">Ouvrir les mails dans</span><button class="bouton" type="button" id="r-messagerie" style="min-width:210px">Gmail</button></div>
         <div style="display:flex;align-items:center;gap:14px;font-size:20px"><span style="flex:1">Thème</span><button class="bouton" type="button" id="r-theme" style="min-width:210px">Sombre</button></div>
@@ -2501,7 +2514,7 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
   <div class="voile" id="n-voile">
     <form class="boite form n-boite" id="n-form">
       <h3>Rubriques et sources d'actualités</h3>
-      <p class="info">Une source par ligne : <b>nom | adresse du flux RSS</b>, par exemple <code>franceinfo | https://www.francetvinfo.fr/titres.rss</code>. La description aide Sigma à choisir la rubrique (« quoi de neuf à Toulouse » → la rubrique dont la description cite Toulouse). 6 rubriques et 18 sources au plus. La liste est commune à tous vos appareils.</p>
+      <p class="info">Une source par ligne : <b>nom | adresse du flux RSS</b>, par exemple <code>franceinfo | https://www.francetvinfo.fr/titres.rss</code>. La description aide Sigmabat à choisir la rubrique (« quoi de neuf à Toulouse » → la rubrique dont la description cite Toulouse). 6 rubriques et 18 sources au plus. La liste est commune à tous vos appareils.</p>
       <div id="n-champs" style="display:grid;gap:12px"></div>
       <div class="actions" style="justify-content:flex-start;flex-wrap:wrap"><button class="bouton" type="button" id="n-ajouter">Ajouter une rubrique</button><button class="bouton ok" type="submit">Enregistrer et tester</button><button class="bouton" type="button" id="n-origine">Revenir aux sources d'origine</button><button class="bouton" type="button" id="n-fermer">Fermer</button></div>
       <div class="info" id="n-resultat"></div>
@@ -2519,7 +2532,7 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
     </div>
   </div>
 
-  <div class="app-bandeau" id="app-horsligne" hidden role="status">Hors connexion : Sigma, les mails, l'agenda, ProGBat et les actualités sont indisponibles. Vos tâches et vos données restent accessibles.</div>
+  <div class="app-bandeau" id="app-horsligne" hidden role="status">Hors connexion : Sigmabat, les mails, l'agenda, ProGBat et les actualités sont indisponibles. Vos tâches et vos données restent accessibles.</div>
   <div class="app-bandeau app-maj" id="app-maj" hidden role="status">Une nouvelle version est disponible. <button class="bouton ok" type="button" id="app-recharger">Mettre à jour</button></div>
 
   <div class="voile" id="pl-voile">
@@ -2564,7 +2577,7 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
 
 </main>
 <div id="compte-attente" role="status"><div><b id="compte-attente-titre">Vérification du compte</b><span id="compte-attente-email"></span><p id="compte-attente-texte">Un instant…</p><button class="bouton ok" type="button" id="compte-reessayer">Réessayer</button> <button class="bouton" type="button" id="compte-quitter">Se déconnecter</button></div></div>
-<div id="compte-sorti"><div><img src="logo-signature.png" alt="SIGNATURE"><h1>Connectez-vous</h1><p>Les données de SIGMA s'affichent après la connexion.</p><div id="compte-google"></div><p id="compte-sorti-msg" role="status">Un instant…</p><button class="bouton" type="button" id="compte-relancer" hidden>Réessayer</button><details><summary>Changer l'adresse du serveur</summary><form id="compte-adresse"><label for="compte-url">Adresse du serveur</label><input id="compte-url" type="url" required pattern="https://.+"><button class="bouton" type="submit">Enregistrer</button></form></details></div></div>
+<div id="compte-sorti"><div><img class="sb-logo" src="logo-sigmabat.png" alt="Sigmabat"><h1>Connectez-vous</h1><p>Les données s'affichent après la connexion.</p><div id="compte-google"></div><p id="compte-sorti-msg" role="status">Un instant…</p><button class="bouton" type="button" id="compte-relancer" hidden>Réessayer</button><details><summary>Changer l'adresse du serveur</summary><form id="compte-adresse"><label for="compte-url">Adresse du serveur</label><input id="compte-url" type="url" required pattern="https://.+"><button class="bouton" type="submit">Enregistrer</button></form></details><img class="entreprise" src="logo-signature.png" alt="SIGNATURE"></div></div>
 <button id="compte-hors" type="button" hidden>Non connecté · Se connecter</button>
 <div id="chef"></div>
 <button id="chef-retour" type="button">← Retour à l'écran chantier</button>
@@ -2914,11 +2927,11 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
   $('v-vit-p').addEventListener('click',function(){ voix.vitesse=pas(voix.vitesse,0.1,0.6,1.6); garderVoix(); });
   $('v-ton-m').addEventListener('click',function(){ voix.ton=pas(voix.ton,-0.1,0.5,1.8); garderVoix(); });
   $('v-ton-p').addEventListener('click',function(){ voix.ton=pas(voix.ton,0.1,0.5,1.8); garderVoix(); });
-  $('v-test').addEventListener('click',function(){ dire(NOM,'Bonjour'+(prenom?' '+prenom:'')+', je suis Sigma. Voici la voix que j\'utiliserai pour vous répondre.',true); });
+  $('v-test').addEventListener('click',function(){ dire(NOM,'Bonjour'+(prenom?' '+prenom:'')+', je suis Sigmabat. Voici la voix que j\'utiliserai pour vous répondre.',true); });
   if(window.speechSynthesis){ try{ speechSynthesis.addEventListener('voiceschanged',afficherVoix); }catch(e){ speechSynthesis.onvoiceschanged=afficherVoix; } }
   afficherVoix();
 
-  var NOM='Sigma';   /* nom de l'assistant, affiché avec sa réponse */
+  var NOM='Sigmabat';   /* nom de l'assistant, affiché avec sa réponse */
   var finParole=0;   /* instant où Sigma a fini de parler */
   var prenom='';     /* prénom de l'utilisateur, gardé sur l'appareil */
   try{ prenom=(localStorage.getItem('dashboard-prenom')||'').slice(0,40); }catch(e){}
@@ -3048,7 +3061,7 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
   function majIA(){
     var R=document.documentElement, c=iaCoupee(); if(R.hasAttribute('data-ia-coupee')===c) return;
     R.toggleAttribute('data-ia-coupee',c); var b=$('ia'); b.title=c?'L\'IA est coupée. Restent le résumé du jour et les ordres simples.':'';
-    b.setAttribute('aria-label',c?'IA indisponible : écouter le résumé du jour ou donner un ordre simple':'Demander à SIGMA : parler à l\'assistant ou écouter le résumé du jour');
+    b.setAttribute('aria-label',c?'IA indisponible : écouter le résumé du jour ou donner un ordre simple':'Demander à Sigmabat : parler à l\'assistant ou écouter le résumé du jour');
     if(window.repeindreProfil) window.repeindreProfil();
   }
   /* IA rétablie sur le serveur : l'affichage le reprend seul, sans nouvelle question */
@@ -3255,7 +3268,7 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
   function messageActus(t){ $('n-rubriques').innerHTML=''; $('n-sources').innerHTML=''; $('n-maj').textContent=''; $('n-liste').innerHTML='<li class="vide">'+esc(t)+'</li>'; }
   function ouvrirActualites(){ if(Date.now()-actus.maj>60000) chargerActualites(); else dessinerActualites(); }
   function chargerActualites(id){
-    if(!adresseServeur()||!session()){ messageActus('Les actualités sont lues par le serveur de Sigma : réglez son adresse et connectez-vous avec Google dans l\'onglet Réglages.'); return; }
+    if(!adresseServeur()||!session()){ messageActus('Les actualités sont lues par le serveur de Sigmabat : réglez son adresse et connectez-vous avec Google dans l\'onglet Réglages.'); return; }
     if(typeof id==='string') actus.courante=id;
     $('n-maj').textContent='Mise à jour…';
     appelServeur('/actualites?rubrique='+encodeURIComponent(actus.courante||''),{methode:'GET'}).then(function(j){
@@ -3294,7 +3307,7 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
   /* fenêtre « Gérer les sources » : une rubrique = nom, description, une source par ligne « nom | adresse » */
   function champRubrique(r){
     var f=document.createElement('fieldset'); f.setAttribute('data-id',r.id||'');
-    f.innerHTML='<label>Nom de la rubrique<input type="text" maxlength="30" data-c="nom" autocomplete="off"></label><label>Description (aide Sigma à choisir)<input type="text" maxlength="120" data-c="description" autocomplete="off"></label><button class="bouton danger" type="button" data-c="retirer">Retirer</button><textarea data-c="sources" spellcheck="false" placeholder="Nom de la source | https://site.fr/flux.rss"></textarea>';
+    f.innerHTML='<label>Nom de la rubrique<input type="text" maxlength="30" data-c="nom" autocomplete="off"></label><label>Description (aide Sigmabat à choisir)<input type="text" maxlength="120" data-c="description" autocomplete="off"></label><button class="bouton danger" type="button" data-c="retirer">Retirer</button><textarea data-c="sources" spellcheck="false" placeholder="Nom de la source | https://site.fr/flux.rss"></textarea>';
     f.querySelector('[data-c=nom]').value=r.nom||''; f.querySelector('[data-c=description]').value=r.description||'';
     f.querySelector('[data-c=sources]').value=(r.sources||[]).map(function(x){ return x.nom+' | '+x.url; }).join('\n');
     return f;
@@ -3392,7 +3405,7 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
   /* ---------- écoute permanente : « Sigma, … » sans toucher l'écran (réglage, désactivé par défaut) ---------- */
   var mainsLibres=false, veille=null, veilleActive=false, arme=0, relance=null, dejaAnnonce=false;
   try{ mainsLibres = localStorage.getItem('dashboard-mains-libres')==='1'; }catch(e){}
-  var MOT=/(?:^|[\s,.;:!?'’-])(?:sigma|sygma|cigma|zigma|sigmar|signa|stigma|figma|segma|ségma|sig ma|si gma|six ma|si ma|c'est sigma|dis sigma|ok sigma|hey sigma)(?=$|[\s,.;:!?])[\s,.;:!?]*(.*)$/i;
+  var MOT=/(?:^|[\s,.;:!?'’-])(?:sigma ?ba(?:t|tte?s?|ts|s|r|h|)|sigma bad|sigma|sygma|cigma|zigma|sigmar|signa|stigma|figma|segma|ségma|sig ma|si gma|six ma|si ma|c'est sigma|dis sigma(?: ?bat)?|ok sigma(?: ?bat)?|hey sigma(?: ?bat)?)(?=$|[\s,.;:!?])[\s,.;:!?]*(.*)$/i;
   function afficherVeille(msg){
     var b=$('v-libre'); b.textContent='Écoute permanente : '+(mainsLibres?'activée':'désactivée'); b.setAttribute('aria-pressed',mainsLibres); b.classList.toggle('ok',mainsLibres);
     $('ia').classList.toggle('veille',mainsLibres&&veilleActive);
@@ -3419,7 +3432,7 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
   }
   function fermerFenetre(){
     arme=0; clearTimeout(tFenetre); $('ia').classList.remove('ecoute');
-    if(mainsLibres&&!conv&&!enParole) $('ia-etat').textContent=NOM+' · dites « Sigma »';
+    if(mainsLibres&&!conv&&!enParole) $('ia-etat').textContent=NOM+' · dites « Sigmabat »';
   }
   /* appelée quand Sigma a fini de parler : elle laisse plus de temps si elle vient de poser une question */
   var suiteTactile=false;
@@ -3452,7 +3465,7 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
     if(!Reco||!mainsLibres||veilleActive||ecoute||enParole||masque()) return;
     try{
       veille=new Reco(); veille.lang='fr-FR'; veille.continuous=true; veille.interimResults=false; veille.maxAlternatives=4;
-      veille.onstart=function(){ veilleActive=true; afficherVeille(); if(!dejaAnnonce){ dejaAnnonce=true; dire(NOM+' · dites « Sigma »','Je vous écoute en permanence. Dites « Sigma », puis votre demande.',false); } };
+      veille.onstart=function(){ veilleActive=true; afficherVeille(); if(!dejaAnnonce){ dejaAnnonce=true; dire(NOM+' · dites « Sigmabat »','Je vous écoute en permanence. Dites « Sigmabat », puis votre demande.',false); } };
       veille.onresult=function(e){ for(var i=e.resultIndex;i<e.results.length;i++){ if(!e.results[i].isFinal) continue; var r=e.results[i], t=r[0].transcript, k; /* si une autre lecture contient « Sigma », on la préfère */ for(k=0;k<r.length;k++){ if(MOT.test(' '+r[k].transcript.trim())){ t=r[k].transcript; break; } } entendu(t); } };
       veille.onerror=function(e){
         if(e.error==='not-allowed'||e.error==='service-not-allowed'||e.error==='audio-capture'){ mainsLibres=false; try{ localStorage.setItem('dashboard-mains-libres','0'); }catch(x){} afficherVeille('Le micro est refusé par ce navigateur : l\'écoute permanente ne peut pas fonctionner sur cet appareil.'); }
@@ -3468,8 +3481,8 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
   $('v-libre').addEventListener('click',function(){
     if(!Reco){ afficherVeille('Ce navigateur ne propose pas la reconnaissance vocale : l\'écoute permanente est indisponible ici.'); return; }
     mainsLibres=!mainsLibres; try{ localStorage.setItem('dashboard-mains-libres',mainsLibres?'1':'0'); }catch(e){}
-    if(mainsLibres){ afficherVeille('Activée. Dites « Sigma » une fois, puis parlez-lui librement ; « merci » met fin à l\'échange. Le micro reste ouvert tant que la page est affichée, et le navigateur envoie ce qu\'il entend à son service de reconnaissance vocale.'); demarrerVeille(); }
-    else { arreterVeille(); afficherVeille('Désactivée. Touchez « Demander à SIGMA » pour lui parler.'); dire(NOM,'L\'écoute permanente est arrêtée.',false); }
+    if(mainsLibres){ afficherVeille('Activée. Dites « Sigmabat » une fois, puis parlez-lui librement ; « merci » met fin à l\'échange. Le micro reste ouvert tant que la page est affichée, et le navigateur envoie ce qu\'il entend à son service de reconnaissance vocale.'); demarrerVeille(); }
+    else { arreterVeille(); afficherVeille('Désactivée. Touchez « Demander à Sigmabat » pour lui parler.'); dire(NOM,'L\'écoute permanente est arrêtée.',false); }
   });
   afficherVeille();
   if(mainsLibres){ demarrerVeille(); document.addEventListener('pointerdown',function(){ if(mainsLibres&&!veilleActive) demarrerVeille(); }); }
@@ -3485,7 +3498,7 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
      - après chaque réponse de Sigma, le micro se rouvre tout seul (suite=true) ;
      - la discussion se termine si l'on ne dit rien pendant 10 secondes, si l'on dit « merci », « terminé », « stop »…,
        ou si l'on touche de nouveau le bouton. */
-  var FIN_DISCUSSION=/^(merci( beaucoup| sigma)?|c'est (tout|bon)|termin[ée]e?|stop|au revoir|[àa] plus tard|fin|rien( d'autre)?|non merci)[ .!]*$/i;
+  var FIN_DISCUSSION=/^(merci( beaucoup| sigma(?: ?bat)?)?|c'est (tout|bon)|termin[ée]e?|stop|au revoir|[àa] plus tard|fin|rien( d'autre)?|non merci)[ .!]*$/i;
   function ecouterTactile(suite){
     if(ecoute||!Reco||sansMicro||masque()) return;
     var avant = suite ? $('ia-texte').textContent : '', texte='', tFin=null, tVide=null, envoye=false, erreur='';
@@ -3503,12 +3516,12 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
     reco.onerror=function(e){ erreur=e.error||'erreur'; };
     reco.onend=function(){ clearTimeout(tFin); clearTimeout(tVide); ecoute=false; $('ia').classList.remove('ecoute'); if(masque()) return;
       if(erreur==='not-allowed'||erreur==='service-not-allowed'||erreur==='audio-capture'){ suiteTactile=false; sansMicro=true; if(!suite) dire(NOM+' · résumé du jour',resume(),true); return; }
-      if(texte&&FIN_DISCUSSION.test(texte)){ suiteTactile=false; dire(NOM,'Entendu. Touchez « Demander à SIGMA » quand vous avez besoin de moi.',true); return; }
+      if(texte&&FIN_DISCUSSION.test(texte)){ suiteTactile=false; dire(NOM,'Entendu. Touchez « Demander à Sigmabat » quand vous avez besoin de moi.',true); return; }
       if(texte){ suiteTactile=true; repondre(texte); return; }
       // rien entendu : la discussion est terminée
       var encours=suiteTactile; suiteTactile=false;
-      if(suite||encours){ $('ia-etat').textContent=NOM+' · micro fermé, touchez « Demander à SIGMA » pour reprendre'; if(avant) $('ia-texte').textContent=avant; }
-      else dire(NOM,'Je n\'ai rien entendu. Touchez « Demander à SIGMA » pour réessayer.',false); };
+      if(suite||encours){ $('ia-etat').textContent=NOM+' · micro fermé, touchez « Demander à Sigmabat » pour reprendre'; if(avant) $('ia-texte').textContent=avant; }
+      else dire(NOM,'Je n\'ai rien entendu. Touchez « Demander à Sigmabat » pour réessayer.',false); };
     try{ reco.start(); }catch(e){ suiteTactile=false; if(!suite) dire(NOM+' · micro','Impossible de démarrer l\'écoute. Touchez pour réessayer.',false); }
   }
 
@@ -3875,7 +3888,7 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
     var fil={maj:0,rubrique:'',articles:[],page:0};
     function vide(t){ $('n2').innerHTML='<p class="cc-nd">'+t+'</p>'; }
     function actualites(){
-      if(!adresseServeur()||!session()){ vide('Actualités non disponibles : connectez Sigma dans Réglages.'); return; }
+      if(!adresseServeur()||!session()){ vide('Actualités non disponibles : connectez Sigmabat dans Réglages.'); return; }
       if(!$('n2').children.length) vide('Chargement des actualités…');
       appelServeur('/actualites?rubrique='+encodeURIComponent(fil.rubrique),{methode:'GET'}).then(function(j){
         var rub=Array.isArray(j.rubriques)?j.rubriques:[], btp=null; rub.forEach(function(r){ if(!btp&&/btp|b[âa]timent|construction/i.test((r.nom||'')+' '+(r.id||''))) btp=r; });
@@ -3929,7 +3942,7 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
     };
     function mailsVide(t){ $('m2').innerHTML='<li style="display:block"><p class="cc-nd">'+t+'</p></li>'; $('m2-nb').textContent=''; }
     function mails(){
-      if(!adresseServeur()||!session()){ mailsVide('Mails non disponibles : connectez Sigma dans Réglages.'); return; }
+      if(!adresseServeur()||!session()){ mailsVide('Mails non disponibles : connectez Sigmabat dans Réglages.'); return; }
       appelServeur('/mails',{methode:'GET'}).then(function(j){
         if(j.autorise===false){ mailsVide('Mails non reliés : dans Réglages, touchez « Relier de nouveau (agenda et mails) ».'); return; }
         var l=(j.messages||[]).slice(0,10), auj=isoDe(new Date());
@@ -4016,7 +4029,7 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
     document.addEventListener('keydown',function(e){ if(e.key==='Escape') fermerDit(); });
     dire=function(titre,texte,parler){ $('ia').classList.toggle('pense',/réfléchis/i.test(String(titre))); ditOuvert=true; $('ia').classList.add('dit'); return direAvant(titre,texte,parler); };
     $('ia-fermer').addEventListener('click',fermerDit);
-    setInterval(function(){ var c=$('ia').classList, e=c.contains('ecoute'), p=c.contains('parle'), r=c.contains('pense'), t=e?'SIGMA écoute':r?'SIGMA réfléchit':p?'SIGMA parle':iaCoupee()?'IA indisponible':'Demander à SIGMA';
+    setInterval(function(){ var c=$('ia').classList, e=c.contains('ecoute'), p=c.contains('parle'), r=c.contains('pense'), t=e?'Sigmabat écoute':r?'Sigmabat réfléchit':p?'Sigmabat parle':iaCoupee()?'IA indisponible':'Demander à Sigmabat';
       c.toggle('veille',!e&&!p&&!r);
       if(e) ditOuvert=true; c.toggle('dit',ditOuvert); if($('ia-bouton').textContent!==t) $('ia-bouton').textContent=t; },400);
 
@@ -4074,7 +4087,7 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
     document.addEventListener('visibilitychange',function(){ if(!document.hidden) majProgbat(false); });
     $('pg-importer').addEventListener('click',function(){
       var m=$('pg-msg'), b=this;
-      if(!adresseServeur()||!session()){ m.textContent='Connectez d\'abord Sigma avec Google dans Réglages : c\'est le serveur qui lit ProGBat.'; return; }
+      if(!adresseServeur()||!session()){ m.textContent='Connectez d\'abord Sigmabat avec Google dans Réglages : c\'est le serveur qui lit ProGBat.'; return; }
       b.disabled=true; m.textContent='Lecture de ProGBat en cours…';
       var an=anneeGestion.vue();
       appelServeur('/progbat?forcer=1&annee='+an,{methode:'GET'}).then(function(j){
@@ -4131,7 +4144,7 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
       }
       function ranger(liste,deb,fin){ var i, d; for(d=new Date(deb);d<=fin;d=plusJours(d,1)) cal.parJour[jourISO(d)]=[]; liste.forEach(function(e){ (cal.parJour[e.jour]=cal.parJour[e.jour]||[]).push(e); }); }
       function charger(forcer){
-        if(!relie()){ $('ag-etat').textContent=session()&&adresseServeur()?'Agenda Google non relié : reliez-le dans Réglages pour voir et créer vos rendez-vous.':'Connectez Sigma dans Réglages pour afficher votre agenda Google.'; return; }
+        if(!relie()){ $('ag-etat').textContent=session()&&adresseServeur()?'Agenda Google non relié : reliez-le dans Réglages pour voir et créer vos rendez-vous.':'Connectez Sigmabat dans Réglages pour afficher votre agenda Google.'; return; }
         var b=bornes(), cle=jourISO(b.deb); if(cal.enCours||(!forcer&&cal.charges[cle]&&Date.now()-cal.charges[cle]<5*60*1000)) return;
         cal.enCours=true; $('ag-etat').textContent='Lecture de l\'agenda Google…';
         appelServeur('/agenda/evenements?debut='+jourISO(b.deb)+'&fin='+jourISO(b.fin),{methode:'GET'}).then(function(j){
@@ -4208,7 +4221,7 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
         else if(ios) t='Sur iPhone ou iPad : ouvrez cette page dans Safari, touchez le bouton Partager (carré avec une flèche), puis « Sur l\'écran d\'accueil ».';
         else if(mac&&safari) t='Sur Mac avec Safari : menu Fichier, puis « Ajouter au Dock ».';
         else if(android) t='Sur Android : menu ⋮ de Chrome, puis « Installer l\'application » ou « Ajouter à l\'écran d\'accueil ».';
-        else t='Sur PC ou Mac avec Chrome ou Edge : cliquez sur l\'icône d\'installation à droite de la barre d\'adresse, ou menu ⋮ puis « Installer SIGNATURE ».\nUne fois installée : clic droit sur son icône dans la barre des tâches, puis « Épingler ».';
+        else t='Sur PC ou Mac avec Chrome ou Edge : cliquez sur l\'icône d\'installation à droite de la barre d\'adresse, ou menu ⋮ puis « Installer Sigmabat ».\nUne fois installée : clic droit sur son icône dans la barre des tâches, puis « Épingler ».';
         $('app-etat').textContent=t; $('app-installer').hidden=!invite||installee;
       }
       window.addEventListener('beforeinstallprompt',function(e){ e.preventDefault(); invite=e; etatApp(); });
@@ -4219,9 +4232,9 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
       /* autorisation du micro, pour savoir d'un coup d'œil pourquoi Sigma n'entendrait pas */
       function micro(t){ $('app-micro').textContent=t; }
       var reco=window.SpeechRecognition||window.webkitSpeechRecognition;
-      if(!reco) micro('Micro : la commande vocale n\'est pas disponible dans ce navigateur. Sigma répond quand même à l\'écrit et à la voix avec le bouton « Demander à SIGMA ».');
+      if(!reco) micro('Micro : la commande vocale n\'est pas disponible dans ce navigateur. Sigmabat répond quand même à l\'écrit et à la voix avec le bouton « Demander à Sigmabat ».');
       else if(navigator.permissions&&navigator.permissions.query){ try{ navigator.permissions.query({name:'microphone'}).then(function(p){
-          function dire2(){ micro(p.state==='granted'?'Micro : autorisé.':(p.state==='denied'?'Micro : bloqué. Autorisez-le dans les réglages du site (icône à gauche de l\'adresse, ou réglages de l\'application).':'Micro : l\'autorisation sera demandée au premier clic sur « Demander à SIGMA ».')); }
+          function dire2(){ micro(p.state==='granted'?'Micro : autorisé.':(p.state==='denied'?'Micro : bloqué. Autorisez-le dans les réglages du site (icône à gauche de l\'adresse, ou réglages de l\'application).':'Micro : l\'autorisation sera demandée au premier clic sur « Demander à Sigmabat ».')); }
           dire2(); p.onchange=dire2; },function(){ micro(''); }); }catch(e){ micro(''); } }
       /* hors connexion : un message clair, qui disparaît au retour du réseau */
       function reseau(){ var coupe=navigator.onLine===false; $('app-horsligne').hidden=!coupe; document.documentElement.toggleAttribute('data-coupe',coupe); }
@@ -4373,7 +4386,7 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
     }
     function echec(){
       verifie=0; var a=attendre(); if(sortieEnCours||!session()||vuConnecte&&!a) return;
-      if(a) $('compte-attente-texte').textContent='SIGMA n\'a pas pu vérifier ce compte. Nouvel essai automatique dans quelques secondes.';
+      if(a) $('compte-attente-texte').textContent='Sigmabat n\'a pas pu vérifier ce compte. Nouvel essai automatique dans quelques secondes.';
       clearTimeout(relanceProfil); relanceProfil=setTimeout(function(){ if((attendre()||!vuConnecte)&&!sortieEnCours) verifier(); },8000);
     }
     $('compte-reessayer').addEventListener('click',function(){ $('compte-attente-texte').textContent='Un instant…'; verifier(); });
@@ -4653,7 +4666,7 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
         +'<label for="tp-limite">Date limite (facultatif)<input id="tp-limite" type="date"></label><button class="bouton ok" type="submit">Ajouter</button>'
         +'<p class="info" id="tp-msg">Les tâches données par la direction apparaissent ici. Une tâche terminée reste affichée, rayée.</p></form></div></section>';
       h+='<section class="vue page pf-page" id="v-mails" data-pour="conducteur secretaire"><div class="entete"><h1><svg class="i"><use href="#n-mails"/></svg>Mails professionnels <small id="mp-nb" style="font-size:22px;font-weight:400;color:var(--discret)"></small></h1><span class="h" data-heure></span></div>'
-        +'<div class="corps"><div class="carte"><div id="mp-liste"></div></div><div class="carte form"><h2>Messagerie</h2><p class="info">Votre boîte Gmail, en lecture. Sigma peut résumer vos messages et préparer des brouillons : aucun message n\'est envoyé sans votre validation dans Gmail.</p>'
+        +'<div class="corps"><div class="carte"><div id="mp-liste"></div></div><div class="carte form"><h2>Messagerie</h2><p class="info">Votre boîte Gmail, en lecture. Sigmabat peut résumer vos messages et préparer des brouillons : aucun message n\'est envoyé sans votre validation dans Gmail.</p>'
         +'<a class="bouton ok" data-messagerie href="https://mail.google.com/mail/u/0/#inbox" target="_blank" rel="noopener noreferrer" style="display:grid;place-items:center;text-decoration:none">Ouvrir Gmail</a><button class="bouton" type="button" id="mp-maj">Actualiser</button></div></div></section>';
       h+='<section class="vue page pf-page" id="v-comptes" data-pour="direction"><div class="entete"><h1><svg class="i"><use href="#n-personnel"/></svg>Comptes et profils</h1><span class="h" data-heure></span></div>'
         +'<div class="corps"><div class="carte"><div id="cp-liste"></div><h2 style="margin:22px 0 8px">Historique</h2><div id="cp-journal"></div></div>'
@@ -4667,10 +4680,10 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
         +'<label style="display:flex;grid-auto-flow:column;align-items:center;gap:12px;color:var(--texte)"><input id="cp-actif" type="checkbox" checked style="width:26px;height:26px;flex:none"> Compte actif</label>'
         +'<button class="bouton ok" type="submit">Enregistrer</button><button class="bouton" type="button" id="cp-annuler" hidden>Annuler la modification</button>'
         +'<p class="info" id="cp-msg">La personne se connecte avec cette adresse Google. Un compte désactivé est déconnecté aussitôt et son accès Google (agenda, mails) est retiré. Les droits sont appliqués par le serveur.</p></form></div></section>';
-      h+='<section class="vue page pf-page" id="v-conso" data-pour="direction"><div class="entete"><h1><svg class="i"><use href="#n-gestion"/></svg>Consommation et coûts SIGMA</h1><span class="h" data-heure></span></div>'
+      h+='<section class="vue page pf-page" id="v-conso" data-pour="direction"><div class="entete"><h1><svg class="i"><use href="#n-gestion"/></svg>Consommation et coûts Sigmabat</h1><span class="h" data-heure></span></div>'
         +'<div class="corps"><div class="carte" style="overflow:auto"><div id="co-alertes"></div><h2 style="margin:0 0 8px">Mois par mois</h2><div id="co-mois"></div><p class="info" id="co-note" style="margin-top:12px"></p></div>'
         +'<div class="carte form" style="overflow:auto"><h2>Ce mois-ci</h2><div id="co-resume"></div><form id="co-form" style="display:grid;gap:10px;margin-top:6px"><label for="co-seuil">Seuil d\'alerte mensuel, en dollars<input id="co-seuil" type="number" min="0" max="10000" step="1" inputmode="decimal" placeholder="Aucun seuil"></label><button class="bouton ok" type="submit">Enregistrer le seuil</button></form>'
-        +'<h2 style="margin-top:18px">Non disponible dans SIGMA</h2><div id="co-nd" class="info"></div></div></div></section>';
+        +'<h2 style="margin-top:18px">Non disponible dans Sigmabat</h2><div id="co-nd" class="info"></div></div></div></section>';
       h+='<section class="vue page do-page" id="v-dossiers" data-pour="direction conducteur secretaire"><div class="entete"><h1><svg class="i"><use href="#n-dossiers"/></svg>Dossiers</h1><span class="h" data-heure></span></div>'
         +'<div class="do-corps"><div class="carte do-bloc"><h2><span><svg class="i"><use href="#n-dossiers"/></svg>Mes dossiers <em id="dp-nb"></em></span><button class="cc-lien" type="button" data-aller="ldossiers" data-pour="direction">Configurer les dossiers</button></h2><div class="do-tuiles" id="dp-tuiles"></div><p class="info" id="dp-msg"></p></div>'
         +'<div class="carte do-bloc" id="dp-ch-bloc"><h2><span><svg class="i"><use href="#do-casque"/></svg>Dossiers Chantiers <em id="dp-ch-nb"></em></span><button class="cc-lien" type="button" data-aller="lchantiers" data-pour="direction conducteur">+ Nouveau chantier</button></h2>'
@@ -4833,12 +4846,12 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
       function dol(v){ return Number(v||0).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' $'; }
       function moisClair(x){ var d=new Date(x+'-15T12:00:00'); return d.toLocaleDateString('fr-FR',{month:'long',year:'numeric'}); }
       $('co-alertes').innerHTML=(CO.alertes||[]).map(function(a){ return '<p style="margin:0 0 10px;padding:10px 14px;border-radius:12px;border:1.5px solid var(--jaune);font-size:18px">'+esc(a)+'</p>'; }).join('');
-      $('co-mois').innerHTML = m.length ? '<table class="pf-tab"><thead><tr><th>Mois</th><th>Appels à Sigma</th><th>Points du jour</th><th>Factures lues</th><th>Voix (caractères)</th><th>Coût estimé</th></tr></thead><tbody>'+m.map(function(x){ var u=x.usages||{};
-        return '<tr><td>'+esc(moisClair(x.mois))+'</td><td data-l="Appels à Sigma">'+nb(u.sigma&&u.sigma.nombre)+'</td><td data-l="Points du jour">'+nb(u.briefing&&u.briefing.nombre)+'</td><td data-l="Factures lues">'+nb(u.facture&&u.facture.nombre)+'</td><td data-l="Voix (caractères)">'+nb(u.voix&&u.voix.entree)+'</td><td data-l="Coût estimé"><b>'+dol(x.cout_estime.total)+'</b> <small style="color:var(--discret)">estimé</small></td></tr>'; }).join('')+'</tbody></table>' : vide('Aucune consommation enregistrée pour l\'instant.');
+      $('co-mois').innerHTML = m.length ? '<table class="pf-tab"><thead><tr><th>Mois</th><th>Appels à Sigmabat</th><th>Points du jour</th><th>Factures lues</th><th>Voix (caractères)</th><th>Coût estimé</th></tr></thead><tbody>'+m.map(function(x){ var u=x.usages||{};
+        return '<tr><td>'+esc(moisClair(x.mois))+'</td><td data-l="Appels à Sigmabat">'+nb(u.sigma&&u.sigma.nombre)+'</td><td data-l="Points du jour">'+nb(u.briefing&&u.briefing.nombre)+'</td><td data-l="Factures lues">'+nb(u.facture&&u.facture.nombre)+'</td><td data-l="Voix (caractères)">'+nb(u.voix&&u.voix.entree)+'</td><td data-l="Coût estimé"><b>'+dol(x.cout_estime.total)+'</b> <small style="color:var(--discret)">estimé</small></td></tr>'; }).join('')+'</tbody></table>' : vide('Aucune consommation enregistrée pour l\'instant.');
       var t=CO.tarifs||{}, st=CO.stockage||{}, pct=st.plafond_gratuit?Math.round(st.octets/st.plafond_gratuit*100):0;
-      $('co-note').textContent='Coûts estimés, hors taxes, calculés avec les tarifs publics relevés le '+dateCourte(t.releve)+' : IA '+t.ia_entree_par_million+' $ et '+t.ia_sortie_par_million+' $ le million d\'unités (entrée, sortie) ; voix '+t.voix_par_million+' $ le million de caractères au-delà de '+nb(t.voix_gratuit_caracteres)+' gratuits par mois. Le compteur des appels à Sigma et de la voix démarre à la mise en service de cette rubrique.';
+      $('co-note').textContent='Coûts estimés, hors taxes, calculés avec les tarifs publics relevés le '+dateCourte(t.releve)+' : IA '+t.ia_entree_par_million+' $ et '+t.ia_sortie_par_million+' $ le million d\'unités (entrée, sortie) ; voix '+t.voix_par_million+' $ le million de caractères au-delà de '+nb(t.voix_gratuit_caracteres)+' gratuits par mois. Le compteur des appels à Sigmabat et de la voix démarre à la mise en service de cette rubrique.';
       function l(a,b){ return '<div style="display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid var(--trait);font-size:18px"><span>'+a+'</span><b style="text-align:right">'+b+'</b></div>'; }
-      $('co-resume').innerHTML=l('IA (Sigma et factures)',c?dol(c.cout_estime.ia)+' <small style="color:var(--discret)">estimé</small>':'–')+l('Synthèse vocale',c?dol(c.cout_estime.voix)+' <small style="color:var(--discret)">estimé</small>':'–')
+      $('co-resume').innerHTML=l('IA (Sigmabat et factures)',c?dol(c.cout_estime.ia)+' <small style="color:var(--discret)">estimé</small>':'–')+l('Synthèse vocale',c?dol(c.cout_estime.voix)+' <small style="color:var(--discret)">estimé</small>':'–')
         +l('Prévision fin de mois',CO.prevision!=null?dol(CO.prevision)+' <small style="color:var(--discret)">estimé</small>':'Disponible après quelques jours')+l('Serveur Cloudflare','Offre gratuite : '+dol(t.cloudflare_gratuit))
         +l('Stockage de la base',(st.octets/1048576).toLocaleString('fr-FR',{maximumFractionDigits:1})+' Mo · '+pct+' % du plafond gratuit')+l('Coût réel facturé','Non disponible');
       if(document.activeElement!==$('co-seuil')) $('co-seuil').value=CO.seuil||'';
@@ -4895,7 +4908,7 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
     function proprietaire(){ return !!(C&&C.moi&&C.moi.proprietaire); }
     function majProfils(){ var o=$('cp-profil').querySelector('option[value=direction]'); if(o){ o.disabled=!proprietaire(); o.textContent=proprietaire()?'Direction (voit tout)':'Direction (réservé au compte propriétaire)'; } }
     function majCompatibilite(){ majProfils(); var ok=compatible(C), b=$('cp-form').querySelector('button[type=submit]'); b.disabled=!ok; $('cp-bascule').hidden=ok;
-      if(!ok) $('cp-bascule').innerHTML='<b>Mise à jour de SIGMA en cours.</b> La gestion des comptes revient dans quelques minutes : rechargez la page, puis rouvrez cet écran. D\'ici là, aucune fiche ne peut être enregistrée. En cas d\'urgence, pour désactiver un compte tout de suite : '+lienUrgence()+'.'; return ok; }
+      if(!ok) $('cp-bascule').innerHTML='<b>Mise à jour de Sigmabat en cours.</b> La gestion des comptes revient dans quelques minutes : rechargez la page, puis rouvrez cet écran. D\'ici là, aucune fiche ne peut être enregistrée. En cas d\'urgence, pour désactiver un compte tout de suite : '+lienUrgence()+'.'; return ok; }
     function lienUrgence(){ var b=adresseServeur(); return /^https:\/\//.test(b)?'<a href="'+esc(b)+'/urgence" target="_blank" rel="noopener" style="color:inherit;font-weight:700">page de désactivation d\'urgence</a>':'page de désactivation d\'urgence du serveur'; }
     /* Enregistrement d'une fiche. 1) la compatibilité est revérifiée auprès du serveur juste avant ; 2) « Compte enregistré » n'est affiché que si
        le serveur confirme ce qu'il a écrit (son numéro de formulaire, l'adresse, la version de la fiche, l'état actif) ; dans le doute, on le dit. */
@@ -4904,7 +4917,7 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
       var corps={formulaire:FORMULAIRE_PAGE,vu:cpVu,email:$('cp-email').value.trim(),nom:$('cp-nom').value.trim(),profil:$('cp-profil').value,actif:actif,chantiers:[].map.call($('cp-chantiers-l').querySelectorAll('input:checked'),function(i){ return i.value; }),portee:$('cp-profil').value==='conducteur'?{decision:$('cp-tous').checked?'tous':'liste',chantiers:[].map.call($('cp-chan-l').querySelectorAll('[data-chan]:checked'),function(i){ return i.getAttribute('data-chan'); })}:undefined,droits:(function(){ var d={}; [].forEach.call($('cp-form').querySelectorAll('[data-droit]'),function(i){ d[i.getAttribute('data-droit')]=i.checked; }); return d; })()};
       avisFiche(''); $('cp-msg').textContent='Vérification…';
       appelServeur('/comptes',{methode:'GET'}).then(function(v){
-        if(!compatible(v)){ C=Object.assign({},C,{formulaire:v&&v.formulaire}); majCompatibilite(); $('cp-msg').textContent='Non enregistré : mise à jour de SIGMA en cours. Rien n\'a été envoyé.'; hautFiche(); return; }
+        if(!compatible(v)){ C=Object.assign({},C,{formulaire:v&&v.formulaire}); majCompatibilite(); $('cp-msg').textContent='Non enregistré : mise à jour de Sigmabat en cours. Rien n\'a été envoyé.'; hautFiche(); return; }
         $('cp-msg').textContent='Enregistrement…';
         return appelServeur('/comptes',{corps:corps}).then(function(j){
           var w=j&&j.enregistre;
@@ -4914,7 +4927,7 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
           C=Object.assign({},C,j); dessinerComptes(); finCompte();
           $('cp-msg').textContent=w.decision?'Compte enregistré.':(actif?'Compte réactivé.':'Compte désactivé.')+' Aucune décision sur ses permissions n\'a été enregistrée : il reste « à configurer ». Ouvrez sa fiche et enregistrez-la pour décider.';
           if(w.google==='retire') $('cp-msg').textContent+=' Accès Google retiré.';
-          if(w.google==='non_confirme') $('cp-msg').textContent+=' Accès Google effacé de SIGMA, mais Google n\'a pas confirmé le retrait : la personne peut le retirer depuis son compte Google.';
+          if(w.google==='non_confirme') $('cp-msg').textContent+=' Accès Google effacé de Sigmabat, mais Google n\'a pas confirmé le retrait : la personne peut le retirer depuis son compte Google.';
           chargerComptes(); if(window.chargerAlertesDirection) window.chargerAlertesDirection(true); });
       }).catch(function(z){
         var m=String(z.message||'erreur').replace(/\.+$/,'');
@@ -4998,8 +5011,8 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
       var effectif=equipes.reduce(function(s,x){ return s+(+x.effectif||0); },0);
       // bandeau d'aperçu (la direction regarde l'écran du chef : elle voit tous les chantiers)
       if(reel.profil==='direction') h+='<div class="c-apercu"><span>Aperçu de l\'écran Chef de chantier — vous voyez tous les chantiers, un chef ne voit que les siens.</span><button type="button" data-chef="revenir">Revenir à Direction</button></div>';
-      h+='<header class="c-tete"><img class="c-logo" src="logo-signature.png" alt="SIGNATURE, entreprise générale du bâtiment"><b class="c-heure" id="chef-heure">'+p2(n.getHours())+':'+p2(n.getMinutes())+'</b><span class="c-date">'+esc(n.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}))+'</span>'
-        +'<span class="c-droite">'+chefSyncHtml()+'<button class="c-b c-demander" type="button" data-chef="parler">'+ci(CI.micro)+(iaCoupee()?'IA indisponible':'Demander à SIGMA')+'</button>'
+      h+='<header class="c-tete"><img class="sb-logo" src="logo-sigmabat.png" alt="Sigmabat"><img class="c-logo" src="logo-signature.png" alt="SIGNATURE, entreprise générale du bâtiment"><b class="c-heure" id="chef-heure">'+p2(n.getHours())+':'+p2(n.getMinutes())+'</b><span class="c-date">'+esc(n.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}))+'</span>'
+        +'<span class="c-droite">'+chefSyncHtml()+'<button class="c-b c-demander" type="button" data-chef="parler">'+ci(CI.micro)+(iaCoupee()?'IA indisponible':'Demander à Sigmabat')+'</button>'
         +(c?'<span class="c-choix'+(tous.length>1?' liste':'')+'"><b'+(tous.length>1?' aria-hidden="true"':'')+'>'+esc(c.nom)+'</b>'+(tous.length>1?'<select id="chef-choix" aria-label="Chantier affiché">'+tous.map(function(x){ return '<option value="'+esc(x.id)+'"'+(x.id===c.id?' selected':'')+'>'+esc(x.nom)+'</option>'; }).join('')+'</select>':'')+'</span>':'')
         +'<button class="c-b" type="button" data-chef="ext" aria-pressed="'+ext+'" aria-label="Mode extérieur" title="Mode extérieur : affichage pour le plein soleil">'+ci(CI.soleil)+'<span class="c-masque-tel">'+(ext?'Extérieur : activé':'Mode extérieur')+'</span></button>'
         +'<button class="c-b c-rond" type="button" data-chef="cloche" aria-label="Notifications'+(avis?', '+avis+' nouvelles':'')+'">'+ci(CI.cloche)+(avis?'<span class="c-nb">'+avis+'</span>':'')+'</button></span></header>';
@@ -5007,13 +5020,13 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
         +'<button type="button" class="actif" data-chef-va="s">'+ci(CI.home)+'<span>Accueil</span></button>'
         +'<button type="button" data-chef-va="ta">'+ci(CI.taches)+'<span>Tâches</span>'+(taches.length?'<span class="c-nb">'+taches.length+'</span>':'')+'</button>'
         +'<button type="button" data-chef-va="li">'+ci(CI.livraison)+'<span>Livraisons</span></button>'
-        +'<button type="button" class="c-mic" data-chef="parler" aria-label="'+(iaCoupee()?'IA indisponible, résumé du jour':'Demander à SIGMA')+'">'+ci(CI.micro)+'<span>'+(iaCoupee()?'IA coupée':'Demander')+'</span></button>'
+        +'<button type="button" class="c-mic" data-chef="parler" aria-label="'+(iaCoupee()?'IA indisponible, résumé du jour':'Demander à Sigmabat')+'">'+ci(CI.micro)+'<span>'+(iaCoupee()?'IA coupée':'Demander')+'</span></button>'
         +'<button type="button" data-chef="plans"'+(c&&c.dossier?'':' class="c-sourdine" aria-label="Plans, dossier du chantier non relié"')+'>'+ci(CI.plans)+'<span>Plans</span></button>'
         +'<button type="button" class="c-masque-tel" data-chef-va="me">'+ci(CI.pluie)+'<span>Météo</span></button>'
         +'<button type="button" data-chef="reglages">'+ci(CI.reglages)+'<span>Réglages</span></button></nav><main class="c-grille">';
       // Sigma
-      h+='<section class="c-carte c-s" style="grid-area:s" id="chef-s"><div class="txt"><div class="nom">SIGMA</div><small>Assistant IA · '+(session()?'Chef de chantier':'Non connecté')+'</small><p id="chef-dit">'+esc($('ia-texte').textContent)+'</p><button class="dit-x" type="button" data-dit-fermer aria-label="Fermer la réponse de SIGMA">×</button>'
-        +'<button class="c-b ok c-parler" type="button" data-chef="parler">'+ci(CI.micro)+'<span id="chef-etat">'+(iaCoupee()?'IA indisponible':'Demander à SIGMA')+'</span></button></div></section>';
+      h+='<section class="c-carte c-s" style="grid-area:s" id="chef-s"><div class="txt"><div class="nom">Sigmabat</div><small>Assistant IA · '+(session()?'Chef de chantier':'Non connecté')+'</small><p id="chef-dit">'+esc($('ia-texte').textContent)+'</p><button class="dit-x" type="button" data-dit-fermer aria-label="Fermer la réponse de Sigmabat">×</button>'
+        +'<button class="c-b ok c-parler" type="button" data-chef="parler">'+ci(CI.micro)+'<span id="chef-etat">'+(iaCoupee()?'IA indisponible':'Demander à Sigmabat')+'</span></button></div></section>';
       // indicateurs
       function k(ic,nb,lib,coul){ return '<div><span class="ic" style="--k:var(--c-'+coul+')">'+ci(CI[ic])+'</span><span><b>'+nb+'</b><span>'+lib+'</span></span></div>'; }
       h+='<section class="c-carte c-k" style="grid-area:k" aria-label="Indicateurs">'+k('equipe',equipes.length?effectif:'–','Personnel affecté','v')+k('taches',taches.length,'Tâches en attente','n')+k('livraison',livs.length,'Livraisons prévues','n')+k('anomalie',alertes.length,'Alertes',alertes.length?'o':'d')+'</section>';
@@ -5035,7 +5048,7 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
       h+='<section class="c-carte" style="grid-area:ac"><h2>'+ci(CI.plus)+'Actions rapides</h2><div class="c-act">'
         +'<button type="button" disabled data-etat="Pas en service" data-pointage>'+ci(CI.pointage)+'<span>Pointage</span></button><button type="button" disabled data-etat="Pas en service" data-rapport-journalier>'+ci(CI.rapport)+'<span>Rapport journalier</span></button><button type="button" disabled data-etat="Pas en service" data-avancement-lot>'+ci(CI.avancement)+'<span>Avancement par lot</span></button><button type="button" disabled>'+ci(CI.photo)+'<span>Prendre une photo</span></button><button type="button" disabled>'+ci(CI.commande)+'<span>Demande de commande</span></button>'
         +'<button type="button" disabled data-etat="Pas en service" data-signalement="panne">'+ci(CI.panne)+'<span>Signaler une panne</span></button><button type="button" disabled data-etat="Pas en service" data-signalement="anomalie">'+ci(CI.anomalie)+'<span>Signaler une anomalie</span></button>'
-        +'<button type="button" data-chef="plans"'+(c&&c.dossier?'':' disabled data-etat="Dossier non relié"')+'>'+ci(CI.plans)+'<span>Consulter les plans</span></button><button type="button" data-chef="parler"'+(iaCoupee()?' class="c-sourdine" data-etat="IA indisponible"':'')+'>'+ci(CI.micro)+'<span>Dicter à Sigma</span></button></div></section>';
+        +'<button type="button" data-chef="plans"'+(c&&c.dossier?'':' disabled data-etat="Dossier non relié"')+'>'+ci(CI.plans)+'<span>Consulter les plans</span></button><button type="button" data-chef="parler"'+(iaCoupee()?' class="c-sourdine" data-etat="IA indisponible"':'')+'>'+ci(CI.micro)+'<span>Dicter à Sigmabat</span></button></div></section>';
       bloc('actions');
       // alertes
       h+='<section class="c-carte" style="grid-area:al" id="chef-al"><h2>'+ci(CI.anomalie)+'Alertes<small>'+(alertes.length||'')+'</small></h2>'+(alertes.length?alertes.slice(0,8).map(function(a){ return cl(a[0],a[1],ce(a[2][0],a[2][1])); }).join(''):cvide('Aucune alerte.'))+'</section>';
@@ -5076,7 +5089,7 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
     }
     /* ce que dit Sigma (dans la scène) est recopié sur l'écran du chef */
     function chefMiroir(){ if(!chefPret) return; var ia=$('ia'); if($('chef-dit')) $('chef-dit').textContent=$('ia-texte').textContent; $('chef').classList.toggle('dit',ia.classList.contains('dit'));
-      var e=ia.classList.contains('ecoute'); $('chef').classList.toggle('ecoute',e); if($('chef-etat')) $('chef-etat').textContent = e?'Je vous écoute…':ia.classList.contains('parle')?'Sigma parle…':iaCoupee()?'IA indisponible':'Demander à SIGMA'; }
+      var e=ia.classList.contains('ecoute'); $('chef').classList.toggle('ecoute',e); if($('chef-etat')) $('chef-etat').textContent = e?'Je vous écoute…':ia.classList.contains('parle')?'Sigmabat parle…':iaCoupee()?'IA indisponible':'Demander à Sigmabat'; }
     try{ var chefObs=new MutationObserver(chefMiroir); chefObs.observe($('ia-texte'),{childList:true,characterData:true,subtree:true}); chefObs.observe($('ia'),{attributes:true,attributeFilter:['class']}); }catch(e){}
     var chefRetour=null;
     function chefFermer(){ var v=$('chef-voile'); if(!v||!v.classList.contains('ouvert')) return; v.classList.remove('ouvert'); if(chefRetour) chefRetour(); chefRetour=null; }
@@ -5163,7 +5176,7 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
       var P=admPr&&Array.isArray(admPr.chantiers)?admPr.chantiers.filter(function(c){ return c.compte&&c.compte.a_traiter; }):[];
       var eFaire=E?E.filter(function(x){ return x.niveau!=='information'; }):[];
       if(reel.profil==='direction') h+='<div class="a-apercu"><span>Aperçu de l\'écran Secrétaire de direction — vos propres droits restent ceux de la Direction.</span><button type="button" data-adm="revenir">Revenir à Direction</button></div>';
-      h+='<header class="a-tete"><img src="logo-signature.png" alt="SIGNATURE, entreprise générale du bâtiment"><span class="date">'+esc(n.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).replace(/^./,function(c){ return c.toUpperCase(); }))+'</span><b class="heure" id="adm-heure">'+p2(n.getHours())+':'+p2(n.getMinutes())+'</b>'
+      h+='<header class="a-tete"><img class="sb-logo" src="logo-sigmabat.png" alt="Sigmabat"><img src="logo-signature.png" alt="SIGNATURE, entreprise générale du bâtiment"><span class="date">'+esc(n.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).replace(/^./,function(c){ return c.toUpperCase(); }))+'</span><b class="heure" id="adm-heure">'+p2(n.getHours())+':'+p2(n.getMinutes())+'</b>'
         +'<span class="droite"><span class="a-pastille a-coupe" role="status" style="--k:var(--a-r)">Hors connexion</span>'+(etatDonnees?'<span class="a-pastille" style="--k:var(--a-r)">'+esc(etatDonnees)+'</span>':'')
         +'<button class="a-rond" type="button" data-adm="cloche" aria-label="Alertes et notifications'+((avis+alN)?', '+(avis+alN)+' nouvelles':'')+'">'+ai('cloche')+((avis+alN)?'<i>'+(avis+alN)+'</i>':'')+'</button></span></header>';
       /* menu : « Fermé » = le compte n'a pas le droit, « Indisponible » = coupure passagère ; un module à développer n'y figure pas.
@@ -5173,8 +5186,8 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
       function nv(k,t,cible,etat,nb,groupe){ var ferme=etat==='Fermé', c=[cible==='accueil'?'actif':'',etat?(ferme?'ferme':'panne'):'',groupe?'gr':''].filter(Boolean).join(' '); return '<button type="button"'+(c?' class="'+c+'"':'')+(ferme?' data-adm-etat="'+k+'"':' data-adm-va="'+cible+'"')+'>'+ai(k)+'<span>'+t+'</span>'+(etat?'<em>'+etat+'</em>':nb?'<b class="nb">'+nb+'<span class="lu"> à traiter</span></b>':'')+'</button>'; }
       function acces(k){ return admAcces(k)?'':'Fermé'; }
       h+='<nav class="a-nav" aria-label="Menu">'+nv('accueil','Accueil','accueil')+nv('mails','Mails','mails',mailPanne?'Indisponible':'',mOk?M.non_lus:0)+nv('agenda','Agenda','agenda')+nv('taches','Tâches','tachesp','',taches.filter(function(t){ return !t.a_valider; }).length)+nv('analytique','Analytique','analytique',acces('analytique'),fRet.length+fCtl.length+fVal.length+fCpt.length+fPay.length+fDou.length,true)+nv('euro','Facturation','facturation',acces('euro'),admAcces('euro')?R.length:0)+nv('prorata','Prorata','prorata',acces('prorata'),pNb)+nv('chantiers','Chantiers','suivi',acces('chantiers'),eFaire.length)+nv('dossiers','Dossiers','dossiers','',0,true)+nv('reglages','Réglages','reglages')+'</nav>';
-      h+='<section class="a-carte a-sigma"><div class="txt"><div class="nom">SIGMA</div><small>Assistant IA · '+(session()?'Secrétaire de direction':'Non connecté')+'</small><p id="adm-dit">'+esc($('ia-texte').textContent)+'</p><button class="dit-x" type="button" data-dit-fermer aria-label="Fermer la réponse de SIGMA">×</button>'
-        +'<button class="a-b ok a-parler" type="button" data-adm="parler">'+ai('micro')+'<span id="adm-etat">'+(iaCoupee()?'IA indisponible':'Demander à SIGMA')+'</span></button></div></section>';
+      h+='<section class="a-carte a-sigma"><div class="txt"><div class="nom">Sigmabat</div><small>Assistant IA · '+(session()?'Secrétaire de direction':'Non connecté')+'</small><p id="adm-dit">'+esc($('ia-texte').textContent)+'</p><button class="dit-x" type="button" data-dit-fermer aria-label="Fermer la réponse de Sigmabat">×</button>'
+        +'<button class="a-b ok a-parler" type="button" data-adm="parler">'+ai('micro')+'<span id="adm-etat">'+(iaCoupee()?'IA indisponible':'Demander à Sigmabat')+'</span></button></div></section>';
       /* à faire : une ligne par travail qui attend ; rien à faire, pas de ligne ; une lecture manquée se dit, elle ne passe pas pour zéro */
       var L='', attente=false;
       function s(n){ return n>1?'s':''; }
@@ -5189,7 +5202,7 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
         if(fDou.length) ligne(fDou.length,'Doublon'+s(fDou.length)+' possible'+s(fDou.length)+' à vérifier','',false,'Vérifier','analytique');
       }
       if(lu(admFa,admAcces('euro'),'Facturation','facturation')){
-        if(admFa.configure===false) ligne('–','Facturation','ProGBat n\'est pas relié à SIGMA',true,'Ouvrir','facturation');
+        if(admFa.configure===false) ligne('–','Facturation','ProGBat n\'est pas relié à Sigmabat',true,'Ouvrir','facturation');
         else if(!R.length&&admFa.factures_completes===false) ligne('–','Factures clients à relancer','Liste incomplète : les plus anciennes factures manquent peut-être',true,'Voir','facturation');
       }
       if(admAcces('euro')&&R.length){ var jR=Math.max.apply(null,R.map(function(f){ return f.suite.retard||0; }));
@@ -5217,7 +5230,7 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
       admMiroir();
     }
     function admMiroir(){ if(!admPret) return; var ia=$('ia'); if($('adm-dit')) $('adm-dit').textContent=$('ia-texte').textContent; $('adm').classList.toggle('dit',ia.classList.contains('dit'));
-      var e=ia.classList.contains('ecoute'); $('adm').classList.toggle('ecoute',e); if($('adm-etat')) $('adm-etat').textContent=e?'Je vous écoute…':ia.classList.contains('parle')?'Sigma parle…':iaCoupee()?'IA indisponible':'Demander à SIGMA'; }
+      var e=ia.classList.contains('ecoute'); $('adm').classList.toggle('ecoute',e); if($('adm-etat')) $('adm-etat').textContent=e?'Je vous écoute…':ia.classList.contains('parle')?'Sigmabat parle…':iaCoupee()?'IA indisponible':'Demander à Sigmabat'; }
     try{ var admObs=new MutationObserver(admMiroir); admObs.observe($('ia-texte'),{childList:true,characterData:true,subtree:true}); admObs.observe($('ia'),{attributes:true,attributeFilter:['class']}); }catch(e){}
     var admRetour=null;
     function admFermer(){ admAlVue=''; var v=$('adm-voile'); if(!v||!v.classList.contains('ouvert')) return; v.classList.remove('ouvert'); if(admRetour) admRetour(); admRetour=null; }
@@ -5239,7 +5252,7 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
       else if(!admAl) h+=avide('Lecture des alertes…');
       else if(A.erreur) h+=avide('Données non disponibles : '+phraseErreur({message:A.erreur},120));
       else if(vue==='closes') h+=clos.length?clos.map(function(x){ return alLigne(x,false); }).join(''):avide('Aucune alerte traitée ou clôturée.');
-      else if(vue==='regles'&&A.regles){ h+='<p class="a-note">Pour chaque catégorie : les rappels envoyés avant et après l\'échéance, et le délai de remontée à la Direction (0 = tout de suite, vide = jamais). Aucun mail n\'est envoyé : les alertes restent dans SIGMA.</p>'
+      else if(vue==='regles'&&A.regles){ h+='<p class="a-note">Pour chaque catégorie : les rappels envoyés avant et après l\'échéance, et le délai de remontée à la Direction (0 = tout de suite, vide = jamais). Aucun mail n\'est envoyé : les alertes restent dans Sigmabat.</p>'
         +Object.keys(A.regles).map(function(c){ var r=A.regles[c]; return '<fieldset class="a-regle" data-al-cat="'+esc(c)+'"><legend><label><input type="checkbox" data-al-actif'+(r.actif?' checked':'')+'> '+esc(r.nom)+'</label></legend>'+(A.jalons||[]).map(function(j){ return '<label><input type="checkbox" value="'+j.jalon+'"'+(r.jalons.indexOf(j.jalon)>=0?' checked':'')+'> '+esc(j.nom)+'</label>'; }).join('')+'<div class="rm"><span>Remontée à la Direction si non traité, après (jours) :</span>'+(A.niveaux||[]).map(function(n){ var v=(r.remontee||{})[n]; return '<label>'+esc(AL_N[n]||n)+' <input type="number" min="0" max="30" data-al-rm="'+n+'" value="'+(v==null?'':v)+'" placeholder="jamais"></label>'; }).join('')+'</div></fieldset>'; }).join('')
         +'<div class="a-pied"><span id="adm-al-msg" class="a-note"></span><button class="a-b ok" type="button" data-al="regles">Enregistrer les règles</button></div>'; }
       else h+=ouv.length?ouv.map(function(x){ return alLigne(x,true); }).join(''):avide('Aucune alerte à traiter.');

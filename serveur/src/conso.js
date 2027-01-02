@@ -22,7 +22,7 @@ export const TARIFS = {
   cloudflare_payant: 5,
 };
 const PLAFOND_BASE_GRATUIT = 1024 * 1024 * 1024; // 1 Go pour une base sur l'offre gratuite (documentation Cloudflare)
-const USAGES = { sigma: "Sigma (questions et réponses)", briefing: "Points du jour", facture: "Factures lues par l'IA", voix: "Synthèse vocale", passage: "Passages programmés du serveur" };
+const USAGES = { sigma: "Sigmabat (questions et réponses)", briefing: "Points du jour", facture: "Factures lues par l'IA", voix: "Synthèse vocale", passage: "Passages programmés du serveur" };
 const CLE_SEUIL = "conso:seuil_mensuel";
 
 /*
@@ -30,7 +30,7 @@ const CLE_SEUIL = "conso:seuil_mensuel";
  * La limite par heure et par personne arrête un emballement (page qui boucle, fichier envoyé en rafale).
  */
 const QUOTAS = {
-  voix: { variable: "PLAFOND_VOIX_MOIS", defaut: 900_000, mesure: "entree", heure: 120, nom: "La voix de Sigma", unite: "caractères" },
+  voix: { variable: "PLAFOND_VOIX_MOIS", defaut: 900_000, mesure: "entree", heure: 120, nom: "La voix de Sigmabat", unite: "caractères" },
   facture: { variable: "PLAFOND_FACTURES_MOIS", defaut: 2_000, mesure: "nombre", heure: 200, nom: "La lecture automatique des factures", unite: "factures" },
 };
 async function etatQuota(env, coffre, type) {
