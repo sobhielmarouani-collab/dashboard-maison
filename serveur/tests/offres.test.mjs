@@ -1,4 +1,4 @@
-// Appels d'offres : réservés à la direction, états et retours, envois répétés et postes simultanés. Aucun réseau, données fictives.
+// Appels d'offres : direction et personnes autorisées, états et retours, envois répétés et postes simultanés. Aucun réseau, données fictives.
 // Depuis la racine : node --import ./serveur/tests/enregistrer.mjs serveur/tests/offres.test.mjs
 import assert from "node:assert/strict";
 import { baseMemoire } from "./base-memoire.mjs";
@@ -7,7 +7,7 @@ import { agirOffre, lireOffres } from "../src/offres.js";
 
 const base = baseMemoire(), vrai = new Coffre(base.ctx, {});
 const coffre = new Proxy(vrai, { get: (o, k) => (typeof o[k] === "function" ? async (...a) => o[k](...a) : o[k]) });
-const direction = { email: "direction@example.com", profil: "direction", droits: {} };
+const direction = { email: "direction@example.com", profil: "direction", droits: { appels_offres: true } };
 const refus = (statut, motif, code) => (e) => { assert.equal(e.statut, statut, e.message); assert.match(e.message, motif); if (code) assert.equal(e.code, code); return true; };
 let n = 0;
 const cle = () => String(++n).padStart(12, "0");
@@ -18,11 +18,11 @@ const auj = new Intl.DateTimeFormat("fr-CA", { timeZone: "Europe/Paris" }).forma
 const demain = new Date(Date.parse(auj) + 864e5).toISOString().slice(0, 10);
 const FICHE = { nom: "École fictive", lot: "Gros œuvre", client: "Commune fictive", remise: demain, heure: "12:00", montant: 85000000, etape: 0, manque: ["Attestation URSSAF", " Attestation  URSSAF ", "", "Mémoire"], visite: "a_faire", visite_le: "", delai: "10 mois", penalites: "", retenue: "5 %", variantes: "oui", action: "", qui: "", lien: "", note: "" };
 
-// personne d'autre que la direction, même avec tous les droits accordés
-for (const profil of ["secretaire", "conducteur", "chef", undefined]) {
-  const autre = { email: "x@example.com", profil, droits: { administration: true, finances: true } };
-  await assert.rejects(lireOffres(coffre, autre), refus(403, /réservés à la direction/));
-  await assert.rejects(agir({ action: "creer", fiche: FICHE }, autre), refus(403, /réservés à la direction/));
+// fermé sans le droit accordé par la direction, et toujours au chef de chantier
+for (const [profil, droits] of [["secretaire", { administration: true, finances: true }], ["conducteur", {}], ["chef", { appels_offres: true }], [undefined, { appels_offres: true }]]) {
+  const autre = { email: "x@example.com", profil, droits };
+  await assert.rejects(lireOffres(coffre, autre), refus(403, /non autorisé/));
+  await assert.rejects(agir({ action: "creer", fiche: FICHE }, autre), refus(403, /non autorisé/));
 }
 assert.equal((await tous()).length, 0);
 
@@ -81,6 +81,16 @@ await assert.rejects(agir({ action: "supprimer", id, rev: 1 }), refus(409, /autr
 await agir({ action: "supprimer", id, rev: d.rev });
 await assert.rejects(agir({ action: "etape", id, rev: d.rev, etape: 1 }), refus(404, /n'existe plus/));
 assert.deepEqual((await tous()).map((x) => x.id), [mini]);
-await assert.rejects(agir({ action: "toString", id: mini, rev: 1 }), refus(400, /inconnue/));
+// avec le droit : tout, sauf la suppression
+for (const profil of ["secretaire", "conducteur"]) {
+  const autre = { email: profil + "@example.com", profil, droits: { appels_offres: true } }, vue = await lireOffres(coffre, autre);
+  assert.deepEqual([vue.droits.supprimer, vue.dossiers.length], [false, 1]);
+  await agir({ action: "etape", id: mini, rev: vue.dossiers[0].rev, etape: 1 }, autre);
+  await assert.rejects(agir({ action: "supprimer", id: mini, rev: vue.dossiers[0].rev + 1 }, autre), refus(403, /Seule la direction/));
+}
+assert.equal((await lireOffres(coffre, direction)).droits.supprimer, true);
+await assert.rejects(agir({ action: "creer", fiche: { ...FICHE, remise: "0202-01-05" } }), refus(400, /année à vérifier/));
+await assert.rejects(agir({ action: "creer", fiche: { ...FICHE, lien: "https://drive.google.com/drive/folders/" + "a".repeat(400) } }), refus(400, /trop long/));
+await assert.rejects(agir({ action: "toString", id: mini, rev: (await lireOffres(coffre, direction)).dossiers[0].rev }), refus(400, /inconnue/));
 assert.match(vrai.lireJournal(50).map((l) => l.action).join(), /supprimé.*ajouté/s);
 console.log("appels d'offres : tout est bon");

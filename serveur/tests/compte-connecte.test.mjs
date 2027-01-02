@@ -47,7 +47,7 @@ assert.match(accueil, /&&s&&\(session\(\)\|\|s\)\.jeton===s\.jeton\)\{ oublierSe
 const amorce = extrait(/\(function\(\)\{ var R=document[\s\S]*?\}\)\(\);/, "amorce");
 const voile = (session, profil, serveur) => {
   const poses = {}, rangement = { [CLE]: session, "dashboard-profil": profil, "dashboard-maison-assistant": serveur };
-  runInNewContext(amorce, { document: { documentElement: { setAttribute: (k, v) => { poses[k] = v; }, removeAttribute() {} } }, localStorage: { getItem: k => rangement[k] ?? null } });
+  runInNewContext(amorce, { innerWidth: 1440, screen: { width: 1440, height: 900 }, document: { documentElement: { setAttribute: (k, v) => { poses[k] = v; }, removeAttribute() {} } }, localStorage: { getItem: k => rangement[k] ?? null } });
   return Object.keys(poses).find((k) => k === "data-attente" || k === "data-sorti");
 };
 const ouverte = JSON.stringify({ jeton: "x", email: "chef@example.invalid", expire: Date.now() + 1e6 }), de = nom => JSON.stringify({ profil: "conducteur", email: nom + "@example.invalid" });
@@ -69,7 +69,7 @@ function accueilDe(session, garde) {
   const element = (id) => (a.elements[id] ??= { textContent: "", hidden: false, addEventListener(_, f) { this.clic = f; }, click() { this.clique = (this.clique ?? 0) + 1; }, scrollIntoView() { this.vu = true; }, focus() { this.actif = true; } });
   const rien = () => {}, documentElement = { toggleAttribute: (k, v) => { a.html[v ? "add" : "delete"](k); }, hasAttribute: (k) => a.html.has(k), setAttribute: (k) => a.html.add(k) };
   const contexte = { $: element, document: { documentElement }, NOMS: { chef: "Chef", conducteur: "Conducteur", direction: "Direction" }, CLE_PROFIL: "profil", CLE_VOIR: "voir", reel: garde, verifie: 0, confirme: false, sortieEnCours: false, masque: () => a.html.has("data-attente") || a.html.has("data-sorti"), demarrerVeille: () => { a.ecoute = (a.ecoute ?? 0) + 1; }, couvrir: () => { a.couvert = (a.couvert ?? 0) + 1; },
-    session: () => a.session, adresseServeur: () => a.serveur, ecrire: (k, v) => { a.rangement[k] = v; if (k === CLE && a.stocke) a.session = JSON.parse(v); }, restaurerAvatar: rien, iaSelonSession: rien, appliquer: () => { a.applique++; }, afficherCompte: () => { a.affiche = (a.affiche ?? 0) + 1; }, echelle: () => { a.echelles++; }, chefActif: () => false, admActif: () => false, aller: (v) => { a.vue = v; }, CLE_SESSION: CLE, location: { hash: "#accueil", reload: () => { a.recharge = (a.recharge ?? 0) + 1; } }, window: { addEventListener: (nom, g) => { a[nom] = g; } },
+    session: () => a.session, adresseServeur: () => a.serveur, ecrire: (k, v) => { a.rangement[k] = v; if (k === CLE && a.stocke) a.session = JSON.parse(v); }, restaurerAvatar: rien, iaSelonSession: rien, appliquer: () => { a.applique++; }, afficherCompte: () => { a.affiche = (a.affiche ?? 0) + 1; }, echelle: () => { a.echelles++; }, chefActif: () => false, admActif: () => false, admTel: () => false, aller: (v) => { a.vue = v; }, CLE_SESSION: CLE, location: { hash: "#accueil", reload: () => { a.recharge = (a.recharge ?? 0) + 1; } }, window: { addEventListener: (nom, g) => { a[nom] = g; } },
     appelServeur: () => new Promise((ok, ko) => a.appels.push({ ok, ko })), setTimeout: (f, delai) => { a.delai = delai; return a.minuteries.push(f); }, clearTimeout: rien, Date, Object, JSON };
   runInNewContext(bloc + ";this.lancer=()=>{attendre();verifier();}; this.compte=()=>afficherCompte(); this.lu=()=>reel;", contexte);
   a.lancer = contexte.lancer; a.compte = contexte.compte; a.lu = contexte.lu; a.c = contexte; a.e = element;

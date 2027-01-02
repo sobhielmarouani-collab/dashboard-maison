@@ -2,8 +2,8 @@
  * Appels d'offres : où en est chaque dossier de réponse, et ce qui lui manque.
  *
  * Règles tenues ici, côté serveur :
- *   - réservé à la direction pour le moment, et non accordable : la route demande le droit réservé « administration », et
- *     le profil est vérifié encore ici ;
+ *   - ouvert à la direction, et aux conducteurs et secrétaires à qui elle accorde le droit « appels_offres ». La suppression
+ *     d'un dossier reste à la direction ;
  *   - tout est saisi à la main : SIGMA ne devine aucune clé de dossier, un champ vide reste « Non renseigné » ;
  *   - rien n'est envoyé ni déposé : la personne note ce qu'elle a fait ;
  *   - chaque changement d'état a son retour : déposé, gagné, perdu et sans suite se corrigent.
@@ -40,6 +40,7 @@ function jour(v, nom, vide = false) {
   if (vide && !d) return "";
   const t = Date.parse(`${d}T00:00:00Z`);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || Number.isNaN(t) || new Date(t).toISOString().slice(0, 10) !== d) throw new OffreRefusee(`${nom} : date à renseigner.`);
+  if (d < "2000" || d > "2100") throw new OffreRefusee(`${nom} : année à vérifier.`);
   return d;
 }
 function choix(v, liste, nom) {
@@ -61,6 +62,7 @@ function fiche(c) {
   if (manque.length > MANQUES_MAX) throw new OffreRefusee(`Ce qui manque : ${MANQUES_MAX} lignes au plus.`);
   const visite = choix(c.visite, ["", "non", "a_faire", "faite"], "Visite du site");
   let lien;
+  if (String(c.lien ?? "").trim().length > 400) throw new OffreRefusee("Le lien Drive est trop long : copiez-le avec le bouton « Partager » de Google Drive.");
   try { lien = lienDrive(c.lien).lien; } catch (e) { throw new OffreRefusee(e.message); }
   return {
     nom, lot: propre(c.lot, 80), client: propre(c.client, 120), remise: jour(c.remise, "Date de remise"), heure, montant, etape: c.etape, manque,
@@ -70,18 +72,18 @@ function fiche(c) {
   };
 }
 
-function exigerDirection(compte) {
-  if (compte?.profil !== "direction") throw new OffreRefusee("Accès non autorisé : les appels d'offres sont réservés à la direction.", 403);
+function exiger(compte) {
+  if (!["direction", "conducteur", "secretaire"].includes(compte?.profil) || compte.droits?.appels_offres !== true) throw new OffreRefusee("Accès non autorisé : la direction peut vous ouvrir les appels d'offres.", 403);
 }
 
 export async function lireOffres(coffre, compte) {
-  exigerDirection(compte);
+  exiger(compte);
   const dossiers = (await coffre.offresLister()).map((l) => ({ ...JSON.parse(l.donnees), id: l.id, rev: l.version }));
-  return { aujourdhui: aujourdhui(), etapes: ETAPES, dossiers };
+  return { aujourdhui: aujourdhui(), etapes: ETAPES, droits: { supprimer: compte.profil === "direction" }, dossiers };
 }
 
 export async function agirOffre(coffre, compte, corps) {
-  exigerDirection(compte);
+  exiger(compte);
   if (!/^[a-z0-9]{12}$/.test(String(corps?.cle ?? ""))) throw new OffreRefusee("Cette page est d'une version ancienne. Rechargez-la, puis recommencez.");
   return uneFois(coffre, compte.email, corps, OffreRefusee, (ecrire) => appliquer(coffre, ecrire, compte, corps));
 }
@@ -108,6 +110,7 @@ async function appliquer(coffre, ecrire, compte, corps) {
     return { id };
   }
   if (action === "supprimer") {
+    if (compte.profil !== "direction") throw new OffreRefusee("Seule la direction peut supprimer un dossier. Utilisez plutôt « Ne pas répondre ».", 403);
     await ecrire.offresSupprimer(id, ligne.version);
     await ecrire.noter(compte.email, "Appel d'offres supprimé", d.nom);
     return {};

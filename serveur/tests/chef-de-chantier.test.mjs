@@ -13,7 +13,7 @@ for (const k of ["finances", "montants", "facturation", "personnel_admin", "admi
 assert.ok(d.chantiers && d.livraisons && d.affectations);
 assert.equal(porteeDe("conducteur", { _chantiers: ["aaaaaa111111"] }), null);
 // droits inchangés pour les profils existants
-assert.deepEqual(droitsDe("conducteur"), { administration: false, finances: false, actualites: false, facturation: false, montants: false, administratif: false, documents: false, personnel_admin: false, chantiers: true, affectations: true, livraisons: true, an_consultation: false, an_import: false, an_saisie: false, an_avis: false, an_validation: false, an_comptable: false, an_paiement: false, an_suppression: false, suivi_admin: false, prorata: false, communication: false }, "conducteur : ses droits d'origine, aucune permission nouvelle d'office");
+assert.deepEqual(droitsDe("conducteur"), { administration: false, finances: false, actualites: false, facturation: false, montants: false, administratif: false, documents: false, personnel_admin: false, chantiers: true, affectations: true, livraisons: true, an_consultation: false, an_import: false, an_saisie: false, an_avis: false, an_validation: false, an_comptable: false, an_paiement: false, an_suppression: false, suivi_admin: false, prorata: false, appels_offres: false, communication: false }, "conducteur : ses droits d'origine, aucune permission nouvelle d'office");
 assert.deepEqual(Object.values(droitsDe("direction")).every(Boolean), true);
 assert.equal(droitsDe("secretaire").chantiers, false);
 // --- coffre factice

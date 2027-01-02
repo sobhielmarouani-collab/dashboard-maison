@@ -188,12 +188,12 @@ try {
   });
   console.log("Lot B — Rapport et photo validés, pointage vérifié, signalement résolu ; profils et chantiers non autorisés refusés.");
 
-  // Compte prorata : tenu par la Secrétaire qui en a le droit, lu par la Direction, fermé aux autres.
+  // Compte prorata : tenu par la Direction et par les personnes à qui elle en donne le droit, fermé aux autres.
   const pr = "/prorata", numero = (n) => `prorata${String(n).padStart(5, "0")}`;
   let envois = 0;
   const prorata = (corps, role = "gestionnaire", statut = 200) => appel(role, pr, { cle: numero(++envois), chantier: alpha, ...corps }, statut);
   await sansEcriture("compte prorata, autres profils", async () => {
-    for (const role of ["direction", "conducteur", "chef", "secretaire"]) await prorata({ action: "ouvrir", mode: "gestionnaire", base: "fixe" }, role, 403);
+    for (const role of ["conducteur", "chef", "secretaire"]) await prorata({ action: "ouvrir", mode: "gestionnaire", base: "fixe" }, role, 403);
     for (const role of ["conducteur", "chef", "secretaire"]) await appel(role, pr, undefined, 403);
   });
   let { compte } = await prorata({ action: "ouvrir", mode: "gestionnaire", base: "fixe" });
@@ -210,9 +210,9 @@ try {
   await prorata({ action: "ouvrir", chantier: beta, mode: "participant", part: 1000 });
   await prorata({ action: "supprimer", chantier: beta });
   const suivi = await appel("direction", pr + "?chantier=" + alpha);
-  assert.equal(suivi.droits.ecrire, false);
+  assert.equal(suivi.droits.ecrire, true);
   assert.equal(suivi.compte.depenses.length, 1);
-  console.log("Compte prorata — Ouvert, dépense partagée, appel et règlement ; Direction en lecture, autres profils refusés.");
+  console.log("Compte prorata — Ouvert, dépense partagée, appel et règlement ; profils sans le droit refusés.");
 
   // Facturation : factures inventées, suivi enregistré ; montants réservés à qui en a le droit, conducteur et chef refusés.
   const fa = "/facturation", facture = async (role) => (await appel(role, fa)).factures.find((f) => f.id === 902);
@@ -229,7 +229,7 @@ try {
   assert.equal((await facture("direction")).suite.relances, 1);
   console.log("Facturation — Relance notée une fois ; montants cachés sans le droit, Gmail fermé, conducteur et chef refusés.");
 
-  // Appels d'offres : Direction seule ; un envoi répété ne crée qu'un dossier, un second poste est prévenu.
+  // Appels d'offres : Direction et personnes autorisées ; un envoi répété ne crée qu'un dossier, un second poste est prévenu.
   const ao = "/appels-offres", modele = { nom: "[ESSAI] Crèche", remise: "2027-02-01", montant: 1000000, etape: 0, manque: ["DPGF"] };
   const offre = (corps, statut, role = "direction") => appel(role, ao, { cle: numero(++envois), ...corps }, statut);
   await sansEcriture("appels d'offres, autres profils", async () => {

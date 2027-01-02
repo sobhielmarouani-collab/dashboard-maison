@@ -45,11 +45,11 @@
  *   POST /suivi              (session, droit suivi_admin) { action: initialiser|creer|modifier|supprimer|modele, … } → même réponse
  *   GET  /suivi/historique   (session, droit suivi_admin) ?id= → historique d'une pièce
  *   GET  /prorata            (session, droit prorata) ?chantier= → comptes prorata, et le détail du chantier demandé
- *   GET  /facturation        (session, droit facturation, direction ou secrétaire) ?forcer=1 → factures à encaisser et chantiers à facturer
+ *   GET  /facturation        (session, droit facturation ; conducteur : ses chantiers) ?forcer=1 → factures à encaisser et chantiers à facturer
  *   POST /facturation        (mêmes droits) { action, cle, rev, … } → même réponse
- *   POST /prorata            (session, droit prorata, secrétaire seulement) { action, chantier, cle, … } → même réponse
- *   GET  /appels-offres      (session, direction seulement) → dossiers de réponse aux appels d'offres
- *   POST /appels-offres      (session, direction seulement) { action, cle, … } → même réponse
+ *   POST /prorata            (session, droit prorata ; conducteur : ses chantiers) { action, chantier, cle, … } → même réponse
+ *   GET  /appels-offres      (session, droit appels_offres) → dossiers de réponse aux appels d'offres
+ *   POST /appels-offres      (session, droit appels_offres) { action, cle, … } → même réponse
  *   GET  /idees              (session) → { idees, gestion, nouvelles }   boîte à idées : les siennes, ou toutes pour la direction
  *   POST /idees              (session) { action: creer|etat|supprimer, … } → même réponse
  *   GET  /photos             (session) ?ids=a,b → { photos: { id: image } }   images des chantiers (droit « chantiers »)
@@ -180,7 +180,7 @@ const DROIT_EXIGE = {
   "/suivi/historique": "suivi_admin",
   "/prorata": "prorata",
   "/facturation": "facturation",
-  "/appels-offres": "administration",
+  "/appels-offres": "appels_offres",
 };
 
 /* Renvoie { email, empreinte, compte } si la session est valide et le compte toujours actif, sinon null. */

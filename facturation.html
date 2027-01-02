@@ -6,10 +6,10 @@
 <meta name="theme-color" content="#15342E">
 <title>Sigmabat · Facturation</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" type="image/png" sizes="16x16" href="icones/sigmabat-16.png">
-<link rel="icon" type="image/png" sizes="32x32" href="icones/sigmabat-32.png">
-<link rel="icon" type="image/png" sizes="48x48" href="icones/sigmabat-48.png">
-<link rel="icon" type="image/png" sizes="192x192" href="icones/sigmabat-192.png">
+<link rel="icon" type="image/png" sizes="16x16" href="icones/sigmabat-vert-16.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icones/sigmabat-vert-32.png">
+<link rel="icon" type="image/png" sizes="48x48" href="icones/sigmabat-vert-48.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icones/sigmabat-vert-192.png">
 <!--
   Fenêtre « Facturation » du tableau de bord SIGNATURE (écran validé le 28 décembre 2026).
   Une page de la même application, ouverte dans sa propre fenêtre : même connexion, même serveur, mêmes droits.
@@ -257,7 +257,7 @@ textarea{min-height:84px;padding:10px;line-height:1.45}textarea.haut{min-height:
   function recevoir(j){ D=j; erreur=''; if(D.configure&&!VUES[vue]&&!D.mois.some(function(m){ return m.cle===vue; })) vue='toutes'; dessiner(); return true; }
   function charger(forcer){ var d=++demande; charger.quand=Date.now();
     return appel('/facturation'+(forcer?'?forcer=1':'')).then(function(j){ return d===demande&&recevoir(j); },function(x){ if(d!==demande) return false; if(D&&x.statut!==401&&x.statut!==403){ dire(x.message); return false; }
-      erreur=x.statut===403?'La facturation est réservée à la direction et à la secrétaire de direction.':x.statut===401?'Votre connexion a expiré. Reconnectez-vous dans le tableau de bord, puis réessayez.':x.message; dessiner(); return false; }); }
+      erreur=x.statut===403?'La facturation ne vous est pas ouverte. La direction peut vous l\'ouvrir dans « Comptes et profils ».':x.statut===401?'Votre connexion a expiré. Reconnectez-vous dans le tableau de bord, puis réessayez.':x.message; dessiner(); return false; }); }
 
   document.addEventListener('click',function(e){ var b=e.target.closest('button'), t=e.target.closest('tr[data-f]'), a;
     if(!b||t){ if(t&&!String(getSelection())){ choisi=+t.getAttribute('data-f'); var clavier=!!b&&e.detail===0; encaisser(); if(clavier) document.querySelector('tr[data-f="'+choisi+'"] button').focus(); } return; }

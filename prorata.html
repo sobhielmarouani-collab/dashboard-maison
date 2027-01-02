@@ -6,10 +6,10 @@
 <meta name="theme-color" content="#15342E">
 <title>Sigmabat · Compte prorata</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" type="image/png" sizes="16x16" href="icones/sigmabat-16.png">
-<link rel="icon" type="image/png" sizes="32x32" href="icones/sigmabat-32.png">
-<link rel="icon" type="image/png" sizes="48x48" href="icones/sigmabat-48.png">
-<link rel="icon" type="image/png" sizes="192x192" href="icones/sigmabat-192.png">
+<link rel="icon" type="image/png" sizes="16x16" href="icones/sigmabat-vert-16.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icones/sigmabat-vert-32.png">
+<link rel="icon" type="image/png" sizes="48x48" href="icones/sigmabat-vert-48.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icones/sigmabat-vert-192.png">
 <!--
   Module « Compte prorata » du tableau de bord SIGNATURE (écran validé le 27 décembre 2026).
   Une page de la même application, ouverte dans sa propre fenêtre : même connexion, même serveur, mêmes droits.
@@ -375,7 +375,7 @@ legend{font-weight:700;margin-bottom:6px;padding:0}
   /* une lecture dépassée (autre chantier choisi, écriture partie depuis) est refaite, jamais affichée */
   function charger(){ var n=version, ch=vu, d=++demande; charger.quand=Date.now();
     return appel('/prorata?chantier='+encodeURIComponent(ch)).then(function(j){ if(d!==demande||ch!==vu) return false; if(n!==version) return charger(); return recevoir(j); },function(x){ if(d!==demande) return false; if(D&&(C()||!(trouver(D.chantiers,vu)||{}).compte)&&x.statut!==401&&x.statut!==403){ dire(x.message); return false; }
-      erreur=x.statut===403?'Votre profil n\'a pas accès au compte prorata. La Direction peut l\'accorder à la Secrétaire de direction.':x.statut===401?'Votre connexion a expiré. Reconnectez-vous dans le tableau de bord, puis réessayez.':x.message; dessiner(); return false; }); }
+      erreur=x.statut===403?'Votre profil n\'a pas accès au compte prorata. La Direction peut l\'ouvrir dans « Comptes et profils ».':x.statut===401?'Votre connexion a expiré. Reconnectez-vous dans le tableau de bord, puis réessayez.':x.message; dessiner(); return false; }); }
   function choisir(ch){ if(ch===vu&&!erreur) return; vu=ch; onglet='rep'; repere=''; if(D) D.compte=null; dessiner(); charger(); }
 
   document.addEventListener('click',function(e){ var b=e.target.closest('button'), a; if(!b) return;

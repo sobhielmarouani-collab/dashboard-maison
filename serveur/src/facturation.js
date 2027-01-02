@@ -4,8 +4,8 @@
  * Règles tenues ici, côté serveur :
  *   - les factures et les règlements viennent de ProGBat, en lecture seule. SIGMA n'établit et ne modifie aucune facture ;
  *     il ne garde que le suivi (échanges, chantier relié, « rien à facturer ») ;
- *   - fenêtre réservée à la direction et à la secrétaire (droit « facturation »), même si une exception l'accorde à un autre
- *     profil. Sans le droit « montants », aucune somme ne sort d'ici et aucune relance ne se prépare ;
+ *   - ouverte à la direction, et aux secrétaires et conducteurs qui ont le droit « facturation » ; un conducteur ne voit et ne
+ *     traite que ses chantiers autorisés, et ne relie aucun chantier ProGBat. Sans le droit « montants », aucune somme ne sort d'ici et aucune relance ne se prépare ;
  *   - première relance à partir de 5 jours de retard, puis une tous les 10 jours ; après trois relances le dossier revient à la
  *     direction, seule à pouvoir en autoriser d'autres. Pas de relance pendant un litige ou avant la date d'une promesse ;
  *     une promesse non tenue est signalée dès le lendemain, mais ne raccourcit pas ces délais ;
@@ -13,7 +13,7 @@
  *   - l'état d'une facture se déduit toujours de ses échanges : retirer une ligne notée par erreur remet l'état d'avant.
  */
 import { AgendaNonRelie } from "./agenda.js";
-import { listerComptes } from "./comptes.js";
+import { chantiersPermis, listerComptes } from "./comptes.js";
 import { uneFois } from "./envois.js";
 import { creerBrouillon } from "./gmail.js";
 import { estEssai } from "./essai.js";
@@ -45,7 +45,7 @@ const estBrouillon = (f) => !f.validated || String(f.code || "").startsWith("$")
 const lireJson = (t) => { try { return JSON.parse(t) || {}; } catch { return {}; } };
 
 function exiger(compte) {
-  if (!["direction", "secretaire"].includes(compte?.profil) || compte.droits?.facturation !== true) throw new FacturationRefuse("Accès non autorisé : la facturation est réservée à la direction et à la secrétaire de direction.", 403);
+  if (!["direction", "secretaire", "conducteur"].includes(compte?.profil) || compte.droits?.facturation !== true) throw new FacturationRefuse("Accès non autorisé : la direction peut vous ouvrir la facturation.", 403);
 }
 
 // une tâche donnée à quelqu'un d'autre suit la règle des tâches (voir taches.js)
@@ -111,6 +111,20 @@ function relieur({ suivi, chantiers }) {
     return noms.get(memeNom(f.yardLabel)) || null;
   };
 }
+
+/* Ce qu'un compte peut voir : tout, ou seulement les factures reliées aux chantiers autorisés d'un conducteur. */
+function pourCompte(src, compte) {
+  const permis = chantiersPermis(compte);
+  if (!permis) return src;
+  const chantierDe = relieur(src);
+  return { ...src, factures: src.factures.filter((f) => permis.has(chantierDe(f)?.id)), chantiers: src.chantiers.filter((c) => permis.has(c.id)) };
+}
+
+const nonRelies = (src, a) => {
+  const chantierDe = relieur(src), l = new Map();
+  for (const f of src.factures) if (f.yardId && !f.test && f.type !== "model" && !src.suivi.has(`y:${f.yardId}`) && !chantierDe(f) && (f.status !== 1 || jourDe(f.documentDate) >= plus(a, -400))) l.set(f.yardId, propre(f.yardLabel, 80) || `Chantier ProGBat ${f.yardId}`);
+  return l;
+};
 
 /*
  * Un montant qui servirait à réclamer une somme fausse à un client : absent, illisible, négatif sur une facture ordinaire, ou
@@ -198,11 +212,10 @@ export async function lireFacturation(env, coffre, compte, { forcer = false } = 
     console.error("Facturation, lecture de ProGBat :", e?.message || e);
     throw new FacturationRefuse("ProGBat ne répond pas pour le moment. Vos échanges notés sont gardés. Réessayez dans quelques minutes.", 502, "progbat");
   }
-  const a = aujourdhui(), voir = compte.droits.montants === true, direction = compte.profil === "direction", mois = a.slice(0, 7);
+  const a = aujourdhui(), inconnus = nonRelies(src, a), relie = compte.profil !== "conducteur";
+  src = pourCompte(src, compte);
+  const voir = compte.droits.montants === true, direction = compte.profil === "direction", mois = a.slice(0, 7);
   const l = ouvertes(src, a).sort((x, y) => (x.echeance || "9") < (y.echeance || "9") ? -1 : 1), conducteurs = await conducteursDe(env, coffre);
-  const chantierDe = relieur(src);
-  const inconnus = new Map();
-  for (const f of src.factures) if (f.yardId && !f.test && f.type !== "model" && !src.suivi.has(`y:${f.yardId}`) && !chantierDe(f) && (f.status !== 1 || jourDe(f.documentDate) >= plus(a, -400))) inconnus.set(f.yardId, propre(f.yardLabel, 80) || `Chantier ProGBat ${f.yardId}`);
   return {
     configure: true, aujourdhui: a, lu_le: src.lu_le, reglements_lus: src.reglements_lus, factures_completes: src.factures_completes, essai: estEssai(env),
     droits: { montants: voir, direction, demander: peutDemander(compte) },
@@ -212,8 +225,8 @@ export async function lireFacturation(env, coffre, compte, { forcer = false } = 
     }),
     mois: [mois, moisAvant(mois)].map((m) => ({ cle: m, lignes: duMois(src, m, conducteurs, inconnus.size > 0) })),
     chantiers: src.chantiers.map(({ id, nom }) => ({ id, nom })),
-    inconnus: [...inconnus].map(([id, nom]) => ({ id, nom })),
-    relies: [...src.suivi].filter(([k]) => k.startsWith("y:")).map(([k, s]) => ({ id: Number(k.slice(2)), chantier: s.chantier, nom: s.nom || "", rev: s.rev })),
+    inconnus: !relie ? [] : [...inconnus].map(([id, nom]) => ({ id, nom })),
+    relies: !relie ? [] : [...src.suivi].filter(([k]) => k.startsWith("y:")).map(([k, s]) => ({ id: Number(k.slice(2)), chantier: s.chantier, nom: s.nom || "", rev: s.rev })),
   };
 }
 
@@ -230,7 +243,7 @@ export async function agirFacturation(env, coffre, compte, corps) {
   const lire = () => sources(env, coffre, false).catch((e) => {
     throw new FacturationRefuse(e instanceof ProgbatNonConfigure ? "ProGBat n'est pas relié à Sigmabat." : "ProGBat ne répond pas pour le moment. Rien n'a été enregistré : réessayez dans quelques minutes.", e instanceof ProgbatNonConfigure ? 409 : 502, "progbat");
   });
-  return uneFois(coffre, compte.email, corps, FacturationRefuse, async (ecrire) => appliquer({ env, coffre, ecrire, compte, corps, src: await lire(), memoire }));
+  return uneFois(coffre, compte.email, corps, FacturationRefuse, async (ecrire) => appliquer({ env, coffre, ecrire, compte, corps, src: pourCompte(await lire(), compte), memoire }));
 }
 
 const perimee = (brouillon) => new FacturationRefuse(`${brouillon ? "Le brouillon est dans votre Gmail, mais la relance n'est pas notée : cette" : "Cette"} ligne a changé entre-temps. Elle vient d'être relue : vérifiez, puis recommencez.`, 409, "perimee");
@@ -242,6 +255,7 @@ async function appliquer({ env, coffre, ecrire, compte, corps, src, memoire }) {
   const garder = (cle, donnees) => ecrire.facturationEcrire(cle, JSON.stringify(donnees), Number(corps.rev) || 0, compte.email);
 
   if (action === "relier") {
+    if (compte.profil === "conducteur") throw new FacturationRefuse("Relier un chantier ProGBat revient à la direction ou à la secrétaire de direction.", 403);
     const yard = Number(corps.yard), f = src.factures.find((x) => Number(x.yardId) === yard);
     if (!Number.isSafeInteger(yard) || !f) throw new FacturationRefuse("Chantier ProGBat introuvable.", 404);
     const c = corps.chantier === "" ? null : src.chantiers.find((x) => x.id === corps.chantier);

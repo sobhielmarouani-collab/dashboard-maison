@@ -28,15 +28,27 @@ for (let i = 0; i < 3000; i++) {
 
 /* ---------- droits ---------- */
 assert.equal(droitsDe({ profil: "secretaire" }).prorata, false, "fermé tant que la direction ne l'accorde pas");
-assert.equal(droitsDe({ profil: "conducteur", droits: { prorata: true } }).prorata, false);
+assert.equal(droitsDe({ profil: "conducteur", droits: { prorata: true } }).prorata, false, "jamais d'office au conducteur");
 assert.equal(droitsDe({ profil: "chef", droits: { prorata: true } }).prorata, false);
 vrai.ecrirePartage("chantiers", JSON.stringify([{ id: "ca", nom: "[ESSAI] Alpha" }, { id: "cb", nom: "[ESSAI] Bêta" }, { id: "fg", nom: "Frais" }]), "test");
-for (const profil of ["conducteur", "chef"]) {
-  await assert.rejects(lireProrata(coffre, { email: "x", profil, droits: { prorata: true } }), refus(403, /non autorisé/));
-  await assert.rejects(agir({ action: "ouvrir", mode: "gestionnaire", base: "initial" }, { email: "x", profil, droits: { prorata: true } }), refus(403, /non autorisé/));
+for (const c of [{ email: "x", profil: "chef", droits: { prorata: true } }, { email: "x", profil: "conducteur", droits: {} }]) {
+  await assert.rejects(lireProrata(coffre, c), refus(403, /non autorisé/));
+  await assert.rejects(agir({ action: "ouvrir", mode: "gestionnaire", base: "initial" }, c), refus(403, /non autorisé/));
+}
+{ // un conducteur autorisé : ses chantiers seulement, en lecture comme en écriture ; sans chantier confirmé, rien
+  const cond = (portee) => ({ email: "c@example.com", profil: "conducteur", droits: { prorata: true }, portee });
+  const beta = cond({ tous: false, a_confirmer: false, chantiers: ["cb"] });
+  assert.deepEqual((await lireProrata(coffre, beta)).chantiers.map((c) => c.id), ["cb"]);
+  await assert.rejects(agir({ action: "ouvrir", mode: "gestionnaire", base: "initial" }, beta), refus(403, /chantiers autorisés/));
+  await agir({ action: "ouvrir", chantier: "cb", mode: "participant", part: 1000 }, beta);
+  assert.ok((await lireProrata(coffre, beta, "cb")).compte && !(await lireProrata(coffre, cond({ tous: false, a_confirmer: false, chantiers: ["ca"] }), "cb")).compte, "le compte d'un autre chantier ne sort pas");
+  await agir({ action: "supprimer", chantier: "cb" }, beta);
+  assert.deepEqual((await lireProrata(coffre, cond({ tous: true, a_confirmer: true, chantiers: [] }))).chantiers, []);
 }
 await assert.rejects(lireProrata(coffre, { ...secretaire, droits: {} }), refus(403, /non autorisé/));
-await assert.rejects(agir({ action: "ouvrir", mode: "gestionnaire", base: "initial" }, direction), refus(403, /non autorisé/), "la Direction lit seulement");
+assert.equal((await lireProrata(coffre, direction)).droits.ecrire, true, "la direction gère aussi le compte");
+await agir({ action: "ouvrir", chantier: "cb", mode: "gestionnaire", base: "initial" }, direction);
+await agir({ action: "supprimer", chantier: "cb" }, direction);
 await assert.rejects(agirProrata(coffre, secretaire, { action: "ouvrir", chantier: "ca", mode: "gestionnaire", base: "initial" }), refus(400, /version ancienne/));
 
 /* ---------- ouverture ---------- */
@@ -119,7 +131,7 @@ assert.ok(c.a_traiter.some((x) => /à rendre à \[ESSAI\] Peinture/.test(x.texte
 /* ---------- retard ---------- */
 const plusTard = await lireProrata(coffre, direction, "ca", Date.now() + 10 * 864e5);
 assert.equal(plusTard.compte.calcul.retard, c.appels[1].lignes[a.id]);
-assert.equal(plusTard.droits.ecrire, false);
+assert.equal(plusTard.droits.ecrire, true);
 
 /* ---------- clôture ---------- */
 await assert.rejects(agir({ action: "cloturer", version: c.version }), refus(400, /Clôture impossible/));
@@ -186,7 +198,7 @@ vrai.ecrirePartage("chantiers", JSON.stringify([{ id: "ce", nom: "[ESSAI] Epsilo
   await assert.rejects(noter(-1), refus(400, /montant/));
   await assert.rejects(noter(33000, { date: plus(1) }), refus(400, /futur/));
   await assert.rejects(noter(33000, { id: q.entreprises[0].id, reste: 0 }), refus(400, /rien à retenir/));
-  await assert.rejects(E({ action: "retenue_ajouter", id: x, reste: 33000, montant: 1, date: auj }, direction), refus(403, /non autorisé/));
+  await assert.rejects(E({ action: "retenue_ajouter", id: x, reste: 33000, montant: 1, date: auj }, { ...secretaire, droits: {} }), refus(403, /non autorisé/));
   q = await le(); await assert.rejects(E({ action: "cloturer", version: q.version }), refus(400, /retenue au DGD/));
   await noter(33000);
   q = await le();

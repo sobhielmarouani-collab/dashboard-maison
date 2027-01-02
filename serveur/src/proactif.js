@@ -206,7 +206,7 @@ export async function collecter(env, coffre, compte, { ville } = {}) {
     try {
       const reste = (await listerComptes(env, coffre)).filter((c) => c.actif && c.a_configurer);
       if (reste.length) {
-        const par = Object.entries(PROFILS).map(([p, nom]) => [reste.filter((c) => c.profil === p).length, nom.toLowerCase()]).filter(([n]) => n).map(([n, nom]) => `${n} ${n > 1 ? nom.replace(/^(\S+)/, "$1s") : nom}`).join(", ");
+        const par = Object.entries(PROFILS).map(([p, nom]) => [reste.filter((c) => c.profil === p).length, nom.toLowerCase()]).filter(([n]) => n).map(([n, nom]) => `${n} ${n > 1 ? nom.replace(/^\S+|comptable$/g, "$&s") : nom}`).join(", ");
         rappel = `Rappel pour la direction : ${reste.length > 1 ? `${reste.length} comptes actifs restent` : "un compte actif reste"} à configurer (${par}). Leurs permissions se décident dans Réglages, Gérer les comptes.`;
       }
     } catch {}

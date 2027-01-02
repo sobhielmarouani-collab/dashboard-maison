@@ -14,7 +14,7 @@
 export const PROFILS = {
   direction: "Direction",
   conducteur: "Conducteur de travaux",
-  secretaire: "Secrétaire de direction",
+  secretaire: "Secrétaire de direction et comptable",
   chef: "Chef de chantier",
 };
 
@@ -26,7 +26,7 @@ export const DROITS = {
   administration: { nom: "Gérer les comptes et les droits", par_defaut: [], reserve: true },
   finances: { court: "droit global « finances »", nom: "Chiffre d'affaires, trésorerie, marges, devis", par_defaut: [] },
   actualites: { nom: "Actualités", par_defaut: [] },
-  facturation: { nom: "Facturation : factures à encaisser, relances et chantiers à facturer, sans les montants", par_defaut: ["secretaire"] },
+  facturation: { nom: "Facturation : factures à encaisser, relances et chantiers à facturer, sans les montants (conducteur : seulement ses chantiers autorisés)", par_defaut: ["secretaire"] },
   montants: { nom: "Montants des factures et des règlements (nécessaire pour relancer un client)", par_defaut: [] },
   administratif: { nom: "Dossiers et échéances administratifs", par_defaut: ["secretaire"] },
   documents: { nom: "Documents de l'entreprise", par_defaut: ["secretaire"] },
@@ -50,24 +50,26 @@ export const DROITS = {
   an_paiement: { court: "autorisation de paiement", nom: "Analytique : autorisation de paiement", par_defaut: [], nouveau: true, reserve: true },
   an_suppression: { court: "suppression de factures", nom: "Analytique : mettre une facture à la corbeille et la restaurer (donne la lecture de toutes les factures)", par_defaut: [], nouveau: true },
   suivi_admin: { court: "suivi administratif des chantiers", nom: "Suivi administratif des chantiers : pièces, échéances, retenues de garantie (conducteur : seulement ses chantiers autorisés)", par_defaut: [], nouveau: true },
-  prorata: { court: "compte prorata", nom: "Compte prorata des chantiers : dépenses communes, appels de fonds, règlements et clôture", par_defaut: [], nouveau: true },
+  prorata: { court: "compte prorata", nom: "Compte prorata des chantiers : dépenses communes, appels de fonds, règlements et clôture (conducteur : seulement ses chantiers autorisés)", par_defaut: [], nouveau: true },
+  appels_offres: { court: "appels d'offres", nom: "Appels d'offres : voir et tenir à jour tous les dossiers de réponse (la suppression reste à la direction)", par_defaut: [], nouveau: true },
   communication: { court: "communication avec tous", nom: "Envoyer messages, tâches et demandes de documents à tout le monde (sans cette permission, un conducteur n'écrit qu'aux chefs de chantier)", par_defaut: [], nouveau: true },
 };
 
 /* Jamais accordables à un chef de chantier, même par exception. */
-const INTERDITS_CHEF = ["finances", "montants", "facturation", "personnel_admin", "administratif", "documents", "actualites", "an_consultation", "an_import", "an_saisie", "an_avis", "an_validation", "an_comptable", "an_paiement", "an_suppression", "suivi_admin", "prorata", "communication"];
+const INTERDITS_CHEF = ["finances", "montants", "facturation", "personnel_admin", "administratif", "documents", "actualites", "an_consultation", "an_import", "an_saisie", "an_avis", "an_validation", "an_comptable", "an_paiement", "an_suppression", "suivi_admin", "prorata", "appels_offres", "communication"];
 /* Les permissions nouvelles, et les profils à qui la direction peut en accorder. */
 export const NOUVEAUX = Object.keys(DROITS).filter((cle) => DROITS[cle].nouveau);
 const PROFILS_A_CONFIGURER = ["conducteur", "secretaire"];
 /*
  * Ce que la direction peut accorder à chaque profil. Un conducteur de travaux ne reçoit que ce qui se borne à ses
- * chantiers autorisés (consulter, donner un avis, suivre les pièces) et la communication : jamais l'importation, la
+ * chantiers autorisés (consulter, donner un avis, suivre les pièces, tenir le compte prorata), les appels d'offres et la
+ * communication : jamais l'importation, la
  * correction ou la validation de factures entières, la validation comptable ni la suppression. L'autorisation de
  * paiement est réservée à la direction, même si une fiche enregistrée avant cette règle la porte. L'avis technique est une fonction de conducteur. Le chef de chantier ne reçoit rien.
  */
 export const ACCORDABLES = {
-  conducteur: ["an_consultation", "an_avis", "suivi_admin", "communication"],
-  secretaire: ["an_consultation", "an_import", "an_saisie", "an_validation", "an_comptable", "an_suppression", "suivi_admin", "prorata", "communication"],
+  conducteur: ["an_consultation", "an_avis", "suivi_admin", "prorata", "appels_offres", "communication"],
+  secretaire: ["an_consultation", "an_import", "an_saisie", "an_validation", "an_comptable", "an_suppression", "suivi_admin", "prorata", "appels_offres", "communication"],
 };
 const accordable = (profil, cle) => !DROITS[cle]?.nouveau || (ACCORDABLES[profil] || []).includes(cle);
 /*

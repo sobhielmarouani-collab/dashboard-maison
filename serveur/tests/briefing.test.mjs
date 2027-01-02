@@ -43,10 +43,10 @@ for(let i=0;i<4;i++){ try{ await briefingDuJour(env,coffre,dir,{refaire:true}); 
   const r = await rubrique(dir);
   assert.ok(r, "la direction est prévenue");
   assert.equal(r.lignes.length, 1, "une seule ligne, quel que soit le nombre de comptes");
-  assert.match(r.lignes[0], /^Rappel pour la direction : 2 comptes actifs restent à configurer \(1 conducteur de travaux, 1 secrétaire de direction\)\. /);
+  assert.match(r.lignes[0], /^Rappel pour la direction : 2 comptes actifs restent à configurer \(1 conducteur de travaux, 1 secrétaire de direction et comptable\)\. /);
   // accord au pluriel
   comptes["s2@x"] = { email: "s2@x", nom: "SECRETAIRE TEST 2", profil: "secretaire", actif: 1, droits: "{}" };
-  assert.match((await rubrique(dir)).lignes[0], /3 comptes actifs restent à configurer \(1 conducteur de travaux, 2 secrétaires de direction\)/);
+  assert.match((await rubrique(dir)).lignes[0], /3 comptes actifs restent à configurer \(1 conducteur de travaux, 2 secrétaires de direction et comptables\)/);
   // le rappel figure dans le briefing enregistré, entier et à la fin, même quand l'IA rend un texte trop long ;
   // et rien de ces comptes n'est envoyé au modèle : ni nombre, ni nom, ni adresse
   {
@@ -69,7 +69,7 @@ for(let i=0;i<4;i++){ try{ await briefingDuJour(env,coffre,dir,{refaire:true}); 
   assert.equal(await rubrique(max), undefined, "un conducteur n'en est pas informé");
   assert.equal(await rubrique(sec), undefined, "une secrétaire non plus");
   comptes["m@x"].droits = JSON.stringify({ _revu: true });
-  assert.match((await rubrique(dir)).lignes[0], /^Rappel pour la direction : un compte actif reste à configurer \(1 secrétaire de direction\)\. /);
+  assert.match((await rubrique(dir)).lignes[0], /^Rappel pour la direction : un compte actif reste à configurer \(1 secrétaire de direction et comptable\)\. /);
   comptes["s@x"].droits = JSON.stringify({ _revu: true, an_import: true });
   assert.equal(await rubrique(dir), undefined, "décisions enregistrées : le rappel disparaît");
   console.log("briefing : rappel des comptes à configurer conforme");

@@ -6,12 +6,12 @@
 <meta name="theme-color" content="#15342E">
 <title>Sigmabat · Appels d'offres</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" type="image/png" sizes="16x16" href="icones/sigmabat-16.png">
-<link rel="icon" type="image/png" sizes="32x32" href="icones/sigmabat-32.png">
-<link rel="icon" type="image/png" sizes="48x48" href="icones/sigmabat-48.png">
-<link rel="icon" type="image/png" sizes="192x192" href="icones/sigmabat-192.png">
+<link rel="icon" type="image/png" sizes="16x16" href="icones/sigmabat-vert-16.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icones/sigmabat-vert-32.png">
+<link rel="icon" type="image/png" sizes="48x48" href="icones/sigmabat-vert-48.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icones/sigmabat-vert-192.png">
 <!--
-  Fenêtre « Appels d'offres » du tableau de bord SIGNATURE, réservée à la direction.
+  Fenêtre « Appels d'offres » du tableau de bord SIGNATURE, pour la direction et les personnes à qui elle l'ouvre.
   Une page de la même application, ouverte dans sa propre fenêtre : même connexion, même serveur, mêmes droits.
   Les dossiers sont saisis à la main et contrôlés par le serveur (serveur/src/offres.js). SIGMA ne dépose rien.
 -->
@@ -131,7 +131,7 @@ textarea{min-height:84px;padding:10px;line-height:1.45}textarea.haut{min-height:
   b.style.cssText='position:fixed;left:0;right:0;top:0;z-index:2000;height:26px;background:#FF5267;color:#fff;font:700 14px/26px system-ui,sans-serif;text-align:center;letter-spacing:.08em;pointer-events:none';
   document.documentElement.setAttribute('data-essai',''); document.body.appendChild(b); document.title='SIGMA TEST — '+document.title; })();</script>
 <div class="app">
-<aside class="rail"><img class="sb-logo" src="logo-sigmabat-clair.png" alt="Sigmabat"><img src="logo-signature.png" alt="SIGNATURE"><h2>Appels d'offres</h2><nav id="menu" aria-label="Appels d'offres"></nav><hr><p>Réservé à la direction. La remise la plus proche est en haut de la liste.</p></aside>
+<aside class="rail"><img class="sb-logo" src="logo-sigmabat-clair.png" alt="Sigmabat"><img src="logo-signature.png" alt="SIGNATURE"><h2>Appels d'offres</h2><nav id="menu" aria-label="Appels d'offres"></nav><hr><p>La remise la plus proche est en haut de la liste.</p></aside>
 <main class="zone"><div class="tete"><h1>Appels d'offres</h1><button type="button" class="b p" id="ajouter" data-fiche="creer" hidden>Ajouter un dossier</button></div><section class="feuille" id="feuille"></section></main>
 </div>
 <dialog id="fiche" aria-labelledby="fiche-titre"></dialog>
@@ -201,7 +201,7 @@ textarea{min-height:84px;padding:10px;line-height:1.45}textarea.haut{min-height:
       +(cours?'<h3>Il manque</h3><ul>'+(m.length?(x.visite==='a_faire'?'<li><b>Visite du site</b><button type="button" class="lien" data-geste="visite">Noter faite</button></li>':'')+x.manque.map(function(t,i){ return '<li><b>'+esc(t)+'</b><button type="button" class="lien" data-geste="recu" data-i="'+i+'" aria-label="Noter reçu : '+esc(t)+'">Noter reçu</button></li>'; }).join(''):'<li><span>Rien</span></li>')+'</ul>':'')
       +'<div class="gestes">'+(cours?(x.etape<D.etapes.length-1?'<button type="button" class="b p" data-geste="etape">Passer à l\'étape '+D.etapes[x.etape+1]+'</button>':b('Noter le dépôt','deposer',true)):x.statut==='attente'?'<div class="paire">'+b('Gagné','gagner',true)+b('Perdu','perdre')+'</div>':'')
       +(x.lien?'<a class="b" href="'+esc(x.lien)+'" target="_blank" rel="noopener noreferrer">Ouvrir le dossier Drive</a>':'')+b('Modifier la fiche','modifier')
-      +'<div class="paire">'+(cours?b('Ne pas répondre','sans_suite'):x.statut==='attente'||x.statut==='sans_suite'?b('Remettre en cours','reprendre'):b('Corriger le résultat','attendre'))+b('Supprimer','supprimer')+'</div></div></aside>'; }
+      +'<div class="paire">'+(cours?b('Ne pas répondre','sans_suite'):x.statut==='attente'||x.statut==='sans_suite'?b('Remettre en cours','reprendre'):b('Corriger le résultat','attendre'))+(D.droits.supprimer?b('Supprimer','supprimer'):'')+'</div></div></aside>'; }
 
   /* ---------- fiches de saisie ---------- */
   function champ(t,n,type,v,plus){ return '<label>'+t+'<input name="'+n+'" type="'+type+'" value="'+esc(v)+'" '+(plus||'')+'></label>'; }
@@ -216,7 +216,7 @@ textarea{min-height:84px;padding:10px;line-height:1.45}textarea.haut{min-height:
       +choix('Visite du site','visite',[['','Non renseigné'],['non','Non demandée'],['a_faire','À faire'],['faite','Faite']],x.visite||'')+champ('Date de la visite','visite_le','date',x.visite_le)
       +champ('Délai des travaux','delai','text',x.delai,'maxlength="60" placeholder="10 mois"')+champ('Pénalités de retard','penalites','text',x.penalites,'maxlength="80" placeholder="500 € par jour"')
       +champ('Retenue de garantie','retenue','text',x.retenue,'maxlength="40" placeholder="5 %"')+choix('Variantes','variantes',[['','Non renseigné'],['oui','Autorisées'],['non','Interdites']],x.variantes||'')
-      +champ('Lien du dossier Google Drive','lien','url',x.lien,'maxlength="400"').replace('<label>','<label class="large">')+zone('Note','note',x.note,1000); }
+      +champ('Lien du dossier Google Drive','lien','url',x.lien,'maxlength="2000"').replace('<label>','<label class="large">')+zone('Note','note',x.note,1000); }
   function corpsFiche(v){ var t=v.montant.replace(/[\s\u00a0\u202f€]/g,'').replace(',','.'); if(t&&!/^\d+(\.\d{1,2})?$/.test(t)) throw new Error('Montant estimé à vérifier : écrivez par exemple 850 000.');
     var m=v.manque.split('\n').map(function(x){ return x.trim(); }).filter(Boolean); if(m.length>15) throw new Error('Ce qui manque : 15 lignes au plus.'); if(m.some(function(x){ return x.length>100; })) throw new Error('Ce qui manque : 100 caractères au plus par ligne.');
     return {fiche:Object.assign({},v,{montant:t?Math.round(+t*100):null,etape:+v.etape,manque:m})}; }
@@ -281,7 +281,7 @@ textarea{min-height:84px;padding:10px;line-height:1.45}textarea.haut{min-height:
   function charger(){ var d=++demande; charger.quand=Date.now();
     return appel('/appels-offres').then(function(j){ return d===demande&&recevoir(j); },function(x){ if(d!==demande) return false; if(D&&x.statut!==401&&x.statut!==403){ dire(x.message); return false; }
       if(F&&$('fiche').open&&!retenue()) $('fiche').close();
-      D=null; erreur=x.statut===403?'Les appels d\'offres sont réservés à la direction.':x.statut===401?'Votre connexion a expiré. Reconnectez-vous dans le tableau de bord, puis réessayez.':x.message; dessiner(); return false; }); }
+      D=null; erreur=x.statut===403?'Les appels d\'offres ne vous sont pas ouverts. La direction peut vous les ouvrir dans « Comptes et profils ».':x.statut===401?'Votre connexion a expiré. Reconnectez-vous dans le tableau de bord, puis réessayez.':x.message; dessiner(); return false; }); }
 
   document.addEventListener('click',function(e){ var t=e.target.closest('tr[data-l]'), b=e.target.closest('button'), a;
     if(t){ if(!String(getSelection())){ choisi=t.getAttribute('data-l'); dessiner(); if(b&&e.detail===0) document.querySelector('tr[data-l="'+choisi+'"] button').focus(); } return; }

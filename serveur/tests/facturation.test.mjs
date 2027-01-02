@@ -80,9 +80,20 @@ const cle = () => String(++n).padStart(12, "0");
 const lire = (c = secretaire) => lireFacturation(env, coffre, c), une = async (id, c) => (await lire(c)).factures.find((f) => f.id === id);
 const agir = async (corps, c = secretaire) => agirFacturation(env, coffre, c, { cle: cle(), rev: corps.id ? (await une(corps.id, direction))?.rev : 0, ...corps });
 
-for (const profil of ["conducteur", "chef"]) {
-  await assert.rejects(lire(compte(profil)), refus(403, /non autorisé/), "même avec une exception");
-  await assert.rejects(agirFacturation(env, coffre, compte(profil), { action: "appel", id: 1, note: "x", cle: cle() }), refus(403, /non autorisé/));
+for (const c of [compte("chef"), compte("conducteur", { facturation: false })]) {
+  await assert.rejects(lire(c), refus(403, /non autorisé/));
+  await assert.rejects(agirFacturation(env, coffre, c, { action: "appel", id: 1, note: "x", cle: cle() }), refus(403, /non autorisé/));
+}
+{ // un conducteur autorisé : les factures de ses chantiers seulement, sans relier de chantier ProGBat
+  const de = (chantiers, tous = false) => ({ ...compte("conducteur"), portee: { tous, a_confirmer: false, chantiers } });
+  const a = await lire(de(["essaiaaa000a"])), tout = await lire(direction);
+  assert.ok(a.factures.length && a.factures.length < tout.factures.length && a.factures.every((f) => f.chantier === "[ESSAI] Alpha"));
+  assert.deepEqual([a.chantiers.map((c) => c.id), a.inconnus, a.relies, [...new Set(a.mois.flatMap((m) => m.lignes.map((x) => x.id)))]], [["essaiaaa000a"], [], [], ["essaiaaa000a"]]);
+  assert.deepEqual((await lire(de([]))).factures, []);
+  const hors = tout.factures.find((f) => f.chantier !== "[ESSAI] Alpha" && !f.avoir);
+  await assert.rejects(agir({ action: "appel", id: hors.id, note: "x" }, de(["essaiaaa000a"])), refus(404, /plus à encaisser/));
+  await assert.rejects(agir({ action: "rien", chantier: "essaiaaa000b", mois: auj.slice(0, 7), rien: true }, de(["essaiaaa000a"])), refus(404, /introuvable/));
+  await assert.rejects(agir({ action: "relier", yard: 1, chantier: "" }, de([], true)), refus(403, /revient à la direction/));
 }
 await assert.rejects(lire(compte("secretaire", { facturation: false })), refus(403, /non autorisé/));
 assert.deepEqual(await lireFacturation({ ...env, PROGBAT_JETON: "" }, coffre, secretaire), { configure: false });

@@ -71,7 +71,7 @@ Une version poussée sur `main` publie l'interface (GitHub Pages) et le serveur 
 Règles pendant une publication :
 
 1. **Ne toucher à aucune fiche de compte** entre l'envoi sur `main` et la confirmation que les deux côtés ont basculé.
-2. Preuve du serveur : la liste des comptes annonce le numéro de formulaire attendu (`formulaire`), et `GET /urgence` répond par la page d'urgence. Preuve de la page : le cadre « Nouvelles permissions » est visible dans une fiche.
+2. Preuve du serveur : la liste des comptes annonce le numéro de formulaire attendu (`formulaire`), et `GET /urgence` répond par la page d'urgence. Preuve de la page : le cadre « Accès aux modules » est visible dans une fiche, et l'icône de l'onglet est verte.
 3. Si l'interface n'est pas publiée dans le délai habituel alors que le serveur l'est : la gestion des comptes reste fermée ; c'est un **critère de retour arrière**.
 4. Après bascule : relire l'historique des comptes ; toute fiche qui aurait été enregistrée pendant la fenêtre est à rouvrir et à réenregistrer.
 

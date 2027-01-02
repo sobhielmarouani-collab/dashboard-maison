@@ -2,8 +2,8 @@
  * Compte prorata : les dépenses communes d'un chantier, partagées entre les entreprises présentes. Un compte par chantier.
  *
  * Règles tenues ici, côté serveur (décisions 52, 86, 98 et 100) :
- *   - la Secrétaire de direction gère, avec le droit « prorata » accordé par la direction ; la Direction lit, sans
- *     modifier ; aucun accès pour le conducteur ni le chef de chantier ;
+ *   - la direction gère, avec les personnes à qui elle accorde le droit « prorata » (un conducteur : ses chantiers autorisés
+ *     seulement) ; aucun accès pour le chef de chantier ;
  *   - aucune règle de répartition n'est supposée : elle est choisie à l'ouverture du compte, d'après sa convention ;
  *   - deux modes : SIGNATURE tient le compte (« gestionnaire »), ou y participe et suit les appels reçus ;
  *   - tout est en centimes entiers et en millièmes de pour cent. L'écart d'arrondi reste à SIGNATURE, gestionnaire :
@@ -24,6 +24,7 @@
  *   - les factures ne sont pas encore rapprochées de la gestion analytique : la règle d'écriture attend l'avis de
  *     l'expert-comptable. Aucun chiffre analytique n'est donc touché ici.
  */
+import { chantiersPermis } from "./comptes.js";
 import { uneFois } from "./envois.js";
 import { lienDrive } from "./suivi.js";
 
@@ -288,9 +289,9 @@ function aTraiter(d, c, a) {
 
 /* ---------- accès et lecture ---------- */
 
-const gere = (compte) => compte?.profil === "secretaire" && compte.droits?.prorata === true;
-function exigerLecture(compte) {
-  if (!gere(compte) && !(compte?.profil === "direction" && compte.droits?.prorata === true)) throw new ProrataRefuse("Accès non autorisé pour ce profil.", 403);
+// la direction, et les personnes à qui elle accorde le droit « prorata » ; un conducteur, sur ses chantiers autorisés seulement
+function exiger(compte) {
+  if (!["direction", "secretaire", "conducteur"].includes(compte?.profil) || compte.droits?.prorata !== true) throw new ProrataRefuse("Accès non autorisé pour ce profil.", 403);
 }
 async function chantiers(coffre) {
   let l = [];
@@ -299,18 +300,18 @@ async function chantiers(coffre) {
 }
 
 export async function lireProrata(coffre, compte, choisi = "", maintenant = Date.now()) {
-  exigerLecture(compte);
-  const a = aujourdhui(maintenant), [ch, lignes] = await Promise.all([chantiers(coffre), coffre.prorataLister()]);
+  exiger(compte);
+  const permis = chantiersPermis(compte), a = aujourdhui(maintenant), [ch, lignes] = await Promise.all([chantiers(coffre), coffre.prorataLister()]);
   const comptes = new Map(lignes.map((l) => [l.chantier, { ...l, d: JSON.parse(l.donnees) }]));
   // un chantier supprimé garde son compte : des sommes restent à suivre
-  const tous = [...ch, ...lignes.filter((l) => !ch.some((c) => c.id === l.chantier)).map((l) => ({ id: l.chantier, nom: l.nom, supprime: true }))];
+  const tous = [...ch, ...lignes.filter((l) => !ch.some((c) => c.id === l.chantier)).map((l) => ({ id: l.chantier, nom: l.nom, supprime: true }))].filter((c) => !permis || permis.has(c.id));
   const liste = tous.map((c) => {
     const l = comptes.get(c.id);
     if (!l) return { ...c, compte: null };
     const calc = l.d.mode === "gestionnaire" ? calculer(l.d, a) : null, faire = aTraiter(l.d, calc, a);
     return { ...c, compte: { mode: l.d.mode, clos: !!l.d.cloture, a_traiter: faire.length, retard: calc ? calc.retard : l.d.recus.filter((x) => !x.paye && x.echeance && x.echeance < a).reduce((t, x) => t + x.montant, 0) } };
   });
-  const l = comptes.get(String(choisi || ""));
+  const l = tous.some((c) => c.id === String(choisi || "")) ? comptes.get(String(choisi)) : null;
   let detail = null;
   if (l) {
     const noms = new Map((await coffre.listerComptes()).map((c) => [c.email, c.nom]));
@@ -324,7 +325,7 @@ export async function lireProrata(coffre, compte, choisi = "", maintenant = Date
       historique: (await coffre.prorataHistorique(l.chantier)).map((h) => ({ ...h, qui: noms.get(h.qui) || String(h.qui).split("@")[0] })),
     };
   }
-  return { droits: { ecrire: gere(compte) }, aujourdhui: a, bases: BASES, taux_tva: TAUX_TVA, chantiers: liste, compte: detail };
+  return { droits: { ecrire: true }, aujourdhui: a, bases: BASES, taux_tva: TAUX_TVA, chantiers: liste, compte: detail };
 }
 
 /* ---------- écriture ---------- */
@@ -333,7 +334,9 @@ const vide = (mode, regle) => ({ mode, regle, entreprises: [], depenses: [], app
 const perimee = (quoi) => new ProrataRefuse(`${quoi} a changé sur un autre poste. Rien n'a été enregistré : vérifiez, puis recommencez.`, 409, "change");
 
 export async function agirProrata(coffre, compte, corps) {
-  if (!gere(compte)) throw new ProrataRefuse("Accès non autorisé pour ce profil.", 403);
+  exiger(compte);
+  const permis = chantiersPermis(compte);
+  if (permis && !permis.has(String(corps?.chantier || ""))) throw new ProrataRefuse("Ce chantier ne fait pas partie de vos chantiers autorisés.", 403);
   if (!/^[a-z0-9]{12}$/.test(String(corps?.cle ?? ""))) throw new ProrataRefuse("Cette page est d'une version ancienne. Rechargez-la, puis recommencez.");
   return uneFois(coffre, compte.email, corps, ProrataRefuse, (ecrire) => appliquer(coffre, ecrire, compte, corps));
 }

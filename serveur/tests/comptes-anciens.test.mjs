@@ -23,7 +23,7 @@ const AVANT = {
 };
 const ORIGINE = ["administration", "finances", "actualites", "facturation", "montants", "administratif", "documents", "personnel_admin", "chantiers", "affectations", "livraisons"];
 assert.deepEqual(Object.keys(DROITS).filter((k) => !DROITS[k].nouveau), ORIGINE, "les droits d'origine sont ceux de la production, dans le même ordre");
-assert.deepEqual(NOUVEAUX, ["an_consultation", "an_import", "an_saisie", "an_avis", "an_validation", "an_comptable", "an_paiement", "an_suppression", "suivi_admin", "prorata", "communication"], "liste des permissions nouvelles");
+assert.deepEqual(NOUVEAUX, ["an_consultation", "an_import", "an_saisie", "an_avis", "an_validation", "an_comptable", "an_paiement", "an_suppression", "suivi_admin", "prorata", "appels_offres", "communication"], "liste des permissions nouvelles");
 for (const cle of NOUVEAUX) assert.deepEqual(DROITS[cle].par_defaut, [], `${cle} : jamais accordée d'office, à aucun profil`);
 for (const [profil, attendus] of Object.entries(AVANT)) {
   const d = droitsDe(profil, {});
@@ -168,7 +168,7 @@ const unique = () => assert.equal(new Set(ouvertes()).size, ouvertes().length, "
   assert.deepEqual(par["cond@example.com"].portee, { tous: false, a_confirmer: true, chantiers: [] });
   assert.ok(liste.droits.an_import.nouveau && !liste.droits.facturation.nouveau, "la page sait quelles permissions sont nouvelles");
   assert.deepEqual(liste.accordables, ACCORDABLES, "… et lesquelles s'accordent à chaque profil");
-  assert.deepEqual(ACCORDABLES.conducteur, ["an_consultation", "an_avis", "suivi_admin", "communication"], "conducteur : ni importation, ni affectation, ni validation, ni comptable, ni paiement, ni suppression");
+  assert.deepEqual(ACCORDABLES.conducteur, ["an_consultation", "an_avis", "suivi_admin", "prorata", "appels_offres", "communication"], "conducteur : ni importation, ni affectation, ni validation, ni comptable, ni paiement, ni suppression");
   assert.ok(!ACCORDABLES.chef && !ACCORDABLES.secretaire.includes("an_avis"));
   assert.equal(aConfigurer("chef", {}), false); assert.equal(aConfigurer("direction", {}), false);
 
@@ -177,7 +177,7 @@ const unique = () => assert.equal(new Set(ouvertes()).size, ouvertes().length, "
   assert.deepEqual(ouvertes(), ["cond-finances@example.com", "cond@example.com", "sec-finances@example.com", "sec-montants@example.com", "sec@example.com"], "une alerte par compte actif à configurer : " + JSON.stringify(bilan));
   assert.ok(aConf().every((x) => x.pour === "patron@example.com"), "pour la direction seulement");
   // ni nom ni adresse dans le texte de l'alerte ; l'écran de la direction retrouve le compte par « objet »
-  for (const x of aConf()) { assert.match(x.titre, /^Permissions à configurer : un compte (conducteur de travaux|secrétaire de direction)$/); assert.ok(!/@|Essai/.test(x.titre + x.detail)); }
+  for (const x of aConf()) { assert.match(x.titre, /^Permissions à configurer : un compte (conducteur de travaux|secrétaire de direction et comptable)$/); assert.ok(!/@|Essai/.test(x.titre + x.detail)); }
   // rien n'est écrit dans les notifications, seul chemin par lequel une alerte atteint l'assistant
   assert.deepEqual(AVIS, [], "aucune notification écrite pour cette catégorie");
   // ancienneté : comptée du jour où le besoin est constaté, pas de la date de la fiche (ici vieille de plus d'un mois)
@@ -559,27 +559,27 @@ await page({ email: "nouveau@example.com", profil: "secretaire", droits: {} });
   const P = { decision: "tous" };
   // 1. le conducteur à qui « finances » vient d'être retiré : le recocher ne rend rien
   await page({ email: "cond-finances@example.com", profil: "conducteur", droits: TOUT, portee: P });
-  assert.deepEqual(await droitsDeSession("cond-finances@example.com"), ["an_consultation", "an_avis", "suivi_admin", "communication"], "retiré : jamais réactivé");
+  assert.deepEqual(await droitsDeSession("cond-finances@example.com"), ["an_consultation", "an_avis", "suivi_admin", "prorata", "appels_offres", "communication"], "retiré : jamais réactivé");
   assert.equal(fiche("cond-finances@example.com").finances, undefined);
   // 2. aller-retour de profil (secrétaire, chef, direction) : au retour en conducteur, ni « finances » ni droit hors profil
   for (const detour of ["secretaire", "chef", "direction"]) {
     await page({ email: "cond-finances@example.com", profil: detour, droits: TOUT });
     await page({ email: "cond-finances@example.com", profil: "conducteur", droits: TOUT, portee: P });
-    assert.deepEqual(await droitsDeSession("cond-finances@example.com"), ["an_consultation", "an_avis", "suivi_admin", "communication"], `aller-retour par ${detour} : rien ne revient`);
+    assert.deepEqual(await droitsDeSession("cond-finances@example.com"), ["an_consultation", "an_avis", "suivi_admin", "prorata", "appels_offres", "communication"], `aller-retour par ${detour} : rien ne revient`);
     assert.deepEqual([fiche("cond-finances@example.com").finances, fiche("cond-finances@example.com")._historiques], [undefined, undefined]);
   }
   // 3. un conducteur qui ne l'a jamais eu, un conducteur neuf, une secrétaire « finances » qui devient conducteur : jamais « finances »
   await page({ email: "cond@example.com", profil: "conducteur", droits: TOUT, portee: P });
   await page({ email: "neuf-cond@example.com", profil: "conducteur", droits: TOUT, portee: P });
   await page({ email: "neuf-cond@example.com", profil: "conducteur", droits: TOUT, portee: P });
-  for (const e of ["cond@example.com", "neuf-cond@example.com"]) assert.deepEqual(await droitsDeSession(e), ["an_consultation", "an_avis", "suivi_admin", "communication"], `${e} : « finances » non accordable à neuf à un conducteur`);
+  for (const e of ["cond@example.com", "neuf-cond@example.com"]) assert.deepEqual(await droitsDeSession(e), ["an_consultation", "an_avis", "suivi_admin", "prorata", "appels_offres", "communication"], `${e} : « finances » non accordable à neuf à un conducteur`);
   for (const action of ["importer", "facture", "retourner", "supprimer", "comptable", "paiement", "chantier", "parametres"]) assert.equal((await appel("/analytique", "neuf-cond@example.com", { action, id: "fa1entiere", motif: "x" })).statut, 403);
   assert.ok((await appel("/analytique", "neuf-cond@example.com")).json.chantiers.every((c) => !c.marche && !Object.keys(c.budgets || {}).length), "ni marché ni budget");
   await page({ email: "sec-f2@example.com", profil: "secretaire", droits: { finances: true } });
   assert.deepEqual(await droitsDeSession("sec-f2@example.com"), ["finances"], "une secrétaire peut toujours recevoir « finances » ; un compte neuf n'hérite de rien");
   journal.length = 0;
   await page({ email: "sec-f2@example.com", profil: "conducteur", droits: TOUT, portee: P });
-  assert.deepEqual(await droitsDeSession("sec-f2@example.com"), ["an_consultation", "an_avis", "suivi_admin", "communication"], "devenue conducteur : « finances » ne suit pas");
+  assert.deepEqual(await droitsDeSession("sec-f2@example.com"), ["an_consultation", "an_avis", "suivi_admin", "prorata", "appels_offres", "communication"], "devenue conducteur : « finances » ne suit pas");
   assert.equal(journal[0], "Droits détenus avant non repris (changement de profil) · sec-f2@example.com · droit global « finances »", journal.join(" | "));
   // 4. changement de profil d'un compte « finances » jamais décidé : les droits d'avant ne suivent pas, et c'est écrit
   commeAvant("vieux-sec@example.com", "secretaire", { finances: true });
