@@ -70,7 +70,7 @@ const OUTIL_PROGBAT = {
   description: [
     "Lit les chiffres de gestion de l'entreprise dans ProGBat (logiciel de devis et factures), en lecture seule.",
     "À utiliser pour toute question sur le chiffre d'affaires, un mois en particulier, les acomptes, ce qu'il reste à encaisser, les impayés ou retards de paiement, les devis (établis, acceptés, en attente, à envoyer) et les meilleurs clients.",
-    "Renvoie les chiffres de l'exercice en cours, du 1er janvier au 31 décembre. Les montants sont hors taxes, sauf le reste à encaisser et les retards qui sont toutes taxes comprises.",
+    "Renvoie les chiffres de l'exercice en cours, du 1er janvier au 31 décembre. Les montants sont hors taxes, sauf le reste à encaisser et les retards, toutes taxes comprises et toutes années confondues.",
   ].join("\n"),
   input_schema: { type: "object", properties: {} },
 };
@@ -392,7 +392,7 @@ async function executerLireProgbat(env, bloc) {
       `Par mois : ${r.mois.map((v, i) => `${MOIS_FR[i]} ${e(v)}`).join(", ")}.`,
       `Dont factures d'acompte hors taxes : ${e(r.acomptes.reduce((a, b) => a + b, 0))}.`,
       r.encours != null
-        ? `Reste à encaisser toutes taxes comprises sur les factures de l'exercice : ${e(r.encours)} sur ${r.encours_nombre} factures, dont en retard de paiement : ${e(r.retard)} sur ${r.retard_nombre} factures.`
+        ? `Reste à encaisser toutes taxes comprises, toutes années confondues : ${e(r.encours)} sur ${r.encours_nombre} factures, dont en retard de paiement : ${e(r.retard)} sur ${r.retard_nombre} factures.`
         : "Reste à encaisser et retards : non calculables, aucun règlement n'est pointé dans ProGBat.",
       d.lus != null
         ? `Devis de l'exercice : ${d.etablis} établis pour ${e(d.etablis_total)} hors taxes, ${d.acceptes_nombre} acceptés pour ${e(d.acceptes)}, ${d.en_attente} en attente pour ${e(d.en_attente_total)}, ${d.a_envoyer} à l'étude ou en brouillon.`

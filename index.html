@@ -1608,6 +1608,11 @@ html:not([data-tel]) .cc-bas .cc-bloc{flex:none;overflow:visible;padding-bottom:
 .cc-bloc h2 svg{display:none}.cc-bloc h2 em,.cc-bas .cc-bloc h2 em{font-size:16px;color:var(--discret)}
 .cc-lien,.cc-bas .cc-bloc h2 .cc-lien{font-size:15px;font-weight:700;color:var(--action);border:0;padding:4px 0;text-decoration:underline!important;text-underline-offset:3px;text-decoration-thickness:1px}
 .cc-lien:hover{background:none;color:var(--texte)}
+.an-choix{display:inline-flex;gap:4px}
+.an-choix button{font:inherit;font-size:15px;font-weight:400;line-height:1.3;min-height:26px;padding:2px 9px;border:1px solid var(--trait);border-radius:6px;background:none;color:var(--texte);cursor:pointer}
+.an-choix button[aria-pressed="true"]{background:var(--sapin2);border-color:var(--sapin2);color:#fff;font-weight:700}
+.entete .an-choix button{min-height:40px;padding:6px 14px}
+html[data-tel] .an-choix button{min-height:40px;padding:6px 14px}
 .cc-nd{font-size:15.5px;text-align:left;margin:6px 0 0}
 .cc-bas .pf-l,.cc-bas .cc-ech,.cc-bas .pf-al{display:block;overflow:visible}
 .cc-bas .pf-l li,.cc-bas .cc-ech li{padding:9px 0;border-top:1px solid var(--trait);font-size:16px}.cc-bas .pf-l li:first-child,.cc-bas .cc-ech li:first-child{border-top:0}
@@ -2160,7 +2165,7 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
         <div class="sx" id="sx-val-d"></div>
       </article>
       <article class="carte cc-bloc" data-pour="direction">
-        <h2><span><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M12 12V3.500M12 12l6 6"/></svg>Finances <em id="f2-an"></em></span><button class="cc-lien" type="button" data-aller="gestion">Détail</button></h2>
+        <h2><span><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M12 12V3.500M12 12l6 6"/></svg>Finances <em id="f2-an" class="an-choix" role="group" aria-label="Année affichée"></em></span><button class="cc-lien" type="button" data-aller="gestion">Détail</button></h2>
         <div class="cc-fin" id="f2"></div>
       </article>
       <article class="carte cc-bloc" data-pour="direction">
@@ -2364,14 +2369,14 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
 
   <!-- ===== GESTION ===== -->
   <section class="vue page" id="v-gestion">
-    <div class="entete"><h1><svg class="i"><use href="#n-gestion"/></svg>Gestion <span class="demo" style="position:static;font-size:15px;font-weight:400" id="ge-date">Chiffres ProGBat, saisis à la main</span></h1><div style="display:flex;gap:12px;align-items:center"><a class="bouton" id="ge-lien" href="#" target="_blank" rel="noopener" style="display:none;align-items:center;text-decoration:none;color:inherit">Ouvrir ProGBat</a><small id="pg-etat" style="font-size:15px;color:var(--discret);white-space:nowrap"></small><button class="bouton" type="button" id="pg-actualiser" title="Relire ProGBat maintenant">Actualiser ProGBat</button><button class="bouton ok" type="button" id="ge-ouvrir">Mettre à jour les chiffres</button><span class="h" data-heure></span></div></div>
+    <div class="entete"><h1><svg class="i"><use href="#n-gestion"/></svg>Gestion <span class="demo" style="position:static;font-size:15px;font-weight:400" id="ge-date">Chiffres ProGBat, saisis à la main</span></h1><div style="display:flex;gap:12px;align-items:center"><span class="an-choix" id="ge-an" role="group" aria-label="Année affichée"></span><a class="bouton" id="ge-lien" href="#" target="_blank" rel="noopener" style="display:none;align-items:center;text-decoration:none;color:inherit">Ouvrir ProGBat</a><small id="pg-etat" style="font-size:15px;color:var(--discret);white-space:nowrap"></small><button class="bouton" type="button" id="pg-actualiser" title="Relire ProGBat maintenant">Actualiser ProGBat</button><button class="bouton ok" type="button" id="ge-ouvrir">Mettre à jour les chiffres</button><span class="h" data-heure></span></div></div>
     <div class="corps gest">
-      <article class="carte kpi"><h2>Chiffre d'affaires</h2><div class="v" id="ge-ca">–</div><div class="s" id="ge-ca-s"></div></article>
-      <article class="carte kpi"><h2>Encours clients</h2><div class="v" id="ge-enc">–</div><div class="s" id="ge-enc-s"></div></article>
+      <article class="carte kpi"><h2 id="ge-ca-t">Chiffre d'affaires</h2><div class="v" id="ge-ca">–</div><div class="s" id="ge-ca-s"></div></article>
+      <article class="carte kpi"><h2>Encours clients, toutes années</h2><div class="v" id="ge-enc">–</div><div class="s" id="ge-enc-s"></div></article>
       <article class="carte kpi"><h2>Devis acceptés</h2><div class="v" id="ge-acc">–</div><div class="s" id="ge-acc-s"></div></article>
       <article class="carte kpi"><h2>Devis en attente</h2><div class="v" id="ge-att">–</div><div class="s" id="ge-att-s"></div></article>
       <article class="carte graph">
-        <h2>Chiffre d'affaires par mois<span class="legende"><span><i style="background:var(--action)"></i>Chiffre d'affaires</span><span><i style="background:var(--signal)"></i>Acomptes</span></span></h2>
+        <h2><span id="ge-mois-t">Chiffre d'affaires par mois</span><span class="legende"><span><i style="background:var(--action)"></i>Chiffre d'affaires</span><span><i style="background:var(--signal)"></i>Acomptes</span></span></h2>
         <div class="lecture" id="ge-lecture">Touchez un mois pour lire ses montants.</div>
         <div class="plot"><div class="axe" id="ge-axe"></div><div class="zone" id="ge-zone"></div></div>
       </article>
@@ -2520,12 +2525,12 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
 
   <div class="voile" id="ge-voile">
     <form class="boite g-boite form" id="ge-form">
-      <h3>Chiffres de gestion</h3>
+      <h3 id="gf-titre">Chiffres de gestion</h3>
       <p class="info">Recopiez les chiffres du tableau de bord ProGBat. Ils restent sur cet appareil et ne sont envoyés nulle part.</p>
       <div class="cols">
         <label for="gf-ca">Chiffre d'affaires (€)<input id="gf-ca" type="text" inputmode="decimal" autocomplete="off"></label>
         <label for="gf-var">Évolution sur un an (%)<input id="gf-var" type="text" inputmode="decimal" autocomplete="off" placeholder="-1"></label>
-        <label for="gf-enc">Encours clients (€)<input id="gf-enc" type="text" inputmode="decimal" autocomplete="off"></label>
+        <label for="gf-enc">Encours clients, toutes années (€)<input id="gf-enc" type="text" inputmode="decimal" autocomplete="off"></label>
         <label for="gf-ret">dont factures en retard (€)<input id="gf-ret" type="text" inputmode="decimal" autocomplete="off"></label>
         <label for="gf-acc">Devis acceptés sur l'année (€)<input id="gf-acc" type="text" inputmode="decimal" autocomplete="off"></label>
         <label for="gf-accn">Nombre de devis acceptés<input id="gf-accn" type="text" inputmode="numeric" autocomplete="off"></label>
@@ -3592,10 +3597,31 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
 
   afficherCompte();
   /* ---------- gestion : chiffres recopiés de ProGBat, gardés sur l'appareil ---------- */
+  var anneeGestion;   /* année affichée : celle en cours, ou la précédente si on l'a choisie ; partagée avec l'accueil */
   (function(){
     var CLE_G='dashboard-gestion-v1', MOIS=['Jan.','Fév.','Mars','Avr.','Mai','Juin','Juil.','Août','Sept.','Oct.','Nov.','Déc.'];
-    var g={maj:'',ca:null,va:null,enc:null,ret:null,acc:null,accn:null,env:null,aenv:null,mois:[],acomptes:[],clients:[],url:''};
-    try{ var l=JSON.parse(localStorage.getItem(CLE_G)||'null'); if(l){ for(var k in l){ if(k in g) g[k]=l[k]; } } }catch(e){}
+    var CLE_X='dashboard-finances-plus-v1', CLE_AN='dashboard-annee-v1', CLE_ARCH='dashboard-gestion-annees-v1';
+    function vide(){ return {annee:0,maj:'',ca:null,va:null,enc:null,ret:null,acc:null,accn:null,env:null,aenv:null,mois:[],acomptes:[],clients:[],url:''}; }
+    function relire(k){ try{ var v=JSON.parse(localStorage.getItem(k)||'null'); return v&&typeof v==='object'?v:null; }catch(e){ return null; } }
+    function garder(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
+    var g=vide(), choix=relire(CLE_AN);
+    function enCours(){ return new Date().getFullYear(); }
+    /* le choix de l'année précédente s'efface au 1er janvier suivant */
+    function vue(){ var n=enCours(); return choix&&choix.depuis===n&&choix.annee===n-1 ? n-1 : n; }
+    /* chaque année garde ses propres chiffres ; l'encours, les retards, le portefeuille et l'adresse n'ont pas d'année */
+    function caler(){
+      var l=relire(CLE_G)||g, x=relire(CLE_X)||{}, v=vue(), an=l.annee||+String(l.maj||'').slice(-4)||v, n=vide();
+      if(an!==v){
+        var arch=relire(CLE_ARCH)||{}, a=arch[v]||{}; arch[an]={g:l,x:x}; delete arch[v];
+        l=Object.assign({},a.g,{enc:l.enc,ret:l.ret,url:l.url}); x=Object.assign({},a.x,{encNb:x.encNb,retNb:x.retNb,portefeuille:x.portefeuille});
+        garder(CLE_ARCH,arch); garder(CLE_X,x); $('ge-lecture').textContent='Touchez un mois pour lire ses montants.';
+      }
+      for(var k in l){ if(k in n) n[k]=l[k]; } n.annee=v; g=n; garder(CLE_G,g); dessinerGestion();
+    }
+    function boutonsAnnee(){ var v=vue(), n=enCours(); return [n-1,n].map(function(a){ return '<button type="button" data-an="'+a+'" aria-pressed="'+(a===v)+'">'+a+'</button>'; }).join(''); }
+    anneeGestion={ vue:vue, caler:caler, boutons:boutonsAnnee, CLE:CLE_AN,
+      choisir:function(a){ choix={annee:a,depuis:enCours()}; garder(CLE_AN,choix); caler(); },
+      autreOnglet:function(){ choix=relire(CLE_AN); $('ge-voile').classList.remove('ouvert'); caler(); } };
     function nb(t){ t=String(t==null?'':t).replace(/[\s\u00a0\u202f€%]/g,'').replace(/\.(?=\d{3}(\D|$))/g,'').replace(',','.'); if(t==='') return null; var n=parseFloat(t); return isFinite(n)?n:null; }
     var fE2=new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR',minimumFractionDigits:2,maximumFractionDigits:2});
     var fE0=new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR',maximumFractionDigits:0});
@@ -3604,14 +3630,16 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
     function plafond(m){ if(m<=0) return 1; var p=Math.pow(10,Math.floor(Math.log10(m))), r=m/p; return (r<=1?1:r<=2?2:r<=4?4:r<=5?5:r<=8?8:10)*p; }
     function saisie(n){ return n==null?'':String(n).replace('.',','); }
     function dessinerGestion(){
-      var d=new Date();
+      var v=vue(), b=boutonsAnnee();
+      if($('ge-an').innerHTML!==b) $('ge-an').innerHTML=b;
+      $('ge-ca-t').textContent='Chiffre d\'affaires '+v; $('ge-mois-t').textContent='Chiffre d\'affaires par mois, '+v; $('gf-titre').textContent='Chiffres de gestion '+v;
       $('ge-date').textContent = g.maj ? 'Chiffres ProGBat saisis le '+g.maj : 'Aucun chiffre saisi';
       $('ge-ca').textContent=eur(g.ca);
-      $('ge-ca-s').innerHTML = g.va==null ? 'Depuis le 1er janvier '+d.getFullYear() : '<span class="'+(g.va<0?'bad':'good')+'">'+(g.va<0?'↘ ':'↗ ')+(g.va>0?'+':'')+fr(g.va)+' %</span> par rapport à l\'exercice précédent';
+      $('ge-ca-s').innerHTML = g.va==null ? (v===enCours() ? 'Depuis le 1er janvier '+v : 'Du 1er janvier au 31 décembre '+v) : '<span class="'+(g.va<0?'bad':'good')+'">'+(g.va<0?'↘ ':'↗ ')+(g.va>0?'+':'')+fr(g.va)+' %</span> par rapport à l\'exercice précédent';
       $('ge-enc').textContent=eur(g.enc);
       $('ge-enc-s').innerHTML = g.ret==null ? '' : (g.ret>0 ? '<span class="bad">⚠ '+esc(eur(g.ret))+'</span> de factures en retard' : '<span class="good">✓ Aucune facture en retard</span>');
       $('ge-acc').innerHTML = esc(eur(g.acc))+(g.accn!=null?' <small>('+g.accn+' devis)</small>':'');
-      $('ge-acc-s').textContent = 'Exercice '+new Date().getFullYear();
+      $('ge-acc-s').textContent = 'Exercice '+v;
       $('ge-att').innerHTML = g.env==null?'–':g.env+' <small>devis envoyé'+(g.env>1?'s':'')+'</small>';
       $('ge-att-s').innerHTML = g.aenv==null?'':'<b>'+g.aenv+'</b> devis à envoyer';
       $('ge-lien').style.display = /^https:\/\//i.test(g.url) ? 'inline-flex' : 'none'; if(/^https:\/\//i.test(g.url)) $('ge-lien').href=g.url;
@@ -3634,6 +3662,7 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
     $('ge-zone').addEventListener('click',function(e){ var b=e.target.closest('.mois'); if(b) lire(+b.getAttribute('data-m')); });
     $('ge-zone').addEventListener('pointerover',function(e){ var b=e.target.closest('.mois'); if(b) lire(+b.getAttribute('data-m')); });
     $('ge-ouvrir').addEventListener('click',function(){
+      caler();
       $('gf-ca').value=saisie(g.ca); $('gf-var').value=saisie(g.va); $('gf-enc').value=saisie(g.enc); $('gf-ret').value=saisie(g.ret);
       $('gf-acc').value=saisie(g.acc); $('gf-accn').value=saisie(g.accn); $('gf-env').value=saisie(g.env); $('gf-aenv').value=saisie(g.aenv);
       $('gf-mois').value=MOIS.map(function(m,i){ return m.replace('.','')+' | '+saisie(g.mois[i]||0)+' | '+saisie(g.acomptes[i]||0); }).join('\n');
@@ -3653,7 +3682,7 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
       try{ localStorage.setItem(CLE_G,JSON.stringify(g)); }catch(err){}
       dessinerGestion(); $('ge-voile').classList.remove('ouvert');
     });
-    dessinerGestion();
+    caler();
   })();
 
   /* ---------- changement de ville ---------- */
@@ -3681,22 +3710,21 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
     function me(n){ return n>=1e6 ? fr((Math.round(n/1e4)/100).toFixed(2))+' M€' : (n>=1e3 ? fr(Math.round(n/100)/10)+' k€' : Math.round(n)+' €'); }
     function nd(id,txt){ var e=$(id); e.textContent=txt||'Données non disponibles'; e.classList.add('nd'); }
     function val(id,txt){ var e=$(id); e.textContent=txt; e.classList.remove('nd'); }
-    var ANNEE=new Date().getFullYear();
 
     /* ---- indicateurs financiers : uniquement ce qui a été saisi dans Finances ---- */
     function finances(){
-      var g=lireJSON('dashboard-gestion-v1',{}), x=lireJSON('dashboard-finances-plus-v1',{});
-      $('k-ca-t').textContent='Chiffre d\'affaires '+ANNEE; $('f2-an').textContent=ANNEE;
+      var g=lireJSON('dashboard-gestion-v1',{}), x=lireJSON('dashboard-finances-plus-v1',{}), ANNEE=anneeGestion.vue(), b=anneeGestion.boutons(), lecture=pgAuto&&pgAuto.enCours===ANNEE?'Lecture de ProGBat…':'';
+      $('k-ca-t').textContent='Chiffre d\'affaires '+ANNEE; if($('f2-an').innerHTML!==b) $('f2-an').innerHTML=b;
       if(g.ca!=null){ val('k-ca',eur(g.ca)); $('k-ca-s').innerHTML = g.va==null ? '' : '<span class="'+(g.va<0?'b':'h')+'">'+(g.va<0?'▼ ':'▲ ')+(g.va>0?'+':'')+fr(g.va)+' %</span> vs '+(ANNEE-1); }
-      else { nd('k-ca'); $('k-ca-s').textContent=''; }
+      else { nd('k-ca',lecture); $('k-ca-s').textContent=''; }
       var m=(g.mois||[]).slice(0,12), mx=Math.max.apply(null,m.concat([0]));
       $('k-ca-g').innerHTML = mx>0 ? m.map(function(v,i){ var h=Math.max(1,v/mx*22); return '<rect x="'+(i*5.5+.5)+'" y="'+(24-h)+'" width="3.6" height="'+h+'" rx="1" fill="currentColor"/>'; }).join('') : '';
       $('k-tr-t').textContent='Devis acceptés '+ANNEE;
       if(g.acc!=null&&(g.acc>0||g.accn>0)){ val('k-tr',eur(g.acc)); $('k-tr-s').textContent=(g.accn?g.accn+' devis':'')+(x.devisNb?(g.accn?' sur ':'')+x.devisNb+' établi'+(x.devisNb>1?'s':''):''); }
-      else { nd('k-tr'); $('k-tr-s').textContent=''; }
-      if(g.enc!=null){ val('k-enc',eur(g.enc)); $('k-enc-s').textContent = x.encNb!=null ? x.encNb+' facture'+(x.encNb>1?'s':'') : 'Encours clients'; }
+      else { nd('k-tr',g.acc==null?lecture:''); $('k-tr-s').textContent=''; }
+      if(g.enc!=null){ val('k-enc',eur(g.enc)); $('k-enc-s').textContent = x.encNb!=null ? x.encNb+' facture'+(x.encNb>1?'s':'')+', toutes années' : 'Encours clients'; }
       else { nd('k-enc'); $('k-enc-s').textContent=''; }
-      if(g.ret!=null){ val('k-imp',eur(g.ret)); $('k-imp-s').textContent = x.retNb!=null ? x.retNb+' facture'+(x.retNb>1?'s':'') : (g.ret>0?'Factures en retard':'Aucun retard'); }
+      if(g.ret!=null){ val('k-imp',eur(g.ret)); $('k-imp-s').textContent = x.retNb!=null ? x.retNb+' facture'+(x.retNb>1?'s':'')+', toutes années' : (g.ret>0?'Factures en retard':'Aucun retard'); }
       else { nd('k-imp'); $('k-imp-s').textContent=''; }
       /* vue annuelle : réalisé / prévision / portefeuille */
       var cible = x.prevision!=null ? x.prevision : null, part = (g.ca!=null&&cible) ? Math.max(0,Math.min(1,g.ca/cible)) : 0, C=2*Math.PI*54;
@@ -4137,20 +4165,29 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
     var pgAuto={enCours:false,arret:false};
     function etatProgbat(t,ok){ var e=$('pg-etat'); e.textContent=t; e.style.color=ok===false?'var(--orange)':'var(--discret)'; }
     function majProgbat(forcer){
-      if(pgAuto.enCours||pgAuto.arret||!adresseServeur()||!session()) return;
-      if(!forcer&&$('ge-voile').classList.contains('ouvert')) return;   /* on ne touche pas au formulaire pendant une saisie */
-      pgAuto.enCours=true; if(forcer) etatProgbat('ProGBat : lecture…');
-      appelServeur('/progbat?annee='+ANNEE+(forcer?'&forcer=1':''),{methode:'GET'}).then(function(j){
-        pgAuto.enCours=false;
-        if(j.configure===false){ pgAuto.arret=true; etatProgbat('ProGBat non relié',false); return; }
-        if($('ge-voile').classList.contains('ouvert')) return;
+      if($('ge-voile').classList.contains('ouvert')) return;   /* on ne touche pas au formulaire pendant une saisie */
+      anneeGestion.caler(); finances();
+      var an=anneeGestion.vue();
+      if(pgAuto.enCours===an||pgAuto.arret||!adresseServeur()||!session()) return;
+      pgAuto.enCours=an; finances(); if(forcer) etatProgbat('ProGBat : lecture…');
+      appelServeur('/progbat?annee='+an+(forcer?'&forcer=1':''),{methode:'GET'}).then(function(j){
+        if(pgAuto.enCours===an) pgAuto.enCours=false;
+        if(j.configure===false){ pgAuto.arret=true; finances(); etatProgbat('ProGBat non relié',false); return; }
+        if(anneeGestion.vue()!==an||$('ge-voile').classList.contains('ouvert')) return;   /* l'année a changé pendant la lecture : sa réponse arrive à part */
         $('ge-ouvrir').click();                       /* remplit le formulaire avec les valeurs en place */
         remplirProgbat(j);
         $('ge-form').dispatchEvent(new Event('submit',{cancelable:true}));   /* enregistre et referme, dans la même image : rien ne clignote */
         var d=new Date(); etatProgbat('ProGBat · à jour à '+p2(d.getHours())+':'+p2(d.getMinutes()));
-      },function(x){ pgAuto.enCours=false; etatProgbat('ProGBat : lecture impossible ('+(x.message||'erreur').slice(0,60)+')',false); });
+      },function(x){ if(pgAuto.enCours===an) pgAuto.enCours=false; finances(); if(anneeGestion.vue()===an) etatProgbat('ProGBat : lecture impossible ('+(x.message||'erreur').slice(0,60)+')',false); });
     }
     $('pg-actualiser').addEventListener('click',function(){ pgAuto.arret=false; majProgbat(true); });
+    document.addEventListener('click',function(e){
+      var b=e.target.closest('[data-an]'); if(!b) return;
+      var a=+b.getAttribute('data-an'), zone=b.parentNode; if(a===anneeGestion.vue()) return;
+      anneeGestion.choisir(a); etatProgbat(''); finances(); majProgbat(false);
+      b=zone.querySelector('[data-an="'+a+'"]'); if(b) b.focus();
+    });
+    window.addEventListener('storage',function(e){ if(e.key===anneeGestion.CLE){ anneeGestion.autreOnglet(); finances(); } });
     setTimeout(function(){ majProgbat(false); },4000);
     setInterval(function(){ if(!document.hidden) majProgbat(false); },15*60*1000);
     document.addEventListener('visibilitychange',function(){ if(!document.hidden) majProgbat(false); });
@@ -4158,14 +4195,15 @@ html[data-ia-coupee] #chef:not(.ecoute) .c-parler,html:not([data-tel])[data-ia-c
       var m=$('pg-msg'), b=this;
       if(!adresseServeur()||!session()){ m.textContent='Connectez d\'abord Sigma avec Google dans Réglages : c\'est le serveur qui lit ProGBat.'; return; }
       b.disabled=true; m.textContent='Lecture de ProGBat en cours…';
-      appelServeur('/progbat?forcer=1&annee='+ANNEE,{methode:'GET'}).then(function(j){
-        b.disabled=false;
+      var an=anneeGestion.vue();
+      appelServeur('/progbat?forcer=1&annee='+an,{methode:'GET'}).then(function(j){
+        b.disabled=false; if(anneeGestion.vue()!==an) return;
         if(j.configure===false){ m.textContent='ProGBat n\'est pas encore relié : ajoutez le secret PROGBAT_JETON dans Cloudflare, puis réessayez.'; return; }
         remplirProgbat(j);
         var rg=j.reglements||{}, dv=j.devis||{};
         if((j.clients||[]).length) $('gf-clients').value=j.clients.map(function(c){ return c.n+' | '+champ(c.v); }).join('\n');
         var c=(j.controle||[]).map(function(g){ return '• '+g.type+' · '+(g.validee?'validée':'brouillon')+' · statut '+g.statut+(g.statut_efacture?' · e-facture '+g.statut_efacture:'')+' : '+g.nombre+' facture(s), '+eur(g.total_ht)+' HT, reste à payer '+eur(g.reste_a_payer)+', '+g.echues+' échue(s), '+(g.soldees||0)+' soldée(s), réglé '+eur(g.regle||0)+', reste calculé '+eur(g.reste_calcule||0)+' dont échu '+eur(g.reste_echu||0); }).join('\n');
-        m.textContent='Lu dans ProGBat pour '+j.annee+' : '+j.factures_lues+' facture(s), dont '+j.factures_retenues+' validée(s) retenue(s). Chiffre d\'affaires HT calculé : '+eur(j.ca)+'. '+(j.chantiers||[]).length+' chantier(s) trouvé(s).'+(j.chantiers_erreur?' Chantiers non lus : '+j.chantiers_erreur:'')+'\n'+(j.encours!=null?'À encaisser : '+eur(j.encours)+' sur '+j.encours_nombre+' facture(s), dont en retard '+eur(j.retard)+' sur '+j.retard_nombre+' (factures validées de l\'exercice '+j.annee+' que ProGBat ne marque pas comme soldées : net à payer moins les règlements déjà pointés).':'À encaisser et impayés non calculés : aucun règlement pointé trouvé dans ProGBat'+(rg.erreur?' ('+rg.erreur+')':'')+'.')+'\n'+(dv.lus!=null?'Devis de l\'exercice '+j.annee+' (du 1er janvier au 31 décembre, '+dv.lus+' lus au total) : '+dv.etablis+' établi(s) pour '+eur(dv.etablis_total)+' HT, dont '+dv.acceptes_nombre+' accepté(s) pour '+eur(dv.acceptes)+' HT, '+dv.en_attente+' en attente ('+eur(dv.en_attente_total)+' HT), '+dv.a_envoyer+' à l\'étude ou en brouillon.':(dv.erreur?'Devis non lus : '+phraseErreur({message:dv.erreur}):'Devis non lus.'))+'\nComparez avec votre tableau de bord ProGBat avant d\'enregistrer.\n\nRèglements : '+(rg.transactions||0)+' transaction(s), '+(rg.pointages||0)+' pointage(s)'+((rg.types||[]).length?' ('+rg.types.map(function(t){ return (t.type||'sans type')+' × '+t.nombre; }).join(', ')+')':'')+'.\nContrôle par type et statut ('+j.annee+') :\n'+c.replace(/échue\(s\)/g,'échue(s)')+'\n(soldées : '+(j.controle||[]).reduce(function(a,g){ return a+(g.soldees||0); },0)+')';
+        m.textContent='Lu dans ProGBat pour '+j.annee+' : '+j.factures_lues+' facture(s), dont '+j.factures_retenues+' validée(s) retenue(s). Chiffre d\'affaires HT calculé : '+eur(j.ca)+'. '+(j.chantiers||[]).length+' chantier(s) trouvé(s).'+(j.chantiers_erreur?' Chantiers non lus : '+j.chantiers_erreur:'')+'\n'+(j.encours!=null?'À encaisser : '+eur(j.encours)+' sur '+j.encours_nombre+' facture(s), dont en retard '+eur(j.retard)+' sur '+j.retard_nombre+' (factures validées, toutes années confondues, que ProGBat ne marque pas comme soldées : net à payer moins les règlements déjà pointés).':'À encaisser et impayés non calculés : aucun règlement pointé trouvé dans ProGBat'+(rg.erreur?' ('+rg.erreur+')':'')+'.')+'\n'+(dv.lus!=null?'Devis de l\'exercice '+j.annee+' (du 1er janvier au 31 décembre, '+dv.lus+' lus au total) : '+dv.etablis+' établi(s) pour '+eur(dv.etablis_total)+' HT, dont '+dv.acceptes_nombre+' accepté(s) pour '+eur(dv.acceptes)+' HT, '+dv.en_attente+' en attente ('+eur(dv.en_attente_total)+' HT), '+dv.a_envoyer+' à l\'étude ou en brouillon.':(dv.erreur?'Devis non lus : '+phraseErreur({message:dv.erreur}):'Devis non lus.'))+'\nComparez avec votre tableau de bord ProGBat avant d\'enregistrer.\n\nRèglements : '+(rg.transactions||0)+' transaction(s), '+(rg.pointages||0)+' pointage(s)'+((rg.types||[]).length?' ('+rg.types.map(function(t){ return (t.type||'sans type')+' × '+t.nombre; }).join(', ')+')':'')+'.\nContrôle par type et statut ('+j.annee+') :\n'+c.replace(/échue\(s\)/g,'échue(s)')+'\n(soldées : '+(j.controle||[]).reduce(function(a,g){ return a+(g.soldees||0); },0)+')';
       },function(x){ b.disabled=false; m.textContent='Lecture ProGBat impossible : '+phraseErreur(x); });
     });
     function dateFr(i){ var p=String(i).split('-'); return p.length===3?p[2]+'/'+p[1]:''; }

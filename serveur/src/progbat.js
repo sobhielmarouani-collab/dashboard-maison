@@ -130,13 +130,13 @@ export async function resumeProgbat(env, { annee, forcer = false } = {}) {
   const debut = `${an}-01-01`, fin = `${an}-12-31`;
   const factures = toutes.filter((f) => String(f.documentDate || "").slice(0, 10) >= debut && String(f.documentDate || "").slice(0, 10) <= fin);
 
-  // reste à encaisser, sur les factures validées de l'exercice (du 1er janvier au 31 décembre).
+  // reste à encaisser, sur toutes les factures validées, quelle que soit leur année : une facture de décembre reste due en janvier.
   // État de règlement tenu par ProGBat (champ status, vérifié sur les données réelles) :
   //   0 = non réglée, 1 = soldée (par un règlement ou par un avoir), 2 = réglée en partie.
   // Une facture soldée ne doit plus rien, même sans règlement pointé : c'est le cas des factures annulées par un avoir.
   // Pour les autres : net à payer du document, moins les règlements pointés en banque.
   const restes = new Map();
-  for (const f of factures) {
+  for (const f of toutes) {
     if (!f.validated || f.test || f.type === "model") continue;
     if (f.status === 1) { restes.set(f.id, 0); continue; }
     const signe = /credit/.test(f.type || "") ? -1 : 1;
