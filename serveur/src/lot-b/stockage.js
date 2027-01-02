@@ -207,7 +207,7 @@ export function traiterLotB(coffre, compte, chemin, methode, corps) {
   const executer = () => {
     const avant = lire(coffre.sql, module);
     const liste = listeCommune(coffre, "chantiers");
-    if (!liste) return { status: 500, data: { message: "La liste des chantiers est illisible sur le serveur. Rien n'a été modifié : prévenez le responsable de SIGMA." } };
+    if (!liste) return { status: 500, data: { message: "La liste des chantiers est illisible sur le serveur. Rien n'a été modifié : prévenez le responsable de Sigmabat." } };
     const nomsConnus = lire(coffre.sql, "noms");
     const sites = chantiersDe(coffre, liste, nomsConnus, ["avancement", "equipes"].includes(module) ? [] : [...avant.values()]);
     const autorises = porteeCompte(compte, sites, module);

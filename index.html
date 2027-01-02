@@ -1867,7 +1867,7 @@ html:not([data-tel]) #adm .a-main .a-l{padding:11px 0}
 }
 @media (min-width:1100px) and (min-height:560px){html:not([data-tel]) #chef .c-demander{display:inline-flex!important}html:not([data-tel]) #chef .c-nav .c-mic{display:none}}
 /* la réponse de SIGMA ne prend de place que lorsqu'il parle */
-#chef:not(.dit) .c-s,html[data-tel] #adm:not(.dit) .a-sigma .nom,html[data-tel] #adm:not(.dit) .a-sigma small,html[data-tel] #adm:not(.dit) .a-sigma p{display:none!important}
+#chef:not(.dit) .c-s,#adm:not(.dit) .a-sigma .nom,#adm:not(.dit) .a-sigma small,#adm:not(.dit) .a-sigma p{display:none!important}
 html[data-tel] #v-accueil input[type=checkbox]{width:30px!important;height:30px!important;margin:4px}
 /* liste étroite (affichage agrandi, colonne élargie) : les visas passent sous la facture */
 :has(>.fv){container-type:inline-size}
@@ -1899,7 +1899,6 @@ html[data-tel] #chef .c-apercu button,html[data-tel] #adm .a-apercu button{heigh
 /* IA coupée : le bouton reste, sans se mettre en avant */
 html[data-ia-coupee] .cc-tete .ia.veille{background:none;border-color:transparent;color:var(--discret)}html[data-ia-coupee] .cc-tete .ia.veille:hover{border-color:var(--trait)}
 html[data-ia-coupee] .cc-tete .ia.veille .cc-pilule b{font-weight:400}
-html[data-ia-coupee]:not([data-tel]) .bas .nav[data-special="sigma"]::after{content:"Indisponible";margin-left:auto;font-size:13px;color:#a9c0b9}
 html[data-tel][data-ia-coupee] .cc-tete .ia.veille{height:44px;border-color:var(--sapin2);color:#c6d6d0}
 html[data-ia-coupee] #adm:not(.ecoute) .a-parler{background:none;border-color:transparent;color:var(--discret);font-weight:400}
 html[data-tel][data-ia-coupee] #adm .a-sigma{order:3}
@@ -1999,11 +1998,18 @@ html:not([data-tel]) :is(.bas,#adm .a-nav,#chef .c-nav)::before{order:-2;height:
 html:not([data-tel]) :is(.bas,#adm .a-nav,#chef .c-nav)::after{content:"";order:-1;flex:none;height:38px;margin:0 10px 16px;background:url(logo-signature.png) left center/contain no-repeat}
 html:not([data-tel]) :is(.cc-tete,#adm .a-tete) .sb-logo{display:none}
 :is(.cc-tete,#adm .a-tete,#chef .c-tete) .sb-logo,html[data-tel] #adm .a-tete .sb-logo{width:48px;height:46px}
-@media (max-width:340px){#chef .c-tete .sb-logo{width:40px;height:38px}#chef .c-tete .c-logo{height:20px}}
+@media (max-width:380px){html[data-tel] :is(.cc-tete,#chef .c-tete) .sb-logo{width:38px;height:36px}html[data-tel] #chef .c-tete .c-logo{height:18px}html[data-tel] .cc-tete .logo{height:24px}}
+@media (max-height:730px){html:not([data-tel]) #adm .a-nav::before{height:64px;margin-bottom:8px}html:not([data-tel]) #adm .a-nav::after{height:28px;margin-bottom:8px}}
+@media (max-height:645px){html:not([data-tel]) #adm .a-nav{padding-top:10px}html:not([data-tel]) #adm .a-nav::before{height:52px}html:not([data-tel]) #adm .a-nav::after{height:24px}}
+/* réponse de l'assistant : toujours à l'écran et toujours une croix pour la fermer */
+#chef .c-parler{display:none}
+#chef.dit .dit-x,#adm.dit .dit-x{display:block;position:absolute;right:6px;top:6px}#adm.dit .a-sigma{position:relative}:is(#chef.dit .c-s,html[data-tel] #adm.dit .a-sigma) .txt{padding-right:38px}
+@media (max-width:1250px){html:not([data-tel]) #adm:not(.dit) .a-sigma{background:none;border:0}html:not([data-tel]) #adm:not(.dit) .a-sigma .txt{justify-content:flex-end;padding:0}html:not([data-tel]) #adm.dit .a-sigma .txt{padding-right:44px}}
+@media (max-width:1099px),(max-height:559px){#chef.dit .c-s{position:fixed;left:10px;right:10px;bottom:calc(88px + env(safe-area-inset-bottom));z-index:6;max-height:50vh;overflow:auto;box-shadow:0 12px 28px rgba(10,25,20,.3)}}
 #compte-sorti .sb-logo{width:170px;height:162px;padding:0;background:none;border-radius:0}html:not([data-theme="clair"]) #compte-sorti .sb-logo{content:url(logo-sigmabat-clair.png)}
 #compte-sorti .entreprise{height:60px;padding:10px 14px;margin:26px auto 0}
 @media (min-width:1100px) and (min-height:560px){html:not([data-tel]) #chef .c-tete .sb-logo{display:none}html:not([data-tel]) #chef .c-nav::before{content:""}}
-@media (max-width:1099px),(max-height:559px){html:not([data-tel]) #chef .c-nav:is(::before,::after){content:none}}
+@media (max-width:1099px),(max-height:559px){html:not([data-tel]) #chef .c-nav::before,html:not([data-tel]) #chef .c-nav::after{content:none}}
 </style>
 </head>
 <body>
@@ -3405,7 +3411,7 @@ html:not([data-tel]) :is(.cc-tete,#adm .a-tete) .sb-logo{display:none}
   /* ---------- écoute permanente : « Sigma, … » sans toucher l'écran (réglage, désactivé par défaut) ---------- */
   var mainsLibres=false, veille=null, veilleActive=false, arme=0, relance=null, dejaAnnonce=false;
   try{ mainsLibres = localStorage.getItem('dashboard-mains-libres')==='1'; }catch(e){}
-  var MOT=/(?:^|[\s,.;:!?'’-])(?:sigma ?ba(?:t|tte?s?|ts|s|r|h|)|sigma bad|sigma|sygma|cigma|zigma|sigmar|signa|stigma|figma|segma|ségma|sig ma|si gma|six ma|si ma|c'est sigma|dis sigma(?: ?bat)?|ok sigma(?: ?bat)?|hey sigma(?: ?bat)?)(?=$|[\s,.;:!?])[\s,.;:!?]*(.*)$/i;
+  var MOT=/(?:^|[\s,.;:!?'’-])(?:c'est |dis |ok |hey )?(?:sigmar?|sygma|cigma|zigma|signa|stigma|figma|segma|ségma|sig ma|si gma|six ma|si ma)(?:[ -]?(?:bat(?:e|s|h|tes?)?|ba[sh]?|bad))?(?=$|[\s,.;:!?])[\s,.;:!?]*(.*)$/i;
   function afficherVeille(msg){
     var b=$('v-libre'); b.textContent='Écoute permanente : '+(mainsLibres?'activée':'désactivée'); b.setAttribute('aria-pressed',mainsLibres); b.classList.toggle('ok',mainsLibres);
     $('ia').classList.toggle('veille',mainsLibres&&veilleActive);
@@ -3498,7 +3504,7 @@ html:not([data-tel]) :is(.cc-tete,#adm .a-tete) .sb-logo{display:none}
      - après chaque réponse de Sigma, le micro se rouvre tout seul (suite=true) ;
      - la discussion se termine si l'on ne dit rien pendant 10 secondes, si l'on dit « merci », « terminé », « stop »…,
        ou si l'on touche de nouveau le bouton. */
-  var FIN_DISCUSSION=/^(merci( beaucoup| sigma(?: ?bat)?)?|c'est (tout|bon)|termin[ée]e?|stop|au revoir|[àa] plus tard|fin|rien( d'autre)?|non merci)[ .!]*$/i;
+  var FIN_DISCUSSION=/^(merci( beaucoup|[ ,]+(?:sigmar?|sygma|cigma|zigma|signa|stigma|figma|segma|ségma|sig ma|si gma|six ma|si ma)(?:[ -]?(?:bat(?:e|s|h|tes?)?|ba[sh]?|bad))?)?|c'est (tout|bon)|termin[ée]e?|stop|au revoir|[àa] plus tard|fin|rien( d'autre)?|non merci)[ .!]*$/i;
   function ecouterTactile(suite){
     if(ecoute||!Reco||sansMicro||masque()) return;
     var avant = suite ? $('ia-texte').textContent : '', texte='', tFin=null, tVide=null, envoye=false, erreur='';
@@ -4024,14 +4030,14 @@ html:not([data-tel]) :is(.cc-tete,#adm .a-tete) .sb-logo{display:none}
     /* ---- états visuels de SIGMA : veille, écoute, réflexion, réponse ---- */
     var direAvant=dire;
     /* sa réponse s'ouvre sous le bouton et y reste jusqu'à ce qu'on la ferme : croix, Échap ou clic ailleurs */
-    var ditOuvert=false; function fermerDit(){ ditOuvert=false; $('ia').classList.remove('dit'); }
-    document.addEventListener('click',function(e){ if(ditOuvert&&(e.target.closest('[data-dit-fermer]')||!e.target.closest('#ia-dit,#ia,.a-sigma,#chef-s'))) fermerDit(); },true);
+    var ditOuvert=false, ditFerme=false; /* fermée exprès : le micro qui se rouvre seul ne la ramène pas */ function fermerDit(){ ditOuvert=false; ditFerme=true; $('ia').classList.remove('dit'); }
+    document.addEventListener('click',function(e){ if(e.target.closest('#ia,[data-chef="parler"],[data-adm="parler"]')&&!e.target.closest('[data-dit-fermer],#ia-fermer')) ditFerme=false; if(ditOuvert&&(e.target.closest('[data-dit-fermer]')||!e.target.closest('#ia-dit,#ia,.a-sigma,#chef-s'))) fermerDit(); },true);
     document.addEventListener('keydown',function(e){ if(e.key==='Escape') fermerDit(); });
-    dire=function(titre,texte,parler){ $('ia').classList.toggle('pense',/réfléchis/i.test(String(titre))); ditOuvert=true; $('ia').classList.add('dit'); return direAvant(titre,texte,parler); };
+    dire=function(titre,texte,parler){ $('ia').classList.toggle('pense',/réfléchis/i.test(String(titre))); ditOuvert=true; ditFerme=false; $('ia').classList.add('dit'); return direAvant(titre,texte,parler); };
     $('ia-fermer').addEventListener('click',fermerDit);
     setInterval(function(){ var c=$('ia').classList, e=c.contains('ecoute'), p=c.contains('parle'), r=c.contains('pense'), t=e?'Sigmabat écoute':r?'Sigmabat réfléchit':p?'Sigmabat parle':iaCoupee()?'IA indisponible':'Demander à Sigmabat';
       c.toggle('veille',!e&&!p&&!r);
-      if(e) ditOuvert=true; c.toggle('dit',ditOuvert); if($('ia-bouton').textContent!==t) $('ia-bouton').textContent=t; },400);
+      if(e&&!ditFerme) ditOuvert=true; c.toggle('dit',ditOuvert); if($('ia-bouton').textContent!==t) $('ia-bouton').textContent=t; },400);
 
 
     /* ---- saisies qui manquaient : devis établis et prévisions, statut des chantiers, planning, échéances ---- */
@@ -4341,7 +4347,7 @@ html:not([data-tel]) :is(.cc-tete,#adm .a-tete) .sb-logo{display:none}
       var p=vu(), l=NAVS[p], dr=reel.droits||{};
       /* gestion analytique : proposée à qui a au moins un droit analytique ; la fenêtre et le serveur n'ouvrent que ce que ces droits permettent */
       if(l&&reel.profil===p&&['an_consultation','an_import','an_saisie','an_avis','an_validation','an_comptable','an_paiement','an_suppression'].some(function(k){ return dr[k]===true; })){ l=l.slice(); var id=l.map(function(o){ return o[0]; }).indexOf('dossiers'); l.splice(id>=0?id+1:l.length-3,0,['analytique','Analytique','']); }
-      if(!l){ l=RACCOURCIS.map(function(o){ return o[2]==='chantiers'?[o[0],o[1],'lchantiers']:o; }); l.splice(Math.max(1,l.length-3),0,['dossiers','Dossiers','dossiers']);
+      if(!l){ l=RACCOURCIS.map(function(o){ return o[2]==='chantiers'?[o[0],o[1],'lchantiers']:o; }); l.splice(Math.max(1,l.length-2),0,['dossiers','Dossiers','dossiers']);
         /* module de gestion analytique : même application, ouvert dans sa propre fenêtre (réservé à la direction) */
         if(reel.profil==='direction'){ var ig=l.map(function(o){ return o[0]; }).indexOf('gestion'); l.splice(ig>=0?ig+1:2,0,['facturation','Facturation',''],['analytique','Analytique',''],['prorata','Prorata','']); } }
       $('nav').innerHTML=l.map(function(o){ return '<button class="carte nav" type="button" '+(o[2]?'data-aller="'+o[2]+'"':'data-special="'+o[0]+'"')+'><svg class="i"><use href="#n-'+o[0]+'"/></svg>'+o[1]+'</button>'; }).join('');
@@ -5048,7 +5054,7 @@ html:not([data-tel]) :is(.cc-tete,#adm .a-tete) .sb-logo{display:none}
       h+='<section class="c-carte" style="grid-area:ac"><h2>'+ci(CI.plus)+'Actions rapides</h2><div class="c-act">'
         +'<button type="button" disabled data-etat="Pas en service" data-pointage>'+ci(CI.pointage)+'<span>Pointage</span></button><button type="button" disabled data-etat="Pas en service" data-rapport-journalier>'+ci(CI.rapport)+'<span>Rapport journalier</span></button><button type="button" disabled data-etat="Pas en service" data-avancement-lot>'+ci(CI.avancement)+'<span>Avancement par lot</span></button><button type="button" disabled>'+ci(CI.photo)+'<span>Prendre une photo</span></button><button type="button" disabled>'+ci(CI.commande)+'<span>Demande de commande</span></button>'
         +'<button type="button" disabled data-etat="Pas en service" data-signalement="panne">'+ci(CI.panne)+'<span>Signaler une panne</span></button><button type="button" disabled data-etat="Pas en service" data-signalement="anomalie">'+ci(CI.anomalie)+'<span>Signaler une anomalie</span></button>'
-        +'<button type="button" data-chef="plans"'+(c&&c.dossier?'':' disabled data-etat="Dossier non relié"')+'>'+ci(CI.plans)+'<span>Consulter les plans</span></button><button type="button" data-chef="parler"'+(iaCoupee()?' class="c-sourdine" data-etat="IA indisponible"':'')+'>'+ci(CI.micro)+'<span>Dicter à Sigmabat</span></button></div></section>';
+        +'<button type="button" data-chef="plans"'+(c&&c.dossier?'':' disabled data-etat="Dossier non relié"')+'>'+ci(CI.plans)+'<span>Consulter les plans</span></button></div></section>';
       bloc('actions');
       // alertes
       h+='<section class="c-carte" style="grid-area:al" id="chef-al"><h2>'+ci(CI.anomalie)+'Alertes<small>'+(alertes.length||'')+'</small></h2>'+(alertes.length?alertes.slice(0,8).map(function(a){ return cl(a[0],a[1],ce(a[2][0],a[2][1])); }).join(''):cvide('Aucune alerte.'))+'</section>';
